@@ -121,6 +121,9 @@ export const sessionSchema = z.object({
   expires_at: z.number().int(),
   user_id: uuid,
   device_id: uuid.nullable(),
+  /** Where the device syncs: the owner's Supabase and its public (anon) key. */
+  supabase_url: z.string(),
+  anon_key: z.string(),
 });
 export type Session = z.infer<typeof sessionSchema>;
 

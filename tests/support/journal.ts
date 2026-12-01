@@ -73,8 +73,17 @@ export async function ensureSetup(request: APIRequestContext, passcode = PASSCOD
     now.stage === "complete" &&
     now.passcode?.kind === "digits" &&
     now.passcode.length === passcode.length
-  )
-    return;
+  ) {
+    // And its owner is still in the database: the local stack may have been made anew since.
+    const known = await post(request, "/auth/passcode", {
+      passcode,
+      device: { name: "The test runner", kind: "web" },
+    });
+    if (known.ok()) {
+      await post(request, "/auth/signout", {});
+      return;
+    }
+  }
   if (now.stage === "complete") resetInstance();
   const { url, anonKey, serviceRoleKey, databaseUrl } = stack();
   const connected = await post(request, "/setup/connect", {

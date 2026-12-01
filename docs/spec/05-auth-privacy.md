@@ -50,7 +50,7 @@ Embeddings (spec 14) run inside the container and send nothing.
 
 - [x] Passcode sign-in, wrong-passcode lockout and its persistence across restart, `RESET_PASSCODE` (e2e + unit). (`tests/e2e/auth.spec.ts`, `tests/e2e/restart.spec.ts`, `tests/e2e/setup.spec.ts`; `tests/unit/server.test.ts`)
 - [x] Lock screen appears on launch and after the timeout; unlocks offline (e2e with the network off); while locked the DOM holds no thought text (e2e assertion). (`tests/e2e/lock.spec.ts`; `tests/unit/lock.test.ts`; `tests/perf/lock.spec.ts`)
-- [ ] Sign-out with unsent thoughts offers to wait, then clears IndexedDB, caches and verifier (e2e).
+- [x] Sign-out with unsent thoughts offers to wait, then clears IndexedDB, caches and verifier (e2e). (`tests/e2e/sync.spec.ts` "signing out with thoughts not yet sent")
 - [x] With all optional features off, a full e2e session makes no request to any origin but the app and Supabase (network log assertion). (the third-party invariant after every e2e test, `tests/e2e/support/invariants.ts`)
 - [x] API tokens: create (shown once), use, revoke (e2e). (`tests/e2e/auth.spec.ts` "an API token is shown once")
 - [x] CSP and headers present on every response (e2e). (`tests/e2e/auth.spec.ts` "the policy and the other headers")

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@feed/db": "workspace:*",
+    "@feed/local": "workspace:*",
     "@feed/paper": "workspace:*",
     "@feed/shared": "workspace:*",
     "@feed/ui-tokens": "workspace:*",

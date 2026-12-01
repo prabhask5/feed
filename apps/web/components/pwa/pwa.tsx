@@ -14,6 +14,8 @@ export function Pwa() {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     let wanted = true;
     const register = async () => {
+      // With no network there is nothing to fetch the worker from; the next launch will.
+      if (!navigator.onLine) return;
       const registration = await navigator.serviceWorker.register("/sw.js");
       const waiting = () => {
         // A worker that waits while another is in charge is the next edition.

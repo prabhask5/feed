@@ -106,6 +106,40 @@ describe.skipIf(!available)("thoughts", () => {
     expect(left.tombstones).toEqual([{ table_name: "fd_thoughts" }]);
   });
 
+  it("takes a zone by its name, and nothing else; and the check costs next to nothing", async () => {
+    for (const tz of [
+      "Asia/Tokyo",
+      "UTC",
+      "America/Argentina/Buenos_Aires",
+      "Etc/GMT+5",
+      "Europe/London",
+    ]) {
+      await asUser(db, owner, (q) => insertThought(q, { tz }));
+    }
+    for (const tz of [
+      "Mars/Olympus",
+      "+05:00",
+      "5",
+      "",
+      "UTC; drop table x",
+      "EST5EDT4,M3.2.0,M11.1.0",
+    ]) {
+      await expect(
+        asUser(db, owner, (q) => insertThought(q, { tz })),
+        tz,
+      ).rejects.toThrow(/Unknown time zone/);
+    }
+    // 0001 read the zone files for every thought: 40 ms each. Five hundred now take a moment.
+    const started = Date.now();
+    await asUser(db, owner, (q) =>
+      q(
+        `insert into fd_thoughts (id, body, written_at, tz)
+         select gen_random_uuid(), 'Thought ' || g, now() - (g || ' minutes')::interval, 'Asia/Tokyo' from generate_series(1, 500) g`,
+      ),
+    );
+    expect(Date.now() - started).toBeLessThan(3000);
+  });
+
   it("is found without its accents", async () => {
     const id = await asUser(db, owner, (q) =>
       insertThought(q, { body: "Un café à l'École, déjà." }),

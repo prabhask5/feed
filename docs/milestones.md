@@ -67,10 +67,10 @@ Specs: 04, 05, 02 (configuration), 15 (API foundation)
 
 Specs: 06, 16 (offline, updates, storage persistence)
 
-- [ ] `packages/local`: store, versioned upgrades, outbox with dead letters, sync worker (send, pull by `seq`, initial newest-first pass, Realtime trigger), multi-tab leader
-- [ ] Every acceptance test of spec 06, including the two-device offline convergence test and the large first sync
-- [ ] The whole app opens and reads offline after one online launch; updates activate on next launch
-- [ ] Cleanup pass
+- [x] `packages/local`: store, versioned upgrades, outbox with dead letters, sync worker (send, pull by `seq`, initial newest-first pass, Realtime trigger), multi-tab leader (`tests/unit/local.test.ts`; `tests/db/sync.test.ts`; `tests/e2e/sync.spec.ts`. The leader is chosen with the Web Locks API)
+- [x] Every acceptance test of spec 06, including the two-device offline convergence test and the large first sync (see spec 06; `tests/perf/sync.spec.ts`)
+- [x] The whole app opens and reads offline after one online launch; updates activate on next launch (`tests/offline/journal.spec.ts`; `tests/e2e/pwa.spec.ts` "a new edition waits")
+- [x] Cleanup pass (`scripts/check-hygiene.sh`, knip)
 
 ## M5 — Capture and the real feed
 

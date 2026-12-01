@@ -77,12 +77,14 @@ run = "pnpm test:e2e --project={matrix.project}"
 upload = { name = "e2e-report-{matrix.project}", path = ["tests/playwright-report", "tests/test-results"], when = "always" }
 covers = ["tests/e2e/*.spec.ts"]
 
-# The visual, perf and offline layers (spec 19), each its own project of tests/layers.config.ts.
+# The visual, perf, sync and offline layers (spec 19), each its own project of
+# tests/layers.config.ts. The last two need a journal on the local stack; the first two
+# measure pixels and frames, and run on a machine with nothing else on it.
 [[stage]]
 name = "layers"
 needs = ["build"]
 download = ["build"]
-matrix = { layer = ["visual", "perf", "offline"] }
+matrix = { layer = ["visual", "perf", "sync", "offline"] }
 retry = 0
 timeout = 30
 before = [
@@ -90,11 +92,12 @@ before = [
   "tar -xzf build.tgz",
   # The baselines are compared on a phone (WebKit) and a desktop (Chromium).
   "pnpm exec playwright install --with-deps chromium webkit",
+  "case {matrix.layer} in sync|offline) pnpm stack:up ;; esac",
 ]
 run = "pnpm test:{matrix.layer}"
 # With the baselines as this run drew them: the baseline of a new screen is taken from here.
 upload = { name = "{matrix.layer}-results", path = ["tests/test-results", "tests/visual/baselines"], when = "always" }
-covers = ["tests/perf/*.spec.ts", "tests/visual/*.spec.ts"]
+covers = ["tests/perf/*.spec.ts", "tests/visual/*.spec.ts", "tests/offline/*.spec.ts"]
 
 # Both images for both architectures, each started and checked the way a host runs it.
 [[stage]]

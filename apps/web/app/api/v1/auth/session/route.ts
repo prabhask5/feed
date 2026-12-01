@@ -10,11 +10,14 @@ export const GET = api(async (req) => {
   limit(req, "session", 120);
   try {
     const session = await browserSession(req);
+    const config = requireConfig();
     const answer: Session = {
       access_token: session.accessToken,
       expires_at: session.expiresAt,
-      user_id: requireConfig().ownerUserId,
+      user_id: config.ownerUserId,
       device_id: req.cookies.get(DEVICE_COOKIE)?.value ?? null,
+      supabase_url: config.supabaseUrl,
+      anon_key: config.supabaseAnonKey,
     };
     return setSessionCookies(req, json(answer), session);
   } catch (err) {

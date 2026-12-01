@@ -1,0 +1,217 @@
+// A server in memory that keeps the rules of the real one (migrations 0001 and 0002): each
+// operation applies once, every change takes the next seq, an edit keeps the version it
+// replaced. The SQL tests hold the real one to the same rules; this one lets the device's
+// side be tested without a database, and made to fail in the ways a network does.
+import { tagsOf } from "@feed/shared/tags";
+import { localDate } from "@feed/shared/time";
+import {
+  type Op,
+  type OpResult,
+  type PullPage,
+  type ThoughtRow,
+  type Transport,
+  TransportError,
+} from "@feed/local";
+
+export class FakeServer {
+  seq = 0;
+  thoughts = new Map<string, ThoughtRow>();
+  revisions: { id: string; revision: number; body: string }[] = [];
+  tombstones: { table: string; id: string; seq: number }[] = [];
+  applied = new Set<string>();
+  /** Every operation that arrived, replays included, in order. */
+  received: Op[] = [];
+  /** How many calls of each kind were made. */
+  calls = { apply: 0, pull: 0, pullInitial: 0 };
+
+  offline = false;
+  signedOut = false;
+  /** The next answer to `apply` is lost on the way back: the server did the work. */
+  loseNextAnswer = false;
+  /** `apply` is not accepted at all when one of the operations has this id. */
+  poison: string | null = null;
+
+  private stamp(row: ThoughtRow): ThoughtRow {
+    const next = { ...row, seq: ++this.seq, updated_at: new Date().toISOString() };
+    this.thoughts.set(next.id, next);
+    return next;
+  }
+
+  private applyOne(op: Op): void {
+    if (op.kind === "thought.create") {
+      const t = op.thought;
+      if (this.thoughts.has(t.id)) return;
+      if (!Intl.supportedValuesOf("timeZone").includes(t.tz) && t.tz !== "UTC")
+        throw new Refusal("22023", `Unknown time zone: ${t.tz}`);
+      if (t.body.trim() === "" && !t.sketch_id)
+        throw new Refusal("23514", "fd_thoughts_content_chk");
+      const now = new Date().toISOString();
+      this.stamp({
+        sketch_id: null,
+        lat: null,
+        lng: null,
+        accuracy_m: null,
+        place_id: null,
+        weather: null,
+        reply_to: null,
+        prompt_id: null,
+        map_x: null,
+        map_y: null,
+        pinned: false,
+        source: "app",
+        ...t,
+        local_date: localDate(Date.parse(t.written_at), t.tz),
+        revision: 1,
+        tags: tagsOf(t.body),
+        created_at: now,
+        updated_at: now,
+        deleted_at: null,
+        edit_conflict: false,
+        seq: 0,
+      });
+      return;
+    }
+    const row = this.thoughts.get(op.id);
+    if (!row) throw new Refusal("P0002", "There is no such thought");
+    if (op.kind === "thought.edit") {
+      const next = { ...row, ...op.changes };
+      const edited =
+        next.body !== row.body ||
+        next.written_at !== row.written_at ||
+        next.place_id !== row.place_id ||
+        next.sketch_id !== row.sketch_id;
+      if (edited) this.revisions.push({ id: row.id, revision: row.revision, body: row.body });
+      this.stamp({
+        ...next,
+        local_date: localDate(Date.parse(next.written_at), next.tz),
+        tags: tagsOf(next.body),
+        revision: row.revision + (edited ? 1 : 0),
+        edit_conflict: row.edit_conflict || op.base_revision < row.revision,
+      });
+    } else if (op.kind === "thought.delete")
+      this.stamp({ ...row, deleted_at: row.deleted_at ?? new Date().toISOString() });
+    else if (op.kind === "thought.restore") this.stamp({ ...row, deleted_at: null });
+    else this.stamp({ ...row, pinned: op.pinned });
+  }
+
+  /** A thought is purged from the trash. */
+  purge(id: string): void {
+    this.thoughts.delete(id);
+    this.tombstones.push({ table: "fd_thoughts", id, seq: ++this.seq });
+  }
+
+  private check(): void {
+    if (this.offline) throw new TransportError("network", "offline");
+    if (this.signedOut) throw new TransportError("auth", "signed out");
+  }
+
+  /** What a device talks to. */
+  transport(): Transport {
+    return {
+      apply: async (ops) => {
+        this.check();
+        this.calls.apply++;
+        if (ops.length > 100)
+          throw new TransportError("refused", "At most 100 operations at a time");
+        if (this.poison && ops.some((op) => op.op_id === this.poison))
+          throw new TransportError("refused", "The operation could not be read");
+        const results: OpResult[] = [];
+        for (const op of ops) {
+          this.received.push(op);
+          if (this.applied.has(op.op_id)) {
+            results.push({ op_id: op.op_id, status: "replayed" });
+            continue;
+          }
+          try {
+            this.applyOne(op);
+            this.applied.add(op.op_id);
+            results.push({ op_id: op.op_id, status: "applied" });
+          } catch (error) {
+            if (!(error instanceof Refusal)) throw error;
+            results.push({
+              op_id: op.op_id,
+              status: "refused",
+              code: error.code,
+              message: error.message,
+            });
+          }
+        }
+        if (this.loseNextAnswer) {
+          this.loseNextAnswer = false;
+          throw new TransportError("network", "the answer was lost");
+        }
+        return results;
+      },
+      pull: async (since, limit) => {
+        this.check();
+        this.calls.pull++;
+        const changed = [
+          ...[...this.thoughts.values()]
+            .filter((t) => t.seq > since)
+            .map((t) => ({ seq: t.seq, thought: t })),
+          ...this.tombstones.filter((t) => t.seq > since).map((t) => ({ seq: t.seq, gone: t })),
+        ]
+          .sort((a, b) => a.seq - b.seq)
+          .slice(0, limit);
+        if (changed.length === 0) return { seq: since, more: false };
+        const page: PullPage = {
+          seq: changed.at(-1)!.seq,
+          more: changed.length === limit,
+          thoughts: [],
+          tombstones: [],
+        };
+        for (const change of changed) {
+          if ("thought" in change) page.thoughts!.push(wire(change.thought));
+          else page.tombstones!.push(change.gone);
+        }
+        return page;
+      },
+      pullInitial: async (before, limit) => {
+        this.check();
+        this.calls.pullInitial++;
+        const newest = [...this.thoughts.values()].sort((a, b) =>
+          a.written_at === b.written_at
+            ? a.id < b.id
+              ? 1
+              : -1
+            : a.written_at < b.written_at
+              ? 1
+              : -1,
+        );
+        const from = before
+          ? newest.filter(
+              (t) =>
+                t.written_at < before.written_at ||
+                (t.written_at === before.written_at && t.id < before.id),
+            )
+          : newest;
+        const thoughts = from.slice(0, limit).map(wire);
+        return { thoughts, more: thoughts.length === limit, ...(before ? {} : { seq: this.seq }) };
+      },
+    };
+  }
+}
+
+class Refusal extends Error {
+  code: string;
+  constructor(code: string, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+/** A thought as Postgres writes it into JSON: its moments with an offset, not a `Z`. */
+function wire(row: ThoughtRow): ThoughtRow {
+  const moment = (value: string) =>
+    value.replace(
+      /(\.\d+)?Z$/,
+      (_, ms: string | undefined) => `${ms && ms !== ".000" ? ms : ""}+00:00`,
+    );
+  return {
+    ...row,
+    written_at: moment(row.written_at),
+    created_at: moment(row.created_at),
+    updated_at: moment(row.updated_at),
+    deleted_at: row.deleted_at && moment(row.deleted_at),
+  };
+}

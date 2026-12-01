@@ -60,6 +60,12 @@ Editing a thought writes the previous `body`, `sketch_id`, `written_at` and `pla
 
 Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged by the server job with a tombstone row (`fd_tombstones`) so devices that were offline learn of it. Sketches with no thought left are purged with it.
 
+## Sync functions (migration 0002)
+
+- `fd_apply_ops(ops jsonb)` applies up to 100 of a device's operations in order, each exactly once (spec 06), and `fd_apply_op` is one of them. `fd_pull(since_seq, lim)` and `fd_pull_initial(before_written_at, before_id, lim)` are the two pulls. All run as the caller, under row level security.
+- `fd_thoughts.edit_conflict` is set when an edit arrives that was made on a version since replaced.
+- The time zone of a thought is checked by trying it (`fd_known_tz`): it must be a zone's name, not an offset or a rule written out. The first migration looked it up in `pg_timezone_names`, which cost about 40 ms a thought.
+
 ## Acceptance criteria
 
 - [x] Migrations create every table, index, trigger and policy above; re-running them changes nothing (db test). (`tests/db/migrations.test.ts`)

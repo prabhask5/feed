@@ -20,7 +20,7 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 
 ## iOS specifics
 
-- Storage: request persistence; Settings shows the storage used and whether it is persistent. If iOS evicts the store (rare for Home Screen apps), the next launch re-syncs from the server automatically; unsent outbox entries are the only data at risk, which is why the outbox is flushed eagerly whenever online.
+- Storage: persistence is asked for when the first thought is stamped; Settings shows the storage used and whether it is persistent. If iOS evicts the store (rare for Home Screen apps), the next launch re-syncs from the server automatically; unsent outbox entries are the only data at risk, which is why the outbox is flushed eagerly whenever online.
 - Haptics: the native switch trick on iOS (as in Stellar) for the stamp, riffle landing and errors; `navigator.vibrate` elsewhere; nothing simulated where neither exists.
 - Geolocation, push and Pencil behaviours in the Home Screen app are verified on a real device and written in CLAUDE.md §5.
 - Status bar tap scrolls to top; the system back swipe works on pushed screens.
@@ -28,7 +28,7 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 ## Acceptance criteria
 
 - [x] Lighthouse PWA installability checks pass; manifest and splash screens present for every listed size (unit + e2e). (the checks Lighthouse made, as tests: `tests/unit/pwa.test.ts`; `tests/e2e/pwa.spec.ts` "the page says it is an app")
-- [ ] The full app works offline after one online launch: every screen opens and every local feature works with the network off (e2e suite in offline mode).
-- [ ] A new deployment activates on the next launch, not mid-session (e2e with two builds).
+- [x] The full app works offline after one online launch: every screen opens and every local feature works with the network off (e2e suite in offline mode). (`tests/offline/journal.spec.ts`, on every screen there is so far)
+- [x] A new deployment activates on the next launch, not mid-session (e2e with two builds). (`tests/e2e/pwa.spec.ts` "a new edition waits")
 - [ ] Safe areas: layouts correct with simulated insets on every screen (visual baselines with inset classes, as in Stellar).
 - [ ] Composer stays above the keyboard with no jump (WebKit iPhone e2e with visualViewport resize).

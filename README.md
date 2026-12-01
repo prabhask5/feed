@@ -14,7 +14,7 @@ With Docker:
 docker compose up --build
 ```
 
-Then open <http://localhost:3000>, or <http://localhost:3000/demo> for the demo. The first visit is the setup wizard: it asks for your Supabase (its URL and two keys), prepares the database, and has you choose a passcode, which is then the way in on every device. On each device Feed locks itself after five minutes away and opens again with the passcode, or Face ID or Touch ID, with or without a network. Forgot it? Start once with `RESET_PASSCODE=true` and choose another; your thoughts are not touched.
+Then open <http://localhost:3000>, or <http://localhost:3000/demo> for the demo. The first visit is the setup wizard: it asks for your Supabase (its URL and two keys), prepares the database, and has you choose a passcode, which is then the way in on every device. Thoughts are kept on the device first and sent when there is a network, so Feed works with none. On each device Feed locks itself after five minutes away and opens again with the passcode, or Face ID or Touch ID, with or without a network. Forgot it? Start once with `RESET_PASSCODE=true` and choose another; your thoughts are not touched.
 
 Feed runs as one container with a volume at `/data`. It needs no environment variables; the optional ones are listed in [`docs/configuration.md`](docs/configuration.md). Set `FEED_DEMO_ONLY=true` to serve nothing but the demo.
 

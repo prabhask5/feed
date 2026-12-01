@@ -88,9 +88,29 @@ function refusal(text: string, url: string): boolean {
 /** Starts watching a page. Call before it navigates. */
 export async function watch(page: Page): Promise<Watch> {
   const seen: string[] = [];
+  // When the test takes the network away, a request that was on its way fails, and the
+  // browser says so in the console. That is the network's doing, not the app's: such a
+  // message is let through while the network is off and for a moment after it changes.
+  const context = page.context();
+  let cut = 0;
+  let off = false;
+  const setOffline = context.setOffline.bind(context);
+  context.setOffline = async (offline: boolean) => {
+    off = offline;
+    cut = Date.now();
+    await setOffline(offline);
+    cut = Date.now();
+  };
+  const networkCut = (text: string) =>
+    (off || Date.now() - cut < 3000) &&
+    /^Failed to load resource: (WebKit encountered an internal error|net::ERR_(INTERNET_DISCONNECTED|NETWORK_CHANGED|FAILED))/.test(
+      text,
+    );
   page.on("console", (message) => {
-    if (message.type() !== "error" || refusal(message.text(), message.location().url)) return;
-    seen.push(`console: ${message.text()}`);
+    const text = message.text();
+    if (message.type() !== "error" || refusal(text, message.location().url) || networkCut(text))
+      return;
+    seen.push(`console: ${text}`);
   });
   page.on("pageerror", (error) => seen.push(`console: uncaught ${error.message}`));
   page.on("request", (request) => {

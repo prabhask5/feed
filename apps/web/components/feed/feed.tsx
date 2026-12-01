@@ -17,6 +17,7 @@ import { DAY, GAP, MONTH, rowOfDay, THOUGHT, YEAR } from "@/lib/feed/rows";
 import { stampDate } from "@/lib/demo/words";
 import { Calendar } from "./calendar";
 import { Composer } from "./composer";
+import { DemoTools } from "./composer-tools";
 import { Scrubber } from "./scrubber";
 import { DayHeader, MonthRule, prepare, QuietGap, ThoughtEntry } from "./thought";
 import { useFeed } from "./use-feed";
@@ -116,7 +117,7 @@ export function Feed({ night: forced, draft }: { night?: boolean; draft?: string
           onClick={() => scrollTo(0, 0)}
         />
       </div>
-      <Composer draft={draft} onStamp={stampThought} />
+      <Composer draft={draft} onStamp={stampThought} tools={<DemoTools />} />
       {mine.length > 0 && (
         <ol className="page just-stamped" aria-label="Just stamped">
           {mine.map((thought, i) => (
