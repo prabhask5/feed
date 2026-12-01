@@ -16,6 +16,7 @@ export default tseslint.config(
       "tests/test-results/**",
       "tests/playwright-report/**",
       "tests/**/.tmp/**",
+      "packages/db/src/bundle.generated.ts",
     ],
   },
   js.configs.recommended,

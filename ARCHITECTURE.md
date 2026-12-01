@@ -15,6 +15,7 @@ The rules for changing the code are in [CLAUDE.md](CLAUDE.md); the commands in [
 - [The look](#the-look)
 - [The feed](#the-feed)
 - [The app shell](#the-app-shell)
+- [The database](#the-database)
 - [Seed archives and the demo](#seed-archives-and-the-demo)
 - [The web app today](#the-web-app-today)
 - [Configuration](#configuration)
@@ -48,15 +49,17 @@ The design that the spec describes adds the owner's own Supabase (Postgres, auth
 
 Internal packages export TypeScript source and are compiled by Next; there is no per-package build.
 
-| Path                                            | What it is today                                                                                                                                                         |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/web`                                      | The Next.js app: the home page, the feed at `/demo`, the `/design` surface, the health endpoint; its workers (`workers/`) and service worker (`sw/`), bundled by esbuild |
-| `packages/paper`                                | The art toolkit: strokes, fills, paper and ink textures, lettering, stamps, ornaments, sky, maps, charts                                                                 |
-| `packages/shared`                               | Pure logic: the seeded random generator, the seed archives, time, the thought model, configuration, health                                                               |
-| `packages/ui-tokens`                            | `tokens.json` and the CSS variables generated from it: paper and inks by day and by night, type, motion                                                                  |
-| `packages/db`, `packages/local`, `packages/ink` | Typechecked, empty: the database, the on-device store and the sketch engine arrive with their milestones                                                                 |
-| `scripts/`                                      | `bake.ts`, `fonts.ts`, `metrics.ts`, `coast.ts`, `check-budgets.mjs`, `perf-table.mjs`, `check-hygiene.sh`, `check-links.mjs`, the configuration doc generator           |
-| `tests/`                                        | Every test                                                                                                                                                               |
+| Path                             | What it is today                                                                                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web`                       | The Next.js app: the home page, the feed at `/demo`, the `/design` surface, the health endpoint; its workers (`workers/`) and service worker (`sw/`), bundled by esbuild |
+| `packages/paper`                 | The art toolkit: strokes, fills, paper and ink textures, lettering, stamps, ornaments, sky, maps, charts                                                                 |
+| `packages/shared`                | Pure logic: the seeded random generator, the seed archives, time, the thought model, configuration, health                                                               |
+| `packages/ui-tokens`             | `tokens.json` and the CSS variables generated from it: paper and inks by day and by night, type, motion                                                                  |
+| `packages/db`                    | The SQL migrations (`migrations/*.sql`), embedded in a module by `pnpm db:bundle`, and the runner that applies them under an advisory lock                               |
+| `packages/local`, `packages/ink` | Typechecked, empty: the on-device store and the sketch engine arrive with their milestones                                                                               |
+| `dev/supabase`                   | A small Supabase-compatible stack for tests and local development                                                                                                        |
+| `scripts/`                       | `bake.ts`, `fonts.ts`, `metrics.ts`, `coast.ts`, `check-budgets.mjs`, `perf-table.mjs`, `check-hygiene.sh`, `check-links.mjs`, the configuration doc generator           |
+| `tests/`                         | Every test                                                                                                                                                               |
 
 ## The art toolkit
 
@@ -119,6 +122,15 @@ Today the feed reads the demo archive, generated in the browser; the on-device s
 - **Installable**: a manifest (`app/manifest.ts`), an icon drawn with the toolkit, and launch images for sixteen iPhone and iPad screens by day and by night, all baked by `pnpm bake`.
 - **The service worker** (`apps/web/sw/sw.ts`, built after `next build`) keeps one cache per build: the shell of every page, every file of the build, the fonts, the workers, the icons and the page's paper; the rest of the art follows in the background. A new build waits until the old one's windows have closed. After one visit the app opens with no network.
 
+## The database
+
+Rules live in Postgres. `packages/db/migrations/0001_core.sql` creates every table of spec 04, each with row level security (`user_id = auth.uid()`), prefixed `fd_` so that Feed can share a Supabase project with other apps. Nothing in the app reads or writes them yet.
+
+- **The pull cursor.** Every synced row gets a new `seq` from one sequence on every insert and update, and a device pulls "everything after the seq I have". A transaction that writes a synced table first takes a lock it holds until it commits, so the order of seqs is the order of commits and a pull never misses a row.
+- **A thought's page** is `local_date`, generated from the moment it was written and its own time zone. **An edit** is kept: a trigger writes the previous version to `fd_thought_revisions`, which nothing may change. **A hard delete** leaves a tombstone.
+- **Shared rules have shared fixtures.** Tags (`fd_tags` and `packages/shared/src/tags.ts`) and the day and hour of a moment in a zone are computed in both SQL and TypeScript; `tests/fixtures/` holds one set of cases that both must agree with.
+- Migrations are idempotent and immutable once shipped. The runner applies them at boot; the whole set can also be pasted into a SQL editor.
+
 ## Seed archives and the demo
 
 `packages/shared/src/seed/` generates invented archives from a seed and a last day: `small` (2 years), `demo` (10 years, about 12,000 thoughts, written to read like a real person's decade) for the demo and the design, and `large` (40 years, 200,000 thoughts) for performance. Text comes from an invented corpus and templated variety, never from real people's writing. The invented life is lived in three homes in turn (Portland, Edinburgh, Kyoto) with trips elsewhere, so archives cross time zones and clock changes.
@@ -153,16 +165,17 @@ Today the feed reads the demo archive, generated in the browser; the on-device s
 
 All tests are in `tests/`.
 
-| Layer       | Where                              | What it proves                                                                                                                                                                                                                                                                   |
-| ----------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | `tests/unit/*.test.ts` (Vitest)    | The toolkit is deterministic and shaped right; the bake reproduces; seeds are deterministic; tokens and their CSS agree and every ink can be read on its paper; the feed's rows and heights; the manifest and launch images; configuration; health; hygiene rules; the art rules |
-| Build       | `tests/build/*.test.ts`            | Assertions over the build output (static shells)                                                                                                                                                                                                                                 |
-| End to end  | `tests/e2e/*.spec.ts` (Playwright) | The feed, the app shell (installable, open offline), the design screens, demo-only mode and health, in five projects: WebKit iPhone and iPad, Chromium phone and desktop, Firefox                                                                                                |
-| Invariants  | `tests/e2e/support/invariants.ts`  | After **every** e2e test: no console errors, no third-party requests, no accessibility violations (axe), and in Chromium no long task and no layout shift; a meta-test proves a bad page fails each                                                                              |
-| Performance | `tests/perf/*.spec.ts`             | Time to cursor, frames, blank frames, long tasks, layout shift and memory against `budgets.json`, on the large archive                                                                                                                                                           |
-| Visual      | `tests/visual/*.spec.ts`           | Every screen by day and by night, on a phone (WebKit) and a desktop (Chromium), against the baselines in `tests/visual/baselines/` (drawn on Linux, by CI)                                                                                                                       |
-| Offline     | `tests/layers.config.ts` project   | Arrives with the on-device store (the stage runs and passes with no tests until then)                                                                                                                                                                                            |
-| Image       | `tests/image/smoke.sh`             | Each image, for each architecture, runs as non-root, passes its own health check, serves health, keeps `/data` across a restart, and in demo-only mode sends every page to the demo                                                                                              |
+| Layer       | Where                                                  | What it proves                                                                                                                                                                                                                                                                   |
+| ----------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit        | `tests/unit/*.test.ts` (Vitest)                        | The toolkit is deterministic and shaped right; the bake reproduces; seeds are deterministic; tokens and their CSS agree and every ink can be read on its paper; the feed's rows and heights; the manifest and launch images; configuration; health; hygiene rules; the art rules |
+| Build       | `tests/build/*.test.ts`                                | Assertions over the build output (static shells)                                                                                                                                                                                                                                 |
+| Database    | `tests/db/*.test.ts` (Vitest, against the local stack) | Migrations are idempotent; row level security; the pull cursor under concurrent writers; revisions; parity with TypeScript                                                                                                                                                       |
+| End to end  | `tests/e2e/*.spec.ts` (Playwright)                     | The feed, the app shell (installable, open offline), the design screens, demo-only mode and health, in five projects: WebKit iPhone and iPad, Chromium phone and desktop, Firefox                                                                                                |
+| Invariants  | `tests/e2e/support/invariants.ts`                      | After **every** e2e test: no console errors, no third-party requests, no accessibility violations (axe), and in Chromium no long task and no layout shift; a meta-test proves a bad page fails each                                                                              |
+| Performance | `tests/perf/*.spec.ts`                                 | Time to cursor, frames, blank frames, long tasks, layout shift and memory against `budgets.json`, on the large archive                                                                                                                                                           |
+| Visual      | `tests/visual/*.spec.ts`                               | Every screen by day and by night, on a phone (WebKit) and a desktop (Chromium), against the baselines in `tests/visual/baselines/` (drawn on Linux, by CI)                                                                                                                       |
+| Offline     | `tests/layers.config.ts` project                       | Arrives with the on-device store (the stage runs and passes with no tests until then)                                                                                                                                                                                            |
+| Image       | `tests/image/smoke.sh`                                 | Each image, for each architecture, runs as non-root, passes its own health check, serves health, keeps `/data` across a restart, and in demo-only mode sends every page to the demo                                                                                              |
 
 **CI** is the shared pipeline ([prabhask5/standards](https://github.com/prabhask5/standards)) with the stages in `tests/ci.toml`: `static`, `unit`, `db`, `build` (with the build archive the browser stages download), `e2e` (one job per Playwright project, read from the config), `layers` (visual, perf, offline), and `images` (both targets × both architectures, under QEMU for arm64). Every test file must be covered by a stage; Playwright retries a failed test once and reports it as flaky; `ci / required` gates merges into `main`, which takes squash-merged pull requests only.
 

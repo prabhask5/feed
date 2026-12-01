@@ -12,3 +12,4 @@ packages/ui-tokens/css
 apps/web/lib/feed/metrics.json
 # managed by prabhask5/standards
 .github/workflows/ci.yml
+packages/db/src/bundle.generated.ts

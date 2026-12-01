@@ -13,7 +13,7 @@ git config core.hooksPath .githooks   # format, lint, typecheck and hygiene befo
 pnpm dev                              # http://localhost:3000; the feed at /demo, the design at /design
 ```
 
-There is no local Supabase stack yet: the journal's data layer arrives with M3, and with it `dev/` and `pnpm stack:up`.
+The database tests need the local stack: `pnpm stack:up` starts a small Supabase-compatible stack from `dev/supabase` (Postgres on 54422, the gateway on 54421), and `pnpm stack:down` stops it and deletes its data.
 
 ## Commands
 
@@ -28,6 +28,9 @@ There is no local Supabase stack yet: the journal's data layer arrives with M3, 
 | `pnpm hygiene`                                    | `scripts/check-hygiene.sh` (add `--release` for the end state)                                                                |
 | `pnpm links`                                      | The relative links in the Markdown files resolve                                                                              |
 | `pnpm test`                                       | Unit tests                                                                                                                    |
+| `pnpm stack:up` / `stack:down`                    | The local Supabase-compatible stack ([`dev/README.md`](../dev/README.md))                                                     |
+| `pnpm test:db`                                    | The SQL tests, against the stack                                                                                              |
+| `pnpm db:bundle`                                  | Re-embed `packages/db/migrations/*.sql` after adding a migration                                                              |
 | `pnpm test:build`                                 | Assertions over the build output (after `pnpm build`)                                                                         |
 | `pnpm test:e2e [--project=<name>]`                | Playwright against the standalone build (after `pnpm build`)                                                                  |
 | `pnpm test:perf` / `test:visual` / `test:offline` | The layers of `tests/layers.config.ts`, against the build                                                                     |
@@ -49,7 +52,7 @@ CI is the shared pipeline ([prabhask5/standards](https://github.com/prabhask5/st
 | -------- | -------------------------------------------------------------------------------------------------- |
 | `static` | format, lint, typecheck, knip, links, hygiene, the configuration doc, the baked art, the token CSS |
 | `unit`   | `pnpm test`                                                                                        |
-| `db`     | `pnpm test:db` (no tests until M3)                                                                 |
+| `db`     | starts the stack, then `pnpm test:db`                                                              |
 | `build`  | build, build assertions, budgets, and an archive of the build for the browser stages               |
 | `e2e`    | one job per Playwright project, read from `tests/playwright.config.ts`                             |
 | `layers` | visual, perf and offline                                                                           |

@@ -1,0 +1,94 @@
+[
+  {
+    "body": "Walked the long way round. #walk",
+    "tags": ["walk"]
+  },
+  {
+    "body": "#idea a map of everywhere I've waited",
+    "tags": ["idea"]
+  },
+  {
+    "body": "Two tags #Walk and #walk are one",
+    "tags": ["walk"]
+  },
+  {
+    "body": "#first then #second, then #first again",
+    "tags": ["first", "second"]
+  },
+  {
+    "body": "no tags here, just a # alone",
+    "tags": []
+  },
+  {
+    "body": "a#b is not a tag, nor is C#",
+    "tags": []
+  },
+  {
+    "body": "see https://example.com/page#section and http://example.com/#top",
+    "tags": []
+  },
+  {
+    "body": "but a tag after a link works: https://example.com #link",
+    "tags": ["link"]
+  },
+  {
+    "body": "(#bracketed) [#square] {#curly} \"#quoted\" '#single' “#curved”",
+    "tags": ["bracketed", "square", "curly", "quoted", "single", "curved"]
+  },
+  {
+    "body": "ends with punctuation #done. #also! #and? #comma, #colon:",
+    "tags": ["done", "also", "and", "comma", "colon"]
+  },
+  {
+    "body": "#snake_case and #with-hyphen and #with.dot",
+    "tags": ["snake_case", "with"]
+  },
+  {
+    "body": "#café #École #ÜBER #naïve",
+    "tags": ["café", "école", "über", "naïve"]
+  },
+  {
+    "body": "#москва and #Привет",
+    "tags": ["москва", "привет"]
+  },
+  {
+    "body": "#京都 の朝 #朝ごはん",
+    "tags": ["京都", "朝ごはん"]
+  },
+  {
+    "body": "#2026 #1st #a1b2",
+    "tags": ["2026", "1st", "a1b2"]
+  },
+  {
+    "body": "line one\n#second_line\n\t#tabbed",
+    "tags": ["second_line", "tabbed"]
+  },
+  {
+    "body": "#one#two",
+    "tags": ["one"]
+  },
+  {
+    "body": "##double",
+    "tags": []
+  },
+  {
+    "body": "#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "tags": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  {
+    "body": "non breaking #space",
+    "tags": ["space"]
+  },
+  {
+    "body": "email me@example.com #mail",
+    "tags": ["mail"]
+  },
+  {
+    "body": "#a",
+    "tags": ["a"]
+  },
+  {
+    "body": "",
+    "tags": []
+  }
+]

@@ -22,7 +22,7 @@
     "budgets": "node scripts/check-budgets.mjs",
     "test": "vitest run --config tests/vitest.config.ts --project unit",
     "test:build": "vitest run --config tests/vitest.config.ts --project build",
-    "test:db": "vitest run --config tests/vitest.config.ts --project db --passWithNoTests",
+    "test:db": "vitest run --config tests/vitest.config.ts --project db",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
     "test:visual": "playwright test --config tests/layers.config.ts --project visual-phone --project visual-desktop",
     "test:perf": "playwright test --config tests/layers.config.ts --project perf",
@@ -34,11 +34,15 @@
     "screenshots": "node tests/support/screenshots.ts",
     "tokens": "pnpm --filter @feed/ui-tokens generate",
     "metrics": "node scripts/metrics.ts",
-    "perf": "rm -f tests/test-results/perf.json && pnpm test:perf; node scripts/perf-table.mjs"
+    "perf": "rm -f tests/test-results/perf.json && pnpm test:perf; node scripts/perf-table.mjs",
+    "stack:up": "docker compose -f dev/supabase/docker-compose.yml up -d --wait",
+    "stack:down": "docker compose -f dev/supabase/docker-compose.yml down -v",
+    "db:bundle": "pnpm --filter @feed/db bundle"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@feed/db": "workspace:*",
     "@feed/paper": "workspace:*",
     "@feed/shared": "workspace:*",
     "@feed/ui-tokens": "workspace:*",
@@ -49,11 +53,13 @@
     "@playwright/test": "^1.65.1",
     "@types/fontkit": "^2.0.9",
     "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fontkit": "^3.0.0",
     "globals": "^17.14.0",
     "knip": "^6.49.0",
+    "pg": "^8.23.1",
     "prettier": "^3.10.1",
     "sharp": "^0.35.5",
     "subset-font": "^2.9.0",
@@ -70,7 +76,8 @@
           "tests/**/*.{test,spec}.ts",
           "tests/support/*.ts",
           "tests/*.config.ts",
-          "tests/e2e/support/*.{ts,mjs}"
+          "tests/e2e/support/*.{ts,mjs}",
+          "tests/db/support/*.ts"
         ],
         "project": [
           "scripts/**",
@@ -90,6 +97,15 @@
       "packages/*": {
         "project": [
           "src/**/*.ts"
+        ]
+      },
+      "packages/db": {
+        "entry": [
+          "scripts/*.ts"
+        ],
+        "project": [
+          "src/**/*.ts",
+          "scripts/**/*.ts"
         ]
       }
     },
