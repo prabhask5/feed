@@ -37,7 +37,7 @@ script=$(pick '\.(ts|tsx|js|mjs|cjs)$')
 text=$(pick '(\.(ts|tsx|js|mjs|cjs|css|sh|sql|yml|yaml|json|md|toml|html)|(^|/)Dockerfile|\.env\.example)$' | grep -v '^pnpm-lock\.yaml$' || true)
 
 # top-level: only the paths a reader expects at the root.
-allowed='README.md CLAUDE.md LICENSE SECURITY.md CHANGELOG.md package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json budgets.json Dockerfile docker-compose.yml .env.example eslint.config.mjs .github apps packages dev docs scripts tests .gitignore .dockerignore .prettierrc.json .prettierignore'
+allowed='README.md CLAUDE.md ARCHITECTURE.md LICENSE SECURITY.md CHANGELOG.md package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json budgets.json Dockerfile docker-compose.yml .env.example eslint.config.mjs .github apps packages dev docs scripts tests .gitignore .dockerignore .prettierrc.json .prettierignore .githooks'
 ((release)) || allowed="$allowed .claude"
 for top in $(echo "$files" | cut -d/ -f1 | sort -u); do
   [[ " $allowed " == *" $top "* ]] || problem top-level "$top"
@@ -88,8 +88,9 @@ skipped=$(pick '^tests/.*\.(ts|tsx|mjs)$' | while IFS= read -r f; do
 done)
 problem skipped-test "$skipped"
 
-# unpinned-action: every action is pinned to a commit.
-problem unpinned-action "$(search 'uses:' "$(pick '^\.github/.*\.ya?ml$')" | grep -vE 'uses:[[:space:]]*(\./|[^[:space:]]+@[0-9a-f]{40}([[:space:]]|$))' || true)"
+# unpinned-action: every action is pinned to a commit. The one exception is the shared CI
+# pipeline (prabhask5/standards), which the managed ci.yml follows at `main` by design.
+problem unpinned-action "$(search 'uses:' "$(pick '^\.github/.*\.ya?ml$')" | grep -vE 'uses:[[:space:]]*(\./|[^[:space:]]+@[0-9a-f]{40}([[:space:]]|$)|prabhask5/standards/\.github/workflows/pipeline\.yml@main([[:space:]]|$))' || true)"
 
 # personal-data: no real addresses or paths of the machine the code was written on.
 # (An image named for its pixel density, `tile@2x.webp`, is not an address.)

@@ -16,7 +16,7 @@ The rules of the owner's other projects: `top-level`, `stray-file`, `large-file`
 
 ## Repository settings (owner)
 
-Squash merge only, delete branches on merge, a ruleset on `main` requiring `required` and linear history, private vulnerability reporting, the `preview` label.
+Squash merge only, delete branches on merge, a ruleset on `main` requiring `ci / required` and linear history (applied by the shared standard's reconciler), private vulnerability reporting, the `preview` label.
 
 ## Acceptance criteria
 

@@ -38,7 +38,7 @@ pnpm perf                # the speed budgets, measured on 200,000 thoughts
 pnpm screenshots         # every design screen, phone and desktop
 ```
 
-Before pushing: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`. [`CLAUDE.md`](CLAUDE.md) describes the architecture and the rules of the codebase.
+Before pushing: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`. [`docs/development.md`](docs/development.md) has every command; [`ARCHITECTURE.md`](ARCHITECTURE.md) explains how what exists works; [`CLAUDE.md`](CLAUDE.md) holds the rules of the codebase.
 
 ## Security
 
@@ -46,4 +46,4 @@ See [`SECURITY.md`](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © 2026 Prabhas Kurapati
