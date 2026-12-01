@@ -1,6 +1,6 @@
 "use client";
 
-// The feed of a direction on the demo archive: the composer, the pinned strip, days, months,
+// The feed on the demo archive: the composer, the pinned strip, days, months,
 // quiet gaps and year title pages. Days are made a few at a time as the page is scrolled.
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,9 +18,9 @@ import {
   today,
   type Page,
 } from "@/lib/demo/archive";
-import { cityOf, count, stampDate } from "@/lib/demo/words";
-import { type Direction } from "./directions";
-import { DayHeader, MonthRule, QuietGap, StampMark, ThoughtScrap } from "./thought";
+import { cityOf, count, dayTitle, stampDate } from "@/lib/demo/words";
+import { LOOK } from "./look";
+import { DayHeader, MonthRule, QuietGap, StampMark, ThoughtEntry } from "./thought";
 
 const firstWords = (text: string) => {
   const line = text.split("\n")[0] ?? "";
@@ -93,7 +93,7 @@ function usePinned(): Thought[] {
 }
 
 /** The opening page of a year: reached, going back in time, after the year's last day. */
-function YearTitle({ year, direction }: { year: number; direction: Direction }) {
+function YearTitle({ year }: { year: number }) {
   const [facts, setFacts] = useState<{
     thoughts: number;
     first?: Thought;
@@ -139,9 +139,9 @@ function YearTitle({ year, direction }: { year: number; direction: Direction }) 
       <Numerals
         text={String(year)}
         seed={year}
-        height={direction.id === "c" ? 150 : 120}
+        height={150}
         className="year-numerals"
-        {...direction.numerals}
+        {...LOOK.numerals}
       />
       <p className="year-count">{facts ? `${count(facts.thoughts)} thoughts` : " "}</p>
       <div className="bookends">
@@ -161,7 +161,6 @@ function YearTitle({ year, direction }: { year: number; direction: Direction }) 
             text={place.toUpperCase()}
             seed={year * 7 + i}
             shape={i % 2 ? "ticket" : "rectangle"}
-            direction={direction}
           />
         ))}
       </div>
@@ -169,7 +168,7 @@ function YearTitle({ year, direction }: { year: number; direction: Direction }) 
         <Doodle
           name={["fern", "twig", "boat", "kite", "lighthouse", "mountains"][year % 6] as string}
           seed={year}
-          tool={direction.tool}
+          tool={LOOK.tool}
           size={84}
         />
       </span>
@@ -178,16 +177,10 @@ function YearTitle({ year, direction }: { year: number; direction: Direction }) 
 }
 
 /** The blank scrap at the top of today's page. */
-function Composer({
-  direction,
-  draft,
-  onStamp,
-}: {
-  direction: Direction;
-  draft: string;
-  onStamp: (text: string) => void;
-}) {
-  const [text, setText] = useState(draft);
+function Composer({ draft, onStamp }: { draft: string; onStamp: (text: string) => void }) {
+  const [text, setText] = useState("");
+  // A draft is restored after the page is on screen: the shell the server sends holds no thought.
+  useEffect(() => setText(draft), [draft]);
   const field = useRef<HTMLTextAreaElement>(null);
 
   const stampIt = () => {
@@ -199,7 +192,7 @@ function Composer({
 
   return (
     <form
-      className={`composer${direction.scraps.length ? " stock stock-plain" : ""}`}
+      className="composer"
       onSubmit={(event) => {
         event.preventDefault();
         stampIt();
@@ -232,7 +225,7 @@ function Composer({
           <Doodle name="hourglass" seed={4} tool="ink" size={18} />
           now
         </span>
-        <Link className="chip" href={`/design/${direction.id}/sketch`} aria-label="Sketch instead">
+        <Link className="chip" href={`/design/sketch`} aria-label="Sketch instead">
           <Doodle name="pencil" seed={5} tool="ink" size={18} />
           sketch
         </Link>
@@ -245,12 +238,10 @@ function Composer({
 }
 
 export function Feed({
-  direction,
   night = false,
   start,
   draft = "",
 }: {
-  direction: Direction;
   night?: boolean;
   /** The first day shown, when it is not today. */
   start?: string;
@@ -320,16 +311,11 @@ export function Feed({
       {!start && (
         <>
           <span className="ribbon" aria-hidden="true" />
-          <Composer direction={direction} draft={draft} onStamp={stampThought} />
+          <Composer draft={draft} onStamp={stampThought} />
           {mine.length > 0 && (
             <ol className="page just-stamped" aria-label="Just stamped">
               {mine.map((thought, i) => (
-                <ThoughtScrap
-                  key={thought.id}
-                  thought={thought}
-                  direction={direction}
-                  fresh={i === 0}
-                />
+                <ThoughtEntry key={thought.id} thought={thought} fresh={i === 0} />
               ))}
             </ol>
           )}
@@ -354,25 +340,18 @@ export function Feed({
           const newYear = before && before.date.slice(0, 4) !== page.date.slice(0, 4);
           return (
             <Fragment key={page.date}>
-              {newYear && (
-                <YearTitle year={Number(before.date.slice(0, 4))} direction={direction} />
-              )}
-              {newMonth && <MonthRule month={page.date.slice(0, 7)} direction={direction} />}
+              {newYear && <YearTitle year={Number(before.date.slice(0, 4))} />}
+              {newMonth && <MonthRule month={page.date.slice(0, 7)} />}
               {quiet > 7 && <QuietGap days={quiet} />}
-              <li className="day">
-                <section aria-labelledby={`day-${page.date}`}>
-                  <DayHeader
-                    date={page.date}
-                    thoughts={page.thoughts}
-                    direction={direction}
-                    night={night}
-                  />
+              <li className="day" id={`day-${page.date}`}>
+                {/* Named outright: in Firefox a section named by a heading inside it crashed the page under axe. */}
+                <section aria-label={dayTitle(page.date)}>
+                  <DayHeader date={page.date} thoughts={page.thoughts} night={night} />
                   <ol className="page">
                     {page.thoughts.map((thought) => (
-                      <ThoughtScrap
+                      <ThoughtEntry
                         key={thought.id}
                         thought={thought}
-                        direction={direction}
                         answering={answers.get(thought.id)}
                       />
                     ))}

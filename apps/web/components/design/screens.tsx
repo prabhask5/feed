@@ -1,6 +1,6 @@
 "use client";
 
-// The other screens of a direction, each on the demo archive: search, the places map, a
+// The other screens of a each on the demo archive: search, the places map, a
 // year book, the lock, a sketch in progress and the type specimen.
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -11,7 +11,6 @@ import {
   heat,
   mapHeight,
   project,
-  rect,
   rectangle,
   scribble,
 } from "@feed/paper";
@@ -20,8 +19,8 @@ import { archiveStart } from "@feed/shared/seed";
 import { Doodle, Ink, Numerals, once } from "@/components/paper/ink";
 import { demoArchive, scan, today } from "@/lib/demo/archive";
 import { cityOf, count, dayTitle, MONTHS } from "@/lib/demo/words";
-import { type Direction } from "./directions";
-import { StampMark, ThoughtScrap } from "./thought";
+import { LOOK } from "./look";
+import { StampMark, ThoughtEntry } from "./thought";
 
 /** Runs a scan of the archive and gives its result when it has finished. */
 function useScan<T>(
@@ -51,7 +50,7 @@ function useScan<T>(
 
 const thisYear = () => Number(today().slice(0, 4));
 
-export function Search({ direction }: { direction: Direction }) {
+export function Search() {
   const [query, setQuery] = useState("rain");
   const term = query.trim().toLowerCase();
   const found = useScan(undefined, undefined, term, () => {
@@ -118,7 +117,7 @@ export function Search({ direction }: { direction: Direction }) {
           </h2>
           <ol className="page">
             {thoughts.map((t) => (
-              <ThoughtScrap key={t.id} thought={t} direction={direction} find={found?.term} />
+              <ThoughtEntry key={t.id} thought={t} find={found?.term} />
             ))}
           </ol>
         </section>
@@ -127,7 +126,7 @@ export function Search({ direction }: { direction: Direction }) {
   );
 }
 
-export function Places({ direction }: { direction: Direction }) {
+export function Places() {
   const places = useScan(undefined, undefined, "places", () => {
     const cities = new Map<string, { count: number; lat: number; lng: number }>();
     const spots = new Map<string, number>();
@@ -158,7 +157,7 @@ export function Places({ direction }: { direction: Direction }) {
       <div className="map">
         <Ink
           box={[width, height]}
-          weight={direction.tool === "chalk" ? 2.6 : 1.8}
+          weight={2.6}
           label="A map of where your thoughts were written"
           className="map-drawing"
         >
@@ -167,11 +166,7 @@ export function Places({ direction }: { direction: Direction }) {
             const [x, y] = project(at.lat, at.lng, width);
             const r = 5 + Math.sqrt(at.count) * 0.55;
             return (
-              <g
-                key={city}
-                className="map-pin"
-                style={{ color: `var(--stamp-${i % direction.stampInks})` }}
-              >
+              <g key={city} className="map-pin">
                 <path
                   d={once(`pin|${city}`, () =>
                     ellipse(x, y, r, r, { seed: hash(city), tool: "ink", passes: 2 }),
@@ -194,8 +189,7 @@ export function Places({ direction }: { direction: Direction }) {
             <StampMark
               text={name.toUpperCase()}
               seed={hash(name)}
-              shape={i % 2 ? "rectangle" : direction.stamp}
-              direction={direction}
+              shape={i % 2 ? "rectangle" : "ticket"}
             />
             <span className="margin-count">{count(n)}</span>
           </li>
@@ -211,7 +205,7 @@ const STOP = new Set(
   ),
 );
 
-export function YearBook({ direction }: { direction: Direction }) {
+export function YearBook() {
   const year = thisYear() - 1;
   const book = useScan(`${year}-12-31`, `${year}-01-01`, String(year), () => {
     const perDay = new Map<string, number>();
@@ -277,9 +271,9 @@ export function YearBook({ direction }: { direction: Direction }) {
       <Numerals
         text={String(year)}
         seed={year}
-        height={direction.id === "c" ? 130 : 104}
+        height={130}
         className="year-numerals"
-        {...direction.numerals}
+        {...LOOK.numerals}
       />
       {/* Everything below arrives in one piece, so nothing on the page moves. */}
       {book && (
@@ -317,7 +311,7 @@ export function YearBook({ direction }: { direction: Direction }) {
                 key={word}
                 style={{
                   fontSize: `${0.95 + (n / topWord) * 1.5}rem`,
-                  color: `var(--pencil-${i % direction.pencils})`,
+                  color: `var(--pencil-${i % LOOK.pencils})`,
                 }}
               >
                 {word}{" "}
@@ -332,7 +326,7 @@ export function YearBook({ direction }: { direction: Direction }) {
               </p>
               <ol className="page">
                 {book.busiest.thoughts.slice(0, 3).map((t) => (
-                  <ThoughtScrap key={t.id} thought={t} direction={direction} />
+                  <ThoughtEntry key={t.id} thought={t} />
                 ))}
               </ol>
             </>
@@ -343,19 +337,15 @@ export function YearBook({ direction }: { direction: Direction }) {
   );
 }
 
-export function Lock({ direction }: { direction: Direction }) {
+export function Lock() {
   const [typed, setTyped] = useState(0);
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "←"];
   const frame = (key: string, i: number) =>
-    once(`key|${direction.id}|${key}`, () =>
-      direction.id === "b"
-        ? rect(3, 3, 62, 62, { seed: i + 40, tool: "ink", passes: 2 })
-        : ellipse(34, 34, 29, 29, { seed: i + 40, tool: direction.tool }),
-    );
+    once(`key|${key}`, () => ellipse(34, 34, 29, 29, { seed: i + 40, tool: LOOK.tool }));
   return (
     <div className="lock">
       <span className="lock-doodle" style={{ color: "var(--pencil-0)" }}>
-        <Doodle name="key" seed={9} tool={direction.tool} size={72} />
+        <Doodle name="key" seed={9} tool={LOOK.tool} size={72} />
       </span>
       <h1 className="lock-title">Feed</h1>
       <p className="lock-hint">your passcode</p>
@@ -389,12 +379,7 @@ export function Lock({ direction }: { direction: Direction }) {
                 setTyped((n) => (key === "←" ? Math.max(0, n - 1) : Math.min(6, n + 1)))
               }
             >
-              <Ink
-                box={[68, 68]}
-                size={68}
-                weight={direction.tool === "chalk" ? 2.6 : 1.6}
-                className="key-frame"
-              >
+              <Ink box={[68, 68]} size={68} weight={2.6} className="key-frame">
                 <path d={frame(key, i)} />
               </Ink>
               <span>{key}</span>
@@ -408,13 +393,13 @@ export function Lock({ direction }: { direction: Direction }) {
 
 const INKS = ["graphite", "black", "ink blue", "red pencil", "ochre"];
 
-export function SketchPad({ direction }: { direction: Direction }) {
-  const tool = direction.tool;
+export function SketchPad() {
+  const tool = LOOK.tool;
   return (
     <div className="sketchpad">
       <h1 className="screen-title">A sketch</h1>
       <div
-        className={`canvas stock stock-${direction.scraps[0] ?? direction.page}`}
+        className={`canvas stock stock-${LOOK.page.day}`}
         role="img"
         aria-label="A drawing in progress: a house, a tree, the sun and two birds"
       >
@@ -475,57 +460,40 @@ export function SketchPad({ direction }: { direction: Direction }) {
   );
 }
 
-export function TypeSpecimen({ direction }: { direction: Direction }) {
+export function TypeSpecimen() {
   return (
     <div className="type-specimen">
       <h1 className="screen-title">Type</h1>
       <section>
-        <h2>Reading · {direction.faces.reading}</h2>
+        <h2>Reading · {LOOK.faces.reading}</h2>
         <p className="body">
-          The heron was back on the weir, standing like a question nobody had asked. I walked the
-          long way round by the water and thought about how a city becomes yours one corner at a
-          time. 0123456789
+          A page of ordinary sentences, set to be read for years: the quick grey heron, a jug of
+          plum wine, five dozen boxes and a lazy dog by the river. 0123456789
         </p>
         <p className="body">
-          Made the lentil soup tonight. <em>Better than last time.</em>{" "}
-          <span className="tag">#kitchen</span>
+          With <em>a pencil underline</em> for emphasis and the red pencil for a{" "}
+          <span className="tag">#tag</span>.
         </p>
       </section>
       <section>
-        <h2>Hand · {direction.faces.hand}</h2>
+        <h2>Hand · {LOOK.faces.hand}</h2>
         <p className="hand-large">Tuesday, the 1st of December</p>
         <p className="hand-small">
           eleven quiet days · what&rsquo;s on your mind · the first, the last
         </p>
       </section>
       <section>
-        <h2>Stamp · {direction.faces.stamp}</h2>
+        <h2>Stamp · {LOOK.faces.stamp}</h2>
         <p className="stamps">
-          <StampMark
-            text="07:42 · SELLWOOD, PORTLAND"
-            seed={5}
-            shape="rectangle"
-            direction={direction}
-          />
-          <StampMark
-            text="23:10 · KAMO RIVER, KYOTO"
-            seed={9}
-            shape="ticket"
-            direction={direction}
-          />
-          <StampMark
-            text={"KYOTO\n30 NOV"}
-            seed={2}
-            shape="circle"
-            direction={direction}
-            size={9}
-          />
+          <StampMark text="07:42 · SELLWOOD, PORTLAND" seed={5} shape="rectangle" />
+          <StampMark text="23:10 · KAMO RIVER, KYOTO" seed={9} shape="ticket" />
+          <StampMark text={"KYOTO\n30 NOV"} seed={2} shape="circle" size={9} />
         </p>
       </section>
       <section>
         <h2>Year numerals · drawn</h2>
-        <Numerals text="2027" seed={2027} height={90} {...direction.numerals} />
-        <Numerals text="2072" seed={2072} height={90} {...direction.numerals} />
+        <Numerals text="2027" seed={2027} height={90} {...LOOK.numerals} />
+        <Numerals text="2072" seed={2072} height={90} {...LOOK.numerals} />
       </section>
     </div>
   );

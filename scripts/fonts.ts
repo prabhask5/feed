@@ -39,14 +39,8 @@ const face = (
 });
 
 const FACES: Face[] = [
-  face("newsreader", "Newsreader", "400-normal", TEXT),
-  face("literata", "Literata", "400-normal", TEXT),
   face("fraunces", "Fraunces", "400-normal", TEXT),
-  face("caveat", "Caveat", "500-normal", LABEL),
-  face("kalam", "Kalam", "400-normal", LABEL),
   face("shadows-into-light", "Shadows Into Light", "400-normal", LABEL),
-  face("courier-prime", "Courier Prime", "400-normal", LABEL),
-  face("special-elite", "Special Elite", "400-normal", LABEL, "Apache License 2.0"),
   face("barlow-condensed", "Barlow Condensed", "500-normal", LABEL),
 ];
 

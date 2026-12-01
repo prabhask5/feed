@@ -1,5 +1,5 @@
 import { type Metadata } from "next";
-import { DIRECTIONS, SCREENS, type Screen } from "@/components/design/directions";
+import { SCREENS, type Screen } from "@/components/design/look";
 import { ScreenView } from "@/components/design/screen-view";
 
 export const dynamicParams = false;
@@ -10,9 +10,9 @@ export async function generateMetadata({
 }: {
   params: Promise<{ screen: Screen }>;
 }): Promise<Metadata> {
-  return { title: `${DIRECTIONS.a.name} — ${SCREENS[(await params).screen]}` };
+  return { title: `Feed — ${SCREENS[(await params).screen]}` };
 }
 
 export default async function Page({ params }: { params: Promise<{ screen: Screen }> }) {
-  return <ScreenView direction="a" screen={(await params).screen} />;
+  return <ScreenView screen={(await params).screen} />;
 }

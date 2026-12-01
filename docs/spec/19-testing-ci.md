@@ -25,7 +25,7 @@ An archive is a pure function of its specification, and so is each of its days: 
 
 ## CI
 
-`.github/workflows/ci.yml` on pull requests and pushes to `main`: `static` (format, lint, typecheck, knip, links, hygiene, test location, baked-asset drift, token drift, configuration doc drift), `unit`, `db`, `build` (build, build assertions, budgets), `e2e` (one job per project, matrix read from the Playwright config), `visual`, `perf`, `offline`, `images` (both variants for both architectures, each run by `tests/image/smoke.sh`), and **`required`**, which fails unless every other job succeeded. `required` is the only check the ruleset needs. Actions are pinned by commit; Dependabot for npm and Actions.
+`.github/workflows/ci.yml` on pull requests and pushes to `main`: `static` (format, lint, typecheck, knip, links, hygiene, test location, baked-asset drift by `pnpm bake:check`, token drift, configuration doc drift), `unit`, `db`, `build` (build, build assertions, budgets), `e2e` (one job per project, matrix read from the Playwright config), `visual`, `perf`, `offline`, `images` (both variants for both architectures, each run by `tests/image/smoke.sh`), and **`required`**, which fails unless every other job succeeded. `required` is the only check the ruleset needs. Actions are pinned by commit; Dependabot for npm and Actions.
 
 Never make CI green by weakening a test, a baseline or a budget.
 

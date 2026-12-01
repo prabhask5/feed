@@ -6,12 +6,6 @@ The files in this directory are subsets of open typefaces, taken from the Fontso
 
 | File | Typeface | Licence |
 | --- | --- | --- |
-| `newsreader-400-normal.woff2` | Newsreader | SIL Open Font License 1.1 |
-| `literata-400-normal.woff2` | Literata | SIL Open Font License 1.1 |
 | `fraunces-400-normal.woff2` | Fraunces | SIL Open Font License 1.1 |
-| `caveat-500-normal.woff2` | Caveat | SIL Open Font License 1.1 |
-| `kalam-400-normal.woff2` | Kalam | SIL Open Font License 1.1 |
 | `shadows-into-light-400-normal.woff2` | Shadows Into Light | SIL Open Font License 1.1 |
-| `courier-prime-400-normal.woff2` | Courier Prime | SIL Open Font License 1.1 |
-| `special-elite-400-normal.woff2` | Special Elite | Apache License 2.0 |
 | `barlow-condensed-500-normal.woff2` | Barlow Condensed | SIL Open Font License 1.1 |

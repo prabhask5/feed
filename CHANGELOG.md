@@ -11,3 +11,5 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - A demo page at `/demo` that shows the newest pages of an invented ten-year archive, generated in the browser.
 - Demo-only mode (`FEED_DEMO_ONLY=true`), in which every page is the demo.
 - A container image in two variants, `feed` and `feed-lite`, and a compose file.
+- The art toolkit: a sketchy stroke, fills, paper stocks, stamps, more than a hundred margin doodles, the moon and weather, chart primitives, drawn year numerals and a pencil map of the world.
+- The design, an artist's sketchbook, as working screens on the demo archive at `/design`: feed, year title page, composer and stamp, sketch, search, places, year book, lock and night.

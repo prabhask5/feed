@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { type ReactNode } from "react";
 import { Doodle } from "@/components/paper/ink";
-import { type Direction, type Screen } from "./directions";
+import { LOOK, type Screen } from "./look";
 
 const TOOLS: { icon: string; label: string; screen: Screen }[] = [
   { icon: "pencil", label: "Write", screen: "compose" },
@@ -11,45 +11,33 @@ const TOOLS: { icon: string; label: string; screen: Screen }[] = [
   { icon: "gear", label: "Settings", screen: "lock" },
 ];
 
-/** The desk, the tool tray and the open page that every screen of a direction sits on. */
+/** The desk, the tool tray and the open page that every screen sits on. */
 export function Shell({
-  direction,
   night = false,
   bare = false,
   children,
 }: {
-  direction: Direction;
   night?: boolean;
   /** No tray: the lock screen shows only the cover. */
   bare?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="dz" data-direction={direction.id} data-theme={night ? "night" : "day"}>
+    <div className="dz" data-theme={night ? "night" : "day"}>
       <div className="desk">
         {!bare && (
-          <nav className={`tray stock stock-${direction.page}`} aria-label="Main">
+          <nav
+            className={`tray stock stock-${LOOK.page[night ? "night" : "day"]}`}
+            aria-label="Main"
+          >
             {TOOLS.map((tool, i) => (
-              <Link
-                key={tool.icon}
-                href={`/design/${direction.id}/${tool.screen}`}
-                aria-label={tool.label}
-              >
-                <Doodle
-                  name={tool.icon}
-                  seed={i + 11}
-                  tool={direction.tool === "chalk" ? "chalk" : "ink"}
-                  size={30}
-                />
+              <Link key={tool.icon} href={`/design/${tool.screen}`} aria-label={tool.label}>
+                <Doodle name={tool.icon} seed={i + 11} tool={"chalk"} size={30} />
               </Link>
             ))}
           </nav>
         )}
-        <main
-          className={`book stock stock-${night && direction.id === "c" ? "black" : direction.page}`}
-        >
-          {children}
-        </main>
+        <main className={`book stock stock-${LOOK.page[night ? "night" : "day"]}`}>{children}</main>
       </div>
     </div>
   );

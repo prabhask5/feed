@@ -1,7 +1,7 @@
-// Takes the screenshots a design pull request shows: every screen of every direction, on a
-// phone and on a desktop, with the demo archive and a frozen clock.
+// Takes the screenshots a design pull request shows: every screen, on a phone and on a
+// desktop, with the demo archive and a frozen clock.
 //
-//   pnpm build && pnpm screenshots [--out dir] [--only a/feed]
+//   pnpm build && pnpm screenshots [--out dir] [--only feed]
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -20,7 +20,6 @@ mkdirSync(out, { recursive: true });
 
 const PORT = 3190;
 const NOW = new Date("2026-11-30T21:30:00");
-const DIRECTIONS = ["a", "b", "c"];
 const SCREENS = [
   "feed",
   "year",
@@ -60,7 +59,7 @@ try {
     ["phone", phone],
     ["desktop", desktop],
   ];
-  const pages = ["specimen", ...DIRECTIONS.flatMap((d) => SCREENS.map((s) => `${d}/${s}`))].filter(
+  const pages = ["specimen", ...SCREENS].filter(
     (name) => !values.only || name.startsWith(values.only),
   );
   for (const name of pages) {
@@ -71,18 +70,18 @@ try {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForLoadState("networkidle");
       await page.waitForTimeout(700);
-      if (name.endsWith("/year")) {
+      if (name === "year") {
         await page.locator(".year-title").scrollIntoViewIfNeeded();
-        await page.mouse.wheel(0, 260);
+        await page.evaluate(() => window.scrollBy(0, 260));
         await page.waitForTimeout(900);
       }
-      if (name.endsWith("/compose")) {
+      if (name === "compose") {
         await page.getByRole("button", { name: "Stamp" }).click();
         await page.locator("#thought").fill("Lanterns coming on along the canal one by one.");
         await page.waitForTimeout(400);
       }
       await page.screenshot({
-        path: path.join(out, `${name.replace("/", "-")}-${device}.png`),
+        path: path.join(out, `${name}-${device}.png`),
         fullPage: name === "specimen",
       });
       await page.close();

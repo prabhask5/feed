@@ -1,9 +1,9 @@
-/* The three directions of the design milestone. Shared layout first, then what each changes. */
+/* The design on the demo archive: the layout of each screen, then the sketchbook's own marks. */
 
 .dz {
-  --font-reading: "Newsreader";
-  --font-hand: "Caveat";
-  --font-stamp: "Courier Prime";
+  --font-reading: "Fraunces";
+  --font-hand: "Shadows Into Light";
+  --font-stamp: "Barlow Condensed";
   --ink: #1f1c18;
   --graphite: #645d53;
   --accent: #a83426;
@@ -355,12 +355,6 @@
   margin-top: -4px;
   opacity: 0.8;
   pointer-events: none;
-}
-.dz .on-scrap > .margin-doodle {
-  position: absolute;
-  right: -0.9rem;
-  bottom: -1.1rem;
-  margin: 0;
 }
 
 /* ── Stamps ───────────────────────────────────────────────────────────────── */
@@ -747,144 +741,8 @@
   margin-right: 1.5rem;
 }
 
-/* ── A · Field notebook ───────────────────────────────────────────────────── */
-.dz[data-direction="a"] .composer {
-  padding: 0.25rem 0 0.5rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--graphite) 45%, transparent);
-}
-
-/* ── B · Scrapbook ────────────────────────────────────────────────────────── */
-.dz[data-direction="b"] {
-  --font-reading: "Literata";
-  --font-hand: "Kalam";
-  --font-stamp: "Special Elite";
-  --ink: #2a2622;
-  --graphite: #4f463b;
-  --accent: #a8321f;
-  --stamp-0: #a8321f;
-  --stamp-1: #24517f;
-  --stamp-2: #2f6a3d;
-  --pencil-0: #9a3323;
-  --pencil-1: #24517f;
-  --pencil-2: #2f6a3d;
-  --pencil-3: #7d5510;
-  --pencil-4: #6a3f7c;
-  --tape-0: #e8a38c;
-  --tape-1: #9cc3c9;
-  --tape-2: #e9cf7a;
-  --tape-3: #b9c99a;
-  --desk: #3a2d22;
-}
-.dz[data-direction="b"][data-theme="night"] {
-  --ink: #efe9da;
-  --graphite: #b9b09f;
-  --accent: #f0907e;
-  --stamp-0: #f0907e;
-  --stamp-1: #8fb8e8;
-  --stamp-2: #9ad0a4;
-  --pencil-0: #f0907e;
-  --pencil-1: #8fb8e8;
-  --pencil-2: #9ad0a4;
-  --pencil-3: #e6c26a;
-  --pencil-4: #c9a5dc;
-  --tape-0: #8a5a4a;
-  --tape-1: #4f7378;
-  --tape-2: #8a7a3c;
-  --tape-3: #66754c;
-  --desk: #070605;
-}
-.dz[data-direction="b"] :is(h1, h2, h3),
-.dz[data-direction="b"]
-  :is(.month, .gap, .year-count, .hint, .chip, .lock-hint, .busiest, figcaption) {
-  color: var(--ink);
-}
-.dz[data-direction="b"] .ribbon {
-  display: none;
-}
-.dz[data-direction="b"] .day-head h2 {
-  font-size: clamp(1.15rem, 5.3vw, 1.5rem);
-}
-.dz[data-direction="b"] .thought.on-scrap {
-  width: fit-content;
-  max-width: 100%;
-  min-width: min(100%, 15rem);
-  margin-bottom: calc(var(--line) * 1.25);
-}
-.dz[data-direction="b"] .day .thought.on-scrap:nth-child(even) {
-  margin-left: auto;
-}
-.dz .scrap {
-  position: relative;
-  padding: 23px 16px 10px;
-}
-.dz .scrap-shadow {
-  position: absolute;
-  inset: 0;
-  translate: 1px 2px;
-  background: rgba(40, 26, 12, 0.3);
-}
-.dz[data-theme="night"] .scrap-shadow {
-  background: rgba(0, 0, 0, 0.6);
-}
-.dz .tape {
-  position: absolute;
-  top: -11px;
-  opacity: 0.82;
-}
-.dz .clip,
-.dz .staple {
-  position: absolute;
-  top: -20px;
-  color: #6f7175;
-}
-.dz .staple {
-  top: 7px;
-}
-.dz[data-theme="night"] :is(.clip, .staple) {
-  color: #b8bcc2;
-}
-.dz .pin {
-  position: absolute;
-  top: -6px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow:
-    inset -2px -2px 0 rgba(0, 0, 0, 0.22),
-    2px 3px 0 rgba(0, 0, 0, 0.2);
-}
-.dz .corner {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  background: var(--ink);
-  opacity: 0.8;
-}
-.dz .corner-tl {
-  top: -3px;
-  left: -3px;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-.dz .corner-br {
-  right: -3px;
-  bottom: -3px;
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
-}
-.dz[data-direction="b"] .composer {
-  padding: 23px 16px 8px;
-  box-shadow: 1px 2px 0 rgba(40, 26, 12, 0.3);
-}
-.dz[data-direction="b"] .year-title,
-.dz[data-direction="b"] .pinned-note {
-  border: 0;
-}
-
-/* ── C · Artist's sketchbook ─────────────────────────────────────────────── */
-.dz[data-direction="c"] {
-  --font-reading: "Fraunces";
-  --font-hand: "Shadows Into Light";
-  --font-stamp: "Barlow Condensed";
+/* ── The artist's sketchbook: what it sets apart from the bare layout ───────── */
+.dz {
   --ink: #23201c;
   --graphite: #4d4640;
   --accent: #9c3f2a;
@@ -900,7 +758,7 @@
   --reading-size: 1.09rem;
   --desk: #2b2622;
 }
-.dz[data-direction="c"][data-theme="night"] {
+.dz[data-theme="night"] {
   --ink: #f0ebdf;
   --graphite: #b5aea2;
   --accent: #f0a08c;
@@ -914,38 +772,38 @@
   --wash-4: #70602a;
   --desk: #040404;
 }
-.dz[data-direction="c"] .day-head h2 {
+.dz .day-head h2 {
   font-size: clamp(1.35rem, 6.2vw, 2.1rem);
   line-height: 54px;
   color: var(--ink);
 }
-.dz[data-direction="c"] .screen-title {
+.dz .screen-title {
   font-size: 2.6rem;
   color: var(--ink);
 }
-.dz[data-direction="c"] .thought {
+.dz .thought {
   padding-left: 1.1rem;
   margin-bottom: calc(var(--line) * 1.2);
 }
-.dz[data-direction="c"] .mark {
+.dz .mark {
   position: absolute;
   top: 4px;
   left: 0;
   color: var(--graphite);
 }
-.dz[data-direction="c"] .stamp {
+.dz .stamp {
   letter-spacing: 0.1em;
 }
-.dz[data-direction="c"] .margin-doodle {
+.dz .margin-doodle {
   margin-top: -14px;
   opacity: 0.6;
 }
-.dz[data-direction="c"] .composer {
+.dz .composer {
   padding-bottom: 0.5rem;
   border-bottom: 3px solid var(--graphite);
   border-radius: 0 0 60% 3% / 0 0 5px 4px;
 }
-.dz[data-direction="c"] .stamp-button {
+.dz .stamp-button {
   border-width: 3px;
   letter-spacing: 0.2em;
 }

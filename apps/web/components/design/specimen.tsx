@@ -30,7 +30,6 @@ import {
   type ToolName,
 } from "@feed/paper";
 import { Doodle, Ink, Moon, Numerals, WeatherGlyph } from "@/components/paper/ink";
-import { DIRECTIONS } from "./directions";
 import { StampMark } from "./thought";
 
 const STOCKS = [
@@ -55,7 +54,7 @@ function Sheet({ theme }: { theme: "day" | "night" }) {
   );
   const clock = dial(HOURS, { size: 130, seed: 3 });
   return (
-    <div className="dz specimen" data-direction="a" data-theme={theme}>
+    <div className="dz specimen" data-theme={theme}>
       <section className="stock stock-plain" aria-label={`The toolkit by ${theme}`}>
         <h2>{night ? "By night" : "By day"}</h2>
 
@@ -203,7 +202,6 @@ function Sheet({ theme }: { theme: "day" | "night" }) {
                 text={shape === "circle" ? "KYOTO\n30 NOV" : "07:42 · SELLWOOD, PORTLAND"}
                 seed={i + 4}
                 shape={shape}
-                direction={DIRECTIONS.b}
                 size={shape === "circle" ? 9 : 11}
               />
               <figcaption>{shape}</figcaption>
