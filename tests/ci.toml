@@ -68,6 +68,8 @@ timeout = 45
 before = [
   "pnpm install --frozen-lockfile",
   "tar -xzf build.tgz",
+  # The journal is set up against the local Supabase-compatible stack.
+  "pnpm stack:up",
   "pnpm exec playwright install --with-deps $(node scripts/playwright-browser.mjs {matrix.project})",
 ]
 run = "pnpm test:e2e --project={matrix.project}"

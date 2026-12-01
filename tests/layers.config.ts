@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 import { JOURNAL_URL } from "./playwright.config.ts";
 
 const here = import.meta.dirname;
+/** These layers have a server of their own, which nobody sets up. */
+const LAYERS_URL = `http://127.0.0.1:${Number(new URL(JOURNAL_URL).port) + 5}`;
 
 /**
  * The Playwright layers beside the e2e suite: visual baselines, performance traces and the
@@ -14,7 +16,7 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   reporter: [["list"]],
-  use: { baseURL: JOURNAL_URL },
+  use: { baseURL: LAYERS_URL },
   snapshotPathTemplate: path.join(here, "visual/baselines/{arg}-{projectName}{ext}"),
   projects: [
     // The baselines are made on Linux, where CI compares them; WebKit there paints at 1×.
@@ -44,10 +46,12 @@ export default defineConfig({
     { name: "offline", testDir: path.join(here, "offline"), use: { ...devices["iPhone 15 Pro"] } },
   ],
   webServer: {
-    command: `node ${path.join(here, "e2e/support/serve-standalone.mjs")} ${new URL(JOURNAL_URL).port}`,
+    command: `node ${path.join(here, "e2e/support/serve-standalone.mjs")} ${new URL(LAYERS_URL).port}`,
     cwd: path.resolve(here, ".."),
-    url: `${JOURNAL_URL}/api/v1/health`,
+    url: `${LAYERS_URL}/api/v1/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // An instance nobody has set up: these layers look at the demo and at the first step of setup.
+    env: { FEED_DATA_DIR: path.join(here, ".tmp/layers") },
   },
 });

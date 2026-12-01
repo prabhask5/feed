@@ -76,5 +76,12 @@ export default defineConfig({
       use: { ...devices["iPad Pro 11"], ...webkitOnLinux },
     },
   ],
-  webServer: [server(JOURNAL_URL, {}), server(DEMO_ONLY_URL, { FEED_DEMO_ONLY: "true" })],
+  webServer: [
+    // The journal keeps its configuration in a directory the specs can empty (support/journal.ts).
+    server(JOURNAL_URL, { FEED_DATA_DIR: path.join(here, ".tmp/journal") }),
+    server(DEMO_ONLY_URL, {
+      FEED_DEMO_ONLY: "true",
+      FEED_DATA_DIR: path.join(here, ".tmp/demo-only"),
+    }),
+  ],
 });

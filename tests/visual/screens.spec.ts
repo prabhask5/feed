@@ -13,8 +13,10 @@ async function settle(page: Page): Promise<void> {
 }
 
 const SCREENS: Record<string, (page: Page) => Promise<void>> = {
-  home: async (page) => {
-    await page.goto("/");
+  // The first step of setup, on an instance nobody has set up.
+  setup: async (page) => {
+    await page.goto("/setup");
+    await expect(page.getByRole("heading", { name: "Connect your Supabase" })).toBeVisible();
   },
   feed: async (page) => {
     await page.goto("/demo");

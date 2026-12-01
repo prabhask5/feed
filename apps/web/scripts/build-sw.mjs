@@ -18,7 +18,9 @@ const app = resolve(web, ".next/server/app");
 const shells = files(".next/server/app", /\.html$/)
   .map((file) => `/${relative(app, file).replace(/\.html$/, "")}`)
   .filter((path) => !path.split("/").some((part) => part.startsWith("_")))
-  .map((path) => (path === "/index" ? "/" : path));
+  .map((path) => (path === "/index" ? "/" : path))
+  // Setting up and signing in are done with the server, and are not kept for when it is away.
+  .filter((path) => path !== "/setup" && path !== "/signin");
 
 const statics = files(".next/static", /\.(js|css)$/).map(
   (file) => `/_next/static/${relative(resolve(web, ".next/static"), file)}`,

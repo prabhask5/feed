@@ -1,11 +1,12 @@
 // The app as an app (spec 16): installable, and open with no network after one visit.
+import { ensureSetup, signIn } from "../support/journal.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 test("the page says it is an app: a manifest, icons, launch images, the paper's colour", async ({
   page,
   request,
 }) => {
-  await page.goto("/");
+  await page.goto("/demo");
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
   const manifest = await (await request.get(href!)).json();
   expect(manifest.display).toBe("standalone");
@@ -45,7 +46,10 @@ test("after one visit the app opens with no network at all", async ({ page, cont
   await context.setOffline(false);
 });
 
-test("the worker keeps the app's own files and nothing of the API", async ({ page }) => {
+test("the worker keeps the app's own files and nothing of the API", async ({ page, request }) => {
+  // Signed in, so that the home page is a page and not the way to the passcode.
+  await ensureSetup(request);
+  await signIn(page);
   await page.goto("/");
   await expect
     .poll(

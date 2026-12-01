@@ -1,7 +1,8 @@
 // Screen-wide invariants: what must be true of any screen, whatever the test was about
 // (spec 19). They are checked at the end of every e2e test by the `page` fixture.
 //
-//   console       nothing is logged as an error and nothing throws
+//   console       nothing is logged as an error and nothing throws (the API refusing a
+//                 caller is not an error: see `refusal`)
 //   third-party   no request leaves for an origin that is not the instance or its Supabase
 //   axe           no accessibility violation
 //   long-task     once the page has loaded, the main thread never runs one task for longer
@@ -68,11 +69,28 @@ export interface Watch {
   problems(): Promise<string[]>;
 }
 
+/**
+ * The API saying no to a caller (a wrong passcode, a field that is not right, a wait) is an
+ * answer, not a fault, and the page shows it. Chromium writes every such answer to the
+ * console all the same. A failure of the server (5xx), a missing file, or a refusal from
+ * anything but the API is still a problem.
+ */
+function refusal(text: string, url: string): boolean {
+  const status = /^Failed to load resource: the server responded with a status of (\d{3})/.exec(
+    text,
+  )?.[1];
+  return (
+    ["400", "401", "403", "423", "429"].includes(status ?? "") &&
+    new URL(url, "http://127.0.0.1").pathname.startsWith("/api/v1/")
+  );
+}
+
 /** Starts watching a page. Call before it navigates. */
 export async function watch(page: Page): Promise<Watch> {
   const seen: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") seen.push(`console: ${message.text()}`);
+    if (message.type() !== "error" || refusal(message.text(), message.location().url)) return;
+    seen.push(`console: ${message.text()}`);
   });
   page.on("pageerror", (error) => seen.push(`console: uncaught ${error.message}`));
   page.on("request", (request) => {

@@ -1,6 +1,14 @@
+import { ensureSetup, signIn } from "../support/journal.ts";
 import { expect, test } from "./support/fixtures.ts";
 
+test.beforeAll(async ({ playwright, baseURL }) => {
+  const request = await playwright.request.newContext({ baseURL });
+  await ensureSetup(request);
+  await request.dispose();
+});
+
 test("the home page opens and leads to the demo", async ({ page }) => {
+  await signIn(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
   await page.getByRole("link", { name: "demo" }).click();

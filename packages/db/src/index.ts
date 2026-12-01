@@ -6,4 +6,4 @@ export {
   pendingMigrations,
   type Migration,
 } from "./migrations.ts";
-export { connect, runMigrations, type MigrationProgress, type MigrationResult } from "./runner.ts";
+export { connect, runMigrations, runMigrationsWith } from "./runner.ts";

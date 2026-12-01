@@ -20,6 +20,7 @@ import { Doodle, Ink, Numerals, once } from "@/components/paper/ink";
 import { demoArchive, scan, today } from "@/lib/demo/archive";
 import { cityOf, count, dayTitle, MONTHS } from "@/lib/demo/words";
 import { LOOK } from "@/lib/look";
+import { PasscodePad } from "@/components/auth/passcode-pad";
 import { StampMark, ThoughtEntry } from "@/components/feed/thought";
 
 /** Runs a scan of the archive and gives its result when it has finished. */
@@ -338,57 +339,7 @@ export function YearBook() {
 }
 
 export function Lock() {
-  const [typed, setTyped] = useState(0);
-  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "←"];
-  const frame = (key: string, i: number) =>
-    once(`key|${key}`, () => ellipse(34, 34, 29, 29, { seed: i + 40, tool: LOOK.tool }));
-  return (
-    <div className="lock">
-      <span className="lock-doodle" style={{ color: "var(--pencil-0)" }}>
-        <Doodle name="key" seed={9} tool={LOOK.tool} size={72} />
-      </span>
-      <h1 className="lock-title">Feed</h1>
-      <p className="lock-hint">your passcode</p>
-      <p className="lock-dots" role="status" aria-label={`${count(typed)} of six digits entered`}>
-        {Array.from({ length: 6 }, (_, i) => (
-          <Ink key={i} box={[20, 20]} size={18} weight={1.6}>
-            <path
-              d={once(`dot|${i}`, () => ellipse(10, 10, 7, 7, { seed: i + 3, tool: "pencil" }))}
-            />
-            {i < typed && (
-              <path
-                className="shade"
-                d={once(`dotfill|${i}`, () =>
-                  scribble(rectangle(4, 4, 12, 12), { seed: i, gap: 2 }),
-                )}
-              />
-            )}
-          </Ink>
-        ))}
-      </p>
-      <div className="keypad">
-        {keys.map((key, i) =>
-          key === "" ? (
-            <span key={i} />
-          ) : (
-            <button
-              key={key}
-              type="button"
-              aria-label={key === "←" ? "Delete" : key}
-              onClick={() =>
-                setTyped((n) => (key === "←" ? Math.max(0, n - 1) : Math.min(6, n + 1)))
-              }
-            >
-              <Ink box={[68, 68]} size={68} weight={2.6} className="key-frame">
-                <path d={frame(key, i)} />
-              </Ink>
-              <span>{key}</span>
-            </button>
-          ),
-        )}
-      </div>
-    </div>
-  );
+  return <PasscodePad />;
 }
 
 const INKS = ["graphite", "black", "ink blue", "red pencil", "ochre"];
