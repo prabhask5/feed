@@ -89,6 +89,8 @@ export function Home() {
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     mine.current.add(row.id);
+    // From the first thought on, the device is asked to keep the journal for good (spec 16).
+    void navigator.storage?.persist?.().catch(() => false);
     setFresh(row.id);
     kick();
   }, []);

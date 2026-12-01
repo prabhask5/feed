@@ -17,6 +17,7 @@ The rules for changing the code are in [CLAUDE.md](CLAUDE.md); the commands in [
 - [The app shell](#the-app-shell)
 - [The database](#the-database)
 - [Setup, sign-in and the API](#setup-sign-in-and-the-api)
+- [The on-device store and sync](#the-on-device-store-and-sync)
 - [Seed archives and the demo](#seed-archives-and-the-demo)
 - [The web app today](#the-web-app-today)
 - [Configuration](#configuration)
@@ -145,6 +146,17 @@ Everything here is in `apps/web/lib/server`, and none of it is reached by a page
 - **The lock of the app** (`components/auth/lock-gate.tsx`, `lib/client/lock.ts`) wraps the journal's pages (`app/(journal)`). The device decides by itself whether it is locked, from when it was last on screen; a script before the first paint puts the cover on, and the gate then takes the page behind it out of the document. The passcode is checked against the device's own argon2id verifier in `workers/lock.worker.ts`; a passkey opens it too. The pad's code is fetched only when there is a lock to show.
 - **Screens**: `/setup` and `/signin` (`components/auth`). The passcode pad is one component, shared with the lock of the design. The service worker does not keep these two pages: they are done with the server.
 
+## The on-device store and sync
+
+The device is the first home of a thought (`packages/local`). The journal's page reads and writes IndexedDB and nothing else; a worker does the talking.
+
+- **The store** (`store.ts`, `schema.ts`, `idb.ts`). A thought is the server's row, column for column. A write puts the row and its operation into the outbox in one transaction and is saved when that commits. The schema is a list of upgrades, one per version, never edited once shipped.
+- **The engine** (`sync.ts`) sends the outbox in order, a hundred at a time, and pulls: a first sync from the newest thought back, then by `seq`. A page of a pull is written with its cursor in one transaction. No network: it waits a second, doubling to five minutes. Signed out: the outbox is kept. Refused: the operation goes to the dead letters with the reason.
+- **The server's side** is three functions in Postgres (migration 0002): `fd_apply_ops` applies each operation exactly once, `fd_pull` and `fd_pull_initial` hand out rows. The device calls them over PostgREST with the owner's token (`supabase.ts`), and listens on Supabase Realtime only to know when to pull.
+- **One sender.** Every tab starts `workers/sync.worker.ts`; the one holding the `feed-sync` lock runs the engine. Tabs tell it when there may be something to do, and the store tells every tab which thoughts changed.
+- **The page** (`components/journal/home.tsx`, `lib/client/journal.ts`) is the composer and the newest thoughts on the device. The list is its own chunk, so the cursor does not wait for the art toolkit. What arrives from another device waits in a note until asked for, so that nothing on the page moves by itself. M5 replaces the list with the feed.
+- **Tests without a database** run the engine against `tests/support/fake-server.ts`, a server in memory that keeps the real one's rules and fails as a network does; the SQL tests hold the real functions to the same rules.
+
 ## Seed archives and the demo
 
 `packages/shared/src/seed/` generates invented archives from a seed and a last day: `small` (2 years), `demo` (10 years, about 12,000 thoughts, written to read like a real person's decade) for the demo and the design, and `large` (40 years, 200,000 thoughts) for performance. Text comes from an invented corpus and templated variety, never from real people's writing. The invented life is lived in three homes in turn (Portland, Edinburgh, Kyoto) with trips elsewhere, so archives cross time zones and clock changes.
@@ -153,7 +165,7 @@ Everything here is in `apps/web/lib/server`, and none of it is reached by a page
 
 ## The web app today
 
-- `/` is a placeholder, behind setup and sign-in. `/demo` is the feed on the demo archive: the composer with the cursor in it, the pinned strip, days, months, quiet gaps and year title pages, the time ruler and the calendar. `/demo?archive=large` runs it on forty years and 200,000 thoughts.
+- `/` is the journal, behind setup, sign-in and the lock: the composer and the newest thoughts on the device. `/demo` is the feed on the demo archive: the composer with the cursor in it, the pinned strip, days, months, quiet gaps and year title pages, the time ruler and the calendar. `/demo?archive=large` runs it on forty years and 200,000 thoughts.
 - `/design/[screen]`: the screens that are still drawings of what is to be built (a sketch in progress, search results, the places map, a year book, the lock screen, the type), on the demo archive, and at `/design` the specimen of every toolkit primitive.
 - `/api/v1/health` answers `{ status, mode, checks }`: `ok` when every check passes, `degraded` when any fails, so an uptime monitor can watch for the word. `mode` is `demo` when the instance serves only the demo.
 - **Demo-only mode** (`FEED_DEMO_ONLY=true`) sends every page of the journal to the demo (the design screens stay: they run on the same invented archive). It is what preview deployments run, so a preview can never touch a real journal. The value is read through a computed key at run time, so the build can't inline it.
@@ -208,7 +220,7 @@ The full list, with the reasons, is in CLAUDE.md §4 and the spec. The ones that
 
 ## What comes next
 
-The milestones, in order (details in [`docs/milestones.md`](docs/milestones.md)): the local-first store and sync; then capture and the feed on real data, sketching, place, weather and sky, search, the almanac, sparks and meaning; then a performance pass on a real iPhone and the release. This document gains a section for each as it ships.
+The milestones, in order (details in [`docs/milestones.md`](docs/milestones.md)): capture and the feed on real data, sketching, place, weather and sky, search, the almanac, sparks and meaning; then a performance pass on a real iPhone and the release. This document gains a section for each as it ships.
 
 ## Glossary
 

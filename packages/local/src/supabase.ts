@@ -130,6 +130,13 @@ export function listen(
     clearInterval(beat);
     clearTimeout(again);
     clearTimeout(renew);
-    socket?.close();
+    const ws = socket;
+    if (!ws) return;
+    ws.onclose = null;
+    ws.onmessage = null;
+    // A socket still on its way is left to arrive and then closed: closing it before it is
+    // open is, to a browser, an error worth writing down.
+    if (ws.readyState === ws.CONNECTING) ws.onopen = () => ws.close();
+    else ws.close();
   };
 }

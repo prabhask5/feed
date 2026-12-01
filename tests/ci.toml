@@ -88,13 +88,15 @@ timeout = 30
 before = [
   "pnpm install --frozen-lockfile",
   "tar -xzf build.tgz",
+  # The first sync and the offline run are against a journal on the local stack.
+  "pnpm stack:up",
   # The baselines are compared on a phone (WebKit) and a desktop (Chromium).
   "pnpm exec playwright install --with-deps chromium webkit",
 ]
 run = "pnpm test:{matrix.layer}"
 # With the baselines as this run drew them: the baseline of a new screen is taken from here.
 upload = { name = "{matrix.layer}-results", path = ["tests/test-results", "tests/visual/baselines"], when = "always" }
-covers = ["tests/perf/*.spec.ts", "tests/visual/*.spec.ts"]
+covers = ["tests/perf/*.spec.ts", "tests/visual/*.spec.ts", "tests/offline/*.spec.ts"]
 
 # Both images for both architectures, each started and checked the way a host runs it.
 [[stage]]

@@ -12,7 +12,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
 test.beforeEach(() => clearLockout());
 
 const key = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const home = (page: Page) => page.getByText("A journal of passing thoughts");
+const home = (page: Page) => page.getByLabel("what’s on your mind");
 const pad = (page: Page) => page.locator(".cover .lock-dots");
 
 /** Signs in on the sign-in screen, as the owner does: the device then has its own verifier. */
@@ -21,6 +21,11 @@ async function signIn(page: Page, { passkeyOffer = false } = {}): Promise<void> 
   await expect(key(page, "1")).toBeEnabled();
   await page.keyboard.type(PASSCODE);
   await expect(home(page)).toBeVisible();
+  // The composer is in the page as the server sent it; the app is running once it has
+  // read its own store, which it says here.
+  await expect(page.locator(".sync-note")).toHaveAttribute("data-state", "ready", {
+    timeout: 30_000,
+  });
   // The offer of a passkey depends on the machine the browser runs on: answered, but for
   // the test that is about it.
   if (!passkeyOffer) await patch(page, { asked: true });
@@ -90,9 +95,7 @@ test("opened again within the timeout the app is open; after it, locked, with no
   // What the journal's page draws is not hidden: it is not there.
   await expect(later.locator(".behind-lock")).toHaveCount(0);
   await expect(later.locator("main")).toHaveCount(0);
-  expect(await later.evaluate(() => document.body.innerText)).not.toContain(
-    "journal of passing thoughts",
-  );
+  expect(await later.evaluate(() => document.body.innerText)).not.toContain("what’s on your mind");
 
   await later.keyboard.type(PASSCODE);
   await expect(home(later)).toBeVisible();

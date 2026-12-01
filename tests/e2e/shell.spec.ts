@@ -7,13 +7,16 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   await request.dispose();
 });
 
-test("the home page opens and leads to the demo", async ({ page }) => {
+test("the journal opens to the composer, with the cursor in it and nothing of the journal in the page the server sent", async ({
+  page,
+}) => {
   await signIn(page);
+  const sent = await (await page.request.get("/")).text();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
-  await page.getByRole("link", { name: "demo" }).click();
-  await expect(page).toHaveURL(/\/demo$/);
-  await expect(page.locator(".thought").first()).toBeVisible();
+  await expect(page.getByLabel("what’s on your mind")).toBeFocused();
+  // The composer is in the page as the server sent it: the cursor does not wait for a script.
+  expect(sent).toContain("what’s on your mind");
+  expect(sent).not.toContain('class="thought');
 });
 
 test("the demo's thoughts are made in the browser and are not in the page the server sends", async ({

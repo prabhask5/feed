@@ -6,6 +6,54 @@
 -- kept (one current, one a revision) and the thought carries this mark.
 alter table public.fd_thoughts add column if not exists edit_conflict boolean not null default false;
 
+-- ── a faster check of the time zone ────────────────────────────────────────
+-- 0001 looked every thought's zone up in `pg_timezone_names`, a view that reads the zone
+-- files each time it is asked: about 40 ms a thought. The zone is now tried instead, which
+-- is what the page column does with it anyway. It must be a name (`Asia/Tokyo`, `UTC`,
+-- `Etc/GMT+5`), not an offset or a rule written out.
+create or replace function public.fd_known_tz(tz text)
+returns boolean language plpgsql immutable parallel safe as $fn$
+begin
+  if tz is null or tz !~ '^[A-Za-z][A-Za-z_]*(/[A-Za-z0-9_+-]+){0,2}$' then
+    return false;
+  end if;
+  perform timestamptz '2000-01-01 00:00:00+00' at time zone tz;
+  return true;
+exception when others then
+  return false;
+end;
+$fn$;
+revoke all on function public.fd_known_tz(text) from public, anon;
+grant execute on function public.fd_known_tz(text) to authenticated, service_role;
+
+create or replace function public.fd_thoughts_before()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $fn$
+begin
+  if tg_op = 'INSERT' or new.tz is distinct from old.tz then
+    if not public.fd_known_tz(new.tz) then
+      raise exception 'Unknown time zone: %', new.tz using errcode = '22023';
+    end if;
+  end if;
+  if tg_op = 'UPDATE' then
+    new.id := old.id;
+    new.user_id := old.user_id;
+    new.created_at := old.created_at;
+    -- An edit keeps what was there before, and counts.
+    if new.body is distinct from old.body or new.sketch_id is distinct from old.sketch_id
+       or new.written_at is distinct from old.written_at or new.place_id is distinct from old.place_id then
+      insert into public.fd_thought_revisions (thought_id, revision, user_id, body, sketch_id, written_at, place_id)
+      values (old.id, old.revision, old.user_id, old.body, old.sketch_id, old.written_at, old.place_id);
+      new.revision := old.revision + 1;
+    else
+      new.revision := old.revision;
+    end if;
+  end if;
+  new.updated_at := now();
+  new.seq := nextval('public.fd_seq');
+  return new;
+end;
+$fn$;
+
 -- ── applying operations ────────────────────────────────────────────────────
 -- One operation, as its own function so that a refusal undoes only itself.
 --   thought.create   { thought: { id, body, written_at, tz, ... } }   insert, or nothing when the id is there

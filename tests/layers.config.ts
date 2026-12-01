@@ -4,6 +4,7 @@ import { JOURNAL_URL } from "./playwright.config.ts";
 
 const here = import.meta.dirname;
 /** These layers have a server of their own, which nobody sets up. */
+const serve = `node ${path.join(here, "e2e/support/serve-standalone.mjs")}`;
 const LAYERS_URL = `http://127.0.0.1:${Number(new URL(JOURNAL_URL).port) + 5}`;
 
 /**
@@ -42,16 +43,29 @@ export default defineConfig({
         launchOptions: { args: ["--disable-frame-rate-limit", "--disable-gpu-vsync"] },
       },
     },
-    // TODO(M4) the offline-capable e2e specs again, with the network off.
+    // The journal with the network off, on the phone it is made for.
     { name: "offline", testDir: path.join(here, "offline"), use: { ...devices["iPhone 15 Pro"] } },
   ],
-  webServer: {
-    command: `node ${path.join(here, "e2e/support/serve-standalone.mjs")} ${new URL(LAYERS_URL).port}`,
-    cwd: path.resolve(here, ".."),
-    url: `${LAYERS_URL}/api/v1/health`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    // An instance nobody has set up: these layers look at the demo and at the first step of setup.
-    env: { FEED_DATA_DIR: path.join(here, ".tmp/layers") },
-  },
+  webServer: [
+    {
+      command: `${serve} ${new URL(LAYERS_URL).port}`,
+      cwd: path.resolve(here, ".."),
+      url: `${LAYERS_URL}/api/v1/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      // An instance nobody has set up: the baselines and the feed's measures look at the demo
+      // and at the first step of setup.
+      env: { FEED_DATA_DIR: path.join(here, ".tmp/layers") },
+    },
+    {
+      // The journal the e2e suite uses, for the layers that need thoughts on a server: the
+      // first sync of a large archive, and the app with the network off.
+      command: `${serve} ${new URL(JOURNAL_URL).port}`,
+      cwd: path.resolve(here, ".."),
+      url: `${JOURNAL_URL}/api/v1/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { FEED_DATA_DIR: path.join(here, ".tmp/journal") },
+    },
+  ],
 });

@@ -53,7 +53,7 @@ test("the passcode opens the sketchbook, and the page never holds the refresh to
   await expect(dots).toHaveAccessibleName("two of six digits entered");
   await type(page, PASSCODE.slice(2));
   await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
+  await expect(page.getByLabel("what’s on your mind")).toBeFocused();
 
   const cookie = (await context.cookies()).find((c) => c.name === "fd-auth");
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
@@ -152,7 +152,7 @@ test("signing out ends the session at once, and leads back to the passcode", asy
     page.request.get("/api/v1/devices", { headers: bearer(session.access_token) });
   expect((await devices()).status()).toBe(200);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
+  await expect(page.getByLabel("what’s on your mind")).toBeFocused();
 
   expect(await signOut(page)).toEqual({ ok: true });
   expect((await context.cookies()).some((cookie) => cookie.name === "fd-auth")).toBe(false);

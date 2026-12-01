@@ -26,7 +26,7 @@
     "test:e2e": "playwright test --config tests/playwright.config.ts",
     "test:visual": "playwright test --config tests/layers.config.ts --project visual-phone --project visual-desktop",
     "test:perf": "playwright test --config tests/layers.config.ts --project perf",
-    "test:offline": "playwright test --config tests/layers.config.ts --project offline --pass-with-no-tests",
+    "test:offline": "playwright test --config tests/layers.config.ts --project offline",
     "test:image": "bash tests/image/smoke.sh",
     "bake": "node scripts/bake.ts",
     "bake:check": "node scripts/bake.ts --check",

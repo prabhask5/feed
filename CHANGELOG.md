@@ -18,5 +18,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - A setup wizard, and sign-in with a passcode: five wrong tries lock it for a while, and `RESET_PASSCODE=true` lets you choose a new one.
 - An API at `/api/v1` with tokens for other programs, described at `/api/v1/openapi.json`. A program can write a thought with `POST /api/v1/thoughts`.
 - A lock on each device: after five minutes away Feed asks for the passcode again, checks it without the network, and can be opened with Face ID or Touch ID instead.
+- The journal can be written in. A thought is saved on the device the moment it is stamped, with or without a network, and reaches the server exactly once; other devices show it when asked.
+- Feed opens and works with no network after one launch, and a new edition takes over the next time it is opened, never in the middle of a session.
 - Night: black paper, following the system setting.
 - An installable app: a drawn icon, launch images for iPhone and iPad, and a service worker, so Feed opens with no network after one visit.
