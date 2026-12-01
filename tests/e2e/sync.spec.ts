@@ -26,7 +26,7 @@ const onServer = async (mark: string) =>
 
 const field = (page: Page) => page.getByLabel("what’s on your mind");
 const note = (page: Page) => page.locator(".sync-note");
-const latest = (page: Page) => page.getByRole("list", { name: "Latest thoughts" });
+const latest = (page: Page) => page.locator(".days");
 
 /** A device: a browser of its own, signed in, with the journal open and in step with the server. */
 async function open(page: Page, name = "A test browser"): Promise<void> {
@@ -173,7 +173,11 @@ test("thoughts written offline on two devices: both, and the server, end with al
   await Promise.all([page.context().setOffline(true), desk.context.setOffline(true)]);
 
   const writeAll = async (device: Page, who: string) => {
-    for (let i = 0; i < each; i++) await stamp(device, `${who} ${i} ${mark}`);
+    for (let i = 0; i < each; i++) {
+      // One at a time, as they would be written: each is on the page before the next is begun.
+      await stamp(device, `${who} ${i} ${mark}`);
+      await expect(latest(device).getByText(`${who} ${i} ${mark}`, { exact: true })).toBeVisible();
+    }
     await expect
       .poll(async () => (await onDevice(device, mark)).thoughts.length, { timeout: 60_000 })
       .toBe(each);
@@ -328,9 +332,15 @@ test("two tabs share one outbox: every thought is sent once, by one of them", as
   // Twelve operations went, each once, all from the tab that leads.
   expect(sent.reduce((sum, call) => sum + call.ops, 0)).toBe(12);
   expect(new Set(sent.map((call) => call.tab)).size).toBe(1);
-  // What one tab wrote the other shows, when asked.
-  await other.getByRole("button", { name: /from another device: show|changes? from/ }).click();
-  await expect(latest(other).locator(".thought", { hasText: mark })).toHaveCount(12);
+  // What one tab wrote the other shows: at once where that moves nothing, and otherwise when asked.
+  const show = other.getByRole("button", { name: /from another device: show/ });
+  await expect(async () => {
+    if (await show.isVisible()) await show.click();
+    // Both tabs' newest thoughts are on the page (only the rows near the window are drawn).
+    await expect(latest(other).getByText(`First tab 5. ${mark}`)).toBeVisible({ timeout: 1000 });
+    await expect(latest(other).getByText(`Second tab 5. ${mark}`)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  expect((await onDevice(other, mark)).thoughts).toHaveLength(12);
 });
 
 test("signing out with thoughts not yet sent offers to wait, then takes the journal off the device", async ({

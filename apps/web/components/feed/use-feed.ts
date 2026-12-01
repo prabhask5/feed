@@ -6,9 +6,13 @@
 // change above the window is taken up by scrolling, so that nothing on screen moves.
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Thought } from "@feed/shared";
-import { type ArchiveName } from "@feed/shared/seed";
-import { type FromWorker, type ToWorker, type YearFacts } from "@/lib/feed/protocol";
-import { offsetsOf, rowAt, type Rows } from "@/lib/feed/rows";
+import {
+  type FeedSource,
+  type FromWorker,
+  type ToWorker,
+  type YearFacts,
+} from "@/lib/feed/protocol";
+import { DAY, offsetsOf, rowAt, type Rows, THOUGHT } from "@/lib/feed/rows";
 
 /** How far beyond the window rows are kept, in window heights. */
 const OVERSCAN = 1.5;
@@ -38,13 +42,56 @@ export interface FeedList {
   /** How far the window is scrolled into the list, in pixels. */
   position: () => number;
   yearFacts: (year: number) => Promise<YearFacts>;
+  /**
+   * How many days have changes that are not on the page yet, because putting them there
+   * would move what is being read; and the way to put them there.
+   */
+  waiting: number;
+  show: () => void;
+  /**
+   * Puts the row of a thought just written here at the top of its day, at once, when the
+   * day is already in the feed. (A first thought of a day waits the moment the worker takes,
+   * and is then shown as it comes.)
+   */
+  wroteHere: (day: number, height: number) => void;
+}
+
+export interface FeedOptions {
+  /**
+   * Called when new rows are on the page, with the days whose thoughts changed (null: any of
+   * them), whether the change is the owner's own, and how many thoughts a day now has.
+   */
+  onChange?: (days: number[] | null) => void;
+  /**
+   * Asked about days in the window whose thoughts changed: whether the thoughts drawn there
+   * are still what they were (more may have come in after them). The rows say only how many
+   * thoughts a day has, not which.
+   */
+  unmoved?: (days: number[]) => Promise<boolean>;
+}
+
+type RowsMessage = Extract<FromWorker, { type: "rows" }>;
+
+/** The first row of each day, by the day's number. */
+function daysOf(rows: Rows): Map<number, number> {
+  const where = new Map<number, number>();
+  for (let i = 0; i < rows.kinds.length; i++)
+    if (rows.kinds[i] === DAY) where.set(rows.values[i] as number, i);
+  return where;
 }
 
 export function useFeed(
-  archive: ArchiveName | undefined,
-  end: string | undefined,
+  source: FeedSource | undefined,
   list: RefObject<HTMLElement | null>,
+  options: FeedOptions = {},
 ): FeedList {
+  const [waiting, setWaiting] = useState(0);
+  const onChange = useRef(options.onChange);
+  const unmoved = useRef(options.unmoved);
+  useEffect(() => {
+    onChange.current = options.onChange;
+    unmoved.current = options.unmoved;
+  });
   const [rows, setRows] = useState<Rows>();
   const [pinned, setPinned] = useState<Thought[]>([]);
   const [range, setRange] = useState({ first: 0, last: -1 });
@@ -69,6 +116,13 @@ export function useFeed(
     target: undefined as number | undefined,
     /** The rows last chosen for the page. */
     shown: { first: 0, last: -1 },
+    /** The rows on the page, and which set of the worker's they are. */
+    rows: undefined as Rows | undefined,
+    edition: 0,
+    /** Rows that have arrived and are not on the page yet. */
+    held: undefined as RowsMessage | undefined,
+    /** Until when a change is taken to be the owner's own. */
+    ownUntil: 0,
   });
 
   /** How far the window is scrolled into the feed. */
@@ -216,8 +270,149 @@ export function useFeed(
     [elementOf, hold, look, mark, place, position],
   );
 
+  /** Puts a set of rows on the page, keeping what is on screen where it is. */
+  const adopt = useCallback(
+    (data: RowsMessage) => {
+      const s = state.current;
+      const [old, fresh] = [s.rows, data.rows];
+      const measured = new Uint8Array(fresh.heights.length);
+      let move = 0;
+      if (old && old.kinds.length > 0) {
+        const [was, now] = [daysOf(old), daysOf(fresh)];
+        // What the page has measured of a day that has not changed is truer than the worker's figure.
+        const changed = data.changed === null ? null : new Set(data.changed ?? []);
+        if (changed) {
+          for (const [day, to] of now) {
+            const from = was.get(day);
+            const n = fresh.counts[to] as number;
+            if (from === undefined || changed.has(day) || old.counts[from] !== n) continue;
+            for (let k = 0; k <= n; k++) {
+              if (!s.measured[from + k]) continue;
+              fresh.heights[to + k] = s.heights[from + k] as number;
+              measured[to + k] = 1;
+            }
+          }
+        }
+        // The row at the top of the window is found again among the new rows, and the page
+        // scrolled by however far it has moved. With the top of the feed in the window there
+        // is nothing to hold: what comes in pushes the rest down, as writing does.
+        const y = position();
+        if (y > 0) {
+          const at = rowAt(s.offsets, y);
+          const to = sameRow(old, fresh, at, was, now);
+          if (to !== undefined)
+            move = (offsetsOf(fresh.heights)[to] as number) - (s.offsets[at] as number);
+        }
+      }
+      s.rows = fresh;
+      s.edition = data.edition;
+      s.heights = fresh.heights;
+      s.offsets = offsetsOf(s.heights);
+      s.measured = measured;
+      s.held = undefined;
+      s.anchor = undefined;
+      setWaiting(0);
+      setRows(fresh);
+      setPinned(data.pinned);
+      onChange.current?.(old ? (data.changed ?? []) : null);
+      place();
+      if (Math.abs(move) >= 1) scrollBy(0, Math.round(move));
+      look();
+    },
+    [look, place, position],
+  );
+
+  /**
+   * New rows from the worker. They go on the page at once unless that would move what the
+   * owner is looking at: then they wait, and the page says that there is something to show.
+   */
+  const take = useCallback(
+    (data: RowsMessage) => {
+      const s = state.current;
+      const old = s.rows;
+      // Changes that waited are still changes when newer rows arrive.
+      const held = s.held;
+      if (held) {
+        data.changed =
+          held.changed === null || data.changed === null
+            ? null
+            : [...new Set([...(held.changed ?? []), ...(data.changed ?? [])])];
+      }
+      const hold = () => {
+        s.held = data;
+        setWaiting(Math.max(1, data.changed?.length ?? 1));
+      };
+      if (!old || old.kinds.length === 0 || Date.now() < s.ownUntil) return adopt(data);
+      const moved = wouldMove(old, data, s.offsets, position());
+      if (moved === false) return adopt(data);
+      if (moved === true || !unmoved.current) return hold();
+      // The rows in the window are the same rows; whether they are the same thoughts is asked.
+      s.held = data;
+      void unmoved.current(moved).then((same) => {
+        // Newer rows may have come meanwhile: they will ask for themselves.
+        if (s.held !== data) return;
+        if (same) adopt(data);
+        else hold();
+      });
+    },
+    [adopt, position],
+  );
+
+  const show = useCallback(() => {
+    const held = state.current.held;
+    if (held) adopt(held);
+  }, [adopt]);
+  const wroteHere = useCallback(
+    (day: number, height: number) => {
+      const s = state.current;
+      const old = s.rows;
+      const at = old && daysOf(old).get(day);
+      if (!old || at === undefined) {
+        // The day is not in the feed yet. Its heading, and whatever rule belongs above the
+        // day before, are the worker's to make; what it sends next is this thought's.
+        s.ownUntil = Date.now() + 1500;
+        return;
+      }
+      const n = old.kinds.length;
+      const insert = <T extends Uint8Array | Int32Array | Uint16Array | Float32Array>(
+        from: T,
+        value: number,
+      ): T => {
+        const to = new (from.constructor as new (length: number) => T)(n + 1);
+        to.set(from.subarray(0, at + 1));
+        to[at + 1] = value;
+        to.set(from.subarray(at + 1), at + 2);
+        return to;
+      };
+      const fresh: Rows = {
+        kinds: insert(old.kinds, THOUGHT),
+        values: insert(old.values, day),
+        counts: insert(old.counts, 0),
+        heights: insert(s.heights, Math.round(height)),
+      };
+      // The day has one more thought, and each of its others is one further from its top.
+      const count = (old.counts[at] as number) + 1;
+      fresh.counts[at] = count;
+      for (let k = 2; k <= count; k++) fresh.counts[at + k] = k - 1;
+      const measured = new Uint8Array(n + 1);
+      measured.set(s.measured.subarray(0, at + 1));
+      measured.set(s.measured.subarray(at + 1), at + 2);
+      s.rows = fresh;
+      s.heights = fresh.heights;
+      s.offsets = offsetsOf(s.heights);
+      s.measured = measured;
+      // Heights the worker worked out for the rows as they were no longer fit.
+      s.edition = -1;
+      s.anchor = undefined;
+      setRows(fresh);
+      place();
+      look();
+    },
+    [look, place],
+  );
+
   useEffect(() => {
-    if (!archive || !end) return;
+    if (!source) return;
     const s = state.current;
     let stop = () => {};
     // The worker starts once the page has loaded, and not before: the cursor comes first.
@@ -227,14 +422,9 @@ export function useFeed(
       s.width = list.current?.clientWidth ?? innerWidth;
       worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
         if (data.type === "rows") {
-          s.heights = data.rows.heights;
-          s.offsets = offsetsOf(s.heights);
-          s.measured = new Uint8Array(s.heights.length);
-          setRows(data.rows);
-          setPinned(data.pinned);
-          look();
+          take(data);
         } else if (data.type === "heights") {
-          if (data.width !== s.width) return;
+          if (data.width !== s.width || data.edition !== s.edition) return;
           const fresh: [number, number][] = [];
           data.heights.forEach((height, i) => {
             if (!s.measured[data.from + i]) fresh.push([data.from + i, height]);
@@ -245,7 +435,7 @@ export function useFeed(
           s.waiting.delete(data.facts.year);
         }
       };
-      worker.postMessage({ type: "open", archive, end, width: s.width } satisfies ToWorker);
+      worker.postMessage({ type: "open", source, width: s.width } satisfies ToWorker);
 
       s.observer = new ResizeObserver((entries) => {
         const seen: [number, number][] = [];
@@ -289,7 +479,7 @@ export function useFeed(
       removeEventListener("load", start);
       stop();
     };
-  }, [archive, end, list, look, apply]);
+  }, [source, list, look, apply, take]);
 
   // Rows that have left the DOM are no longer watched.
   useLayoutEffect(() => {
@@ -360,5 +550,64 @@ export function useFeed(
     jumpTo,
     position,
     yearFacts,
+    waiting,
+    show,
+    wroteHere,
   };
+}
+
+/** Where a row of the old set is in the new one: by its day, or by the day after it for a rule between days. */
+function sameRow(
+  old: Rows,
+  fresh: Rows,
+  at: number,
+  was: Map<number, number>,
+  now: Map<number, number>,
+): number | undefined {
+  for (let i = at; i < old.kinds.length; i++) {
+    const kind = old.kinds[i];
+    if (kind !== DAY && kind !== THOUGHT) continue;
+    const day = now.get(old.values[i] as number);
+    if (day === undefined) continue;
+    // A rule or a title page just above a day stays just above it.
+    if (i !== at) return Math.max(0, day - (i - at));
+    const within =
+      kind === THOUGHT
+        ? 1 + Math.min(old.counts[i] as number, (fresh.counts[day] as number) - 1)
+        : 0;
+    return day + within;
+  }
+  return was.size === 0 ? 0 : undefined;
+}
+
+/**
+ * Whether putting new rows on the page would move something in the window: a row there is
+ * not the row it was, or, with the top of the feed in the window, something has come in
+ * above. When the rows are the same rows but some of their days have changed thoughts, those
+ * days are given instead, for whoever knows the thoughts to say.
+ */
+function wouldMove(
+  old: Rows,
+  data: RowsMessage,
+  offsets: Float64Array,
+  y: number,
+): boolean | number[] {
+  const fresh = data.rows;
+  const [was, now] = [daysOf(old), daysOf(fresh)];
+  const first = rowAt(offsets, Math.max(0, y));
+  const last = Math.min(old.kinds.length - 1, rowAt(offsets, Math.max(0, y + innerHeight)));
+  const to = sameRow(old, fresh, first, was, now);
+  if (to === undefined || (y <= 0 && to !== first)) return true;
+  const changed = new Set(data.changed ?? []);
+  const unsure = new Set<number>();
+  for (let k = 0; first + k <= last; k++) {
+    const [a, b] = [first + k, to + k];
+    const kind = old.kinds[a];
+    if (kind !== fresh.kinds[b] || old.values[a] !== fresh.values[b]) return true;
+    // A day's heading looks the same however many thoughts the day has.
+    if (kind !== DAY && old.counts[a] !== fresh.counts[b]) return true;
+    if ((kind === DAY || kind === THOUGHT) && changed.has(old.values[a] as number))
+      unsure.add(old.values[a] as number);
+  }
+  return unsure.size > 0 ? [...unsure] : false;
 }

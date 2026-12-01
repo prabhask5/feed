@@ -515,35 +515,52 @@ describe("the local store's versions", () => {
         factory,
       );
       await transact(old, [STORES.thoughts, STORES.outbox], "readwrite", (stores) => {
-        stores[STORES.thoughts]!.put({
-          id: "0190a0c0-0000-7000-8000-000000000001",
-          body: "Kept.",
-          written_at: "2026-01-01T00:00:00.000Z",
+        const thought = (n: number, deleted: string | null) => ({
+          id: `0190a0c0-0000-7000-8000-00000000000${n}`,
+          body: deleted ? "In the trash." : `Kept ${n}.`,
+          written_at: `2026-01-01T0${n}:00:00.000Z`,
+          tz: "UTC",
           local_date: "2026-01-01",
-          deleted_at: null,
+          revision: 1,
+          pinned: false,
+          tags: [],
+          deleted_at: deleted,
         });
+        stores[STORES.thoughts]!.put(thought(1, null));
+        stores[STORES.thoughts]!.put(thought(2, null));
+        stores[STORES.thoughts]!.put(thought(3, "2026-01-02T00:00:00.000Z"));
         stores[STORES.outbox]!.add({
           op: {
             op_id: "0190a0c0-0000-7000-8000-00000000000a",
             kind: "thought.delete",
-            id: "0190a0c0-0000-7000-8000-000000000001",
+            id: "0190a0c0-0000-7000-8000-000000000003",
           },
-          target: "0190a0c0-0000-7000-8000-000000000001",
+          target: "0190a0c0-0000-7000-8000-000000000003",
           at: "2026-01-01T00:00:00.000Z",
         });
       });
       old.close();
       const store = await Store.open({ name, factory });
       open.push(store);
+      // Every thought and every unsent operation is still there,
       expect(
         (await store.all()).map((row) => row.body),
         `from version ${version}`,
-      ).toEqual(["Kept."]);
+      ).toEqual(["Kept 1.", "Kept 2.", "In the trash."]);
       expect(
         (await store.outbox(10)).map((entry) => entry.op.kind),
         `from version ${version}`,
       ).toEqual(["thought.delete"]);
+      // and what a later version reads by is in place: the pages, without the trash.
+      expect([...(await store.dayCounts())], `from version ${version}`).toEqual([
+        ["2026-01-01", 2],
+      ]);
+      expect(
+        (await store.slice("2026-01-01", 0, 5)).map((row) => row.body),
+        `from version ${version}`,
+      ).toEqual(["Kept 2.", "Kept 1."]);
     }
+    expect(DB_VERSION).toBeGreaterThan(1);
   });
 
   it("keys are what the stores were made with", async () => {
@@ -561,11 +578,98 @@ describe("the local store's versions", () => {
       }),
     );
     expect(made).toEqual({
-      indexes: ["deleted_at", "local_date", "place_id", "reply_to", "written_at"],
+      indexes: ["deleted_at", "local_date", "page_at", "place_id", "reply_to", "written_at"],
       key: "n",
       auto: true,
       none: 0,
     });
     db.close();
+  });
+});
+
+describe("what the feed reads", () => {
+  it("the pages that have thoughts, with how many, the trash left out", async () => {
+    const { store } = await device(new FakeServer());
+    const at = (iso: string) => Date.parse(iso);
+    const a = await write(store, "Ten to midnight.", at("2026-05-03T14:50:00Z"));
+    await write(store, "Ten past midnight.", at("2026-05-03T15:10:00Z"));
+    const c = await write(store, "The same night, later.", at("2026-05-03T16:00:00Z"));
+    await write(store, "Long before.", at("2019-01-01T00:00:00Z"));
+    const gone = await write(store, "Thrown away.", at("2019-06-01T00:00:00Z"));
+    await store.deleteThought(gone.id);
+    expect([...(await store.dayCounts())].sort()).toEqual([
+      ["2019-01-01", 1],
+      ["2026-05-03", 1],
+      ["2026-05-04", 2],
+    ]);
+    // A page's thoughts, newest first; and a run of pages.
+    expect((await store.day("2026-05-04")).map((row) => row.body)).toEqual([
+      "The same night, later.",
+      "Ten past midnight.",
+    ]);
+    expect((await store.between("2019-01-01", "2026-05-03")).map((row) => row.id)).toEqual([
+      a.id,
+      (await store.day("2019-01-01"))[0]!.id,
+    ]);
+    expect(await store.day("2019-06-01")).toEqual([]);
+    // A page by the piece: some of its thoughts, from a place in it, newest first.
+    const long = Date.parse("2022-02-02T00:00:00Z");
+    for (let i = 0; i < 30; i++) await write(store, `Piece ${i}.`, long + i * 60_000);
+    const middle = (await store.day("2022-02-02"))[7]!;
+    await store.deleteThought(middle.id);
+    const whole = (await store.day("2022-02-02")).map((row) => row.body);
+    expect(whole).toHaveLength(29);
+    expect(whole).not.toContain(middle.body);
+    expect((await store.slice("2022-02-02", 0, 3)).map((row) => row.body)).toEqual(
+      whole.slice(0, 3),
+    );
+    expect((await store.slice("2022-02-02", 5, 6)).map((row) => row.body)).toEqual(
+      whole.slice(5, 11),
+    );
+    expect((await store.slice("2022-02-02", 27, 10)).map((row) => row.body)).toEqual(
+      whole.slice(27),
+    );
+    expect(await store.slice("2022-02-02", 40, 5)).toEqual([]);
+    await store.restoreThought(middle.id);
+    expect((await store.slice("2022-02-02", 7, 1)).map((row) => row.id)).toEqual([middle.id]);
+    for (let i = 0; i < 30; i++)
+      await store.deleteThought((await store.slice("2022-02-02", 0, 1))[0]!.id);
+
+    // Backdated, a thought changes pages, and everyone listening is told to count again.
+    const heard: (string[] | null)[] = [];
+    store.onChange((ids) => heard.push(ids));
+    await store.editThought(c.id, { written_at: "2026-05-01T03:00:00.000Z" });
+    expect(heard).toEqual([[c.id], null]);
+    expect((await store.dayCounts()).get("2026-05-04")).toBe(1);
+    expect((await store.dayCounts()).get("2026-05-01")).toBe(1);
+  });
+
+  it("the pinned thoughts, kept in step with what is written here and what arrives", async () => {
+    const server = new FakeServer();
+    const phone = await device(server);
+    const desk = await device(server);
+    const one = await write(
+      phone.store,
+      "Pinned on the phone.",
+      Date.parse("2026-01-01T00:00:00Z"),
+    );
+    const two = await write(phone.store, "Pinned too.", Date.parse("2026-02-01T00:00:00Z"));
+    await write(phone.store, "Not pinned.");
+    await phone.store.pinThought(one.id, true);
+    await phone.store.pinThought(two.id, true);
+    expect((await phone.store.pinned()).map((row) => row.body)).toEqual([
+      "Pinned too.",
+      "Pinned on the phone.",
+    ]);
+    await phone.sync.kick();
+    await desk.sync.kick();
+    expect((await desk.store.pinned()).map((row) => row.id)).toEqual([two.id, one.id]);
+    // Unpinned on one, thrown away on the other: gone from both lists.
+    await desk.store.pinThought(two.id, false);
+    await phone.store.deleteThought(one.id);
+    await Promise.all([desk.sync.kick(), phone.sync.kick()]);
+    await Promise.all([desk.sync.kick(), phone.sync.kick()]);
+    expect(await phone.store.pinned()).toEqual([]);
+    expect(await desk.store.pinned()).toEqual([]);
   });
 });

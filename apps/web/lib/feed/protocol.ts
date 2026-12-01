@@ -11,13 +11,27 @@ export interface YearFacts {
   places: string[];
 }
 
+/** Where the feed's thoughts come from: the invented archive of the demo, or the device's own store. */
+export type FeedSource = { kind: "demo"; archive: ArchiveName; end: string } | { kind: "journal" };
+
 export type ToWorker =
-  | { type: "open"; archive: ArchiveName; end: string; width: number }
+  | { type: "open"; source: FeedSource; width: number }
   | { type: "width"; width: number }
   | { type: "year"; year: number };
 
 export type FromWorker =
-  | { type: "rows"; rows: Rows; pinned: Thought[] }
+  /**
+   * The rows of the whole feed. Sent again whenever the journal changes, then with the days
+   * whose thoughts changed (null: too many to say), so that the page can keep what it knows
+   * of the others.
+   */
+  | {
+      type: "rows";
+      rows: Rows;
+      pinned: Thought[];
+      changed?: number[] | null;
+      edition: number;
+    }
   /** Better heights for the rows from `from` on, for a page `width` wide. */
-  | { type: "heights"; from: number; heights: Float32Array; width: number }
+  | { type: "heights"; from: number; heights: Float32Array; width: number; edition: number }
   | { type: "year"; facts: YearFacts };

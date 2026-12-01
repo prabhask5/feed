@@ -48,7 +48,7 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
     const seen = { first: 0, longest: 0 };
     (window as unknown as { seen: typeof seen }).seen = seen;
     new MutationObserver((_, observer) => {
-      if (document.querySelector(".latest .thought")) {
+      if (document.querySelector(".days .thought")) {
         seen.first = performance.now();
         observer.disconnect();
         new PerformanceObserver((list) => {
@@ -59,7 +59,7 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
     }).observe(document, { childList: true, subtree: true });
   });
   await page.goto("/");
-  const newest = page.locator(".latest .thought").first();
+  const newest = page.locator(".days .thought").first();
   await expect(newest).toContainText("Thought 0, one of a great many.");
   const first = await page.evaluate(
     () => (window as unknown as { seen: { first: number } }).seen.first,

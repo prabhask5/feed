@@ -13,7 +13,7 @@ test.beforeAll(async ({ playwright }) => {
 });
 
 const field = (page: Page) => page.getByLabel("what’s on your mind");
-const latest = (page: Page) => page.getByRole("list", { name: "Latest thoughts" });
+const latest = (page: Page) => page.locator(".days");
 const mark = `o${Date.now().toString(36)}`;
 
 test("after one launch online, the journal opens, reads, writes and locks with the network off", async ({

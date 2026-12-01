@@ -1124,3 +1124,7 @@
 .sketchbook .leave:disabled {
   text-decoration: none;
 }
+/* A thought that has not been read from the device yet: its room, and nothing in it. */
+.sketchbook .thought-waiting {
+  list-style: none;
+}

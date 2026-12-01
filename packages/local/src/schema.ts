@@ -41,6 +41,23 @@ export const UPGRADES: readonly Upgrade[] = [
     db.createObjectStore(STORES.meta);
     db.createObjectStore(STORES.search);
   },
+  // 2: a page's thoughts in order, without the trash, so that the feed can read the few it
+  // is about to draw from a page of any length. Every thought is given its `page`.
+  (_db, tx) => {
+    const thoughts = tx.objectStore(STORES.thoughts);
+    thoughts.createIndex("page_at", ["page", "written_at"]);
+    const walk = thoughts.openCursor();
+    walk.onsuccess = () => {
+      const cursor = walk.result;
+      if (!cursor) return;
+      const row = cursor.value as { local_date: string; deleted_at: string | null; page?: string };
+      if (!row.deleted_at) {
+        row.page = row.local_date;
+        cursor.update(row);
+      }
+      cursor.continue();
+    };
+  },
 ];
 
 export const DB_VERSION = UPGRADES.length;

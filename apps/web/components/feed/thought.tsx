@@ -180,13 +180,14 @@ export function DayHeader({
   night,
 }: {
   date: string;
-  thoughts: readonly Thought[];
+  /** The day's thoughts, as far as they have been read: a place in the list may be empty. */
+  thoughts: readonly (Thought | undefined)[];
   night: boolean;
 }) {
   const seed = hash(date);
   const places = new Map<string, number>();
   for (const t of thoughts)
-    if (t.place) places.set(cityOf(t.place), (places.get(cityOf(t.place)) ?? 0) + 1);
+    if (t?.place) places.set(cityOf(t.place), (places.get(cityOf(t.place)) ?? 0) + 1);
   const main = [...places].sort((a, b) => b[1] - a[1])[0]?.[0];
   const noon = Date.UTC(
     Number(date.slice(0, 4)),
