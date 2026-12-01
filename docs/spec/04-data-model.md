@@ -1,0 +1,69 @@
+# 04 — Data model
+
+All objects live in `public` with the prefix `fd_`. Every table has `user_id uuid not null default auth.uid()` (cascade from `auth.users`) and RLS `user_id = auth.uid()`. Every synced table has `seq bigint` set from one sequence `fd_seq` by trigger on every insert and update, which is the pull cursor (spec 06).
+
+## Tables
+
+| Table | Holds |
+|---|---|
+| `fd_thoughts` | One row per thought (below) |
+| `fd_thought_revisions` | Every earlier version of a thought's text and sketch reference |
+| `fd_sketches` | Stroke data for a sketch, encoded (spec 09) |
+| `fd_places` | Resolved places, shared by thoughts written in the same spot |
+| `fd_embeddings` | `vector(384)` per thought, when meaning is on (spec 14) |
+| `fd_settings` | One row: theme, place and weather switches, sparks, meaning, lock timeout |
+| `fd_prompts` | Built-in and the owner's own prompts (spec 13) |
+| `fd_devices`, `fd_auth_events` | Signed-in devices, sign-in log |
+| `fd_push_subscriptions` | Web push endpoints |
+| `fd_applied_ops` | Outbox operation ids already applied (idempotency) |
+| `fd_tombstones` | Ids of thoughts purged from the trash, so offline devices learn of it |
+| `fd_schema_version` | Applied migrations |
+
+### `fd_thoughts`
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid` | Client-made UUIDv7 |
+| `body` | `text` | Plain text, ≤ 20,000 characters; may be empty when there is a sketch |
+| `sketch_id` | `uuid null` | → `fd_sketches` |
+| `written_at` | `timestamptz` | The moment the thought was stamped (device clock at stamp time); editable for backdating |
+| `tz` | `text` | IANA time zone of the device when stamped, e.g. `America/New_York`. All day/hour grouping uses it |
+| `local_date` | `date` | Generated: `(written_at at time zone tz)::date`; the page the thought belongs to |
+| `lat`, `lng` | `double precision null` | Rounded to 5 decimals (~1 m) |
+| `accuracy_m` | `real null` | Reported accuracy |
+| `place_id` | `uuid null` | → `fd_places` |
+| `weather` | `jsonb null` | `{code, temp_c, is_day, source: "live"\|"archive"}` |
+| `reply_to` | `uuid null` | → `fd_thoughts`: a reply to a past thought (spec 13) |
+| `prompt_id` | `uuid null` | The prompt that sparked it |
+| `map_x`, `map_y` | `real null` | Constellation coordinates from the meaning job (spec 14); synced so the map works offline |
+| `pinned` | `boolean` | Clipped to the inside cover (spec 07) |
+| `source` | `text` | `app`, `shortcut`, `api`, `import:<format>` |
+| `revision` | `int` | Starts at 1; incremented by every edit |
+| `created_at`, `updated_at` | `timestamptz` | Server times |
+| `deleted_at` | `timestamptz null` | In the trash |
+| `seq` | `bigint` | Pull cursor |
+
+Hashtags are not a column: `#word` in the body is a tag, extracted by one tokenizer shared by SQL and TypeScript (parity tested), and indexed in `fd_thoughts_tags` (generated, `text[]`, GIN).
+
+Full-text: a generated `tsvector` with the `simple` configuration plus unaccent (so names and other languages work), GIN index; used by the API and server-side features. The app searches locally (spec 11).
+
+### Time zones
+
+A thought's day, hour and weekday are always those of its own `tz`. A thought written at 11:50 pm in Tokyo belongs to that Tokyo day, even when read in New York. Statistics by hour or day use local values. Sorting uses `written_at`. A page header for a day whose thoughts span several zones shows each zone once.
+
+### Revisions
+
+Editing a thought writes the previous `body`, `sketch_id`, `written_at` and `place_id` to `fd_thought_revisions` (by trigger) and increments `revision`. Revisions are never edited. Deleting a thought for good deletes its revisions.
+
+### Deletes
+
+Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged by the server job with a tombstone row (`fd_tombstones`) so devices that were offline learn of it. Sketches with no thought left are purged with it.
+
+## Acceptance criteria
+
+- [ ] Migrations create every table, index, trigger and policy above; re-running them changes nothing (db test).
+- [ ] RLS: another user's token reads and writes nothing (db test).
+- [ ] `seq` strictly increases across inserts and updates in concurrent transactions; a pull by `seq` never misses a committed row (db test with concurrent writers, which must use commit-order safety, e.g. assigning `seq` in a deferred trigger under an advisory lock, or an equivalent proven by the test).
+- [ ] `local_date` and hour grouping are correct across DST changes and zones (parity fixtures: TS and SQL agree).
+- [ ] Tag extraction agrees between TS and SQL on the fixture set (unicode, punctuation, `#` inside URLs ignored).
+- [ ] An edit writes exactly one revision; revisions cannot be updated (db test).
