@@ -1,0 +1,50 @@
+# 02 — Architecture
+
+## Runtime
+
+One Next.js (App Router) server in one container, on Node 24. Pages are **static shells**: no thought is ever server-rendered, so every page can be precached by the service worker and opened offline. All data reaches the screen from the local store (spec 06).
+
+```
+iPhone PWA / browser
+  ├─ UI (React, App Router shells)
+  ├─ packages/local  ── IndexedDB: thoughts, sketches, outbox, search index, settings
+  │      └─ sync engine (Web Worker) ──► Supabase PostgREST / RPC / Realtime  (direct, RLS)
+  ├─ packages/paper  ── baked art + memoized sketchy geometry
+  └─ packages/ink    ── drawing canvas
+Next.js server (container)
+  ├─ /api/v1 (auth, setup, import/export, integrations, place refine proxy)
+  ├─ job loop: migrations at boot, place/weather backfill, embeddings, nudges, trash purge
+  └─ /data volume: encrypted config, secret, lockout
+Owner's Supabase (Postgres + PostgREST + Realtime + pgvector)
+```
+
+## Threads on the client
+
+- **Main thread**: rendering and input only. It must never parse a sync page, build a search index, compute statistics over the archive, or encode a sketch.
+- **Sync worker** (`packages/local/src/worker.ts`): owns the network side of sync and writes pulled rows into IndexedDB in batches.
+- **Query worker**: runs search, statistics and the explore queries over IndexedDB and the in-memory index, and answers the main thread with small results. A query is cancellable; a new keystroke cancels the old search.
+- Workers are bundled with esbuild outside Next (Stellar's lesson: WebKit strips the URL fragment Turbopack's worker bootstrap needs).
+
+## Server jobs
+
+One loop started from `instrumentation.ts`, every 5 s, each job idempotent and resumable:
+
+| Job | What it does | Spec |
+|---|---|---|
+| migrate | applies embedded migrations at boot (retried, never throws) | 04 |
+| place | refines places for thoughts that have coordinates but only a city-level name, if refinement is on | 10 |
+| weather | fills weather for thoughts with coordinates and none yet (live or historical), if weather is on | 10 |
+| meaning | embeds new or edited thoughts, if meaning is on | 14 |
+| nudge | sends the day's nudge push at its random time, if nudges are on | 13 |
+| purge | hard-deletes thoughts in the trash for more than 30 days | 08 |
+
+## Configuration
+
+Stellar's model: the setup wizard writes `config.json` (AES-256-GCM, key from `APP_SECRET`, generated into `/data/secret` when not set). Environment variables override the wizard: `APP_SECRET`, `PUBLIC_APP_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `RESET_PASSCODE`, `FEED_DEMO_ONLY` (spec 18). The full table is generated into `docs/configuration.md` from one source.
+
+## Acceptance criteria
+
+- [ ] Every page is a static shell: a test builds the app and asserts no page's HTML contains thought text from the seed.
+- [ ] A long-task observer in the e2e suite fails any test in which the main thread runs a task over 50 ms during scroll, typing or search (spec 17).
+- [ ] Each server job is idempotent: running it twice over the same state changes nothing the second time (db tests per job).
+- [ ] `docs/configuration.md` matches the configuration source (unit test).

@@ -1,0 +1,91 @@
+# Feed
+
+Context for anyone, person or AI, who works on this code. What Feed does for its owner is in `README.md`; how it must behave is in `docs/spec/`; this file is the architecture, the rules, and the reasons that are not visible in the code. When the code and a document disagree, fix one of them in the same change.
+
+## 1. What it is
+
+A self-hosted, single-owner journal of passing thoughts, kept for a lifetime. Each thought is a few words or a quick sketch, stamped with the moment and place it was written, and the whole life of them is one endless hand-made sketchbook you scroll through, search, and read back. One Docker container (Next.js) on top of the owner's own Supabase. Surfaces: the web app, and the same app installed as a PWA on iPhone, which is the primary experience and works fully offline. No accounts: one owner, one passcode.
+
+The pillars, used to break ties. They are ordered; when two conflict, the higher one wins.
+
+1. **Fast and smooth, always.** Opening the app to a blinking cursor, writing, saving, and scrolling through decades never wait on the network and never drop a frame. Art that costs a frame is a bug in the art. Every effect has a budget in `budgets.json`, and CI enforces it (spec 17).
+2. **A hand-made object.** Every screen should look and feel like a cherished paper sketchbook: real paper, graphite and ink, hand lettering, stamps, tape, margin doodles. It is never a generic app with a paper skin. The art is the product, and it is held to the approved design by visual baselines (spec 03).
+3. **Never lose a thought.** A thought is durable on the device the moment it is saved, offline or not, and reaches the server exactly once. Nothing is ever silently dropped, overwritten or rewritten (spec 06).
+4. **Built for fifty years.** It must feel the same with 200,000 thoughts as with 20. Data is plain, exportable, and readable without this app (spec 15).
+5. **Private.** One owner. Thoughts never leave the owner's server and Supabase except through a feature the owner switched on knowingly (spec 05, spec 14).
+
+Out of scope: more than one user, sharing or social features, comments by others, photos and other attachments (sketches are the only non-text content), end-to-end encryption, a native iOS app, Vercel-style serverless hosting.
+
+## 2. Architecture
+
+pnpm workspaces + Turborepo, the same shape as the owner's Stellar Planner. Internal packages export TypeScript source and are transpiled by Next; there is no per-package build.
+
+| Path | What it is | Spec |
+|---|---|---|
+| `apps/web` | Next.js App Router app: every screen, the service worker, setup wizard, `/api/v1`, server jobs | 07–16 |
+| `packages/shared` | Pure logic for both server and client: dates and time zones, the thought model, zod schemas, search tokenizer, stats, OpenAPI | 04, 11, 12 |
+| `packages/db` | SQL migrations, the embedded migration bundle and runner, generated table types | 04 |
+| `packages/local` | The on-device store: IndexedDB schema, outbox, sync engine, local search index | 06, 11 |
+| `packages/paper` | The art toolkit: paper and texture generation, the sketchy-stroke engine, hatching, lettering helpers, stamps, ornaments; pure functions that output SVG path data or baked image tiles | 03 |
+| `packages/ink` | The drawing engine for sketches: input, stroke model, rendering, encoding, replay | 09 |
+| `packages/ui-tokens` | `tokens.json` → CSS variables | 03 |
+| `dev/` | Local Supabase stack | 19 |
+| `tests/` | Every test | 19 |
+| `scripts/` | `check-budgets.mjs`, `check-hygiene.sh`, `check-links.mjs`, the asset bakers | 17, 21 |
+
+### Data flow
+
+- **The device is the first home of a thought.** The app reads and writes the local store (`packages/local`, IndexedDB) and nothing else. Every screen, search and statistic is computed from the local store, so it all works offline and costs no network round trip. The server holds the source of truth, and the local store is a full mirror of it (thought text and metadata; sketch stroke data on demand, with an offline cache).
+- **Outbox.** A write goes into the local store and into an ordered outbox in the same IndexedDB transaction, then the sync engine sends it. Thought ids are client-made UUIDv7, so a create is insert-or-ignore and a replay is harmless. Edits carry the revision they were made on; the server keeps every revision (spec 06).
+- **Pull.** Delta sync by a server-assigned monotonically increasing `seq` (not timestamps, which clocks can bend), plus Supabase Realtime while the app is open. A first sync of a large archive streams in pages and the feed is usable from the first page.
+- **Rules live in Postgres.** Constraints, triggers and RPC functions decide; objects are prefixed `fd_` in `public` (the Supabase project may host other apps, e.g. Stellar's `sp_` tables), and every table has RLS `user_id = auth.uid()`.
+- **`/api/v1`** is a thin REST facade for integrations (the iOS Shortcut, imports, export). It forwards the caller's bearer token so RLS applies.
+- **Auth** is Stellar's model: a setup wizard creates one hidden Supabase user, `POST /api/v1/auth/passcode` checks the passcode (argon2id) and signs that user in; the refresh token lives in an httpOnly cookie, the access token in memory. On the device a lock screen guards an installed app that is offline (spec 05).
+- **Server jobs** (one loop started from `instrumentation.ts`): migrations at boot, place and weather backfill, optional meaning embeddings, the daily nudge push, trash purge.
+
+## 3. Working on it
+
+```bash
+pnpm stack:up            # local Supabase (dev/supabase)
+pnpm dev                 # web app on :3000; /setup with the keys in dev/supabase/dev.env
+pnpm dev:seed            # a realistic invented archive (spec 19); --years 40 --per-day 6 for a large one
+pnpm build && pnpm budgets
+pnpm test                # unit
+pnpm test:db             # SQL behaviour and parity (needs the stack)
+pnpm test:e2e            # Playwright, including visual baselines and performance traces
+pnpm bake                # regenerate the baked art assets (spec 03) after changing packages/paper
+```
+
+How a change goes:
+
+1. Read the spec section for the behaviour you touch. Decide what the behaviour should be before writing code.
+2. Write the test first, in `tests/`. Then make it pass.
+3. Run the quick checks before pushing (`pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`); CI runs the rest.
+4. Update `README.md` for what the owner can see, the spec for behaviour, and this file for what the next developer must know. One focused pull request, squash-merged when the `required` check is green.
+
+Rules:
+
+- **Nothing the owner touches waits on the network.** Screens read the local store. A write returns when IndexedDB commits. The only screens allowed a network wait are setup, sign-in and the optional meaning features, and they show it.
+- **Art is cooked, not simmered.** Anything procedural (paper grain, sketchy outlines, hatching, ornaments, stamps) is computed once: at build time into baked assets in `apps/web/public/art/`, or at first use and memoized by a stable seed. Nothing artistic is recomputed per frame or per scroll, and no SVG filter (`feTurbulence`, `feDisplacementMap`) runs live in a scrolling view. Spec 03 lists the techniques allowed in each context.
+- **Animate only `transform` and `opacity`** in anything that can run during scroll or typing. Larger effects run once, are interruptible, and stop for `prefers-reduced-motion`.
+- **The look is fixed by the visual baselines** once approved (spec 03). Changing them is a design change, called out in the pull request with before and after images, and needs the owner's approval.
+- **Budgets are law.** `budgets.json` holds bundle sizes, time to cursor, scroll frame times, search latency and memory at 200,000 thoughts (spec 17). Never raise a budget to pass; make the code fit or explain in the pull request why the budget was wrong, for the owner to approve.
+- **Migrations are immutable and idempotent.** Never edit a migration that has shipped; add a new numbered one written so it can re-run, then regenerate the bundle.
+- **TS ↔ SQL parity.** Anything computed in both places (day boundaries in the thought's own time zone, statistics, search tokenization) shares fixtures, and parity tests hold them together.
+- **Never weaken a test** to make it pass without saying why in the pull request. A flaky test is a bug until shown otherwise.
+- **What an outside program does is checked against that program** (Supabase, iOS Safari, WebKit, Dokploy, Nominatim, Open-Meteo) and written down in §5 with its version. "The tests pass" is a claim about the fakes.
+- Never commit secrets or personal data. Fixtures and demo data are invented; examples use `example.com`.
+- TypeScript strict, ESLint, Prettier, knip. `scripts/check-hygiene.sh` fails on debug output, to-do markers, stray or large files, committed binaries other than baked art and fonts, skipped tests without a reason, unpinned Actions, and unexpected top-level paths.
+
+## 4. Key decisions
+
+- **Stellar's stack and patterns, not its look.** Next.js on the owner's Supabase, a passcode sign-in, a setup wizard, an IndexedDB outbox, `/data` for encrypted config. The owner already runs and backs up this shape (Dokploy; moi backs up the Supabase database).
+- **Local-first with a full mirror**, not a cache of pages. A lifetime of text is small (200,000 thoughts × ~300 bytes ≈ 60 MB at the extreme, far less in practice), and holding all of it makes search, statistics and jump-to-any-date instant and offline.
+- **Sketches are vector strokes in Postgres**, not images in object storage. They are small, replayable, sharp at any size, re-colourable for the night theme, and backed up with the database. No Supabase Storage bucket exists.
+- **Location is a place name plus coordinates**, resolved first on the device from a bundled city list (offline, private), then optionally refined by the server.
+- **The art is procedural, made in this repo**, from one toolkit (`packages/paper`), so every illustration shares one hand and can be re-rendered for the night theme. No stock illustration packs, no generated raster art.
+- **Meaning features run on the owner's server** (a small embedding model in the container); a language model is optional, off by default, and the only feature that sends thoughts elsewhere (spec 14).
+
+## 5. Outside programs (versions checked against)
+
+Filled in as behaviour is verified on the real program: iOS Safari / Home Screen web apps (storage persistence and eviction, geolocation prompts, web push, Pencil pressure, keyboard and safe areas), WebKit, Supabase (Postgres, PostgREST, Realtime, pgvector), Nominatim, Open-Meteo, Dokploy, Traefik.

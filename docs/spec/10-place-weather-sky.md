@@ -1,0 +1,32 @@
+# 10 — Place, weather and sky
+
+Where and under what sky a thought was written is part of its memory. Each is optional and works offline.
+
+## Place
+
+- **Switch** in Settings: off by default; turning it on asks for the browser's location permission from a button (never on launch).
+- **Getting a fix**: when the composer opens, `getCurrentPosition` with `maximumAge` 10 min and a 5 s timeout, low accuracy first. A fix that arrives after the stamp is still attached to the thought if it arrives within 30 s (an edit that does not create a revision, because it completes the stamp). No fix: the thought has no place; the stamp says nothing rather than guessing. iOS behaviour of Home Screen apps for permissions and prompts must be verified on a device and written in CLAUDE.md §5.
+- **Offline geocoding on the device**: a bundled place list derived from GeoNames `cities500` (CC BY 4.0, attributed in Settings and README) reduced to name, admin1, country code, lat, lng, population, packed into a compact binary with a spatial grid index (target ≤ 2.5 MB, loaded lazily in the query worker and cached by the service worker). Nearest populated place within 25 km gives a name like "Brooklyn, New York"; beyond that, the admin region or country ("somewhere over Nebraska"), or "at sea".
+- **Refinement on the server** (optional, off by default): the place job asks the configured geocoder (Nominatim by default, respecting its usage policy: 1 request/s, a descriptive User-Agent, cached per rounded coordinate) for a neighbourhood-level name and stores it in `fd_places`. The phone never calls a geocoder directly.
+- **Places are shared**: thoughts within 150 m of an existing place reuse it, so "Home" or "the café on 5th" collect thoughts. The owner can rename a place ("Home", "Grandma's") and the rename applies to all its thoughts; names are the owner's words on the stamp.
+- Coordinates are kept (rounded to ~1 m) for the map (spec 11). The owner can clear coordinates for any thought or for all thoughts at a place, keeping only the name.
+
+## Weather
+
+- Optional, off by default. The weather job fills `weather` for thoughts with coordinates: Open-Meteo forecast API for thoughts from the last 48 hours, the Open-Meteo historical archive for older ones (so offline thoughts and imports get weather too). Coordinates are rounded to 0.1° before sending.
+- Shown as a small drawn glyph on the stamp (sun, cloud, rain, snow, storm, fog, wind) with the temperature in the owner's unit.
+
+## Sky (computed, never sent anywhere)
+
+- **Moon**: the phase on each page's date, computed on the device (a standard lunar phase algorithm, accurate to within a day), drawn with the toolkit beside the day header.
+- **Sun**: with coordinates, sunrise and sunset for that day and place (NOAA solar equations); a thought written after dark gets a tiny star on its stamp; the clock view (spec 11) shades night hours.
+- **Seasons** for the hemisphere of the place, used by the almanac (spec 12).
+
+## Acceptance criteria
+
+- [ ] With place off, no geolocation call is made (e2e spy).
+- [ ] Offline geocoder: names for a fixture set of coordinates (cities, suburbs, rural, ocean, poles, antimeridian) match the expected names; lookup ≤ 2 ms after load (unit + benchmark); data file within budget.
+- [ ] A late fix within 30 s is attached; after 30 s it is not (unit with fake clock).
+- [ ] Place reuse within 150 m; rename applies to all its thoughts (db + e2e).
+- [ ] Refinement and weather jobs respect rate limits and rounding, are idempotent, and send nothing when switched off (unit with fake HTTP server; network assertion).
+- [ ] Moon phase and sunrise/sunset match published tables for fixture dates and places (unit).

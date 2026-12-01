@@ -1,0 +1,37 @@
+# 18 — Deployment
+
+## Image
+
+- `Dockerfile`, multi-stage on `node:24-bookworm-slim`: the runtime holds Next's standalone output, `public/` (baked art, geocoder data, fonts) and, in a separate layer, the embedding model (spec 14) with its checksum; runs as `node`, exposes 3000, `VOLUME /data`, health check on `/api/v1/health`.
+- Two tags per release: `feed` (full) and `feed-lite` (no embedding model, about 150 MB smaller), published to GHCR for amd64 and arm64.
+- `docker-compose.yml` runs it locally; any host that runs a container with a volume at `/data` and HTTPS in front of port 3000 works. Serverless platforms (Vercel and the like) are not supported: the app needs the on-disk config and the job loop. This is said in the README with the reason.
+
+## Dokploy (the owner's homelab)
+
+- One **Application** from the GitHub repository, Dockerfile build, Auto Deploy on `main`, domain `feed.<domain>` → 3000 with HTTPS through Dokploy's Traefik, volume mounted at `/data`, Swarm health check with rollback on failure.
+- **Previews** on pull requests labelled `preview`, at `*.preview.<domain>`, running with `FEED_DEMO_ONLY=true`: no Supabase, no setup, the demo archive only. This makes previews safe on a public repository and is how the owner reviews design on the phone (spec 03).
+- Owner actions (listed in the pull request that first needs them): Dokploy GitHub App access to the repo, DNS `feed` and the preview wildcard, the volume, the `preview` label.
+
+## Demo mode
+
+- `/demo` runs the real interface on an invented archive generated in the browser from a seed (spec 19), held in memory: the outbox neither stores nor sends, no Supabase client is created, no geolocation. A cookie (`fd-demo`) lets the shells open without a session.
+- The demo archive is written to look good: ten years of believable, varied, invented thoughts (not lorem ipsum), sketches drawn by the toolkit's sketch generator, places across a few invented-but-plausible life moves, replies, prompts. It is what screenshots and visual baselines are made from.
+- `FEED_DEMO_ONLY=true` turns the whole instance into the demo (previews).
+
+## Supabase
+
+- Works with Supabase cloud or self-hosted. The wizard asks for the URL, anon key, service role key and optionally a Postgres connection string (for migrations and pgvector; reachable from the container). `pgvector` is enabled by a migration if meaning is turned on.
+- Can share a Supabase project with other apps (every object is `fd_`-prefixed and RLS-guarded), e.g. the owner's Stellar instance.
+
+## Monitoring and backups
+
+- `/api/v1/health` reports `ok` / `degraded` (Supabase unreachable, migrations pending, job loop stalled) for an Uptime Kuma HTTP keyword monitor.
+- Backups: everything that matters is in Postgres (the owner's server backs up Supabase databases) and `/data` (config and secret). The README's backup section names both. Each device's local store is a mirror, not a backup, except for unsent outbox entries.
+
+## Acceptance criteria
+
+- [ ] Image builds for both architectures, runs as non-root, passes its health check, and survives a restart with `/data` (CI `images` job).
+- [ ] `feed-lite` has no model and meaning reports unavailable (e2e against the lite image).
+- [ ] `FEED_DEMO_ONLY=true`: no setup, no Supabase calls, the demo archive (e2e network assertion).
+- [ ] Health endpoint states (unit + e2e).
+- [ ] Deployed to the owner's Dokploy with auto-deploy and a working preview (owner-verified, recorded in CLAUDE.md §5).

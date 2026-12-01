@@ -1,0 +1,44 @@
+# 17 — Performance
+
+Design only matters if everything is as smooth and fast as possible. Speed is pillar 1: it outranks the art. Every budget here is in `budgets.json`, measured in CI, and a regression fails the `required` check.
+
+## Budgets
+
+| Area | Budget | Measured by |
+|---|---|---|
+| Initial JS on `/` (gzip) | ≤ 120 KB, no Supabase client, no zod, no drawing engine, no charts | `check-budgets.mjs` after build |
+| Initial JS on other routes | ≤ 160 KB | same |
+| Critical CSS + fonts on first paint | ≤ 90 KB (three font subsets, one paper tile) | same |
+| Baked art set (precached after launch) | ≤ 600 KB; geocoder data ≤ 2.5 MB; map tiles first tier ≤ 400 KB | same |
+| Time to cursor (cold, unlocked) | ≤ 400 ms on the WebKit iPhone CI profile (CPU throttled ×4) | Playwright trace |
+| Time to cursor (warm) | ≤ 100 ms | Playwright trace |
+| Stamp → composer ready | ≤ 100 ms; thought durable in IndexedDB ≤ 50 ms | Playwright + instrumented marks |
+| Feed scroll | p95 frame ≤ 8.3 ms (120 Hz) / no frame over 16.7 ms on a 10 s fling through the 200,000 seed; zero blank frames | Chromium trace + WebKit frame sampling |
+| Long tasks | None over 50 ms on the main thread in any e2e test; none over 16 ms during scroll, typing or drawing | Long-task observer in every e2e test |
+| Search as you type | ≤ 50 ms per keystroke at 200,000 thoughts | worker timing on the throttled profile |
+| Almanac year | ≤ 150 ms to first chart from cache; ≤ 800 ms full recompute in the worker | worker timing |
+| First sync, today's page | ≤ 1 s with 200,000 thoughts on the server | e2e with the large seed |
+| Memory | JS heap ≤ 150 MB after scrolling 10 years of the large seed; flat over a 20-minute soak | Chromium heap snapshots |
+| CLS | 0 | Playwright trace |
+| Sketch input latency | ≤ 1 frame | trace with synthetic 240 Hz pointer stream |
+
+## Techniques required
+
+- **Static shells + precache** so the first paint never waits on the server; the composer is in the shell.
+- **Lazy everything else**: Supabase client, sync worker, query worker, drawing engine, charts, map, meaning UI load after the cursor is ready, on idle or first use.
+- **Virtualized feed** with off-main-thread height computation (text measurement by a pre-computed font metrics table so heights are known without layout), persisted height cache, generous overscan.
+- **Workers** for sync, search, statistics, sketch encoding, import/export (spec 02).
+- **Art is cooked, not simmered** (spec 03): baked tiles, memoized geometry, no live filters in scrolling views, only `transform`/`opacity` animation.
+- **IndexedDB access in batches** and with indexes; no per-thought transactions on bulk paths.
+- **`content-visibility: auto`** and containment on page sections; images and SVGs sized explicitly.
+- **React discipline**: stable props for list rows, memoized rows keyed by `(id, revision, theme, width)`, no context that re-renders the list on every keystroke.
+
+## Real devices
+
+CI measures on throttled desktop browsers. The owner's iPhone is the real target: the performance milestone records time to cursor, scroll frame times (Safari Web Inspector timelines) and search latency on a real iPhone with the large seed, in CLAUDE.md §5, and any miss is a bug.
+
+## Acceptance criteria
+
+- [ ] Every budget above is measured in CI and fails the `required` check when exceeded.
+- [ ] A `pnpm perf` command reproduces the measurements locally and prints a table against `budgets.json`.
+- [ ] Real-iPhone measurements recorded (owner action, performance milestone).
