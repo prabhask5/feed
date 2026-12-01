@@ -49,6 +49,8 @@ jobs:
         run: pnpm hygiene
       - name: docs/configuration.md is generated from its source
         run: pnpm docs:config && git diff --exit-code docs/configuration.md
+      - name: The baked art is what the toolkit makes
+        run: pnpm bake:check
 
   unit:
     name: unit
@@ -180,9 +182,11 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # The visual, perf and offline layers (spec 19). Each runs its own Playwright project.
+  # The visual, perf and offline layers (spec 19). Each runs its own Playwright project
+  # against the build.
   layers:
     name: ${{ matrix.layer }}
+    needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -198,8 +202,27 @@ jobs:
           node-version-file: package.json
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # TODO(M2) download the build and install the browsers, as the e2e job does.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+      - run: tar -xzf build.tgz
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+      - name: Install chromium
+        run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:${{ matrix.layer }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.layer }}-results
+          path: tests/test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   images:
     name: images

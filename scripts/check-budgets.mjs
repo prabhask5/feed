@@ -22,8 +22,13 @@ if (!existsSync(resolve(app, "index.html"))) {
 
 const kb = (bytes) => bytes / 1024;
 const gzip = (file) => gzipSync(readFileSync(file), { level: 9 }).length;
-const asset = (src) =>
-  resolve(web, ".next", decodeURIComponent(src.replace(/^\/_next\//, "").split("?")[0]));
+/** The file behind a URL of the app: one of Next's own, or one from `public/`. */
+const asset = (src) => {
+  const file = decodeURIComponent(src.split("?")[0]);
+  return file.startsWith("/_next/")
+    ? resolve(web, ".next", file.slice("/_next/".length))
+    : resolve(web, "public", file.slice(1));
+};
 
 /** Every prerendered page: its route and its HTML file. Next's own error pages are not ours. */
 function pages(dir = app, prefix = "") {
@@ -89,7 +94,7 @@ for (const { route, file } of pages()) {
   );
 
   const links = tags("link");
-  const href = (tag) => /\bhref="(\/_next\/[^"]+)"/.exec(tag)?.[1];
+  const href = (tag) => /\bhref="(\/[^"]+)"/.exec(tag)?.[1];
   const css = links
     .filter((tag) => /rel="stylesheet"/.test(tag))
     .map(href)

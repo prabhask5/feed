@@ -5,7 +5,7 @@ import { type Thought, type ThoughtSource } from "../thought.ts";
 import { dateOfDay, dayNumber, momentAt } from "../time.ts";
 import { KINDS, LISTS, SINGLES, type Kind } from "./corpus.ts";
 import { AWAY, HOMES, type City } from "./places.ts";
-import { mix, rng, uuidv7, type Rng } from "./rng.ts";
+import { mix, rng, uuidv7, type Rng } from "../rng.ts";
 
 export interface ArchiveSpec {
   seed: number;

@@ -1,0 +1,82 @@
+/* The front page of the design milestone and the toolkit specimen. */
+.design-index main {
+  max-width: 46rem;
+}
+.design-index main ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.design-index main li a {
+  display: inline-block;
+  min-height: 32px;
+}
+
+.dz.specimen {
+  --font-hand: "Kalam";
+  --font-stamp: "Courier Prime";
+  min-height: 0;
+}
+.dz.specimen > section {
+  padding: 2rem 1.5rem 3rem;
+}
+.dz.specimen h2 {
+  font-size: 2.2rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.dz.specimen h3 {
+  margin: 1.75rem 0 0.75rem;
+  font-family: var(--font-stamp), monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.dz.specimen .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+}
+.dz.specimen figure {
+  margin: 0;
+}
+.dz.specimen :is(figcaption, .caption) {
+  margin-top: 0.25rem;
+  font-family: var(--font-hand), cursive;
+  font-size: 1rem;
+  line-height: 1.2;
+  color: var(--graphite);
+}
+.dz.specimen .swatch {
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+.dz.specimen .swatch.wide {
+  width: 160px;
+  height: 72px;
+}
+.dz.specimen .wash-sample {
+  position: relative;
+  display: block;
+  width: 160px;
+  height: 80px;
+}
+.dz.specimen .specimen-map {
+  width: 100%;
+  max-width: 46rem;
+  height: auto;
+  color: var(--graphite);
+}
+.dz.specimen .ornaments {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 0.75rem 0.5rem;
+}
+.dz.specimen .ornaments figcaption {
+  font-size: 0.9rem;
+}

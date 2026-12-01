@@ -11,6 +11,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@feed/paper": "workspace:*",
     "@feed/shared": "workspace:*",
     "next": "^16.4.6",
     "react": "^19.3.1",

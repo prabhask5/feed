@@ -92,9 +92,10 @@ problem skipped-test "$skipped"
 problem unpinned-action "$(search 'uses:' "$(pick '^\.github/.*\.ya?ml$')" | grep -vE 'uses:[[:space:]]*(\./|[^[:space:]]+@[0-9a-f]{40}([[:space:]]|$))' || true)"
 
 # personal-data: no real addresses or paths of the machine the code was written on.
+# (An image named for its pixel density, `tile@2x.webp`, is not an address.)
 people=$(echo "$text" | grep -v '^LICENSE$' || true)
 emails=$(search '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}' "$people" |
-  grep -vE '@([A-Za-z0-9-]+\.)*example\.(com|org|net)|@[a-z0-9-]+\.local([^a-z]|$)|noreply|git@github\.com' || true)
+  grep -vE '@([A-Za-z0-9-]+\.)*example\.(com|org|net)|@[a-z0-9-]+\.local([^a-z]|$)|noreply|git@github\.com|@[0-9]x\.[a-z0-9]+' || true)
 homes=$(search '(/Users/|/home/)[A-Za-z0-9._-]+' "$people" | grep -vE '/home/node([^A-Za-z0-9._-]|$)' || true)
 problem personal-data "$emails"$'\n'"$homes"
 
