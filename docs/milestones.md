@@ -106,7 +106,6 @@ Specs: 13, 15
 Specs: 14
 - [ ] Model chosen by benchmark and recorded; meaning job with CPU cap; pgvector migration when switched on
 - [ ] Related thoughts, search by meaning, constellation with UMAP coordinates synced and an offline canvas at frame budget, themes over time
-- [ ] Optional language model behind its switch with the confirm step; fake provider in tests
 - [ ] `feed-lite` image without the model
 - [ ] Cleanup pass
 

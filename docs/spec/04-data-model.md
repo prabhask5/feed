@@ -17,7 +17,6 @@ All objects live in `public` with the prefix `fd_`. Every table has `user_id uui
 | `fd_push_subscriptions` | Web push endpoints |
 | `fd_applied_ops` | Outbox operation ids already applied (idempotency) |
 | `fd_tombstones` | Ids of thoughts purged from the trash, so offline devices learn of it |
-| `fd_year_letters` | Optional language-model letters per year (spec 14) |
 | `fd_schema_version` | Applied migrations |
 
 ### `fd_thoughts`

@@ -12,9 +12,9 @@ The pillars, used to break ties. They are ordered; when two conflict, the higher
 2. **A hand-made object.** Every screen should look and feel like a cherished paper sketchbook: real paper, graphite and ink, hand lettering, stamps, tape, margin doodles. It is never a generic app with a paper skin. The art is the product, and it is held to the approved design by visual baselines (spec 03).
 3. **Never lose a thought.** A thought is durable on the device the moment it is saved, offline or not, and reaches the server exactly once. Nothing is ever silently dropped, overwritten or rewritten (spec 06).
 4. **Built for fifty years.** It must feel the same with 200,000 thoughts as with 20. Data is plain, exportable, and readable without this app (spec 15).
-5. **Private.** One owner. Thoughts never leave the owner's server and Supabase except through a feature the owner switched on knowingly (spec 05, spec 14).
+5. **Private.** One owner. Thought text never leaves the owner's server and Supabase, and no language model ever reads it. The few features that contact a third party send only coordinates or a generic notification, and are off until the owner switches them on (spec 05).
 
-Out of scope: more than one user, sharing or social features, comments by others, photos and other attachments (sketches are the only non-text content), end-to-end encryption, a native iOS app, Vercel-style serverless hosting.
+Out of scope: language-model features of any kind (summaries, chat with the journal, generated text), more than one user, sharing or social features, comments by others, photos and other attachments (sketches are the only non-text content), end-to-end encryption, a native iOS app, Vercel-style serverless hosting.
 
 ## 2. Architecture
 
@@ -84,7 +84,7 @@ Rules:
 - **Sketches are vector strokes in Postgres**, not images in object storage. They are small, replayable, sharp at any size, re-colourable for the night theme, and backed up with the database. No Supabase Storage bucket exists.
 - **Location is a place name plus coordinates**, resolved first on the device from a bundled city list (offline, private), then optionally refined by the server.
 - **The art is procedural, made in this repo**, from one toolkit (`packages/paper`), so every illustration shares one hand and can be re-rendered for the night theme. No stock illustration packs, no generated raster art.
-- **Meaning features run on the owner's server** (a small embedding model in the container); a language model is optional, off by default, and the only feature that sends thoughts elsewhere (spec 14).
+- **Meaning features run on the owner's server** (a small embedding model in the container) and send nothing anywhere. There are no language-model features: a journal this private is not sent to a model provider, at the owner's decision (spec 14).
 
 ## 5. Outside programs (versions checked against)
 

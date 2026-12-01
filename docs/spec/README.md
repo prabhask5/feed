@@ -17,7 +17,7 @@ What Feed must do, and the tests that prove it. Each section ends with **accepta
 | 11 | [Search and explore](11-search-explore.md) | Full-text search and the creative ways back into the past |
 | 12 | [Almanac](12-almanac.md) | Statistics, firsts and lasts, year books |
 | 13 | [Sparks](13-sparks.md) | Ways to generate thoughts: prompts, replies to past self, nudges, Shortcut |
-| 14 | [Meaning](14-meaning.md) | Embeddings, related thoughts, the constellation, optional language model |
+| 14 | [Meaning](14-meaning.md) | Embeddings, related thoughts, the constellation (no language model) |
 | 15 | [Import, export and API](15-import-export-api.md) | Formats, the REST API, the printable year |
 | 16 | [PWA and iPhone](16-pwa-iphone.md) | Install, service worker, iOS rules, haptics |
 | 17 | [Performance](17-performance.md) | Budgets, techniques, how they are measured |
