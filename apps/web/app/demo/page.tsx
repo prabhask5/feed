@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import { DemoPages } from "./demo-pages";
+import { Feed } from "@/components/feed/feed";
+import { Shell } from "@/components/ui/shell";
 
 export const metadata: Metadata = { title: "Feed — demo" };
 
+/** The real interface on an invented archive, made in the browser and gone when it closes. */
 export default function Demo() {
   return (
-    <main>
-      <h1>Feed</h1>
-      <p className="quiet">
-        A demo. Every thought below is invented, made in your browser, and gone when you leave.
-      </p>
-      <DemoPages />
-    </main>
+    <Shell>
+      <Feed />
+    </Shell>
   );
 }

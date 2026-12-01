@@ -1,117 +1,46 @@
-/* Paper stocks, inks and textures: the baked art of packages/paper as CSS. */
+/* Paper stocks, inks and textures: the baked art of packages/paper as CSS. The colours and
+   tiles of each stock, by day and by night, are tokens. */
 
 .stock {
   background-color: var(--stock-colour);
   background-image: var(--stock-tile);
   background-size: 240px 240px;
 }
-
 .stock-plain {
-  --stock-colour: #f6f1e4;
-  --stock-tile: image-set(
-    url("/art/paper/plain-day@1x.webp") 1x,
-    url("/art/paper/plain-day@2x.webp") 2x
-  );
+  --stock-colour: var(--paper-plain);
+  --stock-tile: var(--tile-plain);
 }
 .stock-dot-grid {
-  --stock-colour: #f4eede;
-  --stock-tile: image-set(
-    url("/art/paper/dot-grid-day@1x.webp") 1x,
-    url("/art/paper/dot-grid-day@2x.webp") 2x
-  );
+  --stock-colour: var(--paper-dot-grid);
+  --stock-tile: var(--tile-dot-grid);
 }
 .stock-lined {
-  --stock-colour: #f8f4e8;
-  --stock-tile: image-set(
-    url("/art/paper/lined-day@1x.webp") 1x,
-    url("/art/paper/lined-day@2x.webp") 2x
-  );
+  --stock-colour: var(--paper-lined);
+  --stock-tile: var(--tile-lined);
 }
 .stock-graph {
-  --stock-colour: #f3f2e6;
-  --stock-tile: image-set(
-    url("/art/paper/graph-day@1x.webp") 1x,
-    url("/art/paper/graph-day@2x.webp") 2x
-  );
+  --stock-colour: var(--paper-graph);
+  --stock-tile: var(--tile-graph);
 }
 .stock-kraft {
-  --stock-colour: #c7a478;
-  --stock-tile: image-set(
-    url("/art/paper/kraft-day@1x.webp") 1x,
-    url("/art/paper/kraft-day@2x.webp") 2x
-  );
+  --stock-colour: var(--paper-kraft);
+  --stock-tile: var(--tile-kraft);
 }
 .stock-index-card {
-  --stock-colour: #fcf8ee;
-  --stock-tile: image-set(
-    url("/art/paper/index-card-day@1x.webp") 1x,
-    url("/art/paper/index-card-day@2x.webp") 2x
-  );
+  --stock-colour: var(--paper-index-card);
+  --stock-tile: var(--tile-index-card);
 }
 .stock-watercolour {
-  --stock-colour: #f3efe5;
-  --stock-tile: image-set(
-    url("/art/paper/watercolour-day@1x.webp") 1x,
-    url("/art/paper/watercolour-day@2x.webp") 2x
-  );
+  --stock-colour: var(--paper-watercolour);
+  --stock-tile: var(--tile-watercolour);
 }
-.stock-black,
-[data-theme="night"] .stock-black {
-  --stock-colour: #0f0d0b;
-  --stock-tile: image-set(
-    url("/art/paper/black-night@1x.webp") 1x,
-    url("/art/paper/black-night@2x.webp") 2x
-  );
+.stock-black {
+  --stock-colour: var(--paper-black);
+  --stock-tile: var(--tile-black);
 }
-
-[data-theme="night"] .stock-plain {
-  --stock-colour: #161310;
-  --stock-tile: image-set(
-    url("/art/paper/plain-night@1x.webp") 1x,
-    url("/art/paper/plain-night@2x.webp") 2x
-  );
-}
-[data-theme="night"] .stock-dot-grid {
-  --stock-colour: #171512;
-  --stock-tile: image-set(
-    url("/art/paper/dot-grid-night@1x.webp") 1x,
-    url("/art/paper/dot-grid-night@2x.webp") 2x
-  );
-}
-[data-theme="night"] .stock-lined {
-  --stock-colour: #181715;
-  --stock-tile: image-set(
-    url("/art/paper/lined-night@1x.webp") 1x,
-    url("/art/paper/lined-night@2x.webp") 2x
-  );
-}
-[data-theme="night"] .stock-graph {
-  --stock-colour: #151715;
-  --stock-tile: image-set(
-    url("/art/paper/graph-night@1x.webp") 1x,
-    url("/art/paper/graph-night@2x.webp") 2x
-  );
-}
-[data-theme="night"] .stock-kraft {
-  --stock-colour: #2c231a;
-  --stock-tile: image-set(
-    url("/art/paper/kraft-night@1x.webp") 1x,
-    url("/art/paper/kraft-night@2x.webp") 2x
-  );
-}
-[data-theme="night"] .stock-index-card {
-  --stock-colour: #1c1a17;
-  --stock-tile: image-set(
-    url("/art/paper/index-card-night@1x.webp") 1x,
-    url("/art/paper/index-card-night@2x.webp") 2x
-  );
-}
-[data-theme="night"] .stock-watercolour {
-  --stock-colour: #191613;
-  --stock-tile: image-set(
-    url("/art/paper/watercolour-night@1x.webp") 1x,
-    url("/art/paper/watercolour-night@2x.webp") 2x
-  );
+.stock-page {
+  --stock-colour: var(--paper-page);
+  --stock-tile: var(--tile-page);
 }
 
 /* A drawing made of strokes. The colour comes from `color`. */

@@ -1,0 +1,134 @@
+/* Generated from tokens.json by `pnpm tokens`. Do not edit by hand. */
+:root {
+  --font-reading: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-hand: "Shadows Into Light", "Bradley Hand", cursive;
+  --font-stamp: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --reading-size: 1.09rem;
+  --line: 27px;
+  --motion-press: 180ms;
+  --motion-settle: 240ms;
+  --motion-fade: 120ms;
+}
+:root,
+[data-theme="day"] {
+  --paper: #f3efe5;
+  --ink: #23201c;
+  --graphite: #4d4640;
+  --accent: #9c3f2a;
+  --stamp: #3a342f;
+  --pencil-0: #3a342f;
+  --pencil-1: #9c3f2a;
+  --wash-0: #8fb0d2;
+  --wash-1: #e6b08a;
+  --wash-2: #b3cc98;
+  --wash-3: #dba2b6;
+  --wash-4: #e9d37e;
+  --marker: #f1d65a;
+  --desk: #2b2622;
+  --sketch-0: #6a645c;
+  --sketch-1: #1f1c18;
+  --sketch-2: #2f5f93;
+  --sketch-3: #b23a2a;
+  --sketch-4: #b8862a;
+  --paper-plain: #f6f1e4;
+  --tile-plain: image-set(url("/art/paper/plain-day@1x.webp") 1x, url("/art/paper/plain-day@2x.webp") 2x);
+  --paper-dot-grid: #f4eede;
+  --tile-dot-grid: image-set(url("/art/paper/dot-grid-day@1x.webp") 1x, url("/art/paper/dot-grid-day@2x.webp") 2x);
+  --paper-lined: #f8f4e8;
+  --tile-lined: image-set(url("/art/paper/lined-day@1x.webp") 1x, url("/art/paper/lined-day@2x.webp") 2x);
+  --paper-graph: #f3f2e6;
+  --tile-graph: image-set(url("/art/paper/graph-day@1x.webp") 1x, url("/art/paper/graph-day@2x.webp") 2x);
+  --paper-kraft: #c7a478;
+  --tile-kraft: image-set(url("/art/paper/kraft-day@1x.webp") 1x, url("/art/paper/kraft-day@2x.webp") 2x);
+  --paper-index-card: #fcf8ee;
+  --tile-index-card: image-set(url("/art/paper/index-card-day@1x.webp") 1x, url("/art/paper/index-card-day@2x.webp") 2x);
+  --paper-watercolour: #f3efe5;
+  --tile-watercolour: image-set(url("/art/paper/watercolour-day@1x.webp") 1x, url("/art/paper/watercolour-day@2x.webp") 2x);
+  --paper-black: #0f0d0b;
+  --tile-black: image-set(url("/art/paper/black-night@1x.webp") 1x, url("/art/paper/black-night@2x.webp") 2x);
+  --paper-page: var(--paper-watercolour);
+  --tile-page: var(--tile-watercolour);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="day"]) {
+    --paper: #0f0d0b;
+    --ink: #f0ebdf;
+    --graphite: #b5aea2;
+    --accent: #f0a08c;
+    --stamp: #d6d2c8;
+    --pencil-0: #d6d2c8;
+    --pencil-1: #f0a08c;
+    --wash-0: #35557a;
+    --wash-1: #7a4a30;
+    --wash-2: #44603a;
+    --wash-3: #73405a;
+    --wash-4: #70602a;
+    --marker: #7a6a1c;
+    --desk: #040404;
+    --sketch-0: #b9b3a6;
+    --sketch-1: #efe9da;
+    --sketch-2: #8fb8e8;
+    --sketch-3: #f0907e;
+    --sketch-4: #e6c26a;
+    --paper-plain: #161310;
+    --tile-plain: image-set(url("/art/paper/plain-night@1x.webp") 1x, url("/art/paper/plain-night@2x.webp") 2x);
+    --paper-dot-grid: #171512;
+    --tile-dot-grid: image-set(url("/art/paper/dot-grid-night@1x.webp") 1x, url("/art/paper/dot-grid-night@2x.webp") 2x);
+    --paper-lined: #181715;
+    --tile-lined: image-set(url("/art/paper/lined-night@1x.webp") 1x, url("/art/paper/lined-night@2x.webp") 2x);
+    --paper-graph: #151715;
+    --tile-graph: image-set(url("/art/paper/graph-night@1x.webp") 1x, url("/art/paper/graph-night@2x.webp") 2x);
+    --paper-kraft: #2c231a;
+    --tile-kraft: image-set(url("/art/paper/kraft-night@1x.webp") 1x, url("/art/paper/kraft-night@2x.webp") 2x);
+    --paper-index-card: #1c1a17;
+    --tile-index-card: image-set(url("/art/paper/index-card-night@1x.webp") 1x, url("/art/paper/index-card-night@2x.webp") 2x);
+    --paper-watercolour: #191613;
+    --tile-watercolour: image-set(url("/art/paper/watercolour-night@1x.webp") 1x, url("/art/paper/watercolour-night@2x.webp") 2x);
+    --paper-black: #0f0d0b;
+    --tile-black: image-set(url("/art/paper/black-night@1x.webp") 1x, url("/art/paper/black-night@2x.webp") 2x);
+    --paper-page: var(--paper-black);
+    --tile-page: var(--tile-black);
+    color-scheme: dark;
+  }
+}
+[data-theme="night"] {
+  --paper: #0f0d0b;
+  --ink: #f0ebdf;
+  --graphite: #b5aea2;
+  --accent: #f0a08c;
+  --stamp: #d6d2c8;
+  --pencil-0: #d6d2c8;
+  --pencil-1: #f0a08c;
+  --wash-0: #35557a;
+  --wash-1: #7a4a30;
+  --wash-2: #44603a;
+  --wash-3: #73405a;
+  --wash-4: #70602a;
+  --marker: #7a6a1c;
+  --desk: #040404;
+  --sketch-0: #b9b3a6;
+  --sketch-1: #efe9da;
+  --sketch-2: #8fb8e8;
+  --sketch-3: #f0907e;
+  --sketch-4: #e6c26a;
+  --paper-plain: #161310;
+  --tile-plain: image-set(url("/art/paper/plain-night@1x.webp") 1x, url("/art/paper/plain-night@2x.webp") 2x);
+  --paper-dot-grid: #171512;
+  --tile-dot-grid: image-set(url("/art/paper/dot-grid-night@1x.webp") 1x, url("/art/paper/dot-grid-night@2x.webp") 2x);
+  --paper-lined: #181715;
+  --tile-lined: image-set(url("/art/paper/lined-night@1x.webp") 1x, url("/art/paper/lined-night@2x.webp") 2x);
+  --paper-graph: #151715;
+  --tile-graph: image-set(url("/art/paper/graph-night@1x.webp") 1x, url("/art/paper/graph-night@2x.webp") 2x);
+  --paper-kraft: #2c231a;
+  --tile-kraft: image-set(url("/art/paper/kraft-night@1x.webp") 1x, url("/art/paper/kraft-night@2x.webp") 2x);
+  --paper-index-card: #1c1a17;
+  --tile-index-card: image-set(url("/art/paper/index-card-night@1x.webp") 1x, url("/art/paper/index-card-night@2x.webp") 2x);
+  --paper-watercolour: #191613;
+  --tile-watercolour: image-set(url("/art/paper/watercolour-night@1x.webp") 1x, url("/art/paper/watercolour-night@2x.webp") 2x);
+  --paper-black: #0f0d0b;
+  --tile-black: image-set(url("/art/paper/black-night@1x.webp") 1x, url("/art/paper/black-night@2x.webp") 2x);
+  --paper-page: var(--paper-black);
+  --tile-page: var(--tile-black);
+  color-scheme: dark;
+}

@@ -19,8 +19,8 @@ import { archiveStart } from "@feed/shared/seed";
 import { Doodle, Ink, Numerals, once } from "@/components/paper/ink";
 import { demoArchive, scan, today } from "@/lib/demo/archive";
 import { cityOf, count, dayTitle, MONTHS } from "@/lib/demo/words";
-import { LOOK } from "./look";
-import { StampMark, ThoughtEntry } from "./thought";
+import { LOOK } from "@/lib/look";
+import { StampMark, ThoughtEntry } from "@/components/feed/thought";
 
 /** Runs a scan of the archive and gives its result when it has finished. */
 function useScan<T>(
@@ -399,7 +399,7 @@ export function SketchPad() {
     <div className="sketchpad">
       <h1 className="screen-title">A sketch</h1>
       <div
-        className={`canvas stock stock-${LOOK.page.day}`}
+        className={`canvas stock stock-page`}
         role="img"
         aria-label="A drawing in progress: a house, a tree, the sun and two birds"
       >

@@ -2,8 +2,6 @@
 // watercolour washes and gestural lettering (spec 03). These are the choices the screens share.
 
 export const LOOK = {
-  /** The stock of the page, by day and by night. */
-  page: { day: "watercolour", night: "black" },
   /** The tool margin doodles and rules are drawn with. */
   tool: "chalk",
   /** How big a margin doodle is, and on one thought in how many it appears. */
@@ -19,16 +17,13 @@ export const LOOK = {
   faces: { reading: "Fraunces", hand: "Shadows Into Light", stamp: "Barlow Condensed" },
 } as const;
 
+/** The screens that are still drawings of what is to be built, on the demo archive. */
 export const SCREENS = {
-  feed: "Feed",
-  year: "A year's title page",
-  compose: "Composer and stamp",
   sketch: "Sketch in progress",
   search: "Search results",
   places: "Places map",
   almanac: "A year book",
   lock: "Lock screen",
-  night: "Night feed",
   type: "Type specimen",
 } as const;
 

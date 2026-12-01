@@ -14,3 +14,5 @@ tests/test-results
 tests/playwright-report
 tests/**/.tmp
 .claude/settings.local.json
+apps/web/public/workers
+apps/web/public/sw.js

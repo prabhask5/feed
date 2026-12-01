@@ -15,6 +15,8 @@ export interface Thought {
   lat: number | null;
   lng: number | null;
   place: string | null;
+  /** The sketch drawn with the thought. */
+  sketchId: string | null;
   /** The earlier thought this one answers. */
   replyTo: string | null;
   pinned: boolean;

@@ -1,60 +1,28 @@
-/* The design on the demo archive: the layout of each screen, then the sketchbook's own marks. */
+/* The sketchbook: the desk, the page, the feed and the screens drawn on it. Colours, type and
+   motion come from the tokens (packages/ui-tokens). */
 
-.dz {
-  --font-reading: "Fraunces";
-  --font-hand: "Shadows Into Light";
-  --font-stamp: "Barlow Condensed";
-  --ink: #1f1c18;
-  --graphite: #645d53;
-  --accent: #a83426;
-  --stamp-0: #1f1c18;
-  --pencil-0: #645d53;
-  --marker: #f1d65a;
-  --desk: #3f342b;
-  --line: 24px;
-  --reading-size: 1.0625rem;
-  --sketch-0: #6a645c;
-  --sketch-1: #1f1c18;
-  --sketch-2: #2f5f93;
-  --sketch-3: #b23a2a;
-  --sketch-4: #b8862a;
-
+.sketchbook {
   min-height: 100dvh;
   background: var(--desk);
   color: var(--ink);
-  font-family: var(--font-reading), "Iowan Old Style", Georgia, serif;
+  font-family: var(--font-reading);
   font-size: var(--reading-size);
   line-height: var(--line);
 }
 
-.dz[data-theme="night"] {
-  --ink: #efe9da;
-  --graphite: #aaa394;
-  --accent: #f0907e;
-  --stamp-0: #d8d5cd;
-  --pencil-0: #aaa394;
-  --marker: #7a6a1c;
-  --desk: #060505;
-  --sketch-0: #b9b3a6;
-  --sketch-1: #efe9da;
-  --sketch-2: #8fb8e8;
-  --sketch-3: #f0907e;
-  --sketch-4: #e6c26a;
-}
-
-.dz main {
+.sketchbook main {
   max-width: none;
   margin: 0;
   padding: 0;
 }
 
-.dz .desk {
+.sketchbook .desk {
   display: flex;
   justify-content: center;
   min-height: 100dvh;
 }
 
-.dz .book {
+.sketchbook .book {
   position: relative;
   box-sizing: border-box;
   width: 100%;
@@ -65,7 +33,7 @@
 }
 
 /* The tool tray: a slim strip at the bottom of a phone, tools beside the book on a desk. */
-.dz .tray {
+.sketchbook .tray {
   position: fixed;
   z-index: 5;
   inset: auto 0 0 0;
@@ -74,7 +42,7 @@
   padding: 0.35rem 0.5rem calc(env(safe-area-inset-bottom) + 0.35rem);
   border-top: 1px solid color-mix(in srgb, var(--graphite) 35%, transparent);
 }
-.dz .tray a {
+.sketchbook .tray a {
   display: grid;
   place-items: center;
   width: 44px;
@@ -83,18 +51,18 @@
 }
 
 @media (min-width: 60rem) {
-  .dz .desk {
+  .sketchbook .desk {
     gap: 2rem;
     padding: 2.5rem 2rem;
   }
-  .dz .book {
+  .sketchbook .book {
     min-height: calc(100dvh - 5rem);
     padding: 3rem 4.5rem 5rem 5.5rem;
     /* The gutter of an open book, and the edge of the sheet. */
     border-left: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
   }
-  .dz .tray {
+  .sketchbook .tray {
     position: sticky;
     inset: 2.5rem auto auto auto;
     flex-direction: column;
@@ -105,33 +73,33 @@
   }
 }
 
-.dz :is(h1, h2, h3) {
+.sketchbook :is(h1, h2, h3) {
   margin: 0;
   padding: 0;
   border: 0;
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   font-weight: 400;
   color: var(--graphite);
 }
-.dz p {
+.sketchbook p {
   margin: 0;
 }
-.dz ol {
+.sketchbook ol {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.dz a {
+.sketchbook a {
   color: inherit;
 }
 /* Focus is a red-pencil ring around a control. A text field shows its caret instead: a
    rounded corner would clip what is written in it. */
-.dz :focus-visible:not(textarea, input) {
+.sketchbook :focus-visible:not(textarea, input) {
   outline: 2px dashed var(--accent);
   outline-offset: 3px;
   border-radius: 40% 60% 55% 45%;
 }
-.dz .visually-hidden {
+.sketchbook .visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -139,43 +107,56 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.dz .screen-title {
+.sketchbook .screen-title {
   margin-bottom: var(--line);
   font-size: 2rem;
   line-height: 48px;
 }
 
 /* ── The composer ─────────────────────────────────────────────────────────── */
-.dz .ribbon {
-  position: absolute;
+/* What hangs from the top of the page and stays in reach: the ribbon and the calendar. */
+.sketchbook .markers {
+  position: sticky;
+  z-index: 3;
   top: 0;
-  right: 1.75rem;
-  width: 14px;
-  height: 64px;
-  background: var(--accent);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  height: 0;
+  padding-right: 0.5rem;
 }
-.dz .composer {
+.sketchbook .ribbon {
+  flex: none;
+  width: 44px;
+  height: 64px;
+  margin-top: calc(-1 * env(safe-area-inset-top) - 1.5rem);
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--accent), var(--accent)) center / 14px 100% no-repeat;
+  clip-path: polygon(15px 0, 29px 0, 29px 100%, 22px 84%, 15px 100%);
+  cursor: pointer;
+}
+.sketchbook .composer {
   position: relative;
   margin: 0.5rem 0 calc(var(--line) * 2);
   padding: 0;
 }
-.dz .composer .hint {
+.sketchbook .composer .hint {
   display: block;
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   font-size: 1.25rem;
   color: var(--graphite);
 }
-.dz .grow {
+.sketchbook .grow {
   display: grid;
   min-height: calc(var(--line) * 3);
 }
-.dz .grow::after {
+.sketchbook .grow::after {
   content: attr(data-text) " ";
   visibility: hidden;
 }
-.dz .grow::after,
-.dz .composer textarea {
+.sketchbook .grow::after,
+.sketchbook .composer textarea {
   grid-area: 1 / 1;
   box-sizing: border-box;
   width: 100%;
@@ -187,7 +168,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.dz .composer textarea {
+.sketchbook .composer textarea {
   outline: 0;
   resize: none;
   overflow: hidden;
@@ -195,7 +176,7 @@
   color: var(--ink);
   caret-color: var(--accent);
 }
-.dz .composer-tools {
+.sketchbook .composer-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -203,17 +184,17 @@
   margin-top: 0.5rem;
   min-height: 44px;
 }
-.dz .chip {
+.sketchbook .chip {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
   min-height: 44px;
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   font-size: 1.1rem;
   color: var(--graphite);
   text-decoration: none;
 }
-.dz .stamp-button {
+.sketchbook .stamp-button {
   margin-left: auto;
   min-width: 88px;
   min-height: 44px;
@@ -222,18 +203,18 @@
   border-radius: 3px 5px 4px 6px;
   background: none;
   color: var(--accent);
-  font-family: var(--font-stamp), monospace;
+  font-family: var(--font-stamp);
   font-size: 0.95rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   cursor: pointer;
 }
-.dz .stamp-button:active {
+.sketchbook .stamp-button:active {
   transform: scale(0.97);
 }
 
 /* ── Pinned ───────────────────────────────────────────────────────────────── */
-.dz .pinned {
+.sketchbook .pinned {
   display: flex;
   gap: 0.75rem;
   /* Room is kept for the notes before they are found, so that nothing below them moves. */
@@ -243,7 +224,7 @@
   overflow-y: hidden;
   padding: 14px 2px 6px;
 }
-.dz .pinned-note {
+.sketchbook .pinned-note {
   position: relative;
   flex: 0 0 11rem;
   box-sizing: border-box;
@@ -252,11 +233,13 @@
   padding: 0.75rem 0.75rem 0.6rem;
   font-size: 0.9rem;
   line-height: 1.35;
-  text-decoration: none;
+  text-align: left;
+  font-family: inherit;
   color: var(--ink);
   border: 1px solid color-mix(in srgb, var(--graphite) 30%, transparent);
+  cursor: pointer;
 }
-.dz .clip-mark {
+.sketchbook .clip-mark {
   position: absolute;
   top: -12px;
   left: 1rem;
@@ -267,15 +250,23 @@
 }
 
 /* ── Days ─────────────────────────────────────────────────────────────────── */
-.dz .day {
-  /* Room inside the day's own box for what hangs off it: the postmark above the heading,
-     the corners of tilted scraps. Nothing may paint outside a box with content-visibility. */
-  margin: 0 -14px var(--line);
-  padding: 68px 14px 0;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 480px;
+/* The list of days. Only the rows near the window are in it; the spacer is as tall as the
+   whole feed. Each row's box holds everything of it, margins included, so that its measured
+   height is its whole extent. */
+.sketchbook .days {
+  position: relative;
+  overflow-anchor: none;
 }
-.dz .day-head {
+.sketchbook .days-window {
+  position: absolute;
+  inset: 0 0 auto;
+  will-change: transform;
+}
+.sketchbook .day {
+  /* Room above for the postmark, which hangs over the heading. */
+  padding: 68px 0 var(--line);
+}
+.sketchbook .day-head {
   position: relative;
   display: grid;
   grid-template-columns: auto auto 1fr;
@@ -284,73 +275,73 @@
   min-height: 72px;
   margin-bottom: var(--line);
 }
-.dz .day-head h2 {
+.sketchbook .day-head h2 {
   font-size: clamp(1.3rem, 6vw, 1.6rem);
   line-height: 48px;
 }
-.dz .day-head .moon {
+.sketchbook .day-head .moon {
   color: var(--graphite);
 }
-.dz .day-head .underline {
+.sketchbook .day-head .underline {
   grid-column: 1 / -1;
   width: min(100%, 300px);
   height: auto;
   color: var(--graphite);
 }
-.dz .postmark {
+.sketchbook .postmark {
   position: absolute;
   top: -68px;
   right: 3.4rem;
   opacity: 0.85;
 }
-.dz .day-head .wash {
+.sketchbook .day-head .wash {
   inset: -14px auto auto -18px;
   width: 240px;
   height: 96px;
   opacity: 0.55;
   z-index: 0;
 }
-.dz .day-head > :not(.wash) {
+.sketchbook .day-head > :not(.wash) {
   z-index: 1;
 }
 
-.dz .thought {
+.sketchbook .thought {
   position: relative;
   margin-bottom: var(--line);
 }
-.dz .body {
+.sketchbook .body {
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
-.dz .body em {
+.sketchbook .body em {
   font-style: normal;
   text-decoration: underline;
   text-decoration-color: var(--graphite);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
 }
-.dz .tag {
+.sketchbook .tag {
   color: var(--accent);
 }
-.dz mark {
+.sketchbook mark {
   background: none;
   color: inherit;
 }
-.dz .answering {
+.sketchbook .answering {
   margin-bottom: 0;
   padding-left: 0.75rem;
   border-left: 2px solid color-mix(in srgb, var(--graphite) 55%, transparent);
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   font-size: 1.05rem;
   color: var(--graphite);
 }
-.dz .thought-foot {
+.sketchbook .thought-foot {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
 }
-.dz .margin-doodle {
+.sketchbook .margin-doodle {
   flex: none;
   margin-top: -4px;
   opacity: 0.8;
@@ -358,54 +349,60 @@
 }
 
 /* ── Stamps ───────────────────────────────────────────────────────────────── */
-.dz .stamp {
+.sketchbook .stamp {
   position: relative;
   display: inline-grid;
   place-items: center;
   margin-top: 6px;
-  font-family: var(--font-stamp), monospace;
+  font-family: var(--font-stamp);
   line-height: 1;
   letter-spacing: 0.04em;
   white-space: nowrap;
   transform-origin: center;
 }
-.dz .stamp-frame {
+.sketchbook .stamp-frame {
   position: absolute;
   inset: 0 auto auto 0;
 }
-.dz .stamp-text {
+.sketchbook .stamp-text {
   position: relative;
   font-weight: 500;
 }
-.dz .stamp-circle .stamp-text {
+.sketchbook .stamp-circle .stamp-text {
   display: grid;
   gap: 3px;
   text-align: center;
 }
-.dz .stamp.pressed {
-  animation: dz-press 180ms ease-out both;
+.sketchbook .stamp.pressed {
+  animation: press var(--motion-press) ease-out both;
 }
-.dz .thought.fresh {
-  animation: dz-settle 240ms ease-out both;
+.sketchbook .thought.fresh {
+  animation: settle var(--motion-settle) ease-out both;
 }
-@keyframes dz-press {
+@keyframes press {
   from {
     opacity: 0;
     scale: 1.04;
   }
 }
-@keyframes dz-settle {
+@keyframes turn {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@keyframes settle {
   from {
     opacity: 0;
     translate: 0 -6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dz .stamp.pressed,
-  .dz .thought.fresh {
-    animation: dz-fade 120ms linear both;
+  .sketchbook .stamp.pressed,
+  .sketchbook .thought.fresh {
+    animation: fade var(--motion-fade) linear both;
   }
-  @keyframes dz-fade {
+  @keyframes fade {
     from {
       opacity: 0;
     }
@@ -413,61 +410,72 @@
 }
 
 /* ── Months, gaps, years ──────────────────────────────────────────────────── */
-.dz .month {
+.sketchbook .month {
   position: relative;
-  margin: 0 0 calc(var(--line) * 2);
-  font-family: var(--font-hand), cursive;
+  box-sizing: border-box;
+  height: 89px;
+  padding-top: var(--line);
+  font-family: var(--font-hand);
   font-size: 1.25rem;
   color: var(--graphite);
 }
-.dz .month-rule {
+.sketchbook .month-rule {
   width: 100%;
   height: 8px;
 }
-.dz .gap {
-  margin: 0 0 calc(var(--line) * 2);
+.sketchbook .gap {
+  box-sizing: border-box;
+  height: 81px;
+  padding-top: var(--line);
   text-align: center;
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   font-size: 1.2rem;
   color: var(--graphite);
 }
-.dz .year-title {
+.sketchbook .year-title {
+  box-sizing: border-box;
+  height: 855px;
+  padding: 54px 0 81px;
+}
+/* A fixed height: the year's facts arrive after the page is laid out. */
+.sketchbook .year-page {
   position: relative;
   box-sizing: border-box;
-  /* A fixed height: the year's facts arrive after the page is laid out. */
   height: 720px;
   overflow: hidden;
-  margin: calc(var(--line) * 2) 0 calc(var(--line) * 3);
   padding: 2.5rem 0;
   border-top: 1px solid color-mix(in srgb, var(--graphite) 40%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--graphite) 40%, transparent);
   text-align: center;
 }
-.dz .year-numerals {
+.sketchbook .year-page.turned {
+  animation: turn 320ms ease-out both;
+}
+.sketchbook .year-numerals {
   max-width: 100%;
   height: auto;
   margin: 0 auto;
   color: var(--ink);
 }
-.dz .year-count {
+.sketchbook .year-count {
   min-height: 36px;
   margin: 0.5rem 0 1.5rem;
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   font-size: 1.5rem;
   line-height: 36px;
   color: var(--graphite);
 }
-.dz .bookends {
+.sketchbook .bookends {
   display: grid;
   gap: var(--line);
   margin: 0 auto calc(var(--line) * 1.5);
   max-width: 30rem;
   text-align: left;
 }
-.dz .bookends blockquote {
+.sketchbook .bookends blockquote {
   margin: 0;
 }
-.dz .year-title .bookend-text {
+.sketchbook .year-page .bookend-text {
   display: -webkit-box;
   height: calc(var(--line) * 2);
   overflow: hidden;
@@ -475,13 +483,13 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-.dz .bookend-label {
+.sketchbook .bookend-label {
   display: block;
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   font-size: 1.1rem;
   color: var(--accent);
 }
-.dz .year-places {
+.sketchbook .year-places {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -489,25 +497,22 @@
   height: 96px;
   overflow: hidden;
 }
-.dz .year-doodle {
+.sketchbook .year-doodle {
   position: absolute;
   right: 0;
   bottom: 0.75rem;
   opacity: 0.85;
 }
-.dz .sentinel {
-  height: 1px;
-}
 
 /* ── Search, places, year book, lock, sketch, type ───────────────────────── */
-.dz .search-field {
+.sketchbook .search-field {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   border-bottom: 2px solid var(--graphite);
   border-radius: 0 0 40% 2% / 0 0 4px 3px;
 }
-.dz .search-field input {
+.sketchbook .search-field input {
   flex: 1;
   min-width: 0;
   height: 48px;
@@ -520,129 +525,129 @@
   font-size: 1.25rem;
   appearance: none;
 }
-.dz .histogram {
+.sketchbook .histogram {
   margin: var(--line) 0 calc(var(--line) * 1.5);
   color: var(--graphite);
 }
-.dz .histogram svg {
+.sketchbook .histogram svg {
   max-width: 100%;
   height: auto;
 }
-.dz .histogram figcaption {
+.sketchbook .histogram figcaption {
   position: relative;
   display: flex;
   justify-content: space-between;
   min-height: 27px;
   max-width: 330px;
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   font-size: 1.05rem;
 }
-.dz .result-year h2 {
+.sketchbook .result-year h2 {
   margin-bottom: var(--line);
   font-size: 1.6rem;
   line-height: 48px;
 }
-.dz .margin-count {
-  font-family: var(--font-hand), cursive;
+.sketchbook .margin-count {
+  font-family: var(--font-hand);
   font-size: 1.1rem;
   color: var(--accent);
 }
 
-.dz .map {
+.sketchbook .map {
   margin: 0 -0.5rem var(--line);
   color: var(--graphite);
 }
-.dz .map-drawing {
+.sketchbook .map-drawing {
   width: 100%;
   height: auto;
 }
-.dz .map-label {
+.sketchbook .map-label {
   fill: var(--ink);
   stroke: none;
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   font-size: 34px;
 }
-.dz .place-list li {
+.sketchbook .place-list li {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   min-height: 40px;
 }
 
-.dz .yearbook h2 {
+.sketchbook .yearbook h2 {
   margin: calc(var(--line) * 1.5) 0 var(--line);
   font-size: 1.5rem;
   line-height: 36px;
 }
-.dz .yearbook .year-numerals {
+.sketchbook .yearbook .year-numerals {
   margin: 0;
 }
-.dz .yearbook .year-count {
+.sketchbook .yearbook .year-count {
   font-size: 1.25rem;
 }
-.dz .yearbook .bookends {
+.sketchbook .yearbook .bookends {
   margin-left: 0;
 }
-.dz .months {
+.sketchbook .months {
   display: grid;
   grid-template-columns: repeat(4, 75px);
   gap: 0.75rem 1rem;
   min-height: 290px;
   color: var(--graphite);
 }
-.dz .months figure {
+.sketchbook .months figure {
   margin: 0;
 }
-.dz .months figcaption {
-  font-family: var(--font-hand), cursive;
+.sketchbook .months figcaption {
+  font-family: var(--font-hand);
   font-size: 1rem;
 }
 @media (min-width: 60rem) {
-  .dz .months {
+  .sketchbook .months {
     grid-template-columns: repeat(6, 75px);
     min-height: 190px;
   }
 }
-.dz .words {
+.sketchbook .words {
   min-height: 150px;
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   line-height: 1.25;
 }
-.dz .busiest {
+.sketchbook .busiest {
   margin-bottom: var(--line);
-  font-family: var(--font-hand), cursive;
+  font-family: var(--font-hand);
   font-size: 1.2rem;
   color: var(--graphite);
 }
 
-.dz .lock {
+.sketchbook .lock {
   display: grid;
   justify-items: center;
   padding-top: 8vh;
   text-align: center;
 }
-.dz .lock-title {
+.sketchbook .lock-title {
   font-size: 3.2rem;
   line-height: 1.2;
   color: var(--ink);
 }
-.dz .lock-hint {
-  font-family: var(--font-hand), cursive;
+.sketchbook .lock-hint {
+  font-family: var(--font-hand);
   font-size: 1.3rem;
   color: var(--graphite);
 }
-.dz .lock-dots {
+.sketchbook .lock-dots {
   display: flex;
   gap: 0.6rem;
   margin: 1.25rem 0 1.75rem;
   color: var(--ink);
 }
-.dz .keypad {
+.sketchbook .keypad {
   display: grid;
   grid-template-columns: repeat(3, 68px);
   gap: 0.9rem 1.4rem;
 }
-.dz .keypad button {
+.sketchbook .keypad button {
   position: relative;
   width: 68px;
   height: 68px;
@@ -650,43 +655,43 @@
   border: 0;
   background: none;
   color: var(--ink);
-  font-family: var(--font-stamp), monospace;
+  font-family: var(--font-stamp);
   font-size: 1.5rem;
   cursor: pointer;
 }
-.dz .keypad button:active {
+.sketchbook .keypad button:active {
   transform: scale(0.96);
 }
-.dz .key-frame {
+.sketchbook .key-frame {
   position: absolute;
   inset: 0;
   color: var(--graphite);
 }
-.dz .keypad button span {
+.sketchbook .keypad button span {
   position: relative;
 }
 
-.dz .canvas {
+.sketchbook .canvas {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
   max-width: 30rem;
   border: 1px solid color-mix(in srgb, var(--graphite) 45%, transparent);
 }
-.dz .canvas > span {
+.sketchbook .canvas > span {
   position: absolute;
 }
-.dz .canvas .in-hand {
+.sketchbook .canvas .in-hand {
   opacity: 0.55;
 }
-.dz .pencil-case {
+.sketchbook .pencil-case {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   margin-top: var(--line);
 }
-.dz .pencil-case button {
+.sketchbook .pencil-case button {
   display: grid;
   place-items: center;
   width: 44px;
@@ -697,113 +702,234 @@
   color: var(--ink);
   cursor: pointer;
 }
-.dz .pencil-case button[aria-pressed="true"] {
+.sketchbook .pencil-case button[aria-pressed="true"] {
   outline: 2px solid var(--graphite);
   outline-offset: -3px;
   border-radius: 45% 55% 50% 50%;
 }
-.dz .inks {
+.sketchbook .inks {
   display: flex;
   margin: 0 0.5rem;
 }
-.dz .flipped {
+.sketchbook .flipped {
   transform: scaleX(-1);
 }
 
-.dz .type-specimen section {
+.sketchbook .type-specimen section {
   margin-bottom: calc(var(--line) * 2);
 }
-.dz .type-specimen h2 {
-  font-family: var(--font-stamp), monospace;
+.sketchbook .type-specimen h2 {
+  font-family: var(--font-stamp);
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   margin-bottom: 0.5rem;
 }
-.dz .hand-large {
-  font-family: var(--font-hand), cursive;
+.sketchbook .hand-large {
+  font-family: var(--font-hand);
   font-size: 2.2rem;
   line-height: 1.3;
 }
-.dz .hand-small {
-  font-family: var(--font-hand), cursive;
+.sketchbook .hand-small {
+  font-family: var(--font-hand);
   font-size: 1.3rem;
   color: var(--graphite);
 }
-.dz .stamps {
+.sketchbook .stamps {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 1.5rem;
 }
-.dz .type-specimen .ink {
+.sketchbook .type-specimen .ink {
   display: inline-block;
   margin-right: 1.5rem;
 }
 
 /* ── The artist's sketchbook: what it sets apart from the bare layout ───────── */
-.dz {
-  --ink: #23201c;
-  --graphite: #4d4640;
-  --accent: #9c3f2a;
-  --stamp-0: #3a342f;
-  --pencil-0: #3a342f;
-  --pencil-1: #9c3f2a;
-  --wash-0: #8fb0d2;
-  --wash-1: #e6b08a;
-  --wash-2: #b3cc98;
-  --wash-3: #dba2b6;
-  --wash-4: #e9d37e;
-  --line: 27px;
-  --reading-size: 1.09rem;
-  --desk: #2b2622;
-}
-.dz[data-theme="night"] {
-  --ink: #f0ebdf;
-  --graphite: #b5aea2;
-  --accent: #f0a08c;
-  --stamp-0: #d6d2c8;
-  --pencil-0: #d6d2c8;
-  --pencil-1: #f0a08c;
-  --wash-0: #35557a;
-  --wash-1: #7a4a30;
-  --wash-2: #44603a;
-  --wash-3: #73405a;
-  --wash-4: #70602a;
-  --desk: #040404;
-}
-.dz .day-head h2 {
+.sketchbook .day-head h2 {
   font-size: clamp(1.35rem, 6.2vw, 2.1rem);
   line-height: 54px;
   color: var(--ink);
 }
-.dz .screen-title {
+.sketchbook .screen-title {
   font-size: 2.6rem;
   color: var(--ink);
 }
-.dz .thought {
+.sketchbook .thought {
   padding-left: 1.1rem;
-  margin-bottom: calc(var(--line) * 1.2);
+  margin-bottom: 32px;
 }
-.dz .mark {
+.sketchbook .mark {
   position: absolute;
   top: 4px;
   left: 0;
   color: var(--graphite);
 }
-.dz .stamp {
+.sketchbook .stamp {
   letter-spacing: 0.1em;
 }
-.dz .margin-doodle {
+.sketchbook .margin-doodle {
   margin-top: -14px;
   opacity: 0.6;
 }
-.dz .composer {
+.sketchbook .composer {
   padding-bottom: 0.5rem;
   border-bottom: 3px solid var(--graphite);
   border-radius: 0 0 60% 3% / 0 0 5px 4px;
 }
-.dz .stamp-button {
+.sketchbook .stamp-button {
   border-width: 3px;
   letter-spacing: 0.2em;
+}
+
+/* ── A sketch in the feed ─────────────────────────────────────────────────── */
+.sketchbook .sketch-art {
+  width: min(100%, 264px);
+  height: 176px;
+  margin: 8px 0 24px;
+}
+
+/* ── The time ruler ───────────────────────────────────────────────────────── */
+/* It appears and goes without a fade: half-faded, its label could not be read. */
+.sketchbook .scrubber {
+  position: fixed;
+  z-index: 4;
+  top: calc(env(safe-area-inset-top) + 5rem);
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 5rem);
+  width: 30px;
+  opacity: 0;
+  touch-action: none;
+  cursor: ns-resize;
+  container-type: size;
+}
+.sketchbook .scrubber:is(.active, :hover, :focus-visible) {
+  opacity: 1;
+}
+.sketchbook .scrubber::before {
+  content: "";
+  position: absolute;
+  inset: 0 6px 0 auto;
+  width: 1.5px;
+  background: var(--graphite);
+  opacity: 0.6;
+}
+.sketchbook :is(.scrubber-tick, .scrubber-thumb) {
+  top: 0;
+  transform: translateY(calc(var(--at) * 100cqh));
+}
+.sketchbook .scrubber-tick {
+  position: absolute;
+  right: 6px;
+  height: 1.5px;
+  background: var(--graphite);
+}
+.sketchbook .scrubber-thumb {
+  position: absolute;
+  right: 0;
+  width: 30px;
+  height: 3px;
+  margin-top: -1px;
+  background: var(--accent);
+}
+.sketchbook .scrubber-label {
+  position: absolute;
+  right: 38px;
+  top: -18px;
+  padding: 2px 10px;
+  background: var(--paper-plain);
+  border: 1px solid var(--graphite);
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  /* A fixed width: a label that grew with its month would move. */
+  width: 9.5rem;
+  text-align: center;
+  line-height: 30px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* ── Sheets and the desk calendar ─────────────────────────────────────────── */
+.sketchbook .calendar-open {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -0.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--graphite);
+  cursor: pointer;
+}
+.sketchbook .sheet {
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem 0.75rem;
+  border: 1px solid var(--graphite);
+  color: var(--ink);
+  font-family: var(--font-hand);
+}
+.sketchbook .sheet::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.sketchbook .calendar header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sketchbook .calendar h2 {
+  flex: 1;
+  text-align: center;
+  font-size: 1.5rem;
+  line-height: 44px;
+  color: var(--ink);
+}
+.sketchbook .calendar button {
+  position: relative;
+  min-width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.sketchbook .calendar button:disabled {
+  color: var(--graphite);
+  opacity: 0.55;
+  cursor: default;
+}
+.sketchbook .calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+}
+.sketchbook .calendar-weekday {
+  font-size: 0.95rem;
+  line-height: 28px;
+  color: var(--graphite);
+}
+.sketchbook .calendar-dot {
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--graphite);
+}
+.sketchbook .calendar form {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sketchbook .year-page.turned {
+    animation: fade var(--motion-fade) linear both;
+  }
 }

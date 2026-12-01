@@ -86,6 +86,64 @@ describe("seed archives", () => {
   });
 });
 
+describe("the large archive", () => {
+  const large = generateArchive(archive("large", END));
+
+  it("is forty years and 200,000 thoughts, give or take two in a hundred", () => {
+    expect(large.length).toBeGreaterThan(196_000);
+    expect(large.length).toBeLessThan(204_000);
+    expect(large.at(-1)?.localDate.slice(0, 4)).toBe("1986");
+  });
+
+  it(
+    "spans several time zones and their clock changes, with places across the world",
+    { timeout: 30_000 },
+    () => {
+      const zones = new Set(large.map((t) => t.tz));
+      expect(zones.size).toBeGreaterThanOrEqual(10);
+      for (const t of large.filter((_, i) => i % 97 === 0)) {
+        expect(localDate(t.writtenAt, t.tz)).toBe(t.localDate);
+      }
+      // Written on both sides of a clock change: the same wall time, an hour apart.
+      const offsets = new Set(
+        large
+          .filter((t, i) => i % 40 === 0 && t.tz === "Europe/London")
+          .map(
+            (t) =>
+              new Date(t.writtenAt).getUTCHours() -
+              Number(
+                new Intl.DateTimeFormat("en-GB", {
+                  hour: "2-digit",
+                  hourCycle: "h23",
+                  timeZone: t.tz,
+                }).format(t.writtenAt),
+              ),
+          ),
+      );
+      expect(offsets.size).toBeGreaterThanOrEqual(2);
+      let south = 90;
+      let north = -90;
+      for (const t of large) {
+        if (t.lat === null) continue;
+        south = Math.min(south, t.lat);
+        north = Math.max(north, t.lat);
+      }
+      expect(south).toBeLessThan(0);
+      expect(north).toBeGreaterThan(60);
+    },
+  );
+
+  it("has a sketch on one thought in twenty, replies and edits", () => {
+    const share = (n: number) => n / large.length;
+    expect(share(large.filter((t) => t.sketchId).length)).toBeGreaterThan(0.045);
+    expect(share(large.filter((t) => t.sketchId).length)).toBeLessThan(0.055);
+    expect(large.filter((t) => t.sketchId && t.body === "").length).toBeGreaterThan(1000);
+    expect(large.every((t) => t.body !== "" || t.sketchId !== null)).toBe(true);
+    expect(share(large.filter((t) => t.replyTo).length)).toBeGreaterThan(0.01);
+    expect(share(large.filter((t) => t.revision > 1).length)).toBeGreaterThan(0.02);
+  });
+});
+
 describe("the invented corpus", () => {
   const lines = [...SINGLES, ...Object.values(LISTS).flat(), ...KINDS.map((k) => k.template)];
 
@@ -107,7 +165,8 @@ describe("the invented corpus", () => {
     for (const t of [...small, ...demo]) {
       expect(t.body).not.toMatch(/[{}]/);
       expect(t.body.trim()).toBe(t.body);
-      expect(t.body.length).toBeGreaterThan(0);
+      // Only a sketch may stand without words.
+      if (t.sketchId === null) expect(t.body.length).toBeGreaterThan(0);
     }
   });
 

@@ -5,7 +5,8 @@ import { brush, hash, line, moonPhase, ORNAMENTS, stamp, type StampShape } from 
 import { type Thought } from "@feed/shared";
 import { Doodle, Ink, Moon, once } from "@/components/paper/ink";
 import { cityOf, clockTime, count, dayTitle, MONTHS, stampDate } from "@/lib/demo/words";
-import { LOOK } from "./look";
+import { LOOK } from "@/lib/look";
+import { SketchArt } from "./sketch";
 
 /** Doodles that suit a margin: the small, quiet ones. */
 const MARGIN = ORNAMENTS.filter(
@@ -122,7 +123,8 @@ export const ThoughtEntry = memo(function ThoughtEntry({
         />
       </Ink>
       {answering && <p className="answering">{answering}</p>}
-      <Body text={thought.body} find={find} />
+      {thought.body && <Body text={thought.body} find={find} />}
+      {thought.sketchId && <SketchArt id={thought.sketchId} />}
       <div className="thought-foot">
         <StampMark text={label} seed={seed} pressed={fresh} />
         {doodle && (

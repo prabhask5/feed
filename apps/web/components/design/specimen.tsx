@@ -30,7 +30,7 @@ import {
   type ToolName,
 } from "@feed/paper";
 import { Doodle, Ink, Moon, Numerals, WeatherGlyph } from "@/components/paper/ink";
-import { StampMark } from "./thought";
+import { StampMark } from "@/components/feed/thought";
 
 const STOCKS = [
   "plain",
@@ -54,7 +54,7 @@ function Sheet({ theme }: { theme: "day" | "night" }) {
   );
   const clock = dial(HOURS, { size: 130, seed: 3 });
   return (
-    <div className="dz specimen" data-theme={theme}>
+    <div className="sketchbook specimen" data-theme={theme}>
       <section className="stock stock-plain" aria-label={`The toolkit by ${theme}`}>
         <h2>{night ? "By night" : "By day"}</h2>
 
