@@ -1072,3 +1072,23 @@
 .sketchbook .setup-said {
   margin-top: 1rem;
 }
+
+/* ── The lock of the app ─────────────────────────────────────────────────── */
+.sketchbook .lock-offer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 1.5rem 0 0;
+}
+.sketchbook .passkey {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pencil-0);
+  cursor: pointer;
+}

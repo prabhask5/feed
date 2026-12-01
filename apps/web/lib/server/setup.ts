@@ -45,6 +45,7 @@ export function setupState(): SetupState {
         database_url: c.fromEnv.databaseUrl,
       },
       passcode: c.passcodeHash ? c.passcodeShape : null,
+      passcode_version: c.passcodeVersion,
     };
   } catch (err) {
     if (!(err instanceof DecryptError)) throw err;
@@ -58,6 +59,7 @@ export function setupState(): SetupState {
         database_url: false,
       },
       passcode: null,
+      passcode_version: 0,
     };
   }
 }
@@ -487,6 +489,7 @@ export async function createPasscode(passcode: string, confirm: string): Promise
     ...owner,
     passcodeHash: await hashPasscode(passcode),
     passcodeShape: shapeOf(passcode),
+    passcodeVersion: c.passcodeVersion + 1,
     setupCompletedAt: c.setupCompletedAt ?? new Date().toISOString(),
   });
   clearLockout();

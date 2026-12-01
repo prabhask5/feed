@@ -142,6 +142,7 @@ Everything here is in `apps/web/lib/server`, and none of it is reached by a page
 - **Who is calling** (`authenticate`): a bearer token that is either the owner's own session, checked at the auth server on every call, or an API token, looked up by its hash and then acting through a session the server holds. Either way the caller's Supabase client is the owner's, under row level security.
 - **The API's shape** is `packages/shared/src/api.ts`: zod schemas and the list of routes, from which `/api/v1/openapi.json` is made. `http.ts` wraps every handler: the limit per address, the refusal of another site's request, and the one error envelope.
 - **The proxy** (`proxy.ts`) decides which page opens (setup until set up, sign-in without the cookie, the demo always) by looking at nothing but the configuration and the presence of the cookie, and adds the Content-Security-Policy, which names the owner's Supabase. The other headers are in `next.config.ts`.
+- **The lock of the app** (`components/auth/lock-gate.tsx`, `lib/client/lock.ts`) wraps the journal's pages (`app/(journal)`). The device decides by itself whether it is locked, from when it was last on screen; a script before the first paint puts the cover on, and the gate then takes the page behind it out of the document. The passcode is checked against the device's own argon2id verifier in `workers/lock.worker.ts`; a passkey opens it too. The pad's code is fetched only when there is a lock to show.
 - **Screens**: `/setup` and `/signin` (`components/auth`). The passcode pad is one component, shared with the lock of the design. The service worker does not keep these two pages: they are done with the server.
 
 ## Seed archives and the demo
@@ -207,7 +208,7 @@ The full list, with the reasons, is in CLAUDE.md §4 and the spec. The ones that
 
 ## What comes next
 
-The milestones, in order (details in [`docs/milestones.md`](docs/milestones.md)): the lock screen of the installed app; then the local-first store and sync; then capture and the feed on real data, sketching, place, weather and sky, search, the almanac, sparks and meaning; then a performance pass on a real iPhone and the release. This document gains a section for each as it ships.
+The milestones, in order (details in [`docs/milestones.md`](docs/milestones.md)): the local-first store and sync; then capture and the feed on real data, sketching, place, weather and sky, search, the almanac, sparks and meaning; then a performance pass on a real iPhone and the release. This document gains a section for each as it ships.
 
 ## Glossary
 

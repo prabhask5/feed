@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session, SetupState } from "@feed/shared/api";
 import { call, thisDevice } from "@/lib/client/api";
+import { DEFAULT_AFTER_S, readLock, stampSeen, writeLock } from "@/lib/client/lock";
+import { makeVerifier } from "@/lib/client/verifier";
 import { PasscodePad } from "./passcode-pad";
 
 /** Where to go once signed in: a path of this app, never another site. */
@@ -15,6 +17,7 @@ function destination(): string {
 
 export function SignIn() {
   const [shape, setShape] = useState<SetupState["passcode"]>();
+  const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [said, setSaid] = useState("");
@@ -26,6 +29,7 @@ export function SignIn() {
       if (!answer.ok) return setSaid(answer.message);
       if (answer.data.stage !== "complete") return location.replace("/setup");
       setShape(answer.data.passcode);
+      setVersion(answer.data.passcode_version);
     });
   }, []);
 
@@ -44,7 +48,24 @@ export function SignIn() {
     setBusy(true);
     setSaid("");
     const answer = await call<Session>("/auth/passcode", { passcode, device: thisDevice() });
-    if (answer.ok) return location.replace(destination());
+    if (answer.ok) {
+      // The device keeps its own way of checking the passcode, for the lock of the app.
+      const before = readLock();
+      writeLock({
+        after: DEFAULT_AFTER_S,
+        passkey: null,
+        asked: false,
+        ...before,
+        verifier: await makeVerifier(passcode),
+        shape: shapeOf(passcode),
+        version,
+        stale: false,
+        fails: 0,
+        until: 0,
+      });
+      stampSeen();
+      return location.replace(destination());
+    }
     setBusy(false);
     setAttempt((n) => n + 1);
     if (answer.code === "locked" || answer.code === "rate_limited") {
@@ -108,4 +129,11 @@ export function SignIn() {
 function waitWords(seconds: number): string {
   if (seconds >= 120) return `${Math.ceil(seconds / 60)} minutes`;
   return seconds === 1 ? "a second" : `${seconds} seconds`;
+}
+
+/** Digits, and how many, or a phrase: the server's rule for how the pad draws itself. */
+function shapeOf(passcode: string): { kind: "digits" | "phrase"; length: number | null } {
+  return /^\d+$/.test(passcode) && passcode.length <= 12
+    ? { kind: "digits", length: passcode.length }
+    : { kind: "phrase", length: null };
 }

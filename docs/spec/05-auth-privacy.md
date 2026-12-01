@@ -18,10 +18,13 @@ Stellar's model, renamed:
 
 The installed app holds the whole archive offline, so a phone left unlocked on a table must not open straight into it.
 
-- **Lock screen**: a passcode pad drawn as a little combination lock or a stamped keypad (design milestone). Shown on launch and after the app was in the background longer than the lock timeout (Settings: immediately, 1 min, 5 min, 1 h, never; default 5 min).
-- **Offline unlock**: on sign-in the device stores a local verifier (argon2id hash of the passcode with a device salt, parameters tuned to ≤ 250 ms on an iPhone 13-class device). The lock screen checks the verifier locally, so unlocking works offline and never waits on the network. Changing the passcode updates every device's verifier at its next sync; until then the old one works locally only.
-- **Face ID**: WebAuthn platform authenticator as an optional unlock (where the PWA supports it), falling back to the passcode.
-- While locked, nothing of the archive is rendered (the DOM holds no thought text) and the app switcher snapshot shows only the paper cover.
+- **Lock screen**: the passcode pad of the sign-in screen, on the paper cover. It is shown when the app is opened or comes back to the screen after being away longer than the lock timeout (at once, 1 min, 5 min, 1 h, never; default 5 min). A launch counts as coming back: iOS reloads an installed app often, and a launch a few seconds after the last one does not ask again. "At once" asks at every launch. While the app is open on screen it notes the time every quarter minute, and when it leaves the screen or is closed, so that the rule can be applied by the device alone.
+- **Before the first paint.** The rule is applied by a short script at the top of every journal page, from two values in `localStorage`, so a locked app shows its cover from the first frame and an open one shows its page with no wait. What the device keeps is described in `apps/web/lib/client/lock.ts`.
+- **Offline unlock**: on sign-in the device makes a local verifier: an argon2id hash of the passcode with a salt of its own (32 MiB, 2 passes, in WebAssembly, in a worker so the main thread is never held; budget 250 ms, spec 17). The lock screen checks the verifier locally, so unlocking works offline and never waits on the network. A device nobody has signed in on has no verifier and no lock.
+- **Wrong passcodes** are counted by the device as the server counts them: four are free, the fifth costs 30 seconds, each one after that twice as long, up to an hour. The wait survives closing the app.
+- **A changed passcode.** Each passcode has a number. A device that is open and online compares the server's number with its verifier's; when they differ, its next unlock is checked by the server (which needs the network that once) and makes a new verifier. Until the device has heard, the old passcode opens its lock, and only its lock.
+- **Face ID / Touch ID**: a WebAuthn passkey of the device's own platform authenticator, with user verification required. It is offered once, the first time the passcode opens the lock on a device that can have one, and from then on the pad has a key for it. The passkey is checked by the device and by nobody else: like the verifier, it opens the privacy screen and nothing more. The passcode always works.
+- While locked, nothing of the archive is rendered: what the journal's pages draw is taken out of the page, not hidden (the DOM holds no thought text). Whenever the app leaves the screen the cover goes on at once, locked or not, so the app switcher snapshot shows only the paper cover.
 - The lock is a privacy screen, not encryption: the data at rest is protected by the phone's own encryption. This is stated in Settings.
 
 ## What leaves the server
@@ -46,7 +49,7 @@ Embeddings (spec 14) run inside the container and send nothing.
 ## Acceptance criteria
 
 - [x] Passcode sign-in, wrong-passcode lockout and its persistence across restart, `RESET_PASSCODE` (e2e + unit). (`tests/e2e/auth.spec.ts`, `tests/e2e/restart.spec.ts`, `tests/e2e/setup.spec.ts`; `tests/unit/server.test.ts`)
-- [ ] Lock screen appears on launch and after the timeout; unlocks offline (e2e with the network off); while locked the DOM holds no thought text (e2e assertion).
+- [x] Lock screen appears on launch and after the timeout; unlocks offline (e2e with the network off); while locked the DOM holds no thought text (e2e assertion). (`tests/e2e/lock.spec.ts`; `tests/unit/lock.test.ts`; `tests/perf/lock.spec.ts`)
 - [ ] Sign-out with unsent thoughts offers to wait, then clears IndexedDB, caches and verifier (e2e).
 - [x] With all optional features off, a full e2e session makes no request to any origin but the app and Supabase (network log assertion). (the third-party invariant after every e2e test, `tests/e2e/support/invariants.ts`)
 - [x] API tokens: create (shown once), use, revoke (e2e). (`tests/e2e/auth.spec.ts` "an API token is shown once")

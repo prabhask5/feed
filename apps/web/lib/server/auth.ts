@@ -100,6 +100,7 @@ export async function changePasscode(
   updateStoredConfig({
     passcodeHash: await hashPasscode(passcode),
     passcodeShape: shapeOf(passcode),
+    passcodeVersion: getConfig().passcodeVersion + 1,
   });
   await logEvent("passcode_changed", req);
 }

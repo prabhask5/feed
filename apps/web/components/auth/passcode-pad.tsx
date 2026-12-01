@@ -2,7 +2,7 @@
 
 // The passcode pad: a cover with a key, a dot for every digit, and keys drawn by hand. The
 // lock of the design, the sign-in screen and the lock of the installed app are this one pad.
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { ellipse, rectangle, scribble } from "@feed/paper";
 import { Doodle, Ink, once } from "@/components/paper/ink";
 import { count } from "@/lib/demo/words";
@@ -17,6 +17,7 @@ export function PasscodePad({
   waiting = false,
   attempt = 0,
   onDone,
+  spare,
   children,
 }: {
   /** How many digits the passcode has. */
@@ -30,28 +31,46 @@ export function PasscodePad({
   attempt?: number;
   /** Called with the digits once all of them are in. */
   onDone?: (passcode: string) => void;
+  /** A key for the empty place beside the zero. */
+  spare?: ReactNode;
   /** What is said under the dots: why it did not work, how long to wait. */
   children?: ReactNode;
 }) {
   const [typed, setTyped] = useState("");
-  useEffect(() => setTyped(""), [attempt]);
+  // What has been typed is also kept where the next key can read it at once: two keys can
+  // arrive faster than the pad is drawn again.
+  const digits = useRef("");
+  const set = (next: string) => {
+    digits.current = next;
+    setTyped(next);
+  };
+  // Emptied as the pad is drawn, never a moment later, when a digit may already be in.
+  useLayoutEffect(() => set(""), [attempt]);
 
   const press = (key: string) => {
     if (busy || waiting) return;
-    const next = key === "←" ? typed.slice(0, -1) : typed.length < length ? typed + key : typed;
-    setTyped(next);
-    if (next.length === length && next !== typed) onDone?.(next);
+    const before = digits.current;
+    const next = key === "←" ? before.slice(0, -1) : before.length < length ? before + key : before;
+    if (next === before) return;
+    set(next);
+    if (next.length === length) onDone?.(next);
   };
-  // A keyboard types the digits too.
-  useEffect(() => {
+  // A keyboard types the digits too. It is given the newest `press` as the pad is drawn, not
+  // a moment after: a key struck the instant the pad wakes must not meet the pad still resting.
+  const latest = useRef(press);
+  useLayoutEffect(() => {
+    latest.current = press;
+  });
+  // Listening from the moment the pad is in the page, before it is painted.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (/^\d$/.test(event.key)) press(event.key);
-      else if (event.key === "Backspace") press("←");
+      if (/^\d$/.test(event.key)) latest.current(event.key);
+      else if (event.key === "Backspace") latest.current("←");
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   const frame = (key: string, i: number) =>
     once(`key|${key}`, () => ellipse(34, 34, 29, 29, { seed: i + 40, tool: LOOK.tool }));
@@ -87,7 +106,7 @@ export function PasscodePad({
       <div className="keypad" data-waiting={waiting || undefined}>
         {KEYS.map((key, i) =>
           key === "" ? (
-            <span key={i} />
+            <span key={i}>{spare}</span>
           ) : (
             <button
               key={key}
