@@ -123,6 +123,8 @@ export function useFeed(
     held: undefined as RowsMessage | undefined,
     /** Until when a change is taken to be the owner's own. */
     ownUntil: 0,
+    /** New rows have been taken and are about to be drawn. */
+    adopted: false,
   });
 
   /** How far the window is scrolled into the feed. */
@@ -276,7 +278,6 @@ export function useFeed(
       const s = state.current;
       const [old, fresh] = [s.rows, data.rows];
       const measured = new Uint8Array(fresh.heights.length);
-      let move = 0;
       if (old && old.kinds.length > 0) {
         const [was, now] = [daysOf(old), daysOf(fresh)];
         // What the page has measured of a day that has not changed is truer than the worker's figure.
@@ -293,33 +294,27 @@ export function useFeed(
             }
           }
         }
-        // The row at the top of the window is found again among the new rows, and the page
-        // scrolled by however far it has moved. With the top of the feed in the window there
-        // is nothing to hold: what comes in pushes the rest down, as writing does.
-        const y = position();
-        if (y > 0) {
-          const at = rowAt(s.offsets, y);
-          const to = sameRow(old, fresh, at, was, now);
-          if (to !== undefined)
-            move = (offsetsOf(fresh.heights)[to] as number) - (s.offsets[at] as number);
-        }
       }
+      // The row at the top of the window is noted, and once the new rows are drawn the page
+      // is scrolled by however far it has moved (see the effect below). With the top of the
+      // feed in the window there is nothing to hold: what comes in pushes the rest down, as
+      // writing does.
+      if (position() > 0) mark();
+      else s.anchor = undefined;
+      s.adopted = true;
       s.rows = fresh;
       s.edition = data.edition;
       s.heights = fresh.heights;
       s.offsets = offsetsOf(s.heights);
       s.measured = measured;
       s.held = undefined;
-      s.anchor = undefined;
       setWaiting(0);
       setRows(fresh);
       setPinned(data.pinned);
       onChange.current?.(old ? (data.changed ?? []) : null);
-      place();
-      if (Math.abs(move) >= 1) scrollBy(0, Math.round(move));
       look();
     },
-    [look, place, position],
+    [look, mark, position],
   );
 
   /**
@@ -480,6 +475,25 @@ export function useFeed(
       stop();
     };
   }, [source, list, look, apply, take]);
+
+  // New rows are in the page: they are put where their heights say, and the row that was at
+  // the top of the window is put back where it was, before anything is painted.
+  useLayoutEffect(() => {
+    const s = state.current;
+    if (!s.adopted) return;
+    s.adopted = false;
+    place();
+    // The rows that stayed in the page are measured again here: the heights that came with
+    // the new rows are the worker's, and nothing will say a row's size has changed when it
+    // has not. A row that leaves the page with the wrong height makes everything jump.
+    const seen: [number, number][] = [];
+    for (const [element, index] of s.elements) {
+      if (!element.isConnected) continue;
+      s.measured[index] = 1;
+      seen.push([index, element.getBoundingClientRect().height]);
+    }
+    apply(seen, true);
+  }, [rows, range, place, apply]);
 
   // Rows that have left the DOM are no longer watched.
   useLayoutEffect(() => {

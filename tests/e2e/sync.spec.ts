@@ -11,6 +11,8 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   await request.dispose();
   db = new pg.Client({ connectionString: stack().databaseUrl });
   await db.connect();
+  // Each run starts from an empty journal: what earlier runs wrote is not this one's to carry.
+  await db.query("truncate fd_thoughts, fd_tombstones, fd_applied_ops cascade");
 });
 test.afterAll(() => db.end());
 

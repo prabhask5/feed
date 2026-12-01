@@ -196,7 +196,9 @@ function changedThoughts(ids: string[] | null): void {
   if (ids === null) pending = null;
   else if (pending !== null) for (const id of ids) (pending ??= new Set()).add(id);
   // A thought or two (the owner has just written) is taken up at once.
-  timer ??= setTimeout(() => void refresh(), ids === null ? 120 : 0);
+  // And so are the first thoughts of all: a journal that was empty a moment ago is a first
+  // sync arriving, and its first page is what the owner is waiting for.
+  timer ??= setTimeout(() => void refresh(), ids === null && counts.size > 0 ? 120 : 0);
 }
 
 let refreshing = false;

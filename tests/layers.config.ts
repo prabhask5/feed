@@ -50,7 +50,13 @@ export default defineConfig({
       name: "sync",
       testDir: path.join(here, "perf"),
       testMatch: "sync.spec.ts",
-      use: { ...devices["iPhone 15 Pro"], browserName: "chromium", defaultBrowserType: "chromium" },
+      use: {
+        ...devices["iPhone 15 Pro"],
+        browserName: "chromium",
+        defaultBrowserType: "chromium",
+        // As `perf`: with the frame rate uncapped, the time between two frames is what a frame costs.
+        launchOptions: { args: ["--disable-frame-rate-limit", "--disable-gpu-vsync"] },
+      },
     },
     // The journal with the network off, on the phone it is made for.
     { name: "offline", testDir: path.join(here, "offline"), use: { ...devices["iPhone 15 Pro"] } },
