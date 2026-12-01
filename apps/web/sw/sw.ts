@@ -1,0 +1,75 @@
+// The service worker: keeps the shell of every page, the code, the fonts and the paper on the
+// device, so that the app opens with no network at all (spec 16). A new edition waits until
+// every window of the old one has closed, and is in place the next time the app opens.
+/// <reference lib="webworker" />
+
+const worker = self as unknown as ServiceWorkerGlobalScope;
+/** Written in by scripts/build-sw.mjs. */
+declare const __BUILD__: string;
+declare const __SHELLS__: string[];
+declare const __FILES__: string[];
+declare const __LATER__: string[];
+
+const CACHE = `feed-${__BUILD__}`;
+
+worker.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(__FILES__);
+      // A page that redirects is not kept: where it leads depends on the server's mode.
+      await Promise.all(
+        __SHELLS__.map(async (path) => {
+          const response = await fetch(path, { credentials: "same-origin" });
+          if (response.ok && !response.redirected) await cache.put(path, response);
+        }),
+      );
+    })(),
+  );
+});
+
+worker.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys()) {
+        if (name.startsWith("feed-") && name !== CACHE) await caches.delete(name);
+      }
+      // The rest of the art is fetched once the app is running, never on the way in.
+      const cache = await caches.open(CACHE);
+      await Promise.allSettled(
+        __LATER__.map(async (path) => {
+          if (!(await cache.match(path))) await cache.add(path);
+        }),
+      );
+    })(),
+  );
+});
+
+worker.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  // Only this app's own pages and files. Data never passes through here: it lives in IndexedDB.
+  if (request.method !== "GET" || url.origin !== worker.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
+
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const kept = await cache.match(request.mode === "navigate" ? url.pathname : request, {
+        ignoreSearch: request.mode === "navigate",
+      });
+      if (kept) return kept;
+      let response: Response;
+      try {
+        response = await fetch(request);
+      } catch {
+        // Not kept and no network: an answer that says so, not an error thrown at the page.
+        return new Response(null, { status: 504, statusText: "Offline" });
+      }
+      // Art asked for before it was fetched in the background is kept as it arrives.
+      if (response.ok && url.pathname.startsWith("/art/"))
+        void cache.put(request, response.clone());
+      return response;
+    })(),
+  );
+});

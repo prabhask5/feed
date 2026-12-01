@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/build-workers.mjs && next dev",
-    "build": "node scripts/build-workers.mjs && next build",
+    "build": "node scripts/build-workers.mjs && next build && node scripts/build-sw.mjs",
     "start": "next start",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p sw",
     "lint": "eslint ."
   },
   "dependencies": {

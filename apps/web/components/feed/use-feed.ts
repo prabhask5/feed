@@ -12,10 +12,21 @@ import { offsetsOf, rowAt, type Rows } from "@/lib/feed/rows";
 
 /** How far beyond the window rows are kept, in window heights. */
 const OVERSCAN = 1.5;
+/**
+ * The tallest the spacer is made. A browser lays out nothing taller than about 33 million
+ * pixels (Firefox, 17 million), and forty years of thoughts are taller than that, so a long
+ * feed is scrolled through a window of this height that is moved along it: see `rebase`.
+ */
+const TALLEST = 6_000_000;
+/** How near the window's end the scroll may come before the window is moved. */
+const MARGIN = 500_000;
 
 export interface FeedList {
   rows: Rows | undefined;
   offsets: Float64Array;
+  /** The height of the spacer, and how far down it the rows in the page start. */
+  height: number;
+  top: number;
   /** The rows in the DOM, first to last inclusive. */
   first: number;
   last: number;
@@ -50,60 +61,125 @@ export function useFeed(
     frame: 0,
     /** The first row in the page, as last rendered. */
     first: 0,
+    /** How far down the feed the top of the spacer is. Zero unless the feed is taller than it. */
+    base: 0,
+    /** The row at the top of the window, and where it was when last looked at. */
+    anchor: undefined as { row: Element; top: number; scrolled: number } | undefined,
   });
 
-  const position = useCallback(() => -(list.current?.getBoundingClientRect().top ?? 0), [list]);
+  /** How far the window is scrolled into the feed. */
+  const position = useCallback(
+    () => state.current.base - (list.current?.getBoundingClientRect().top ?? 0),
+    [list],
+  );
+
+  /** Writes the spacer's height and the rows' place straight to the page. */
+  const place = useCallback(() => {
+    const s = state.current;
+    const spacer = list.current;
+    if (!spacer) return;
+    spacer.style.height = `${Math.min(TALLEST, s.offsets[s.offsets.length - 1] as number)}px`;
+    const shown = spacer.firstElementChild as HTMLElement | null;
+    if (shown) shown.style.transform = `translateY(${(s.offsets[s.first] as number) - s.base}px)`;
+  }, [list]);
+
+  /**
+   * Moves the spacer along a feed that is taller than it, so that `y` is in its middle, and
+   * scrolls by as much the other way: nothing on screen moves.
+   */
+  const rebase = useCallback(
+    (y: number) => {
+      const s = state.current;
+      const total = s.offsets[s.offsets.length - 1] as number;
+      const base = Math.max(0, Math.min(total - TALLEST, Math.round(y - TALLEST / 2)));
+      if (total <= TALLEST || base === s.base) return;
+      const moved = s.base - base;
+      s.base = base;
+      place();
+      scrollBy(0, moved);
+      redraw((n) => n + 1);
+    },
+    [place],
+  );
+
+  /** Notes the first row that reaches into the window, and where it is. */
+  const mark = useCallback(() => {
+    const s = state.current;
+    let found: Element | undefined;
+    let at = Infinity;
+    for (const [row, index] of s.elements) {
+      if (index < at && row.isConnected && row.getBoundingClientRect().bottom > 0)
+        [found, at] = [row, index];
+    }
+    s.anchor = found && { row: found, top: found.getBoundingClientRect().top, scrolled: scrollY };
+  }, []);
+
+  /**
+   * Puts the noted row back where it was, by scrolling by however far it has been moved. A
+   * row moves when one above it turns out taller or shorter than was thought, whether that
+   * row is in the page or not; scrolling by the same distance leaves the screen as it was.
+   */
+  const hold = useCallback(() => {
+    const anchor = state.current.anchor;
+    if (anchor?.row.isConnected) {
+      const moved =
+        anchor.row.getBoundingClientRect().top - (anchor.top - (scrollY - anchor.scrolled));
+      if (Math.abs(moved) >= 1) scrollBy(0, Math.round(moved));
+    }
+    mark();
+  }, [mark]);
 
   const look = useCallback(() => {
     const s = state.current;
     if (s.heights.length === 0) return;
     const y = position();
+    const into = y - s.base;
+    const total = s.offsets[s.offsets.length - 1] as number;
+    if ((into < MARGIN && s.base > 0) || (into > TALLEST - MARGIN && s.base < total - TALLEST))
+      rebase(y);
     const reach = innerHeight * OVERSCAN;
     const first = rowAt(s.offsets, Math.max(0, y - reach));
     const last = rowAt(s.offsets, Math.max(0, y + innerHeight + reach));
+    mark();
     setRange((was) => (was.first === first && was.last === last ? was : { first, last }));
-  }, [position]);
+  }, [mark, position, rebase]);
 
   /**
-   * Takes new heights for rows, keeping what is on screen where it is. `later` leaves the
-   * choice of rows to the next frame: a resize observer may not cause more resizing.
+   * Takes new heights for rows, keeping what is on screen where it is. `seen` says that the
+   * heights were measured in the page: the rows have already moved, so the row noted at the
+   * last look is the one to hold, and the choice of rows waits for the next frame (a resize
+   * observer may not cause more resizing).
    */
   const apply = useCallback(
-    (changes: Iterable<readonly [index: number, height: number]>, later = false) => {
+    (changes: Iterable<readonly [index: number, height: number]>, seen = false) => {
       const s = state.current;
-      const anchor = rowAt(s.offsets, Math.max(0, position()));
-      let above = 0;
+      if (!seen) mark();
       let changed = false;
       for (const [index, measured] of changes) {
-        // Whole pixels, so that scrolling by a change above the window is exact.
+        // Whole pixels, as every row's own height is.
         const height = Math.round(measured);
-        const delta = height - (s.heights[index] as number);
-        if (Math.abs(delta) < 0.5) continue;
+        if (Math.abs(height - (s.heights[index] as number)) < 0.5) continue;
         s.heights[index] = height;
-        if (index < anchor) above += delta;
         changed = true;
       }
-      if (!changed) return;
-      s.offsets = offsetsOf(s.heights);
-      // The spacer, the window's place and the scroll position change together, written
-      // straight to the page: a frame between them would show the feed jump and come back.
-      // React is told afterwards and renders the same values.
-      const spacer = list.current;
-      if (spacer) {
-        spacer.style.height = `${s.offsets[s.offsets.length - 1]}px`;
-        const shown = spacer.firstElementChild as HTMLElement | null;
-        if (shown) shown.style.transform = `translateY(${s.offsets[s.first]}px)`;
+      if (changed) {
+        s.offsets = offsetsOf(s.heights);
+        // The spacer and the rows' place are written straight to the page, and the scroll
+        // position with them: a frame between would show the feed jump and come back. React
+        // is told afterwards and renders the same values.
+        place();
       }
-      if (above !== 0) scrollBy(0, above);
+      hold();
+      if (!changed) return;
       redraw((n) => n + 1);
-      if (later) {
+      if (seen) {
         cancelAnimationFrame(s.frame);
         s.frame = requestAnimationFrame(look);
       } else {
         look();
       }
     },
-    [list, look, position],
+    [hold, look, mark, place],
   );
 
   useEffect(() => {
@@ -193,22 +269,32 @@ export function useFeed(
     }
   }, [range]);
 
-  const measure = useCallback(
-    (index: number) => (element: HTMLElement | null) => {
-      const s = state.current;
-      if (!element || s.elements.get(element) === index) return;
-      s.elements.set(element, index);
-      s.observer?.observe(element);
-    },
-    [],
-  );
+  // One function per row, the same each time, so that a row is not drawn again for its ref.
+  const refs = useRef(new Map<number, (element: HTMLElement | null) => void>());
+  const measure = useCallback((index: number) => {
+    let ref = refs.current.get(index);
+    if (!ref) {
+      ref = (element) => {
+        const s = state.current;
+        if (!element || s.elements.get(element) === index) return;
+        s.elements.set(element, index);
+        s.observer?.observe(element);
+      };
+      refs.current.set(index, ref);
+      if (refs.current.size > 4000) refs.current.clear();
+    }
+    return ref;
+  }, []);
 
   const jumpTo = useCallback(
     (index: number) => {
+      const s = state.current;
+      const target = s.offsets[index] ?? 0;
+      rebase(target);
       const top = (list.current?.getBoundingClientRect().top ?? 0) + scrollY;
-      scrollTo(0, top + (state.current.offsets[index] ?? 0));
+      scrollTo(0, top + target - s.base);
     },
-    [list],
+    [list, rebase],
   );
 
   const yearFacts = useCallback(
@@ -223,6 +309,8 @@ export function useFeed(
   return {
     rows,
     offsets: state.current.offsets,
+    height: Math.min(TALLEST, state.current.offsets[state.current.offsets.length - 1] ?? 0),
+    top: (state.current.offsets[range.first] ?? 0) - state.current.base,
     first: range.first,
     last: range.last,
     pinned,

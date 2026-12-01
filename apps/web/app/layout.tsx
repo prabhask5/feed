@@ -6,11 +6,29 @@ import "@feed/ui-tokens/css/tokens.css";
 import "./globals.css";
 import "@/components/paper/paper.css";
 import "./sketchbook.css";
+import { Pwa } from "@/components/pwa/pwa";
+import { SCREENS, splashFile, splashMedia, THEMES } from "@/lib/pwa/screens";
 
 export const metadata: Metadata = {
   title: "Feed",
   description: "A journal of passing thoughts, kept for a lifetime.",
   robots: { index: false, follow: false },
+  icons: {
+    icon: [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Feed",
+    statusBarStyle: "default",
+    // A launch image for every iPhone and iPad screen, by day and by night.
+    startupImage: SCREENS.flatMap(([width, height, density]) =>
+      THEMES.map((theme) => ({
+        url: splashFile(width, height, density, theme),
+        media: splashMedia(width, height, density, theme),
+      })),
+    ),
+  },
 };
 
 export const viewport: Viewport = {
@@ -36,7 +54,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   }
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <Pwa />
+      </body>
     </html>
   );
 }

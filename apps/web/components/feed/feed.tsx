@@ -2,7 +2,7 @@
 
 // The feed: the composer, the pinned strip, and the whole archive as one endless page, newest
 // first. Only the days near the window are in the DOM (see use-feed).
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { hash } from "@feed/paper";
 import { type Thought } from "@feed/shared";
 import {
@@ -13,12 +13,12 @@ import {
 } from "@feed/shared/seed";
 import { dateOfDay } from "@feed/shared/time";
 import { findThought, today } from "@/lib/demo/archive";
-import { DAY, GAP, MONTH, rowOfDay, YEAR } from "@/lib/feed/rows";
-import { dayTitle, stampDate } from "@/lib/demo/words";
+import { DAY, GAP, MONTH, rowOfDay, THOUGHT, YEAR } from "@/lib/feed/rows";
+import { stampDate } from "@/lib/demo/words";
 import { Calendar } from "./calendar";
 import { Composer } from "./composer";
 import { Scrubber } from "./scrubber";
-import { DayHeader, MonthRule, QuietGap, ThoughtEntry } from "./thought";
+import { DayHeader, MonthRule, prepare, QuietGap, ThoughtEntry } from "./thought";
 import { useFeed } from "./use-feed";
 import { useNight } from "./use-night";
 import { YearTitle } from "./year-title";
@@ -27,38 +27,6 @@ const firstWords = (text: string) => {
   const line = text.split("\n")[0] ?? "";
   return line.length > 60 ? `${line.slice(0, 58).trimEnd()}…` : line;
 };
-
-/** One day of the feed: its heading and its thoughts, newest first. */
-const Day = memo(function Day({
-  spec,
-  day,
-  night,
-}: {
-  spec: ArchiveSpec;
-  day: number;
-  night: boolean;
-}) {
-  const date = dateOfDay(day);
-  const thoughts = useMemo(() => generateDay(spec, date).reverse(), [spec, date]);
-  return (
-    // Named outright: in Firefox a section named by a heading inside it crashed the page under axe.
-    <section aria-label={dayTitle(date)}>
-      <DayHeader date={date} thoughts={thoughts} night={night} />
-      <ol className="page">
-        {thoughts.map((thought) => {
-          const earlier = thought.replyTo ? findThought(spec, thought.replyTo) : undefined;
-          return (
-            <ThoughtEntry
-              key={thought.id}
-              thought={thought}
-              answering={earlier && `${stampDate(earlier.localDate)} — ${firstWords(earlier.body)}`}
-            />
-          );
-        })}
-      </ol>
-    </section>
-  );
-});
 
 export function Feed({ night: forced, draft }: { night?: boolean; draft?: string }) {
   const night = useNight(forced);
@@ -98,7 +66,6 @@ export function Feed({ night: forced, draft }: { night?: boolean; draft?: string
   }, []);
 
   const { rows, offsets, first, last } = feed;
-  const total = offsets[offsets.length - 1] ?? 0;
   const openYear = useCallback(
     (index: number) => {
       setTurned(rows?.kinds[index] === YEAR ? index : undefined);
@@ -106,6 +73,36 @@ export function Feed({ night: forced, draft }: { night?: boolean; draft?: string
     },
     [feed, rows],
   );
+
+  // The thoughts of the days near the window, newest first, read once per day.
+  const days = useRef(new Map<number, Thought[]>());
+  useEffect(() => days.current.clear(), [source]);
+  const thoughtsOf = (day: number): Thought[] => {
+    let thoughts = days.current.get(day);
+    if (!thoughts && source) {
+      thoughts = generateDay(source.spec, dateOfDay(day)).reverse();
+      days.current.set(day, thoughts);
+      if (days.current.size > 120) days.current.delete(days.current.keys().next().value as number);
+    }
+    return thoughts ?? [];
+  };
+
+  // What is about to scroll into view is drawn while the page is idle (spec 03).
+  useEffect(() => {
+    if (!rows || !source) return;
+    const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 60));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const task = idle(() => {
+      for (const i of [...Array(16).keys()].flatMap((k) => [last + 1 + k, first - 1 - k])) {
+        if (rows.kinds[i] !== THOUGHT) continue;
+        const thought = thoughtsOf(rows.values[i] as number)[rows.counts[i] as number];
+        if (thought) prepare(thought);
+      }
+    });
+    return () => cancel(task);
+    // `thoughtsOf` reads through a ref and is rebuilt on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, source, first, last]);
 
   return (
     <>
@@ -143,23 +140,36 @@ export function Feed({ night: forced, draft }: { night?: boolean; draft?: string
             </button>
           ))}
       </section>
-      <div ref={list} className="days" style={{ height: total }}>
+      <div ref={list} className="days" style={{ height: feed.height }}>
         {rows && source && last >= first && (
-          <ol className="days-window" style={{ transform: `translateY(${offsets[first]}px)` }}>
+          <ol className="days-window" style={{ transform: `translateY(${feed.top}px)` }}>
             {Array.from({ length: last - first + 1 }, (_, k) => {
               const i = first + k;
               const value = rows.values[i] as number;
               const kind = rows.kinds[i];
               if (kind === DAY) {
+                const date = dateOfDay(value);
                 return (
-                  <li
-                    key={`d${value}`}
-                    className="day"
-                    ref={feed.measure(i)}
-                    data-day={dateOfDay(value)}
-                  >
-                    <Day spec={source.spec} day={value} night={night} />
+                  <li key={`d${value}`} className="day" ref={feed.measure(i)} data-day={date}>
+                    <DayHeader date={date} thoughts={thoughtsOf(value)} night={night} />
                   </li>
+                );
+              }
+              if (kind === THOUGHT) {
+                const thought = thoughtsOf(value)[rows.counts[i] as number];
+                if (!thought) return null;
+                const earlier = thought.replyTo
+                  ? findThought(source.spec, thought.replyTo)
+                  : undefined;
+                return (
+                  <ThoughtEntry
+                    key={thought.id}
+                    ref={feed.measure(i)}
+                    thought={thought}
+                    answering={
+                      earlier && `${stampDate(earlier.localDate)} — ${firstWords(earlier.body)}`
+                    }
+                  />
                 );
               }
               if (kind === YEAR) {

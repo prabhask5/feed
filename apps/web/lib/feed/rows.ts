@@ -1,19 +1,23 @@
-// The rows of the feed, newest first: days that have thoughts, and between them the rule of a
-// new month, the title page of a year, and a mark where more than a week was quiet.
+// The rows of the feed, newest first: the heading of each day that has thoughts and a row for
+// each of its thoughts, and between days the rule of a new month, the title page of a year,
+// and a mark where more than a week was quiet.
 import { dateOfDay } from "@feed/shared/time";
-import { roughDayHeight, SIZES } from "./layout.ts";
+import { HEAD_HEIGHT, ROUGH_THOUGHT, SIZES } from "./layout.ts";
 
+/** The heading of a day. */
 export const DAY = 0;
 export const MONTH = 1;
 export const GAP = 2;
 export const YEAR = 3;
+/** One thought of a day. */
+export const THOUGHT = 4;
 
 /** The rows as parallel arrays, so that they cross from the worker without being copied. */
 export interface Rows {
   kinds: Uint8Array;
-  /** A day's number; a month as year × 12 + month; a gap's length in days; a year. */
+  /** A day's number, for its heading and its thoughts; a month as year × 12 + month; a gap's length in days; a year. */
   values: Int32Array;
-  /** How many thoughts a day row holds. */
+  /** For a day's heading, how many thoughts it has; for a thought, its place in the day, newest first. */
   counts: Uint16Array;
   heights: Float32Array;
 }
@@ -44,7 +48,8 @@ export function buildRows(start: number, end: number, count: (day: number) => nu
       }
       if (before - day - 1 > 7) push(GAP, before - day - 1, 0, SIZES.gap);
     }
-    push(DAY, day, n, roughDayHeight(n));
+    push(DAY, day, n, HEAD_HEIGHT);
+    for (let i = 0; i < n; i++) push(THOUGHT, day, i, ROUGH_THOUGHT);
     before = day;
   }
   return {
@@ -75,7 +80,7 @@ export function rowAt(offsets: Float64Array, y: number): number {
   return Math.max(0, low);
 }
 
-/** The day row for a day number, or the nearest day row to it that has thoughts. */
+/** The row of a day's heading, or of the nearest day to it that has thoughts. */
 export function rowOfDay(rows: Rows, day: number): number {
   let best = -1;
   let distance = Infinity;

@@ -25,7 +25,8 @@ export const SIZES = {
   /** Above a day: room for its postmark. Then the heading and the space below it. */
   dayTop: 68,
   dayHead: 99,
-  dayBottom: 27,
+  /** Between the last thought of a day and the room kept above the next. */
+  dayGap: 27,
   month: 89,
   gap: 81,
   yearTitle: 855,
@@ -78,10 +79,8 @@ export function thoughtHeight(thought: Thought, seed: number, pageWidth: number)
   );
 }
 
-export function dayHeight(heights: readonly number[]): number {
-  return SIZES.dayTop + SIZES.dayHead + heights.reduce((a, b) => a + b, 0) + SIZES.dayBottom;
-}
+/** The heading of a day, with the space that parts it from the day above. */
+export const HEAD_HEIGHT = SIZES.dayGap + SIZES.dayTop + SIZES.dayHead;
 
-/** A guess at a day's height before its thoughts have been read: a thought averages 156 pixels. */
-export const roughDayHeight = (count: number): number =>
-  SIZES.dayTop + SIZES.dayHead + count * 156 + SIZES.dayBottom;
+/** A guess at a thought's height before it has been read. */
+export const ROUGH_THOUGHT = 156;

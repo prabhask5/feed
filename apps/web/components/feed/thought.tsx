@@ -1,12 +1,12 @@
 // A thought on the page, and the things printed and drawn around it. What is drawn beside a
 // thought is chosen by the hash of its id, so it always looks the same.
-import { memo, type ReactNode } from "react";
+import { memo, type ReactNode, type Ref } from "react";
 import { brush, hash, line, moonPhase, ORNAMENTS, stamp, type StampShape } from "@feed/paper";
 import { type Thought } from "@feed/shared";
-import { Doodle, Ink, Moon, once } from "@/components/paper/ink";
+import { Doodle, Ink, Moon, once, prepareDoodle } from "@/components/paper/ink";
 import { cityOf, clockTime, count, dayTitle, MONTHS, stampDate } from "@/lib/demo/words";
 import { LOOK } from "@/lib/look";
-import { SketchArt } from "./sketch";
+import { prepareSketch, SketchArt } from "./sketch";
 
 /** Doodles that suit a margin: the small, quiet ones. */
 const MARGIN = ORNAMENTS.filter(
@@ -41,6 +41,17 @@ function Body({ text, find }: { text: string; find?: string }) {
   return <p className="body">{pieces}</p>;
 }
 
+/** The size of a stamp around a text, and how it was pressed. Kept once made. */
+function pressOf(text: string, seed: number, shape: StampShape, size: number) {
+  const round = shape === "circle";
+  const width = round ? 66 : Math.round(text.length * LOOK.stampAdvance * size * 1.1 + 22);
+  const height = round ? 66 : Math.round(size * 2.1);
+  const press = once(`stamp|${shape}|${width}|${height}|${seed}`, () =>
+    stamp(shape, width, height, seed),
+  );
+  return { round, width, height, press };
+}
+
 /** A rubber stamp around a line of text. */
 export function StampMark({
   text,
@@ -55,12 +66,7 @@ export function StampMark({
   size?: number;
   pressed?: boolean;
 }) {
-  const round = shape === "circle";
-  const width = round ? 66 : Math.round(text.length * LOOK.stampAdvance * size * 1.1 + 22);
-  const height = round ? 66 : Math.round(size * 2.1);
-  const press = once(`stamp|${shape}|${width}|${height}|${seed}`, () =>
-    stamp(shape, width, height, seed),
-  );
+  const { round, width, height, press } = pressOf(text, seed, shape, size);
   const [first, ...rest] = round ? text.split("\n") : [text];
   return (
     <span
@@ -85,6 +91,37 @@ export function StampMark({
   );
 }
 
+const labelOf = (thought: Thought) => {
+  const time = clockTime(thought.writtenAt, thought.tz);
+  return thought.place ? `${time} · ${thought.place.toUpperCase()}` : time;
+};
+const markOf = (seed: number) =>
+  once(`mark|${seed}`, () =>
+    brush(
+      [
+        [5, 2],
+        [4 + (seed % 3), 22],
+        [5, 42],
+      ],
+      { seed, width: 5, taper: 0.3, roughness: 1.4 },
+    ),
+  );
+const doodleOf = (seed: number) =>
+  seed % LOOK.doodleEvery === 0 ? MARGIN[(seed >>> 8) % MARGIN.length] : undefined;
+
+/**
+ * Draws what a thought will need before it is on screen: its mark, its stamp, its doodle and
+ * its sketch are made once and kept, so that a thought scrolling into view costs no drawing.
+ */
+export function prepare(thought: Thought): void {
+  const seed = hash(thought.id);
+  markOf(seed);
+  pressOf(labelOf(thought), seed, "rectangle", 11);
+  const doodle = doodleOf(seed);
+  if (doodle) prepareDoodle(doodle, seed, LOOK.tool);
+  if (thought.sketchId) prepareSketch(thought.sketchId);
+}
+
 interface ThoughtProps {
   thought: Thought;
   /** The first words of the thought this one answers. */
@@ -92,6 +129,7 @@ interface ThoughtProps {
   /** Just stamped: the stamp presses in. */
   fresh?: boolean;
   find?: string;
+  ref?: Ref<HTMLLIElement>;
 }
 
 /** One thought: a charcoal mark, the text, its stamp and now and then a doodle beside it. */
@@ -100,33 +138,25 @@ export const ThoughtEntry = memo(function ThoughtEntry({
   answering,
   fresh,
   find,
+  ref,
 }: ThoughtProps) {
   const seed = hash(thought.id);
-  const time = clockTime(thought.writtenAt, thought.tz);
-  const label = thought.place ? `${time} · ${thought.place.toUpperCase()}` : time;
-  const doodle = seed % LOOK.doodleEvery === 0 ? MARGIN[(seed >>> 8) % MARGIN.length] : undefined;
+  const doodle = doodleOf(seed);
   return (
-    <li className={`thought${fresh ? " fresh" : ""}`} data-thought={thought.id}>
+    <li
+      ref={ref}
+      className={`thought${fresh ? " fresh" : ""}`}
+      data-thought={thought.id}
+      data-day={thought.localDate}
+    >
       <Ink box={[10, 44]} size={10} className="mark">
-        <path
-          className="filled"
-          d={once(`mark|${seed}`, () =>
-            brush(
-              [
-                [5, 2],
-                [4 + (seed % 3), 22],
-                [5, 42],
-              ],
-              { seed, width: 5, taper: 0.3, roughness: 1.4 },
-            ),
-          )}
-        />
+        <path className="filled" d={markOf(seed)} />
       </Ink>
       {answering && <p className="answering">{answering}</p>}
       {thought.body && <Body text={thought.body} find={find} />}
       {thought.sketchId && <SketchArt id={thought.sketchId} />}
       <div className="thought-foot">
-        <StampMark text={label} seed={seed} pressed={fresh} />
+        <StampMark text={labelOf(thought)} seed={seed} pressed={fresh} />
         {doodle && (
           <span className="margin-doodle" style={{ color: `var(--pencil-${seed % LOOK.pencils})` }}>
             <Doodle

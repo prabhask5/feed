@@ -10,6 +10,7 @@ import {
   offsetsOf,
   rowAt,
   rowOfDay,
+  THOUGHT,
   YEAR,
 } from "@web/lib/feed/rows.ts";
 
@@ -58,22 +59,40 @@ describe("rows", () => {
   );
   const kinds = [...rows.kinds];
 
-  it("has a row per day with thoughts, newest first, and skips empty days", () => {
+  it("has a heading per day with thoughts, newest first, then a row for each thought", () => {
     const days = kinds.flatMap((kind, i) => (kind === DAY ? [rows.values[i]] : []));
     expect(days).toEqual([...written.keys()].sort((a, b) => b - a));
-    expect(rows.counts[0]).toBe(2);
+    expect(kinds.slice(0, 3)).toEqual([DAY, THOUGHT, THOUGHT]);
+    expect([...rows.counts.slice(0, 3)]).toEqual([2, 0, 1]);
+    expect(rows.values[1]).toBe(rows.values[0]);
+    expect(kinds.filter((kind) => kind === THOUGHT).length).toBe(12);
   });
 
   it("marks a new month, a quiet gap and a year's title page between days", () => {
-    expect(kinds).toEqual([DAY, DAY, MONTH, DAY, MONTH, GAP, DAY, YEAR, MONTH, DAY, DAY]);
-    expect(rows.values[2]).toBe(2026 * 12 + 1);
-    expect(rows.values[5]).toBe(54);
-    expect(rows.values[7]).toBe(2026);
-    expect(rows.heights[7]).toBe(SIZES.yearTitle);
+    expect(kinds.filter((kind) => kind !== THOUGHT)).toEqual([
+      DAY,
+      DAY,
+      MONTH,
+      DAY,
+      MONTH,
+      GAP,
+      DAY,
+      YEAR,
+      MONTH,
+      DAY,
+      DAY,
+    ]);
+    const at = (kind: number, nth = 0) => kinds.flatMap((k, i) => (k === kind ? [i] : []))[nth]!;
+    expect(rows.values[at(MONTH)]).toBe(2026 * 12 + 1);
+    expect(rows.values[at(GAP)]).toBe(54);
+    expect(rows.values[at(YEAR)]).toBe(2026);
+    expect(rows.heights[at(YEAR)]).toBe(SIZES.yearTitle);
   });
 
-  it("finds the row at a distance, and the row of a day or its nearest", () => {
+  it("finds the row at a distance, and the heading of a day or of its nearest", () => {
     const offsets = offsetsOf(rows.heights);
+    const heading = (date: string) =>
+      kinds.findIndex((kind, i) => kind === DAY && rows.values[i] === dayNumber(date));
     expect(offsets[0]).toBe(0);
     expect(offsets.at(-1)).toBeCloseTo(
       [...rows.heights].reduce((a, b) => a + b, 0),
@@ -82,9 +101,9 @@ describe("rows", () => {
     expect(rowAt(offsets, 0)).toBe(0);
     expect(rowAt(offsets, offsets[3]! + 1)).toBe(3);
     expect(rowAt(offsets, 1e12)).toBe(kinds.length - 1);
-    expect(rowOfDay(rows, dayNumber("2026-02-27"))).toBe(3);
-    expect(rowOfDay(rows, dayNumber("2026-02-20"))).toBe(3);
-    expect(rowOfDay(rows, dayNumber("2026-01-05"))).toBe(6);
-    expect(rowOfDay(rows, dayNumber("2020-01-01"))).toBe(10);
+    expect(rowOfDay(rows, dayNumber("2026-02-27"))).toBe(heading("2026-02-27"));
+    expect(rowOfDay(rows, dayNumber("2026-02-20"))).toBe(heading("2026-02-27"));
+    expect(rowOfDay(rows, dayNumber("2026-01-05"))).toBe(heading("2026-01-03"));
+    expect(rowOfDay(rows, dayNumber("2020-01-01"))).toBe(heading("2025-12-30"));
   });
 });

@@ -63,6 +63,13 @@ interface DrawnProps {
   className?: string;
 }
 
+const doodlePath = (name: string, seed: number, tool: ToolName) =>
+  once(`doodle|${name}|${seed}|${tool}`, () => ornament(name, seed, tool));
+
+/** Draws a doodle ahead of its being shown. */
+export const prepareDoodle = (name: string, seed: number, tool: ToolName): void =>
+  void doodlePath(name, seed, tool);
+
 /** A margin doodle. */
 export function Doodle({
   name,
@@ -71,7 +78,7 @@ export function Doodle({
   size = 40,
   ...rest
 }: DrawnProps & { name: string }) {
-  const d = once(`doodle|${name}|${seed}|${tool}`, () => ornament(name, seed, tool));
+  const d = doodlePath(name, seed, tool);
   return (
     <Ink box={[100, 100]} size={size} weight={rest.weight ?? 2.2} {...rest}>
       <path d={d} />

@@ -33,7 +33,8 @@
     "fonts": "node scripts/fonts.ts && node scripts/metrics.ts",
     "screenshots": "node tests/support/screenshots.ts",
     "tokens": "pnpm --filter @feed/ui-tokens generate",
-    "metrics": "node scripts/metrics.ts"
+    "metrics": "node scripts/metrics.ts",
+    "perf": "rm -f tests/test-results/perf.json && pnpm test:perf; node scripts/perf-table.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

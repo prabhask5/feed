@@ -1,7 +1,7 @@
 // The feed (spec 07, 08) on the demo archive: ten invented years, newest first.
 import { type Thought } from "@feed/shared";
 import { archive, generateDay } from "@feed/shared/seed";
-import { dayHeight, thoughtHeight } from "@web/lib/feed/layout.ts";
+import { thoughtHeight } from "@web/lib/feed/layout.ts";
 import { type Page } from "@playwright/test";
 import { expect, test } from "./support/fixtures.ts";
 
@@ -23,7 +23,7 @@ async function open(page: Page): Promise<void> {
 
 const topDay = (page: Page) =>
   page.evaluate(() => {
-    const days = [...document.querySelectorAll<HTMLElement>(".day")];
+    const days = [...document.querySelectorAll<HTMLElement>(".days [data-day]")];
     const top = days.find((el) => el.getBoundingClientRect().bottom > 80);
     return top?.dataset.day ?? "";
   });
@@ -36,15 +36,23 @@ test("days carry their heading, that night's moon and stamped thoughts, in their
   await expect(page.getByRole("img", { name: "The moon that night" }).first()).toBeVisible();
   await expect(page.locator(".thought .stamp").first()).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(5);
-  // Every thought on a page was written on that page's date, where it was written.
+  // Every thought under a heading was written on that date, where it was written.
   const shown = await page.locator(".day").evaluateAll((days) =>
-    days.map((el) => ({
-      date: (el as HTMLElement).dataset.day ?? "",
-      ids: [...el.querySelectorAll("[data-thought]")].map((t) => t.getAttribute("data-thought")),
-    })),
+    days.map((el) => {
+      const date = (el as HTMLElement).dataset.day ?? "";
+      const ids = [...document.querySelectorAll(`.days .thought[data-day="${date}"]`)].map((t) =>
+        t.getAttribute("data-thought"),
+      );
+      // A day cut off by the edge of what is in the page is left out.
+      const whole =
+        el.nextElementSibling !== null &&
+        el.parentElement?.lastElementChild?.getAttribute("data-day") !== date;
+      return { date, ids, whole };
+    }),
   );
-  expect(shown.length).toBeGreaterThan(1);
-  for (const day of shown) {
+  const whole = shown.filter((day) => day.whole);
+  expect(whole.length).toBeGreaterThan(0);
+  for (const day of whole) {
     expect(day.ids).toEqual(
       generateDay(SPEC, day.date)
         .map((t: Thought) => t.id)
@@ -71,7 +79,7 @@ test("only the days near the window are in the page, however far it is scrolled"
         }),
       )
       .toBe(true);
-    expect(await page.locator(".days-window > li").count()).toBeLessThan(60);
+    expect(await page.locator(".days-window > li").count()).toBeLessThan(80);
   }
   const filtered = await page.evaluate(
     () =>
@@ -85,26 +93,28 @@ test("only the days near the window are in the page, however far it is scrolled"
   expect(filtered).toBe(0);
 });
 
-test("the height worked out for a day is the height the browser gives it", async ({ page }) => {
+test("the height worked out for a thought is the height the browser gives it", async ({ page }) => {
   await open(page);
   await page.evaluate(() => document.fonts.ready);
   const width = await page.locator(".days").evaluate((el) => el.clientWidth);
-  const days = await page.locator(".day").evaluateAll((els) =>
+  const drawn = await page.locator(".days .thought").evaluateAll((els) =>
     els.map((el) => ({
-      date: (el as HTMLElement).dataset.day ?? "",
+      id: el.getAttribute("data-thought") ?? "",
+      date: el.getAttribute("data-day") ?? "",
       height: el.getBoundingClientRect().height,
     })),
   );
-  expect(days.length).toBeGreaterThan(2);
+  expect(drawn.length).toBeGreaterThan(4);
   let lines = 0;
-  for (const day of days) {
-    const thoughts = generateDay(SPEC, day.date);
-    const estimate = dayHeight(thoughts.map((t: Thought) => thoughtHeight(t, hash(t.id), width)));
-    // Within a line of text per thought: kerning is the only thing the table does not know.
-    expect(Math.abs(estimate - day.height), day.date).toBeLessThanOrEqual(27 * thoughts.length);
-    lines += Math.abs(estimate - day.height) / 27;
+  for (const row of drawn) {
+    const thought = generateDay(SPEC, row.date).find((t: Thought) => t.id === row.id)!;
+    const estimate = thoughtHeight(thought, hash(thought.id), width);
+    // Within a line of text: kerning is the only thing the table does not know.
+    expect(Math.abs(estimate - row.height), thought.body).toBeLessThanOrEqual(27);
+    lines += Math.abs(estimate - row.height) / 27;
   }
-  expect(lines / days.length).toBeLessThan(1);
+  // And exact for most.
+  expect(lines / drawn.length).toBeLessThan(0.34);
 });
 
 test("a thought looks the same on every visit", async ({ page, browser }) => {

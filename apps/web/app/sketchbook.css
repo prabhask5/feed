@@ -262,9 +262,15 @@
   inset: 0 0 auto;
   will-change: transform;
 }
+/* A row holds its children's margins inside itself: one that leaked out would make the row
+   take more room than it measures. */
+.sketchbook .days-window > li {
+  display: flow-root;
+}
 .sketchbook .day {
-  /* Room above for the postmark, which hangs over the heading. */
-  padding: 68px 0 var(--line);
+  /* Space from the day above, then room for the postmark, which hangs over the heading; and
+     space below as padding, not as the heading's margin, which would fall outside the row. */
+  padding: calc(var(--line) + 68px) 0 var(--line);
 }
 .sketchbook .day-head {
   position: relative;
@@ -273,7 +279,6 @@
   align-items: center;
   column-gap: 0.5rem;
   min-height: 72px;
-  margin-bottom: var(--line);
 }
 .sketchbook .day-head h2 {
   font-size: clamp(1.3rem, 6vw, 1.6rem);
@@ -305,10 +310,6 @@
   z-index: 1;
 }
 
-.sketchbook .thought {
-  position: relative;
-  margin-bottom: var(--line);
-}
 .sketchbook .body {
   white-space: pre-wrap;
   overflow-wrap: break-word;
@@ -757,8 +758,8 @@
   color: var(--ink);
 }
 .sketchbook .thought {
-  padding-left: 1.1rem;
-  margin-bottom: 32px;
+  position: relative;
+  padding: 0 0 32px 1.1rem;
 }
 .sketchbook .mark {
   position: absolute;
