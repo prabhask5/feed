@@ -8,6 +8,13 @@ const watches = new WeakMap<Page, Watch>();
 export const test = base.extend<{ invariants: Watch; checkInvariants: boolean }>({
   /** Set to false with `test.use` only by the test that proves the invariants catch things. */
   checkInvariants: [true, { option: true }],
+  // Each test calls from an address of its own, as the server sees it behind a proxy: the
+  // API's limits are per address and per minute, and a suite is many callers in one minute.
+  extraHTTPHeaders: async ({}, use, testInfo) => {
+    let n = 0;
+    for (const char of testInfo.testId) n = (n * 31 + char.charCodeAt(0)) >>> 0;
+    await use({ "X-Forwarded-For": `198.51.100.${1 + (n % 250)}` });
+  },
   page: async ({ page, checkInvariants }, use) => {
     const watching = await watch(page);
     watches.set(page, watching);

@@ -1,0 +1,498 @@
+import { randomBytes } from "node:crypto";
+import type { SetupState } from "@feed/shared/api";
+import { connect, LATEST_SCHEMA_VERSION, runMigrations, runMigrationsWith } from "@feed/db";
+import {
+  type EffectiveConfig,
+  getConfig,
+  readStoredConfig,
+  type StoredConfig,
+  updateStoredConfig,
+} from "./config";
+import { DecryptError } from "./crypto";
+import { ApiError } from "./http";
+import { clearLockout } from "./lockout";
+import { hashPasscode, isValidPasscode, PASSCODE_MIN, shapeOf } from "./passcode";
+import { adminClient, decodeJwt, statelessClient } from "./supabase";
+import { normalizeSupabaseUrl } from "./url";
+
+export const OWNER_EMAIL = "owner@feed.local";
+
+type Connected = EffectiveConfig & {
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  supabaseServiceRoleKey: string;
+};
+
+function requireSupabase(): Connected {
+  const c = getConfig();
+  if (!c.supabaseUrl || !c.supabaseAnonKey || !c.supabaseServiceRoleKey) {
+    throw new ApiError("bad_request", "Connect Supabase first.");
+  }
+  return c as Connected;
+}
+
+/** What `/setup/state` reports. Never throws: an unreadable configuration is a state too. */
+export function setupState(): SetupState {
+  try {
+    const c = getConfig();
+    return {
+      stage: c.stage,
+      unreadable: false,
+      from_env: {
+        supabase_url: c.fromEnv.supabaseUrl,
+        anon_key: c.fromEnv.anonKey,
+        service_role_key: c.fromEnv.serviceRoleKey,
+        database_url: c.fromEnv.databaseUrl,
+      },
+      passcode: c.passcodeHash ? c.passcodeShape : null,
+    };
+  } catch (err) {
+    if (!(err instanceof DecryptError)) throw err;
+    return {
+      stage: "connect",
+      unreadable: true,
+      from_env: {
+        supabase_url: false,
+        anon_key: false,
+        service_role_key: false,
+        database_url: false,
+      },
+      passcode: null,
+    };
+  }
+}
+
+// ── the connection ─────────────────────────────────────────────────────────
+export interface Check {
+  id: "url" | "auth" | "rest" | "service";
+  label: string;
+  ok: boolean;
+  message: string;
+}
+
+async function get(
+  url: string,
+  key: string,
+): Promise<{ status: number; body: string } | { error: string }> {
+  try {
+    const res = await fetch(url, {
+      headers: key ? { apikey: key, Authorization: `Bearer ${key}` } : {},
+      signal: AbortSignal.timeout(8000),
+      cache: "no-store",
+    });
+    return { status: res.status, body: (await res.text()).slice(0, 2000) };
+  } catch (err) {
+    const e = err as Error & { cause?: { code?: string } };
+    return { error: e.name === "TimeoutError" ? "timed out" : (e.cause?.code ?? e.message) };
+  }
+}
+
+function roleOf(key: string): string | null {
+  if (key.startsWith("sb_publishable_")) return "anon";
+  if (key.startsWith("sb_secret_")) return "service_role";
+  const role = decodeJwt(key)?.role;
+  return typeof role === "string" ? role : null;
+}
+
+/** Checks a Supabase connection the way the wizard reports it: one plain result per check. */
+async function probeSupabase(input: {
+  url: string;
+  anonKey: string;
+  serviceRoleKey: string;
+}): Promise<Check[]> {
+  const checks: Check[] = [];
+  const url = normalizeSupabaseUrl(input.url);
+  if (!url) {
+    return [
+      {
+        id: "url",
+        label: "Supabase URL",
+        ok: false,
+        message: "That is not an address. It looks like https://database.example.com.",
+      },
+    ];
+  }
+  const health = await get(`${url}/auth/v1/health`, input.anonKey);
+  if ("error" in health) {
+    return [
+      {
+        id: "url",
+        label: "Supabase URL",
+        ok: false,
+        message: `Could not reach ${url} (${health.error}). Check the address, and that this server can reach it.`,
+      },
+    ];
+  }
+  checks.push({ id: "url", label: "Supabase URL", ok: true, message: `Reached ${url}.` });
+  const anonRole = roleOf(input.anonKey);
+  checks.push(
+    health.status === 200 && anonRole === "anon"
+      ? {
+          id: "auth",
+          label: "Anon key",
+          ok: true,
+          message: "The auth service answers to the anon key.",
+        }
+      : {
+          id: "auth",
+          label: "Anon key",
+          ok: false,
+          message:
+            anonRole && anonRole !== "anon"
+              ? `That is the ${anonRole} key. The anon key goes here.`
+              : `The auth service did not accept the anon key (HTTP ${health.status}). Copy it again from your Supabase settings.`,
+        },
+  );
+  const serviceRole = roleOf(input.serviceRoleKey);
+  if (serviceRole !== "service_role") {
+    checks.push({
+      id: "service",
+      label: "Service role key",
+      ok: false,
+      message: serviceRole
+        ? `That is the ${serviceRole} key. The service role key goes here.`
+        : "That does not look like a service role key.",
+    });
+    return checks;
+  }
+  const rest = await get(`${url}/rest/v1/`, input.serviceRoleKey);
+  checks.push(
+    "status" in rest && rest.status === 200
+      ? { id: "rest", label: "Database API", ok: true, message: "The database API answers." }
+      : {
+          id: "rest",
+          label: "Database API",
+          ok: false,
+          message: `The database API did not answer (${"error" in rest ? rest.error : `HTTP ${rest.status}`}).`,
+        },
+  );
+  const users = await get(`${url}/auth/v1/admin/users?per_page=1`, input.serviceRoleKey);
+  checks.push(
+    "status" in users && users.status === 200
+      ? {
+          id: "service",
+          label: "Service role key",
+          ok: true,
+          message: "The service role key is accepted.",
+        }
+      : {
+          id: "service",
+          label: "Service role key",
+          ok: false,
+          message: "The service role key was refused. Copy it again from your Supabase settings.",
+        },
+  );
+  return checks;
+}
+
+/** Checks the connection and, when every check passes, saves it. Values set by the environment are kept. */
+export async function saveConnection(input: {
+  supabase_url?: string;
+  anon_key?: string;
+  service_role_key?: string;
+  database_url?: string;
+}): Promise<{ ok: boolean; checks: Check[] }> {
+  const now = getConfig();
+  const candidate = {
+    url: now.fromEnv.supabaseUrl
+      ? (now.supabaseUrl ?? "")
+      : (input.supabase_url ?? now.supabaseUrl ?? ""),
+    anonKey: now.fromEnv.anonKey
+      ? (now.supabaseAnonKey ?? "")
+      : (input.anon_key ?? now.supabaseAnonKey ?? ""),
+    serviceRoleKey: now.fromEnv.serviceRoleKey
+      ? (now.supabaseServiceRoleKey ?? "")
+      : (input.service_role_key ?? now.supabaseServiceRoleKey ?? ""),
+  };
+  const checks = await probeSupabase(candidate);
+  const databaseUrl = now.fromEnv.databaseUrl
+    ? now.databaseUrl
+    : input.database_url || now.databaseUrl;
+  if (databaseUrl && !now.fromEnv.databaseUrl && checks.every((check) => check.ok)) {
+    try {
+      const pg = await connect(databaseUrl);
+      await pg.end().catch(() => {});
+    } catch (err) {
+      checks.push({
+        id: "rest",
+        label: "Postgres connection",
+        ok: false,
+        message: `Could not connect to Postgres: ${err instanceof Error ? err.message : "unknown error"}.`,
+      });
+    }
+  }
+  const ok = checks.every((check) => check.ok);
+  if (ok) {
+    const stored = readStoredConfig();
+    const url = normalizeSupabaseUrl(candidate.url);
+    // Another Supabase is another database: its schema has not been seen yet.
+    const moved = stored?.supabaseUrl !== url;
+    updateStoredConfig({
+      supabaseUrl: url,
+      supabaseAnonKey: candidate.anonKey,
+      supabaseServiceRoleKey: candidate.serviceRoleKey,
+      databaseUrl: now.fromEnv.databaseUrl ? (stored?.databaseUrl ?? null) : (databaseUrl ?? null),
+      ...(moved ? { schemaVerified: false } : {}),
+    });
+  }
+  return { ok, checks };
+}
+
+// ── the database ───────────────────────────────────────────────────────────
+function serviceHeaders(key: string): Record<string, string> {
+  return { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+}
+
+/** Runs SQL through the pg-meta endpoint that a self-hosted Supabase offers the service role. */
+async function pgMetaQuery(sql: string): Promise<unknown> {
+  const c = requireSupabase();
+  const res = await fetch(`${c.supabaseUrl}/pg/query`, {
+    method: "POST",
+    headers: serviceHeaders(c.supabaseServiceRoleKey),
+    body: JSON.stringify({ query: sql }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(120_000),
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    let message = text.slice(0, 300);
+    try {
+      const parsed = JSON.parse(text) as { message?: string; error?: string };
+      message = parsed.message ?? parsed.error ?? message;
+    } catch {
+      // Keep the raw text.
+    }
+    throw new Error(`pg-meta HTTP ${res.status}: ${message}`);
+  }
+  return text ? JSON.parse(text) : null;
+}
+
+/**
+ * Runs one statement as the database's owner, by whichever way in this instance has: the
+ * Postgres connection string, or pg-meta. Null when it has neither. The statement carries no
+ * parameters, so callers put in nothing but values they have checked.
+ */
+export async function runSql(sql: string): Promise<unknown[] | null> {
+  const c = requireSupabase();
+  if (c.databaseUrl) {
+    const pg = await connect(c.databaseUrl);
+    try {
+      return (await pg.query(sql)).rows;
+    } finally {
+      await pg.end().catch(() => {});
+    }
+  }
+  try {
+    return ((await pgMetaQuery(sql)) as unknown[] | null) ?? [];
+  } catch {
+    return null;
+  }
+}
+
+/** The applied schema version, read through PostgREST with the service role. Null when the table is missing. */
+async function readSchemaVersion(): Promise<number | null> {
+  const c = requireSupabase();
+  const res = await fetch(
+    `${c.supabaseUrl}/rest/v1/fd_schema_version?select=version&order=version.desc&limit=1`,
+    {
+      headers: serviceHeaders(c.supabaseServiceRoleKey),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    },
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    // PostgREST reports a missing relation, or a stale schema cache, as PGRST205 or 42P01.
+    if (/PGRST205|42P01|schema cache/i.test(await res.text())) return null;
+    throw new ApiError(
+      "upstream_error",
+      `Supabase answered HTTP ${res.status} while checking the schema.`,
+    );
+  }
+  const rows = (await res.json()) as { version: number }[];
+  return rows[0]?.version ?? 0;
+}
+
+export interface MigrateOutcome {
+  ok: boolean;
+  method: "connection" | "pg-meta" | "manual";
+  applied: number[];
+  schemaVersion: number;
+  message: string;
+}
+
+/**
+ * Brings the database up to date: over the Postgres connection string, else through pg-meta.
+ * With neither, the owner pastes the SQL, and this checks that they have.
+ */
+export async function migrate(): Promise<MigrateOutcome> {
+  const c = requireSupabase();
+  const done = (outcome: Omit<MigrateOutcome, "message"> & { error?: string }): MigrateOutcome => {
+    // Once setup is finished a failed check never takes the instance out of service: the
+    // database may be briefly unreachable, or one update behind.
+    if (outcome.ok && !readStoredConfig()?.schemaVerified)
+      updateStoredConfig({ schemaVerified: true });
+    return {
+      ...outcome,
+      message: outcome.ok
+        ? `The database is ready (schema version ${outcome.schemaVersion}).`
+        : (outcome.error ?? "The database is not ready."),
+    };
+  };
+  if (c.databaseUrl) {
+    const result = await runMigrations(c.databaseUrl);
+    return done({
+      ok: result.ok,
+      method: "connection",
+      applied: result.applied,
+      schemaVersion: result.schemaVersion,
+      error: result.error,
+    });
+  }
+  const viaMeta = await pgMetaQuery("select 1 as ok").then(
+    () => true,
+    () => false,
+  );
+  if (viaMeta) {
+    const result = await runMigrationsWith(pgMetaQuery, async () =>
+      (
+        (await pgMetaQuery("select version from public.fd_schema_version order by version")) as {
+          version: number;
+        }[]
+      ).map((r) => r.version),
+    );
+    return done({
+      ok: result.ok,
+      method: "pg-meta",
+      applied: result.applied,
+      schemaVersion: result.schemaVersion,
+      error: result.error,
+    });
+  }
+  let version = await readSchemaVersion();
+  if (version === null) {
+    // PostgREST caches the schema; give it a moment after the SQL was pasted.
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    version = await readSchemaVersion();
+  }
+  return done({
+    ok: version !== null && version >= LATEST_SCHEMA_VERSION,
+    method: "manual",
+    applied: [],
+    schemaVersion: version ?? 0,
+    error:
+      version === null
+        ? "Feed's tables were not found. Run the SQL in your Supabase SQL editor, then check again."
+        : `The database is at schema version ${version}; version ${LATEST_SCHEMA_VERSION} is needed. Run the SQL again.`,
+  });
+}
+
+// ── the owner and the passcode ─────────────────────────────────────────────
+function newPassword(): string {
+  return randomBytes(48).toString("base64url").slice(0, 64);
+}
+
+async function findOwner(): Promise<string | null> {
+  const admin = adminClient(requireSupabase());
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    if (error)
+      throw new ApiError("upstream_error", `Could not look up the owner account: ${error.message}`);
+    const hit = data.users.find((user) => user.email === OWNER_EMAIL);
+    if (hit) return hit.id;
+    if (data.users.length < 200) break;
+  }
+  return null;
+}
+
+/** Creates the hidden owner, or gives it a new password. The password exists only in the encrypted configuration. */
+async function ensureOwner(): Promise<Pick<StoredConfig, "ownerUserId" | "ownerPassword">> {
+  const admin = adminClient(requireSupabase());
+  const password = newPassword();
+  const rekey = async (id: string) =>
+    (await admin.auth.admin.updateUserById(id, { password, email_confirm: true })).error;
+
+  const known = readStoredConfig()?.ownerUserId ?? null;
+  if (known) {
+    const error = await rekey(known);
+    if (!error) return { ownerUserId: known, ownerPassword: password };
+    if (!/not found/i.test(error.message)) {
+      throw new ApiError("upstream_error", `Could not update the owner account: ${error.message}`);
+    }
+  }
+  const created = await admin.auth.admin.createUser({
+    email: OWNER_EMAIL,
+    password,
+    email_confirm: true,
+    user_metadata: { feed: "owner" },
+  });
+  if (created.data.user) return { ownerUserId: created.data.user.id, ownerPassword: password };
+  // The account is already there, for example after /data was lost: take it over.
+  if (/already|exists|registered/i.test(created.error?.message ?? "")) {
+    const existing = await findOwner();
+    if (existing) {
+      const error = await rekey(existing);
+      if (!error) return { ownerUserId: existing, ownerPassword: password };
+      throw new ApiError("upstream_error", `Could not update the owner account: ${error.message}`);
+    }
+  }
+  throw new ApiError(
+    "upstream_error",
+    `Could not create the owner account: ${created.error?.message ?? "unknown error"}`,
+  );
+}
+
+/** Ends every session the owner has, on every device. */
+async function endEverySession(
+  config: { supabaseUrl: string; supabaseAnonKey: string; supabaseServiceRoleKey: string },
+  password: string,
+): Promise<void> {
+  // The auth server ends sessions for the bearer of one: sign in once more, and end them all.
+  const { data } = await statelessClient(config).auth.signInWithPassword({
+    email: OWNER_EMAIL,
+    password,
+  });
+  if (data.session)
+    await adminClient(config).auth.admin.signOut(data.session.access_token, "global");
+}
+
+export function passcodeProblem(passcode: string, confirm: string): string | null {
+  if (!isValidPasscode(passcode))
+    return `A passcode is ${PASSCODE_MIN} or more digits, or a phrase of ${PASSCODE_MIN} or more characters.`;
+  if (passcode !== confirm) return "The two passcodes are not the same.";
+  return null;
+}
+
+/** The last step of setup, and where RESET_PASSCODE lands. Re-keys the owner, which signs every device out. */
+export async function createPasscode(passcode: string, confirm: string): Promise<void> {
+  const c = getConfig();
+  if (c.stage === "connect" || c.stage === "database")
+    throw new ApiError("bad_request", "Finish connecting the database first.");
+  if (c.stage === "complete")
+    throw new ApiError("forbidden", "A passcode is already set. Change it in Settings.");
+  const problem = passcodeProblem(passcode, confirm);
+  if (problem) throw new ApiError("bad_request", problem);
+
+  const owner = await ensureOwner();
+  const again = c.setupCompletedAt !== null;
+  if (again) {
+    await endEverySession(requireSupabase(), owner.ownerPassword as string).catch(() => {});
+    await adminClient(requireSupabase())
+      .from("fd_devices")
+      .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
+      .eq("user_id", owner.ownerUserId)
+      .is("revoked_at", null);
+  }
+  updateStoredConfig({
+    ...owner,
+    passcodeHash: await hashPasscode(passcode),
+    passcodeShape: shapeOf(passcode),
+    setupCompletedAt: c.setupCompletedAt ?? new Date().toISOString(),
+  });
+  clearLockout();
+  if (again) {
+    await adminClient(requireSupabase())
+      .from("fd_auth_events")
+      .insert({ user_id: owner.ownerUserId, kind: "passcode_reset" });
+  }
+}

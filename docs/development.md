@@ -13,7 +13,7 @@ git config core.hooksPath .githooks   # format, lint, typecheck and hygiene befo
 pnpm dev                              # http://localhost:3000; the feed at /demo, the design at /design
 ```
 
-The database tests need the local stack: `pnpm stack:up` starts a small Supabase-compatible stack from `dev/supabase` (Postgres on 54422, the gateway on 54421), and `pnpm stack:down` stops it and deletes its data.
+The database tests and the e2e suite need the local stack: `pnpm stack:up` starts a small Supabase-compatible stack from `dev/supabase` (Postgres on 54422, the gateway on 54421), and `pnpm stack:down` stops it and deletes its data.
 
 ## Commands
 
@@ -54,7 +54,7 @@ CI is the shared pipeline ([prabhask5/standards](https://github.com/prabhask5/st
 | `unit`   | `pnpm test`                                                                                        |
 | `db`     | starts the stack, then `pnpm test:db`                                                              |
 | `build`  | build, build assertions, budgets, and an archive of the build for the browser stages               |
-| `e2e`    | one job per Playwright project, read from `tests/playwright.config.ts`                             |
+| `e2e`    | starts the stack; one job per Playwright project, read from `tests/playwright.config.ts`           |
 | `layers` | visual, perf and offline                                                                           |
 | `images` | both targets for both architectures (arm64 under QEMU), each run by `tests/image/smoke.sh`         |
 

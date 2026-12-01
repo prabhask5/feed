@@ -92,6 +92,9 @@
         ],
         "project": [
           "**/*.{ts,tsx,mjs}"
+        ],
+        "ignoreDependencies": [
+          "pg"
         ]
       },
       "packages/*": {

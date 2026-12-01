@@ -12,5 +12,6 @@ Feed needs no environment variables: open it and the setup wizard asks for every
 | `SUPABASE_ANON_KEY` | The Supabase anon key. | The setup wizard asks for it. |
 | `SUPABASE_SERVICE_ROLE_KEY` | The Supabase service role key. It is used only on the server. | The setup wizard asks for it. |
 | `DATABASE_URL` | Direct Postgres connection string, reachable from the container. Lets the app apply its own migrations. | The setup wizard asks for it; it is optional there too. |
+| `FEED_DATA_DIR` | Where the encrypted configuration, the generated secret and the lockout are kept. Only for running Feed outside its container. | `/data`, the container's volume; when that cannot be written, `.data` beside the app. |
 | `RESET_PASSCODE` | Set to `true` and restart to choose a new passcode in the app, then remove it and restart again. Thoughts are not touched. | The passcode stays as it is. |
 | `FEED_DEMO_ONLY` | Set to `true` to turn the whole instance into the demo: an invented archive held in the browser, no setup, no Supabase. Used for preview deployments. | The instance is a real journal, with the demo at `/demo`. |

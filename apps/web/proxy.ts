@@ -1,26 +1,98 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { getConfig } from "@/lib/server/config";
+import { AUTH_COOKIE } from "@/lib/server/cookies";
 import { demoOnly } from "@/lib/server/mode";
 
 /**
- * In demo-only mode every page is the demo or one of the design's screens, which run on the
- * same invented archive, and the only API that answers is the health check. Otherwise
- * requests pass through.
+ * Which page a visitor may open, and the Content-Security-Policy of every page and API
+ * answer (the other headers are in next.config.ts, on every file too).
+ *
+ *  - The demo and the design's screens are always open: they hold nothing of the owner's.
+ *  - In demo-only mode every other page leads to the demo, and no API answers but health.
+ *  - Before setup is finished every page leads to /setup.
+ *  - After it, a browser without a session cookie is led to /signin.
+ *
+ * Only the presence of the cookie is looked at, so that a page never waits on the network;
+ * the pages hold no data, and the data is guarded by its own checks.
  */
 export function proxy(req: NextRequest) {
-  if (!demoOnly()) return NextResponse.next();
+  return withPolicy(route(req));
+}
+
+function route(req: NextRequest): NextResponse {
   const { pathname } = req.nextUrl;
   const demo = pathname === "/demo" || pathname === "/design" || pathname.startsWith("/design/");
-  if (demo || pathname === "/api/v1/health") return NextResponse.next();
-  if (pathname.startsWith("/api/")) {
-    return NextResponse.json(
-      { error: { code: "demo_only", message: "This instance serves only the demo." } },
-      { status: 404 },
-    );
+  const to = (path: string, next?: string) => {
+    const url = req.nextUrl.clone();
+    url.pathname = path;
+    url.search = next ? `?next=${encodeURIComponent(next)}` : "";
+    return NextResponse.redirect(url);
+  };
+
+  if (demoOnly()) {
+    if (demo || pathname === "/api/v1/health") return NextResponse.next();
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: { code: "demo_only", message: "This instance serves only the demo." } },
+        { status: 404 },
+      );
+    }
+    return to("/demo");
   }
-  const to = req.nextUrl.clone();
-  to.pathname = "/demo";
-  to.search = "";
-  return NextResponse.redirect(to);
+  if (demo || pathname.startsWith("/api/")) return NextResponse.next();
+
+  if (!configured()) return pathname === "/setup" ? NextResponse.next() : to("/setup");
+  const signedIn = req.cookies.has(AUTH_COOKIE);
+  if (pathname === "/setup") return to(signedIn ? "/" : "/signin");
+  if (pathname === "/signin") return signedIn ? to("/") : NextResponse.next();
+  if (!signedIn) {
+    const asked = pathname + req.nextUrl.search;
+    return to("/signin", asked === "/" ? undefined : asked);
+  }
+  return NextResponse.next();
+}
+
+function configured(): boolean {
+  try {
+    return getConfig().configured;
+  } catch {
+    // A configuration that cannot be read is explained by the setup page.
+    return false;
+  }
+}
+
+/**
+ * Nothing loads from anywhere but this server, and the page talks to nothing but this server
+ * and the owner's Supabase. Scripts and styles in the page itself are allowed: Next starts a
+ * page with inline scripts, and naming each one would mean no page could be kept for offline.
+ */
+function withPolicy(res: NextResponse): NextResponse {
+  let supabase = "";
+  try {
+    const url = demoOnly() ? null : getConfig().supabaseUrl;
+    if (url) supabase = ` ${new URL(url).origin} ${new URL(url).origin.replace(/^http/, "ws")}`;
+  } catch {
+    // No Supabase to name.
+  }
+  const dev = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
+  res.headers.set(
+    "Content-Security-Policy",
+    [
+      "default-src 'self'",
+      `script-src 'self' 'unsafe-inline'${dev}`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self'",
+      `connect-src 'self'${supabase}`,
+      "worker-src 'self' blob:",
+      "manifest-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ].join("; "),
+  );
+  return res;
 }
 
 export const config = {

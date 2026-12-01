@@ -14,5 +14,8 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - The art toolkit: a sketchy stroke, fills, paper stocks, stamps, more than a hundred margin doodles, the moon and weather, chart primitives, drawn year numerals and a pencil map of the world.
 - The design, an artist's sketchbook, as working screens on the demo archive at `/design`: feed, year title page, composer and stamp, sketch, search, places, year book, lock and night.
 - The feed on the demo archive: one endless page drawn a few rows at a time, with a time ruler, a calendar to jump to any date, the pinned strip and a ribbon back to today. It stays smooth on an invented forty years and 200,000 thoughts.
+- The database: every table of the journal on your own Supabase, with migrations that run by themselves at every start.
+- A setup wizard, and sign-in with a passcode: five wrong tries lock it for a while, and `RESET_PASSCODE=true` lets you choose a new one.
+- An API at `/api/v1` with tokens for other programs, described at `/api/v1/openapi.json`. A program can write a thought with `POST /api/v1/thoughts`.
 - Night: black paper, following the system setting.
 - An installable app: a drawn icon, launch images for iPhone and iPad, and a service worker, so Feed opens with no network after one visit.

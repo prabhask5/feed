@@ -6,8 +6,8 @@ export default function Home() {
       <h1>Feed</h1>
       <p>A journal of passing thoughts, kept for a lifetime.</p>
       <p className="quiet">
-        The sketchbook cannot be written in yet. Until it can, the <Link href="/demo">demo</Link> is
-        the whole of it, on ten invented years.
+        The sketchbook is yours and it is open, and it cannot be written in yet. Until it can, the{" "}
+        <Link href="/demo">demo</Link> is the whole of it, on ten invented years.
       </p>
     </main>
   );

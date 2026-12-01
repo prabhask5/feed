@@ -11,12 +11,17 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@feed/db": "workspace:*",
     "@feed/paper": "workspace:*",
     "@feed/shared": "workspace:*",
     "@feed/ui-tokens": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0",
+    "hash-wasm": "^4.13.0",
     "next": "^16.4.6",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

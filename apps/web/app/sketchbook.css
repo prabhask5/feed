@@ -945,3 +945,130 @@
     animation: fade var(--motion-fade) linear both;
   }
 }
+
+/* ── Signing in and setting up ───────────────────────────────────────────── */
+/* What the pad says: room is kept for it, so that nothing moves when it speaks. */
+.sketchbook .lock-said,
+.sketchbook .setup-said {
+  min-height: calc(var(--line) * 2);
+  margin: 0 0 0.75rem;
+  max-width: 22rem;
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  color: var(--accent);
+}
+.sketchbook .lock-dots:has(+ .lock-said) {
+  margin-bottom: 0.5rem;
+}
+.sketchbook .keypad[data-waiting] button,
+.sketchbook .stamp-button:disabled {
+  opacity: 0.5;
+}
+/* A text field is a line on the paper. */
+.sketchbook .line-field {
+  width: 100%;
+  padding: 0.35rem 0.1rem;
+  border: 0;
+  border-bottom: 1.5px solid var(--graphite);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+.sketchbook .line-field:focus-visible {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+.sketchbook .line-field::placeholder {
+  color: color-mix(in srgb, var(--graphite) 70%, transparent);
+}
+.sketchbook form.lock .line-field {
+  width: min(20rem, 80vw);
+  margin: 1.25rem 0 1rem;
+  text-align: center;
+}
+.sketchbook .setup {
+  display: grid;
+  justify-items: center;
+  padding-top: 4vh;
+  text-align: center;
+}
+.sketchbook .setup-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-stamp);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+.sketchbook .setup-steps [aria-current] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.sketchbook .setup-step {
+  width: min(30rem, 100%);
+  /* The tallest step's room, so that a step arriving moves nothing below it. */
+  min-height: 34rem;
+  text-align: left;
+}
+.sketchbook .setup-step h2 {
+  margin: 0 0 0.5rem;
+  font: 400 1.9rem/1.2 var(--font-hand);
+}
+.sketchbook .setup-note {
+  margin: 0 0 1rem;
+  color: var(--graphite);
+}
+.sketchbook .setup-note a {
+  color: var(--accent);
+}
+.sketchbook .setup-field {
+  display: block;
+  margin-bottom: 1rem;
+}
+.sketchbook .setup-field span {
+  display: block;
+  font-family: var(--font-stamp);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+.sketchbook .setup-field em {
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  color: var(--graphite);
+}
+.sketchbook .setup-checks {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.sketchbook .setup-checks li {
+  padding-left: 1.4rem;
+  text-indent: -1.4rem;
+}
+.sketchbook .setup-checks li::before {
+  content: "✓ ";
+  display: inline-block;
+  width: 1.4rem;
+  text-indent: 0;
+  color: var(--graphite);
+}
+.sketchbook .setup-checks li[data-ok="false"] {
+  color: var(--accent);
+}
+.sketchbook .setup-checks li[data-ok="false"]::before {
+  content: "✗ ";
+  color: var(--accent);
+}
+.sketchbook .setup-said {
+  margin-top: 1rem;
+}

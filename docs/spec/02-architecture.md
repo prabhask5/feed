@@ -40,7 +40,9 @@ One loop started from `instrumentation.ts`, every 5 s, each job idempotent and r
 
 ## Configuration
 
-Stellar's model: the setup wizard writes `config.json` (AES-256-GCM, key from `APP_SECRET`, generated into `/data/secret` when not set). Environment variables override the wizard: `APP_SECRET`, `PUBLIC_APP_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `RESET_PASSCODE`, `FEED_DEMO_ONLY` (spec 18). The full table is generated into `docs/configuration.md` from one source.
+Stellar's model: the setup wizard writes `config.json` (AES-256-GCM, key from `APP_SECRET`, generated into `/data/secret` when not set). Environment variables override the wizard: `APP_SECRET`, `PUBLIC_APP_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `RESET_PASSCODE`, `FEED_DEMO_ONLY` (spec 18), and `FEED_DATA_DIR` for running outside the container. A saved configuration that cannot be decrypted (another `APP_SECRET`) is reported by the health check as `config: failing` and explained by the setup page.
+
+The wizard has three steps. **Connect**: the Supabase URL and its two keys are checked one by one (the address answers, each key is the key it should be and is accepted) and saved only when every check passes. **Database**: migrations run over the Postgres connection string when there is one, otherwise through the pg-meta endpoint a self-hosted Supabase offers the service role; with neither, the wizard offers the SQL to paste and checks that it was run. The same happens at every start, beside the server starting, so an update needs no step from the owner. **Passcode** (spec 05). The full table is generated into `docs/configuration.md` from one source.
 
 ## Acceptance criteria
 

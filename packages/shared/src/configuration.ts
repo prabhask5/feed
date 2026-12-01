@@ -44,6 +44,13 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
     whenUnset: "The setup wizard asks for it; it is optional there too.",
   },
   {
+    name: "FEED_DATA_DIR",
+    description:
+      "Where the encrypted configuration, the generated secret and the lockout are kept. Only for running Feed outside its container.",
+    whenUnset:
+      "`/data`, the container's volume; when that cannot be written, `.data` beside the app.",
+  },
+  {
     name: "RESET_PASSCODE",
     description:
       "Set to `true` and restart to choose a new passcode in the app, then remove it and restart again. Thoughts are not touched.",
