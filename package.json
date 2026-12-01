@@ -26,6 +26,7 @@
     "test:e2e": "playwright test --config tests/playwright.config.ts",
     "test:visual": "playwright test --config tests/layers.config.ts --project visual-phone --project visual-desktop",
     "test:perf": "playwright test --config tests/layers.config.ts --project perf",
+    "test:sync": "playwright test --config tests/layers.config.ts --project sync",
     "test:offline": "playwright test --config tests/layers.config.ts --project offline",
     "test:image": "bash tests/image/smoke.sh",
     "bake": "node scripts/bake.ts",
@@ -34,7 +35,7 @@
     "screenshots": "node tests/support/screenshots.ts",
     "tokens": "pnpm --filter @feed/ui-tokens generate",
     "metrics": "node scripts/metrics.ts",
-    "perf": "rm -f tests/test-results/perf.json && pnpm test:perf; node scripts/perf-table.mjs",
+    "perf": "rm -f tests/test-results/perf.json && pnpm test:perf; pnpm test:sync; node scripts/perf-table.mjs",
     "stack:up": "docker compose -f dev/supabase/docker-compose.yml up -d --wait",
     "stack:down": "docker compose -f dev/supabase/docker-compose.yml down -v",
     "db:bundle": "pnpm --filter @feed/db bundle"

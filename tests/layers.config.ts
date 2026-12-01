@@ -35,6 +35,7 @@ export default defineConfig({
       // Chromium, because only it can slow the processor, report long tasks and weigh the heap.
       name: "perf",
       testDir: path.join(here, "perf"),
+      testIgnore: "sync.spec.ts",
       use: {
         ...devices["iPhone 15 Pro"],
         browserName: "chromium",
@@ -42,6 +43,14 @@ export default defineConfig({
         // With the frame rate uncapped, the time between two frames is what a frame costs.
         launchOptions: { args: ["--disable-frame-rate-limit", "--disable-gpu-vsync"] },
       },
+    },
+    // The first sync of a large archive, against a journal on the local stack. Its own
+    // project: the stack's containers on the same machine would slow the frames `perf` measures.
+    {
+      name: "sync",
+      testDir: path.join(here, "perf"),
+      testMatch: "sync.spec.ts",
+      use: { ...devices["iPhone 15 Pro"], browserName: "chromium", defaultBrowserType: "chromium" },
     },
     // The journal with the network off, on the phone it is made for.
     { name: "offline", testDir: path.join(here, "offline"), use: { ...devices["iPhone 15 Pro"] } },

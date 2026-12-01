@@ -55,7 +55,7 @@ CI is the shared pipeline ([prabhask5/standards](https://github.com/prabhask5/st
 | `db`     | starts the stack, then `pnpm test:db`                                                              |
 | `build`  | build, build assertions, budgets, and an archive of the build for the browser stages               |
 | `e2e`    | starts the stack; one job per Playwright project, read from `tests/playwright.config.ts`           |
-| `layers` | starts the stack; visual, perf and offline                                                         |
+| `layers` | visual and perf; and, with the stack started, sync and offline                                     |
 | `images` | both targets for both architectures (arm64 under QEMU), each run by `tests/image/smoke.sh`         |
 
 Every test file must be covered by a stage, or the pipeline's sync check fails. The pre-push hook runs the `[quick]` list; skip it once with `git push --no-verify`.
