@@ -1,26 +1,32 @@
+import { ensureSetup, signIn } from "../support/journal.ts";
 import { expect, test } from "./support/fixtures.ts";
 
-test("the home page opens and leads to the demo", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
-  await page.getByRole("link", { name: "demo" }).click();
-  await expect(page).toHaveURL(/\/demo$/);
-  await expect(page.getByTestId("demo-pages").getByRole("listitem").first()).toBeVisible();
+test.beforeAll(async ({ playwright, baseURL }) => {
+  const request = await playwright.request.newContext({ baseURL });
+  await ensureSetup(request);
+  await request.dispose();
 });
 
-test("the demo shows pages of the invented archive, made in the browser", async ({
+test("the journal opens to the composer, with the cursor in it and nothing of the journal in the page the server sent", async ({
+  page,
+}) => {
+  await signIn(page);
+  const sent = await (await page.request.get("/")).text();
+  await page.goto("/");
+  await expect(page.getByLabel("what’s on your mind")).toBeFocused();
+  // The composer is in the page as the server sent it: the cursor does not wait for a script.
+  expect(sent).toContain("what’s on your mind");
+  expect(sent).not.toContain('class="thought');
+});
+
+test("the demo's thoughts are made in the browser and are not in the page the server sends", async ({
   page,
   request,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-06-15T10:00:00"));
   await page.goto("/demo");
-  const pages = page.getByTestId("demo-pages");
-  await expect(pages.getByRole("heading", { level: 2 })).toHaveCount(5);
-  await expect(pages.getByRole("heading", { level: 2 }).first()).toHaveText(/June 2026$/);
-
-  const first = await pages.getByRole("listitem").first().locator("p").innerText();
+  const first = await page.locator(".thought .body").first().innerText();
   expect(first.length).toBeGreaterThan(0);
   const html = await (await request.get("/demo")).text();
-  expect(html).toContain("A demo.");
+  expect(html).toContain("what’s on your mind");
   expect(html).not.toContain(first.split("\n")[0]);
 });

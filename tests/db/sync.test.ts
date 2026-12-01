@@ -1,0 +1,404 @@
+// Sync in the database (spec 06): a device's operations apply exactly once, and a device
+// that pulls gets every row, once, in order.
+import { randomUUID } from "node:crypto";
+import type pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  asUser,
+  available,
+  createUser,
+  dropUser,
+  insertThought,
+  open,
+  type Q,
+} from "./support/helpers.ts";
+
+type Result = {
+  op_id: string;
+  status: "applied" | "replayed" | "refused";
+  code?: string;
+  message?: string;
+};
+
+const apply = async (q: Q, ops: Record<string, unknown>[]): Promise<Result[]> =>
+  (
+    await q<{ results: Result[] }>("select public.fd_apply_ops($1::jsonb) as results", [
+      JSON.stringify(ops),
+    ])
+  )[0]!.results;
+const row = async (q: Q, id: string) =>
+  (
+    await q(
+      "select body, revision, pinned, deleted_at is not null as deleted, edit_conflict, seq, updated_at from fd_thoughts where id = $1",
+      [id],
+    )
+  )[0];
+const create = (over: Record<string, unknown> = {}) => {
+  const id = randomUUID();
+  return {
+    op_id: randomUUID(),
+    kind: "thought.create",
+    thought: {
+      id,
+      body: "A thought.",
+      written_at: "2026-05-03T14:50:00Z",
+      tz: "Asia/Tokyo",
+      ...over,
+    },
+  };
+};
+
+describe.skipIf(!available)("applying a device's operations", () => {
+  let db: pg.Client;
+  let owner: string;
+  let other: string;
+  beforeAll(async () => {
+    db = await open();
+    owner = await createUser(db);
+    other = await createUser(db);
+  });
+  afterAll(async () => {
+    await dropUser(db, owner);
+    await dropUser(db, other);
+    await db.end();
+  });
+
+  // Each kind of operation, sent twice: the second time is answered `replayed` and the
+  // thought is as the first left it, to its seq and the moment it was last changed.
+  const KINDS: [string, (id: string) => Record<string, unknown>, Record<string, unknown>][] = [
+    [
+      "thought.edit",
+      (id) => ({ id, base_revision: 1, changes: { body: "Edited." } }),
+      { body: "Edited.", revision: 2 },
+    ],
+    ["thought.delete", (id) => ({ id }), { deleted: true, revision: 1 }],
+    ["thought.pin", (id) => ({ id, pinned: true }), { pinned: true, revision: 1 }],
+  ];
+  it.each(KINDS)("%s applies once, however often it is sent", async (kind, body, expected) => {
+    const made = create();
+    const id = made.thought.id;
+    const op = { op_id: randomUUID(), kind, ...body(id) };
+    const first = await asUser(db, owner, (q) => apply(q, [made, op]));
+    expect(first.map((r) => r.status)).toEqual(["applied", "applied"]);
+    const after = await asUser(db, owner, (q) => row(q, id));
+    expect(after).toMatchObject(expected);
+
+    const again = await asUser(db, owner, (q) => apply(q, [made, op, op]));
+    expect(again.map((r) => r.status)).toEqual(["replayed", "replayed", "replayed"]);
+    expect(await asUser(db, owner, (q) => row(q, id))).toEqual(after);
+    const revisions = await asUser(db, owner, (q) =>
+      q("select revision from fd_thought_revisions where thought_id = $1", [id]),
+    );
+    expect(revisions.length).toBe(kind === "thought.edit" ? 1 : 0);
+  });
+
+  it("thought.restore and thought.create apply once too", async () => {
+    const made = create();
+    const id = made.thought.id;
+    const gone = { op_id: randomUUID(), kind: "thought.delete", id };
+    const back = { op_id: randomUUID(), kind: "thought.restore", id };
+    await asUser(db, owner, (q) => apply(q, [made, gone, back]));
+    const after = await asUser(db, owner, (q) => row(q, id));
+    expect(after).toMatchObject({ deleted: false });
+    // The delete, sent again after the restore, does not delete again.
+    expect(
+      (await asUser(db, owner, (q) => apply(q, [gone, back, made]))).map((r) => r.status),
+    ).toEqual(["replayed", "replayed", "replayed"]);
+    expect(await asUser(db, owner, (q) => row(q, id))).toEqual(after);
+    // The same thought under another operation's name: the id is there, so nothing is written.
+    const twin = {
+      ...made,
+      op_id: randomUUID(),
+      thought: { ...made.thought, body: "Another body." },
+    };
+    expect((await asUser(db, owner, (q) => apply(q, [twin])))[0]!.status).toBe("applied");
+    expect(await asUser(db, owner, (q) => row(q, id))).toEqual(after);
+  });
+
+  it("an edit made on a version since replaced still applies, keeps both, and marks the thought", async () => {
+    const made = create({ body: "As first written." });
+    const id = made.thought.id;
+    await asUser(db, owner, (q) => apply(q, [made]));
+    // Two devices, each editing revision 1 without having heard of the other.
+    const phone = {
+      op_id: randomUUID(),
+      kind: "thought.edit",
+      id,
+      base_revision: 1,
+      changes: { body: "The phone's words." },
+    };
+    const desk = {
+      op_id: randomUUID(),
+      kind: "thought.edit",
+      id,
+      base_revision: 1,
+      changes: { body: "The desk's words." },
+    };
+    await asUser(db, owner, (q) => apply(q, [phone]));
+    expect(await asUser(db, owner, (q) => row(q, id))).toMatchObject({
+      edit_conflict: false,
+      revision: 2,
+    });
+    await asUser(db, owner, (q) => apply(q, [desk]));
+    expect(await asUser(db, owner, (q) => row(q, id))).toMatchObject({
+      body: "The desk's words.",
+      edit_conflict: true,
+      revision: 3,
+    });
+    const kept = await asUser(db, owner, (q) =>
+      q("select revision, body from fd_thought_revisions where thought_id = $1 order by revision", [
+        id,
+      ]),
+    );
+    expect(kept).toEqual([
+      { revision: 1, body: "As first written." },
+      { revision: 2, body: "The phone's words." },
+    ]);
+    // A delete of a thought edited elsewhere still deletes.
+    await asUser(db, owner, (q) => apply(q, [{ op_id: randomUUID(), kind: "thought.delete", id }]));
+    expect(await asUser(db, owner, (q) => row(q, id))).toMatchObject({
+      deleted: true,
+      body: "The desk's words.",
+    });
+  });
+
+  it("an operation the database refuses is answered with the reason, undone by itself, and the rest apply", async () => {
+    const good = create();
+    const nowhere = create({ tz: "Mars/Olympus" });
+    const empty = create({ body: "   " });
+    const missing = {
+      op_id: randomUUID(),
+      kind: "thought.edit",
+      id: randomUUID(),
+      base_revision: 1,
+      changes: { body: "x" },
+    };
+    const unknown = { op_id: randomUUID(), kind: "thought.fold", id: good.thought.id };
+    const last = create();
+    const results = await asUser(db, owner, (q) =>
+      apply(q, [good, nowhere, empty, missing, unknown, last]),
+    );
+    expect(results.map((r) => r.status)).toEqual([
+      "applied",
+      "refused",
+      "refused",
+      "refused",
+      "refused",
+      "applied",
+    ]);
+    expect(results[1]).toMatchObject({ code: "22023", message: "Unknown time zone: Mars/Olympus" });
+    expect(results[2]).toMatchObject({ code: "23514" });
+    expect(results[3]).toMatchObject({ code: "P0002", message: "There is no such thought" });
+    expect(results[4]!.message).toBe("Unknown operation: thought.fold");
+    const there = await asUser(db, owner, (q) =>
+      q("select id from fd_thoughts where id = any($1)", [
+        [good, nowhere, empty, last].map((op) => op.thought.id),
+      ]),
+    );
+    expect(there.map((r) => r.id).sort()).toEqual([good.thought.id, last.thought.id].sort());
+    // A refusal is not remembered as applied: sent again it is refused again, not `replayed`.
+    expect((await asUser(db, owner, (q) => apply(q, [nowhere])))[0]!.status).toBe("refused");
+  });
+
+  it("acts on nobody else's thoughts, and takes no more than a hundred at a time", async () => {
+    const id = await asUser(db, other, (q) => insertThought(q, { body: "Theirs." }));
+    const results = await asUser(db, owner, (q) =>
+      apply(q, [
+        {
+          op_id: randomUUID(),
+          kind: "thought.edit",
+          id,
+          base_revision: 1,
+          changes: { body: "Mine now." },
+        },
+        { op_id: randomUUID(), kind: "thought.delete", id },
+      ]),
+    );
+    expect(results.map((r) => r.status)).toEqual(["refused", "refused"]);
+    expect(await asUser(db, other, (q) => row(q, id))).toMatchObject({
+      body: "Theirs.",
+      deleted: false,
+    });
+    await expect(
+      asUser(db, owner, (q) =>
+        apply(
+          q,
+          Array.from({ length: 101 }, () => create()),
+        ),
+      ),
+    ).rejects.toThrow(/At most 100/);
+    await expect(asUser(db, null, (q) => apply(q, [create()]))).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+});
+
+describe.skipIf(!available)("pulling", () => {
+  let db: pg.Client;
+  let owner: string;
+  let other: string;
+  beforeAll(async () => {
+    db = await open();
+    owner = await createUser(db);
+    other = await createUser(db);
+  });
+  afterAll(async () => {
+    await dropUser(db, owner);
+    await dropUser(db, other);
+    await db.end();
+  });
+
+  type Page = {
+    seq: number;
+    more: boolean;
+    thoughts?: Record<string, unknown>[];
+    sketches?: Record<string, unknown>[];
+    places?: Record<string, unknown>[];
+    prompts?: unknown[];
+    settings?: unknown[];
+    tombstones?: { table: string; id: string }[];
+  };
+  const pull = async (q: Q, since: number, lim: number) =>
+    (await q<{ page: Page }>("select public.fd_pull($1, $2) as page", [since, lim]))[0]!.page;
+
+  it("by seq: every row of every kind, once, in the order it changed, a page at a time", async () => {
+    const ids: string[] = [];
+    const place = randomUUID();
+    const sketch = randomUUID();
+    await asUser(db, other, (q) => insertThought(q, { body: "Somebody else's." }));
+    await asUser(db, owner, async (q) => {
+      for (let i = 0; i < 7; i++) ids.push(await insertThought(q, { body: `Thought ${i}. #tag` }));
+      await q(
+        "insert into fd_places (id, name, lat, lng) values ($1, 'Ichijoji, Kyoto', 35.04, 135.79)",
+        [place],
+      );
+      await q("insert into fd_sketches (id, data) values ($1, '1strokes')", [sketch]);
+      await q("insert into fd_settings (theme) values ('night')");
+    });
+    await asUser(db, owner, (q) =>
+      q("update fd_thoughts set pinned = true where id = $1", [ids[0]]),
+    );
+    await asUser(db, owner, (q) => q("delete from fd_thoughts where id = $1", [ids[1]]));
+
+    const seen: { kind: string; id: string; seq: number }[] = [];
+    let cursor = 0;
+    for (let pages = 0; ; pages++) {
+      const page = await asUser(db, owner, (q) => pull(q, cursor, 3));
+      for (const t of page.thoughts ?? [])
+        seen.push({ kind: "thought", id: t.id as string, seq: Number(t.seq) });
+      for (const s of page.sketches ?? []) {
+        seen.push({ kind: "sketch", id: s.id as string, seq: Number(s.seq) });
+        // The strokes are not in the pull.
+        expect(Object.keys(s).sort()).toEqual(["aspect", "id", "seq", "updated_at"]);
+      }
+      for (const p of page.places ?? [])
+        seen.push({ kind: "place", id: p.id as string, seq: Number(p.seq) });
+      for (const d of page.tombstones ?? [])
+        seen.push({ kind: `gone:${d.table}`, id: d.id, seq: 0 });
+      expect(Number(page.seq)).toBeGreaterThanOrEqual(cursor);
+      cursor = Number(page.seq);
+      if (!page.more) break;
+      expect(pages).toBeLessThan(20);
+    }
+    const thoughts = seen.filter((s) => s.kind === "thought");
+    // Six thoughts are left; each is there once, as it now is; the pinned one last, since it changed last.
+    expect(thoughts.map((t) => t.id).sort()).toEqual(ids.filter((id) => id !== ids[1]).sort());
+    expect(thoughts.at(-1)!.id).toBe(ids[0]);
+    expect(thoughts.map((t) => t.seq)).toEqual(
+      thoughts.map((t) => t.seq).toSorted((a, b) => a - b),
+    );
+    expect(seen.filter((s) => s.kind === "place").map((s) => s.id)).toEqual([place]);
+    expect(seen.filter((s) => s.kind === "sketch").map((s) => s.id)).toEqual([sketch]);
+    expect(seen.filter((s) => s.kind === "gone:fd_thoughts").map((s) => s.id)).toEqual([ids[1]]);
+
+    // Nothing more until something changes, and then only that.
+    expect(await asUser(db, owner, (q) => pull(q, cursor, 100))).toEqual({
+      seq: cursor,
+      more: false,
+    });
+    await asUser(db, owner, (q) =>
+      q("update fd_thoughts set body = 'Changed.' where id = $1", [ids[3]]),
+    );
+    const next = await asUser(db, owner, (q) => pull(q, cursor, 100));
+    expect(next.thoughts!.map((t) => [t.id, t.body, t.revision, t.local_date, t.tags])).toEqual([
+      [ids[3], "Changed.", 2, "2026-05-03", []],
+    ]);
+    expect(Object.keys(next.thoughts![0]!)).not.toContain("search");
+    expect(Object.keys(next.thoughts![0]!)).not.toContain("user_id");
+    // Another person pulls none of it.
+    const theirs = await asUser(db, other, (q) => pull(q, 0, 100));
+    expect(theirs.thoughts!.map((t) => t.body)).toEqual(["Somebody else's."]);
+    expect(theirs.places).toEqual([]);
+  });
+
+  it("a first sync: thoughts from the newest back, then by seq from where it stood", async () => {
+    const fresh = await createUser(db);
+    const written: string[] = [];
+    await asUser(db, fresh, async (q) => {
+      for (let day = 1; day <= 9; day++) {
+        written.push(
+          await insertThought(q, {
+            body: `Day ${day}.`,
+            written_at: `2026-03-0${day}T09:00:00Z`,
+            tz: "UTC",
+          }),
+        );
+      }
+      // Two at the same moment: the page break may fall between them.
+      written.push(
+        await insertThought(q, {
+          body: "Day 9, again.",
+          written_at: "2026-03-09T09:00:00Z",
+          tz: "UTC",
+        }),
+      );
+      await q("insert into fd_places (id, name) values ($1, 'A place')", [randomUUID()]);
+    });
+    type Initial = {
+      thoughts: { id: string; written_at: string; body: string }[];
+      more: boolean;
+      seq?: number;
+      places?: unknown[];
+    };
+    const initial = async (before?: { written_at: string; id: string }) =>
+      asUser(
+        db,
+        fresh,
+        async (q) =>
+          (
+            await q<{ page: Initial }>("select public.fd_pull_initial($1, $2, 3) as page", [
+              before?.written_at ?? null,
+              before?.id ?? null,
+            ])
+          )[0]!.page,
+      );
+
+    const first = await initial();
+    expect(first.places).toHaveLength(1);
+    expect(first.seq).toBeGreaterThan(0);
+    // While the device unpacks older pages, something is written elsewhere.
+    const meanwhile = await asUser(db, fresh, (q) =>
+      insertThought(q, { body: "Meanwhile.", written_at: "2026-03-10T09:00:00Z", tz: "UTC" }),
+    );
+
+    const got = [...first.thoughts];
+    let page = first;
+    while (page.more) {
+      page = await initial(got.at(-1));
+      expect(page.seq).toBeUndefined();
+      got.push(...page.thoughts);
+    }
+    expect(got.map((t) => t.id).sort()).toEqual([...written].sort());
+    expect(got.map((t) => t.written_at)).toEqual(
+      got
+        .map((t) => t.written_at)
+        .toSorted()
+        .toReversed(),
+    );
+    expect(got[0]!.body).toMatch(/^Day 9/);
+    // From the seq of the first page on, the ordinary pull brings what was missed, and only that.
+    const after = await asUser(db, fresh, (q) => pull(q, first.seq!, 100));
+    expect(after.thoughts!.map((t) => t.id)).toEqual([meanwhile]);
+    await dropUser(db, fresh);
+  });
+});

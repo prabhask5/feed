@@ -1,0 +1,107 @@
+/* Paper stocks, inks and textures: the baked art of packages/paper as CSS. The colours and
+   tiles of each stock, by day and by night, are tokens. */
+
+.stock {
+  background-color: var(--stock-colour);
+  background-image: var(--stock-tile);
+  background-size: 240px 240px;
+}
+.stock-plain {
+  --stock-colour: var(--paper-plain);
+  --stock-tile: var(--tile-plain);
+}
+.stock-dot-grid {
+  --stock-colour: var(--paper-dot-grid);
+  --stock-tile: var(--tile-dot-grid);
+}
+.stock-lined {
+  --stock-colour: var(--paper-lined);
+  --stock-tile: var(--tile-lined);
+}
+.stock-graph {
+  --stock-colour: var(--paper-graph);
+  --stock-tile: var(--tile-graph);
+}
+.stock-kraft {
+  --stock-colour: var(--paper-kraft);
+  --stock-tile: var(--tile-kraft);
+}
+.stock-index-card {
+  --stock-colour: var(--paper-index-card);
+  --stock-tile: var(--tile-index-card);
+}
+.stock-watercolour {
+  --stock-colour: var(--paper-watercolour);
+  --stock-tile: var(--tile-watercolour);
+}
+.stock-black {
+  --stock-colour: var(--paper-black);
+  --stock-tile: var(--tile-black);
+}
+.stock-page {
+  --stock-colour: var(--paper-page);
+  --stock-tile: var(--tile-page);
+}
+
+/* A drawing made of strokes. The colour comes from `color`. */
+.ink {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ink .filled {
+  fill: currentColor;
+  stroke: none;
+}
+.ink .shade {
+  opacity: 0.6;
+}
+
+/* Text printed by a rubber stamp: unevenly inked through a baked mask. */
+.inked {
+  -webkit-mask-image: var(--ink-mask, url("/art/mask/ink-0.webp"));
+  mask-image: var(--ink-mask, url("/art/mask/ink-0.webp"));
+  -webkit-mask-size: 128px 128px;
+  mask-size: 128px 128px;
+}
+.inked-1 {
+  --ink-mask: url("/art/mask/ink-1.webp");
+}
+.inked-2 {
+  --ink-mask: url("/art/mask/ink-2.webp");
+}
+
+/* A word run over with a highlighter: a colour under the text, cut to a baked swipe. */
+.swiped {
+  position: relative;
+  z-index: 0;
+  white-space: nowrap;
+}
+.swiped::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.05em -0.3em 0;
+  background: var(--marker, #f3d34a);
+  opacity: 0.75;
+  -webkit-mask: url("/art/mask/marker.webp") center / 100% 100% no-repeat;
+  mask: url("/art/mask/marker.webp") center / 100% 100% no-repeat;
+}
+
+/* A watercolour wash behind something: a colour cut to a baked patch. */
+.wash {
+  position: absolute;
+  background: var(--wash, #9bb7d4);
+  -webkit-mask: var(--wash-mask, url("/art/mask/wash-0.webp")) center / 100% 100% no-repeat;
+  mask: var(--wash-mask, url("/art/mask/wash-0.webp")) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.wash-1 {
+  --wash-mask: url("/art/mask/wash-1.webp");
+}
+.wash-2 {
+  --wash-mask: url("/art/mask/wash-2.webp");
+}

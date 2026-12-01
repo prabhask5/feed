@@ -1,0 +1,103 @@
+// The visual baselines (spec 03): the definition of the look. Every screen built so far, on
+// the demo archive with the clock frozen and the fonts loaded, by day and by night, on a phone
+// (WebKit) and a desktop (Chromium). Changing a baseline is a design change.
+import { expect, test, type Page } from "@playwright/test";
+
+const NOW = new Date("2026-11-30T21:30:00");
+
+async function settle(page: Page): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForLoadState("networkidle");
+  // Baked paper and masks are images: wait until every one in use has been decoded.
+  await page.waitForTimeout(600);
+}
+
+const SCREENS: Record<string, (page: Page) => Promise<void>> = {
+  // The first step of setup, on an instance nobody has set up.
+  setup: async (page) => {
+    await page.goto("/setup");
+    await expect(page.getByRole("heading", { name: "Connect your Supabase" })).toBeVisible();
+  },
+  feed: async (page) => {
+    await page.goto("/demo");
+    await expect(page.locator(".thought").nth(2)).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Pinned" }).getByRole("button").first(),
+    ).toBeVisible();
+  },
+  "feed-stamped": async (page) => {
+    await page.goto("/demo");
+    await expect(page.locator(".thought").nth(2)).toBeVisible();
+    await page.getByLabel("what’s on your mind").fill("The heron was back on the weir. #walk");
+    await page.getByRole("button", { name: "Stamp" }).click();
+    await page
+      .getByLabel("what’s on your mind")
+      .fill("Lanterns coming on along the canal, one by one.");
+  },
+  "feed-year": async (page) => {
+    await page.goto("/demo");
+    await expect(page.locator(".thought").first()).toBeVisible();
+    await page.getByRole("slider", { name: "Move through time" }).focus();
+    await page.keyboard.press("PageDown");
+    await expect(
+      page.getByRole("region", { name: "The year 2025" }).locator(".year-count"),
+    ).toHaveText(/thoughts$/);
+  },
+  "feed-calendar": async (page) => {
+    await page.goto("/demo");
+    await expect(page.locator(".thought").first()).toBeVisible();
+    await page.getByRole("button", { name: "Jump to a date" }).click();
+    await expect(page.getByRole("dialog", { name: "Jump to a date" })).toBeVisible();
+  },
+  sketch: async (page) => {
+    await page.goto("/design/sketch");
+  },
+  search: async (page) => {
+    await page.goto("/design/search");
+    await expect(page.locator("mark.swiped").first()).toBeVisible();
+  },
+  places: async (page) => {
+    await page.goto("/design/places");
+    await expect(page.locator(".place-list li")).toHaveCount(8);
+  },
+  almanac: async (page) => {
+    await page.goto("/design/almanac");
+    await expect(page.getByRole("heading", { name: "The busiest day" })).toBeVisible();
+  },
+  lock: async (page) => {
+    await page.goto("/design/lock");
+    await page.getByRole("button", { name: "4" }).click();
+    await page.getByRole("button", { name: "2" }).click();
+  },
+  type: async (page) => {
+    await page.goto("/design/type");
+  },
+  specimen: async (page) => {
+    await page.goto("/design");
+    await page
+      .getByRole("heading", { name: "Ornaments", exact: false })
+      .first()
+      .scrollIntoViewIfNeeded();
+  },
+};
+
+for (const theme of ["day", "night"] as const) {
+  test.describe(theme, () => {
+    test.use({ colorScheme: theme === "night" ? "dark" : "light" });
+
+    for (const [name, open] of Object.entries(SCREENS)) {
+      test(name, async ({ page }) => {
+        await page.clock.setFixedTime(NOW);
+        // The note about the Home Screen is shown once; the baselines are of every time after.
+        await page.addInitScript(() => localStorage.setItem("fd-install-hint", "1"));
+        await open(page);
+        // The time ruler shows for a moment after the page moves; here, only when it is in use.
+        await page.addStyleTag({
+          content: ".scrubber:not(:focus-visible) { visibility: hidden !important; }",
+        });
+        await settle(page);
+        await expect(page).toHaveScreenshot(`${name}-${theme}.png`, { maxDiffPixelRatio: 0.002 });
+      });
+    }
+  });
+}

@@ -1,0 +1,403 @@
+// The shape of `/api/v1`: its errors, the body of every request and response as zod schemas,
+// and the list of routes. The OpenAPI document is built from this list, and a test fails
+// when a route file exists that is not in it. Pages import only the types from here: zod
+// stays out of the first bundle.
+import { z } from "zod";
+
+export const ERROR_STATUS = {
+  bad_request: 400,
+  unauthorized: 401,
+  forbidden: 403,
+  not_found: 404,
+  conflict: 409,
+  locked: 423,
+  rate_limited: 429,
+  internal_error: 500,
+  upstream_error: 502,
+  not_configured: 503,
+} as const;
+export type ErrorCode = keyof typeof ERROR_STATUS;
+
+const errorCodes = Object.keys(ERROR_STATUS) as [ErrorCode, ...ErrorCode[]];
+
+/** Every failure, from every route. */
+export const errorSchema = z.object({
+  error: z.object({
+    code: z.enum([...errorCodes, "demo_only"]),
+    message: z.string(),
+    retry_after_seconds: z.number().int().optional(),
+  }),
+});
+export type ApiErrorBody = z.infer<typeof errorSchema>;
+
+const uuid = z.uuid();
+const moment = z.iso.datetime({ offset: true });
+const okSchema = z.object({ ok: z.literal(true) });
+
+// ── health ─────────────────────────────────────────────────────────────────
+const healthSchema = z.object({
+  status: z.enum(["ok", "degraded"]),
+  mode: z.enum(["journal", "demo"]),
+  checks: z.record(z.string(), z.enum(["ok", "failing"])),
+});
+
+// ── setup ──────────────────────────────────────────────────────────────────
+const passcodeShapeSchema = z.object({
+  kind: z.enum(["digits", "phrase"]),
+  length: z.number().int().nullable(),
+});
+export type PasscodeShape = z.infer<typeof passcodeShapeSchema>;
+
+export const setupStateSchema = z.object({
+  stage: z.enum(["connect", "database", "passcode", "complete"]),
+  /** True when the saved configuration cannot be read with this `APP_SECRET`. */
+  unreadable: z.boolean(),
+  /** Which values the server's environment sets; the wizard shows those as fixed. */
+  from_env: z.object({
+    supabase_url: z.boolean(),
+    anon_key: z.boolean(),
+    service_role_key: z.boolean(),
+    database_url: z.boolean(),
+  }),
+  /** How the sign-in screen draws itself. Null until a passcode exists. */
+  passcode: passcodeShapeSchema.nullable(),
+  /** Goes up each time a passcode is chosen: a device compares it with the one its own copy was made from. */
+  passcode_version: z.number().int(),
+});
+export type SetupState = z.infer<typeof setupStateSchema>;
+
+export const connectRequestSchema = z.object({
+  supabase_url: z.string().trim().max(500).optional(),
+  anon_key: z.string().trim().max(2000).optional(),
+  service_role_key: z.string().trim().max(2000).optional(),
+  database_url: z.string().trim().max(2000).optional(),
+});
+export type ConnectRequest = z.infer<typeof connectRequestSchema>;
+
+const checkSchema = z.object({
+  id: z.enum(["url", "auth", "rest", "service"]),
+  label: z.string(),
+  ok: z.boolean(),
+  message: z.string(),
+});
+export const connectResponseSchema = z.object({
+  ok: z.boolean(),
+  checks: z.array(checkSchema),
+  state: setupStateSchema,
+});
+export type ConnectResponse = z.infer<typeof connectResponseSchema>;
+
+export const migrateResponseSchema = z.object({
+  ok: z.boolean(),
+  /** `manual`: there is no automatic way in, and the owner pastes the SQL. */
+  method: z.enum(["connection", "pg-meta", "manual"]),
+  applied: z.array(z.number().int()),
+  schema_version: z.number().int(),
+  latest_version: z.number().int(),
+  message: z.string(),
+  state: setupStateSchema,
+});
+export type MigrateResponse = z.infer<typeof migrateResponseSchema>;
+
+export const createPasscodeRequestSchema = z.object({
+  passcode: z.string().min(1).max(200),
+  confirm: z.string().min(1).max(200),
+});
+
+// ── sign-in ────────────────────────────────────────────────────────────────
+export const passcodeRequestSchema = z.object({
+  passcode: z.string().min(1).max(200),
+  device: z.object({
+    name: z.string().trim().min(1).max(120),
+    kind: z.enum(["web", "pwa"]),
+  }),
+});
+export type PasscodeRequest = z.infer<typeof passcodeRequestSchema>;
+
+/** A short-lived access token for the page to keep in memory. The refresh token stays in a cookie the page cannot read. */
+export const sessionSchema = z.object({
+  access_token: z.string(),
+  /** Epoch seconds. */
+  expires_at: z.number().int(),
+  user_id: uuid,
+  device_id: uuid.nullable(),
+  /** Where the device syncs: the owner's Supabase and its public (anon) key. */
+  supabase_url: z.string(),
+  anon_key: z.string(),
+});
+export type Session = z.infer<typeof sessionSchema>;
+
+export const changePasscodeRequestSchema = z.object({
+  current: z.string().min(1).max(200),
+  passcode: z.string().min(1).max(200),
+  confirm: z.string().min(1).max(200),
+});
+
+// ── devices and API tokens ─────────────────────────────────────────────────
+const deviceSchema = z.object({
+  id: uuid,
+  name: z.string(),
+  kind: z.enum(["web", "pwa"]),
+  last_seen_at: moment,
+  created_at: moment,
+  /** The device this request came from. */
+  current: z.boolean(),
+});
+export const devicesSchema = z.object({ devices: z.array(deviceSchema) });
+export type Device = z.infer<typeof deviceSchema>;
+
+const tokenSchema = z.object({
+  id: uuid,
+  name: z.string(),
+  /** The first characters of the token, to tell tokens apart. */
+  hint: z.string(),
+  last_used_at: moment.nullable(),
+  created_at: moment,
+});
+export const tokensSchema = z.object({ tokens: z.array(tokenSchema) });
+export const createTokenRequestSchema = z.object({ name: z.string().trim().min(1).max(120) });
+/** The only time the token itself is sent. */
+export const createdTokenSchema = tokenSchema.extend({ token: z.string() });
+export type ApiToken = z.infer<typeof tokenSchema>;
+
+// ── thoughts ───────────────────────────────────────────────────────────────
+export const createThoughtRequestSchema = z.object({
+  /** Sending the same id again changes nothing. Left out, the server makes one. */
+  id: uuid.optional(),
+  body: z.string().max(20_000),
+  /** The moment it was written. Left out: now. */
+  written_at: moment.optional(),
+  /** The IANA time zone where it was written, which decides the page it belongs to. */
+  tz: z.string().min(1).max(64),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
+  source: z.enum(["api", "shortcut"]).optional(),
+});
+export type CreateThoughtRequest = z.infer<typeof createThoughtRequestSchema>;
+
+export const thoughtSchema = z.object({
+  id: uuid,
+  body: z.string(),
+  written_at: moment,
+  tz: z.string(),
+  local_date: z.iso.date(),
+  lat: z.number().nullable(),
+  lng: z.number().nullable(),
+  place_id: uuid.nullable(),
+  sketch_id: uuid.nullable(),
+  reply_to: uuid.nullable(),
+  pinned: z.boolean(),
+  source: z.string(),
+  revision: z.number().int(),
+  tags: z.array(z.string()),
+  created_at: moment,
+  updated_at: moment,
+  deleted_at: moment.nullable(),
+});
+export type ApiThought = z.infer<typeof thoughtSchema>;
+export const THOUGHT_COLUMNS = Object.keys(thoughtSchema.shape).join(",");
+
+// ── the routes ─────────────────────────────────────────────────────────────
+export interface Route {
+  method: "GET" | "POST" | "PATCH" | "DELETE";
+  /** Below `/api/v1`, with `{name}` for a parameter. */
+  path: string;
+  summary: string;
+  /**
+   * `none`: anyone. `setup`: anyone until setup is finished, then the owner. `cookie`: the
+   * browser's session cookie. `owner`: a bearer token, the owner's session or an API token.
+   */
+  auth: "none" | "setup" | "cookie" | "owner";
+  request?: z.ZodType;
+  /** Left out when the answer is not JSON. */
+  response?: z.ZodType;
+  status?: 200 | 201;
+}
+
+export const ROUTES: readonly Route[] = [
+  {
+    method: "GET",
+    path: "/health",
+    summary: "Whether the instance is well.",
+    auth: "none",
+    response: healthSchema,
+  },
+  { method: "GET", path: "/openapi.json", summary: "This document.", auth: "none" },
+  {
+    method: "GET",
+    path: "/setup/state",
+    summary: "How far setup has come, and how the sign-in screen draws itself.",
+    auth: "none",
+    response: setupStateSchema,
+  },
+  {
+    method: "POST",
+    path: "/setup/connect",
+    summary: "Check a Supabase connection and save it.",
+    auth: "setup",
+    request: connectRequestSchema,
+    response: connectResponseSchema,
+  },
+  {
+    method: "POST",
+    path: "/setup/migrate",
+    summary: "Bring the database up to date, or check that it is.",
+    auth: "setup",
+    response: migrateResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/setup/sql",
+    summary: "The whole schema as SQL, to paste into a SQL editor.",
+    auth: "setup",
+  },
+  {
+    method: "POST",
+    path: "/setup/passcode",
+    summary: "Choose the passcode: at the end of setup, or after RESET_PASSCODE.",
+    auth: "none",
+    request: createPasscodeRequestSchema,
+    response: okSchema,
+  },
+  {
+    method: "POST",
+    path: "/auth/passcode",
+    summary: "Sign in with the passcode.",
+    auth: "none",
+    request: passcodeRequestSchema,
+    response: sessionSchema,
+  },
+  {
+    method: "GET",
+    path: "/auth/session",
+    summary: "A fresh access token for the signed-in browser.",
+    auth: "cookie",
+    response: sessionSchema,
+  },
+  {
+    method: "POST",
+    path: "/auth/signout",
+    summary: "Sign this browser out.",
+    auth: "cookie",
+    response: okSchema,
+  },
+  {
+    method: "POST",
+    path: "/auth/signout-everywhere",
+    summary: "Sign every device out and re-key the owner.",
+    auth: "owner",
+    response: okSchema,
+  },
+  {
+    method: "POST",
+    path: "/auth/passcode/change",
+    summary: "Change the passcode.",
+    auth: "owner",
+    request: changePasscodeRequestSchema,
+    response: okSchema,
+  },
+  {
+    method: "GET",
+    path: "/devices",
+    summary: "The devices that are signed in.",
+    auth: "owner",
+    response: devicesSchema,
+  },
+  {
+    method: "DELETE",
+    path: "/devices/{id}",
+    summary: "Sign one device out.",
+    auth: "owner",
+    response: okSchema,
+  },
+  {
+    method: "GET",
+    path: "/tokens",
+    summary: "The API tokens, without the tokens themselves.",
+    auth: "owner",
+    response: tokensSchema,
+  },
+  {
+    method: "POST",
+    path: "/tokens",
+    summary: "Make an API token. It is shown this once.",
+    auth: "owner",
+    request: createTokenRequestSchema,
+    response: createdTokenSchema,
+    status: 201,
+  },
+  {
+    method: "DELETE",
+    path: "/tokens/{id}",
+    summary: "Revoke an API token.",
+    auth: "owner",
+    response: okSchema,
+  },
+  {
+    method: "POST",
+    path: "/thoughts",
+    summary: "Write a thought. Sending the same id again changes nothing.",
+    auth: "owner",
+    request: createThoughtRequestSchema,
+    response: thoughtSchema,
+    status: 201,
+  },
+  {
+    method: "GET",
+    path: "/thoughts/{id}",
+    summary: "One thought.",
+    auth: "owner",
+    response: thoughtSchema,
+  },
+];
+
+/** The OpenAPI 3.1 document served at `/api/v1/openapi.json`. */
+export function openApiDocument(version: string): Record<string, unknown> {
+  const paths: Record<string, Record<string, unknown>> = {};
+  const json = (schema: z.ZodType) => ({
+    "application/json": { schema: z.toJSONSchema(schema, { io: "input" }) },
+  });
+  const failure = {
+    description: "A failure, in the envelope every route uses.",
+    content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+  };
+  for (const route of ROUTES) {
+    const parameters = [...route.path.matchAll(/\{(\w+)\}/g)].map((m) => ({
+      name: m[1],
+      in: "path",
+      required: true,
+      schema: { type: "string", format: "uuid" },
+    }));
+    (paths[route.path] ??= {})[route.method.toLowerCase()] = {
+      summary: route.summary,
+      ...(parameters.length ? { parameters } : {}),
+      ...(route.auth === "owner" ? { security: [{ bearer: [] }] } : {}),
+      ...(route.auth === "cookie" ? { security: [{ cookie: [] }] } : {}),
+      ...(route.request ? { requestBody: { required: true, content: json(route.request) } } : {}),
+      responses: {
+        [route.status ?? 200]: route.response
+          ? { description: "Done.", content: json(route.response) }
+          : { description: "Done." },
+        default: failure,
+      },
+    };
+  }
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "Feed",
+      version,
+      description:
+        "The API of one Feed instance. Send `Authorization: Bearer <token>` with an API token made in Settings. A request over a limit is answered 429 with `Retry-After`.",
+    },
+    servers: [{ url: "/api/v1" }],
+    paths,
+    components: {
+      schemas: { Error: z.toJSONSchema(errorSchema) },
+      securitySchemes: {
+        bearer: { type: "http", scheme: "bearer" },
+        cookie: { type: "apiKey", in: "cookie", name: "fd-auth" },
+      },
+    },
+  };
+}

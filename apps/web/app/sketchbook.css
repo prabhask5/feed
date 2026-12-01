@@ -1,0 +1,1126 @@
+/* The sketchbook: the desk, the page, the feed and the screens drawn on it. Colours, type and
+   motion come from the tokens (packages/ui-tokens). */
+
+.sketchbook {
+  min-height: 100dvh;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--font-reading);
+  font-size: var(--reading-size);
+  line-height: var(--line);
+}
+
+.sketchbook main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sketchbook .desk {
+  display: flex;
+  justify-content: center;
+  min-height: 100dvh;
+}
+
+.sketchbook .book {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 46rem;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top) + 1.5rem) 1.25rem calc(env(safe-area-inset-bottom) + 6rem);
+  overflow-x: clip;
+}
+
+/* The tool tray: a slim strip at the bottom of a phone, tools beside the book on a desk. */
+.sketchbook .tray {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-around;
+  padding: 0.35rem 0.5rem calc(env(safe-area-inset-bottom) + 0.35rem);
+  border-top: 1px solid color-mix(in srgb, var(--graphite) 35%, transparent);
+}
+.sketchbook .tray a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
+}
+
+@media (min-width: 60rem) {
+  .sketchbook .desk {
+    gap: 2rem;
+    padding: 2.5rem 2rem;
+  }
+  .sketchbook .book {
+    min-height: calc(100dvh - 5rem);
+    padding: 3rem 4.5rem 5rem 5.5rem;
+    /* The gutter of an open book, and the edge of the sheet. */
+    border-left: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  }
+  .sketchbook .tray {
+    position: sticky;
+    inset: 2.5rem auto auto auto;
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 0.75rem;
+    padding: 1rem 0.6rem;
+    border: 0;
+  }
+}
+
+.sketchbook :is(h1, h2, h3) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-hand);
+  font-weight: 400;
+  color: var(--graphite);
+}
+.sketchbook p {
+  margin: 0;
+}
+.sketchbook ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sketchbook a {
+  color: inherit;
+}
+/* Focus is a red-pencil ring around a control. A text field shows its caret instead: a
+   rounded corner would clip what is written in it. */
+.sketchbook :focus-visible:not(textarea, input) {
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
+  border-radius: 40% 60% 55% 45%;
+}
+.sketchbook .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sketchbook .screen-title {
+  margin-bottom: var(--line);
+  font-size: 2rem;
+  line-height: 48px;
+}
+
+/* ── The composer ─────────────────────────────────────────────────────────── */
+/* What hangs from the top of the page and stays in reach: the ribbon and the calendar. */
+.sketchbook .markers {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  height: 0;
+  padding-right: 0.5rem;
+}
+.sketchbook .ribbon {
+  flex: none;
+  width: 44px;
+  height: 64px;
+  margin-top: calc(-1 * env(safe-area-inset-top) - 1.5rem);
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--accent), var(--accent)) center / 14px 100% no-repeat;
+  clip-path: polygon(15px 0, 29px 0, 29px 100%, 22px 84%, 15px 100%);
+  cursor: pointer;
+}
+.sketchbook .composer {
+  position: relative;
+  margin: 0.5rem 0 calc(var(--line) * 2);
+  padding: 0;
+}
+.sketchbook .composer .hint {
+  display: block;
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  color: var(--graphite);
+}
+.sketchbook .grow {
+  display: grid;
+  min-height: calc(var(--line) * 3);
+}
+.sketchbook .grow::after {
+  content: attr(data-text) " ";
+  visibility: hidden;
+}
+.sketchbook .grow::after,
+.sketchbook .composer textarea {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sketchbook .composer textarea {
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+.sketchbook .composer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+  margin-top: 0.5rem;
+  min-height: 44px;
+}
+.sketchbook .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  font-family: var(--font-hand);
+  font-size: 1.1rem;
+  color: var(--graphite);
+  text-decoration: none;
+}
+.sketchbook .stamp-button {
+  margin-left: auto;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 2px solid currentColor;
+  border-radius: 3px 5px 4px 6px;
+  background: none;
+  color: var(--accent);
+  font-family: var(--font-stamp);
+  font-size: 0.95rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.sketchbook .stamp-button:active {
+  transform: scale(0.97);
+}
+
+/* ── Pinned ───────────────────────────────────────────────────────────────── */
+.sketchbook .pinned {
+  display: flex;
+  gap: 0.75rem;
+  /* Room is kept for the notes before they are found, so that nothing below them moves. */
+  height: 112px;
+  margin: 0 0 var(--line);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 14px 2px 6px;
+}
+.sketchbook .pinned-note {
+  position: relative;
+  flex: 0 0 11rem;
+  box-sizing: border-box;
+  height: 82px;
+  overflow: hidden;
+  padding: 0.75rem 0.75rem 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: left;
+  font-family: inherit;
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--graphite) 30%, transparent);
+  cursor: pointer;
+}
+.sketchbook .clip-mark {
+  position: absolute;
+  top: -12px;
+  left: 1rem;
+  width: 10px;
+  height: 26px;
+  border: 2px solid var(--graphite);
+  border-radius: 6px;
+}
+
+/* ── Days ─────────────────────────────────────────────────────────────────── */
+/* The list of days. Only the rows near the window are in it; the spacer is as tall as the
+   whole feed. Each row's box holds everything of it, margins included, so that its measured
+   height is its whole extent. */
+.sketchbook .days {
+  position: relative;
+  overflow-anchor: none;
+}
+.sketchbook .days-window {
+  position: absolute;
+  inset: 0 0 auto;
+  will-change: transform;
+}
+/* A row holds its children's margins inside itself: one that leaked out would make the row
+   take more room than it measures. */
+.sketchbook .days-window > li {
+  display: flow-root;
+}
+.sketchbook .day {
+  /* Space from the day above, then room for the postmark, which hangs over the heading; and
+     space below as padding, not as the heading's margin, which would fall outside the row. */
+  padding: calc(var(--line) + 68px) 0 var(--line);
+}
+.sketchbook .day-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: 72px;
+}
+.sketchbook .day-head h2 {
+  font-size: clamp(1.3rem, 6vw, 1.6rem);
+  line-height: 48px;
+}
+.sketchbook .day-head .moon {
+  color: var(--graphite);
+}
+.sketchbook .day-head .underline {
+  grid-column: 1 / -1;
+  width: min(100%, 300px);
+  height: auto;
+  color: var(--graphite);
+}
+.sketchbook .postmark {
+  position: absolute;
+  top: -68px;
+  right: 3.4rem;
+  opacity: 0.85;
+}
+.sketchbook .day-head .wash {
+  inset: -14px auto auto -18px;
+  width: 240px;
+  height: 96px;
+  opacity: 0.55;
+  z-index: 0;
+}
+.sketchbook .day-head > :not(.wash) {
+  z-index: 1;
+}
+
+.sketchbook .body {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.sketchbook .body em {
+  font-style: normal;
+  text-decoration: underline;
+  text-decoration-color: var(--graphite);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.sketchbook .tag {
+  color: var(--accent);
+}
+.sketchbook mark {
+  background: none;
+  color: inherit;
+}
+.sketchbook .answering {
+  margin-bottom: 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid color-mix(in srgb, var(--graphite) 55%, transparent);
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+  color: var(--graphite);
+}
+.sketchbook .thought-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sketchbook .margin-doodle {
+  flex: none;
+  margin-top: -4px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* ── Stamps ───────────────────────────────────────────────────────────────── */
+.sketchbook .stamp {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  margin-top: 6px;
+  font-family: var(--font-stamp);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transform-origin: center;
+}
+.sketchbook .stamp-frame {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.sketchbook .stamp-text {
+  position: relative;
+  font-weight: 500;
+}
+.sketchbook .stamp-circle .stamp-text {
+  display: grid;
+  gap: 3px;
+  text-align: center;
+}
+.sketchbook .stamp.pressed {
+  animation: press var(--motion-press) ease-out both;
+}
+.sketchbook .thought.fresh {
+  animation: settle var(--motion-settle) ease-out both;
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    scale: 1.04;
+  }
+}
+@keyframes turn {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sketchbook .stamp.pressed,
+  .sketchbook .thought.fresh {
+    animation: fade var(--motion-fade) linear both;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* ── Months, gaps, years ──────────────────────────────────────────────────── */
+.sketchbook .month {
+  position: relative;
+  box-sizing: border-box;
+  height: 89px;
+  padding-top: var(--line);
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  color: var(--graphite);
+}
+.sketchbook .month-rule {
+  width: 100%;
+  height: 8px;
+}
+.sketchbook .gap {
+  box-sizing: border-box;
+  height: 81px;
+  padding-top: var(--line);
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  color: var(--graphite);
+}
+.sketchbook .year-title {
+  box-sizing: border-box;
+  height: 855px;
+  padding: 54px 0 81px;
+}
+/* A fixed height: the year's facts arrive after the page is laid out. */
+.sketchbook .year-page {
+  position: relative;
+  box-sizing: border-box;
+  height: 720px;
+  overflow: hidden;
+  padding: 2.5rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--graphite) 40%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--graphite) 40%, transparent);
+  text-align: center;
+}
+.sketchbook .year-page.turned {
+  animation: turn 320ms ease-out both;
+}
+.sketchbook .year-numerals {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  color: var(--ink);
+}
+.sketchbook .year-count {
+  min-height: 36px;
+  margin: 0.5rem 0 1.5rem;
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  line-height: 36px;
+  color: var(--graphite);
+}
+.sketchbook .bookends {
+  display: grid;
+  gap: var(--line);
+  margin: 0 auto calc(var(--line) * 1.5);
+  max-width: 30rem;
+  text-align: left;
+}
+.sketchbook .bookends blockquote {
+  margin: 0;
+}
+.sketchbook .year-page .bookend-text {
+  display: -webkit-box;
+  height: calc(var(--line) * 2);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.sketchbook .bookend-label {
+  display: block;
+  font-family: var(--font-hand);
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+.sketchbook .year-places {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  height: 96px;
+  overflow: hidden;
+}
+/* In the flow of the page, under the places: placed absolutely, it was reported as moving
+   whenever the feed jumped to a year. */
+.sketchbook .year-doodle {
+  display: block;
+  width: 84px;
+  height: 84px;
+  margin: 0.5rem 0 0 auto;
+  color: var(--pencil-0);
+}
+
+/* ── Search, places, year book, lock, sketch, type ───────────────────────── */
+.sketchbook .search-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 2px solid var(--graphite);
+  border-radius: 0 0 40% 2% / 0 0 4px 3px;
+}
+.sketchbook .search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  appearance: none;
+}
+.sketchbook .histogram {
+  margin: var(--line) 0 calc(var(--line) * 1.5);
+  color: var(--graphite);
+}
+.sketchbook .histogram svg {
+  max-width: 100%;
+  height: auto;
+}
+.sketchbook .histogram figcaption {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  min-height: 27px;
+  max-width: 330px;
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+}
+.sketchbook .result-year h2 {
+  margin-bottom: var(--line);
+  font-size: 1.6rem;
+  line-height: 48px;
+}
+.sketchbook .margin-count {
+  font-family: var(--font-hand);
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.sketchbook .map {
+  margin: 0 -0.5rem var(--line);
+  color: var(--graphite);
+}
+.sketchbook .map-drawing {
+  width: 100%;
+  height: auto;
+}
+.sketchbook .map-label {
+  fill: var(--ink);
+  stroke: none;
+  font-family: var(--font-hand);
+  font-size: 34px;
+}
+.sketchbook .place-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 40px;
+}
+
+.sketchbook .yearbook h2 {
+  margin: calc(var(--line) * 1.5) 0 var(--line);
+  font-size: 1.5rem;
+  line-height: 36px;
+}
+.sketchbook .yearbook .year-numerals {
+  margin: 0;
+}
+.sketchbook .yearbook .year-count {
+  font-size: 1.25rem;
+}
+.sketchbook .yearbook .bookends {
+  margin-left: 0;
+}
+.sketchbook .months {
+  display: grid;
+  grid-template-columns: repeat(4, 75px);
+  gap: 0.75rem 1rem;
+  min-height: 290px;
+  color: var(--graphite);
+}
+.sketchbook .months figure {
+  margin: 0;
+}
+.sketchbook .months figcaption {
+  font-family: var(--font-hand);
+  font-size: 1rem;
+}
+@media (min-width: 60rem) {
+  .sketchbook .months {
+    grid-template-columns: repeat(6, 75px);
+    min-height: 190px;
+  }
+}
+.sketchbook .words {
+  min-height: 150px;
+  font-family: var(--font-hand);
+  line-height: 1.25;
+}
+.sketchbook .busiest {
+  margin-bottom: var(--line);
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  color: var(--graphite);
+}
+
+.sketchbook .lock {
+  display: grid;
+  justify-items: center;
+  padding-top: 8vh;
+  text-align: center;
+}
+.sketchbook .lock-title {
+  font-size: 3.2rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.sketchbook .lock-hint {
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  color: var(--graphite);
+}
+.sketchbook .lock-dots {
+  display: flex;
+  gap: 0.6rem;
+  margin: 1.25rem 0 1.75rem;
+  color: var(--ink);
+}
+.sketchbook .keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 68px);
+  gap: 0.9rem 1.4rem;
+}
+.sketchbook .keypad button {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-stamp);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.sketchbook .keypad button:active {
+  transform: scale(0.96);
+}
+.sketchbook .key-frame {
+  position: absolute;
+  inset: 0;
+  color: var(--graphite);
+}
+.sketchbook .keypad button span {
+  position: relative;
+}
+
+.sketchbook .canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 30rem;
+  border: 1px solid color-mix(in srgb, var(--graphite) 45%, transparent);
+}
+.sketchbook .canvas > span {
+  position: absolute;
+}
+.sketchbook .canvas .in-hand {
+  opacity: 0.55;
+}
+.sketchbook .pencil-case {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: var(--line);
+}
+.sketchbook .pencil-case button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.sketchbook .pencil-case button[aria-pressed="true"] {
+  outline: 2px solid var(--graphite);
+  outline-offset: -3px;
+  border-radius: 45% 55% 50% 50%;
+}
+.sketchbook .inks {
+  display: flex;
+  margin: 0 0.5rem;
+}
+.sketchbook .flipped {
+  transform: scaleX(-1);
+}
+
+.sketchbook .type-specimen section {
+  margin-bottom: calc(var(--line) * 2);
+}
+.sketchbook .type-specimen h2 {
+  font-family: var(--font-stamp);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.sketchbook .hand-large {
+  font-family: var(--font-hand);
+  font-size: 2.2rem;
+  line-height: 1.3;
+}
+.sketchbook .hand-small {
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  color: var(--graphite);
+}
+.sketchbook .stamps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+.sketchbook .type-specimen .ink {
+  display: inline-block;
+  margin-right: 1.5rem;
+}
+
+/* ── The artist's sketchbook: what it sets apart from the bare layout ───────── */
+.sketchbook .day-head h2 {
+  font-size: clamp(1.35rem, 6.2vw, 2.1rem);
+  line-height: 54px;
+  color: var(--ink);
+}
+.sketchbook .screen-title {
+  font-size: 2.6rem;
+  color: var(--ink);
+}
+.sketchbook .thought {
+  position: relative;
+  padding: 0 0 32px 1.1rem;
+}
+.sketchbook .mark {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  color: var(--graphite);
+}
+.sketchbook .stamp {
+  letter-spacing: 0.1em;
+}
+.sketchbook .margin-doodle {
+  margin-top: -14px;
+  opacity: 0.6;
+}
+.sketchbook .composer {
+  padding-bottom: 0.5rem;
+  border-bottom: 3px solid var(--graphite);
+  border-radius: 0 0 60% 3% / 0 0 5px 4px;
+}
+.sketchbook .stamp-button {
+  border-width: 3px;
+  letter-spacing: 0.2em;
+}
+
+/* ── A sketch in the feed ─────────────────────────────────────────────────── */
+.sketchbook .sketch-art {
+  width: min(100%, 264px);
+  height: 176px;
+  margin: 8px 0 24px;
+}
+
+/* ── The time ruler ───────────────────────────────────────────────────────── */
+/* It appears and goes without a fade: half-faded, its label could not be read. */
+.sketchbook .scrubber {
+  position: fixed;
+  z-index: 4;
+  top: calc(env(safe-area-inset-top) + 5rem);
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 5rem);
+  width: 30px;
+  opacity: 0;
+  touch-action: none;
+  cursor: ns-resize;
+  container-type: size;
+}
+.sketchbook .scrubber:is(.active, :hover, :focus-visible) {
+  opacity: 1;
+}
+/* In use from the keyboard, the ring is drawn round its label, not round the whole ruler. */
+.sketchbook .scrubber:focus-visible {
+  outline: none;
+}
+.sketchbook .scrubber:focus-visible .scrubber-label {
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
+}
+.sketchbook .scrubber::before {
+  content: "";
+  position: absolute;
+  inset: 0 6px 0 auto;
+  width: 1.5px;
+  background: var(--graphite);
+  opacity: 0.6;
+}
+.sketchbook :is(.scrubber-tick, .scrubber-thumb) {
+  top: 0;
+  transform: translateY(calc(var(--at) * 100cqh));
+}
+.sketchbook .scrubber-tick {
+  position: absolute;
+  right: 6px;
+  height: 1.5px;
+  background: var(--graphite);
+}
+.sketchbook .scrubber-thumb {
+  position: absolute;
+  right: 0;
+  width: 30px;
+  height: 3px;
+  margin-top: -1px;
+  background: var(--accent);
+}
+.sketchbook .scrubber-label {
+  position: absolute;
+  right: 38px;
+  top: -18px;
+  padding: 2px 10px;
+  background: var(--paper-plain);
+  border: 1px solid var(--graphite);
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  /* A fixed width: a label that grew with its month would move. */
+  width: 9.5rem;
+  text-align: center;
+  line-height: 30px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* ── Sheets and the desk calendar ─────────────────────────────────────────── */
+.sketchbook .calendar-open {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -0.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--graphite);
+  cursor: pointer;
+}
+.sketchbook .sheet {
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem 0.75rem;
+  border: 1px solid var(--graphite);
+  color: var(--ink);
+  font-family: var(--font-hand);
+}
+.sketchbook .sheet::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.sketchbook .calendar header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sketchbook .calendar h2 {
+  flex: 1;
+  text-align: center;
+  font-size: 1.5rem;
+  line-height: 44px;
+  color: var(--ink);
+}
+.sketchbook .calendar button {
+  position: relative;
+  min-width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.sketchbook .calendar button:disabled {
+  color: var(--graphite);
+  opacity: 0.55;
+  cursor: default;
+}
+.sketchbook .calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+}
+.sketchbook .calendar-weekday {
+  font-size: 0.95rem;
+  line-height: 28px;
+  color: var(--graphite);
+}
+.sketchbook .calendar-dot {
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--graphite);
+}
+.sketchbook .calendar form {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sketchbook .year-page.turned {
+    animation: fade var(--motion-fade) linear both;
+  }
+}
+
+/* ── Signing in and setting up ───────────────────────────────────────────── */
+/* What the pad says: room is kept for it, so that nothing moves when it speaks. */
+.sketchbook .lock-said,
+.sketchbook .setup-said {
+  min-height: calc(var(--line) * 2);
+  margin: 0 0 0.75rem;
+  max-width: 22rem;
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  color: var(--accent);
+}
+.sketchbook .lock-dots:has(+ .lock-said) {
+  margin-bottom: 0.5rem;
+}
+.sketchbook .keypad[data-waiting] button,
+.sketchbook .stamp-button:disabled {
+  opacity: 0.5;
+}
+/* A text field is a line on the paper. */
+.sketchbook .line-field {
+  width: 100%;
+  padding: 0.35rem 0.1rem;
+  border: 0;
+  border-bottom: 1.5px solid var(--graphite);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+.sketchbook .line-field:focus-visible {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+.sketchbook .line-field::placeholder {
+  color: color-mix(in srgb, var(--graphite) 70%, transparent);
+}
+.sketchbook form.lock .line-field {
+  width: min(20rem, 80vw);
+  margin: 1.25rem 0 1rem;
+  text-align: center;
+}
+.sketchbook .setup {
+  display: grid;
+  justify-items: center;
+  padding-top: 4vh;
+  text-align: center;
+}
+.sketchbook .setup-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-stamp);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+.sketchbook .setup-steps [aria-current] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.sketchbook .setup-step {
+  width: min(30rem, 100%);
+  /* The tallest step's room, so that a step arriving moves nothing below it. */
+  min-height: 34rem;
+  text-align: left;
+}
+.sketchbook .setup-step h2 {
+  margin: 0 0 0.5rem;
+  font: 400 1.9rem/1.2 var(--font-hand);
+}
+.sketchbook .setup-note {
+  margin: 0 0 1rem;
+  color: var(--graphite);
+}
+.sketchbook .setup-note a {
+  color: var(--accent);
+}
+.sketchbook .setup-field {
+  display: block;
+  margin-bottom: 1rem;
+}
+.sketchbook .setup-field span {
+  display: block;
+  font-family: var(--font-stamp);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+.sketchbook .setup-field em {
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  color: var(--graphite);
+}
+.sketchbook .setup-checks {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.sketchbook .setup-checks li {
+  padding-left: 1.4rem;
+  text-indent: -1.4rem;
+}
+.sketchbook .setup-checks li::before {
+  content: "✓ ";
+  display: inline-block;
+  width: 1.4rem;
+  text-indent: 0;
+  color: var(--graphite);
+}
+.sketchbook .setup-checks li[data-ok="false"] {
+  color: var(--accent);
+}
+.sketchbook .setup-checks li[data-ok="false"]::before {
+  content: "✗ ";
+  color: var(--accent);
+}
+.sketchbook .setup-said {
+  margin-top: 1rem;
+}
+
+/* ── The lock of the app ─────────────────────────────────────────────────── */
+.sketchbook .lock-offer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 1.5rem 0 0;
+}
+.sketchbook .passkey {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pencil-0);
+  cursor: pointer;
+}
+
+/* ── The journal's first page ────────────────────────────────────────────── */
+/* What the page says about sync: a pencil note, with room kept for it. */
+.sketchbook .sync-note {
+  display: flex;
+  align-items: center;
+  /* The height of the button it sometimes holds, always: nothing below it moves. */
+  height: 44px;
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  color: var(--graphite);
+}
+.sketchbook .sync-note button,
+.sketchbook .leave {
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 1.15rem var(--font-hand);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.sketchbook .leave {
+  flex: none;
+  color: var(--graphite);
+}
+.sketchbook .leave:disabled {
+  text-decoration: none;
+}

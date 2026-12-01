@@ -1,0 +1,75 @@
+// The API's description of itself (spec 15): every route that exists is in the OpenAPI
+// document, and the document names nothing that does not exist.
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { ERROR_STATUS, errorSchema, openApiDocument, ROUTES } from "@feed/shared/api";
+import { fromRoot } from "../support/paths.ts";
+
+const API = fromRoot("apps/web/app/api/v1");
+
+/** Every `METHOD /path` a route file under app/api/v1 exports. */
+function routesOnDisk(dir = API): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return routesOnDisk(full);
+    if (entry.name !== "route.ts") return [];
+    const route = `/${path.relative(API, dir).split(path.sep).join("/")}`.replace(
+      /\[(\w+)\]/g,
+      "{$1}",
+    );
+    const methods = [
+      ...readFileSync(full, "utf8").matchAll(
+        /^export (?:const|function|async function) (GET|POST|PATCH|PUT|DELETE)\b/gm,
+      ),
+    ];
+    return methods.map((m) => `${m[1]} ${route}`);
+  });
+}
+
+describe("the OpenAPI document", () => {
+  it("holds every route there is, and no other", () => {
+    const documented = ROUTES.map((route) => `${route.method} ${route.path}`);
+    expect(new Set(documented).size).toBe(documented.length);
+    expect(documented.toSorted()).toEqual(routesOnDisk().toSorted());
+  });
+
+  it("describes each one: what it takes, what it gives, who may call it", () => {
+    const document = openApiDocument("1.2.3") as {
+      info: { version: string };
+      paths: Record<
+        string,
+        Record<
+          string,
+          {
+            summary: string;
+            security?: unknown;
+            requestBody?: unknown;
+            responses: Record<string, unknown>;
+          }
+        >
+      >;
+      components: {
+        schemas: { Error: { properties: { error: { properties: { code: { enum: string[] } } } } } };
+      };
+    };
+    expect(document.info.version).toBe("1.2.3");
+    for (const route of ROUTES) {
+      const operation = document.paths[route.path]?.[route.method.toLowerCase()];
+      expect(operation, `${route.method} ${route.path}`).toBeDefined();
+      expect(operation!.summary.length).toBeGreaterThan(8);
+      expect(Boolean(operation!.requestBody)).toBe(Boolean(route.request));
+      expect(Boolean(operation!.security)).toBe(route.auth === "owner" || route.auth === "cookie");
+      expect(Object.keys(operation!.responses)).toEqual([String(route.status ?? 200), "default"]);
+    }
+    // Every code a failure can carry is in the envelope's schema.
+    expect(document.components.schemas.Error.properties.error.properties.code.enum).toEqual(
+      expect.arrayContaining(Object.keys(ERROR_STATUS)),
+    );
+    expect(
+      errorSchema.safeParse({
+        error: { code: "locked", message: "Wait.", retry_after_seconds: 30 },
+      }).success,
+    ).toBe(true);
+  });
+});

@@ -61,6 +61,11 @@ describe("check-hygiene.sh", () => {
     ["commented-out-code", "apps/web/app/f.ts", "// save(thought);\nexport {};\n"],
     ["skipped-test", "tests/unit/g.test.ts", "it.sk" + 'ip("later", () => {});\n'],
     ["unpinned-action", ".github/workflows/h.yml", "steps:\n  - uses: actions/checkout@v7\n"],
+    [
+      "unpinned-action",
+      ".github/workflows/o.yml",
+      "jobs:\n  ci:\n    uses: someone/else/.github/workflows/p.yml@main\n",
+    ],
     ["personal-data", "docs/i.md", "Mail jane.roe@" + "mail.test.dev about it.\n"],
     ["personal-data", "scripts/j.sh", "cd /Us" + "ers/jane/feed\n"],
     ["test-location", "packages/shared/src/k.test.ts", "export {};\n"],
@@ -85,6 +90,17 @@ describe("check-hygiene.sh", () => {
       'test.skip(\n  name !== "chromium",\n  "reason: Chromium only",\n);\n',
     );
     write("Dockerfile", "RUN chown node /home/node\n");
+    write(
+      "apps/web/app/n.css",
+      '.paper { background: url("/art/tile@2x.webp"), url("/splash/393x852@3x-day.png"); }\n',
+    );
+    // The shared pipeline is followed at main; its stub and hook are part of the standard.
+    write(
+      ".github/workflows/ci.yml",
+      "jobs:\n  ci:\n    uses: prabhask5/standards/.github/workflows/pipeline.yml@main\n",
+    );
+    write(".githooks/pre-push", "#!/usr/bin/env bash\n");
+    write("ARCHITECTURE.md", "# How it works\n");
     expect(check()).toMatchObject({ ok: true, rules: [] });
   });
 

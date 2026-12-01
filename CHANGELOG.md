@@ -11,3 +11,14 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - A demo page at `/demo` that shows the newest pages of an invented ten-year archive, generated in the browser.
 - Demo-only mode (`FEED_DEMO_ONLY=true`), in which every page is the demo.
 - A container image in two variants, `feed` and `feed-lite`, and a compose file.
+- The art toolkit: a sketchy stroke, fills, paper stocks, stamps, more than a hundred margin doodles, the moon and weather, chart primitives, drawn year numerals and a pencil map of the world.
+- The design, an artist's sketchbook, as working screens on the demo archive at `/design`: feed, year title page, composer and stamp, sketch, search, places, year book, lock and night.
+- The feed on the demo archive: one endless page drawn a few rows at a time, with a time ruler, a calendar to jump to any date, the pinned strip and a ribbon back to today. It stays smooth on an invented forty years and 200,000 thoughts.
+- The database: every table of the journal on your own Supabase, with migrations that run by themselves at every start.
+- A setup wizard, and sign-in with a passcode: five wrong tries lock it for a while, and `RESET_PASSCODE=true` lets you choose a new one.
+- An API at `/api/v1` with tokens for other programs, described at `/api/v1/openapi.json`. A program can write a thought with `POST /api/v1/thoughts`.
+- A lock on each device: after five minutes away Feed asks for the passcode again, checks it without the network, and can be opened with Face ID or Touch ID instead.
+- The journal can be written in. A thought is saved on the device the moment it is stamped, with or without a network, and reaches the server exactly once; other devices show it when asked.
+- Feed opens and works with no network after one launch, and a new edition takes over the next time it is opened, never in the middle of a session.
+- Night: black paper, following the system setting.
+- An installable app: a drawn icon, launch images for iPhone and iPad, and a service worker, so Feed opens with no network after one visit.

@@ -32,45 +32,45 @@ Specs: CLAUDE.md, 02, 18 (image, Dokploy, previews, demo-only mode), 19 (CI skel
 
 Specs: 03 (toolkit, directions, motion, process steps 1–2), 01 (screens, words)
 
-- [ ] `packages/paper`: sketchy stroke, fills, paper stocks (baked), edges, attachments, stamps, 60+ ornaments, sky sketches, chart primitives; all deterministic with unit tests; `pnpm bake` reproducible with the drift check
-- [ ] `/design` specimen page of every primitive in both themes
-- [ ] Font candidates self-hosted and subset; a type specimen per direction
-- [ ] Directions A, B and C as working screens on the `demo` archive (in memory): feed (phone, desktop, a year title page), composer and stamp moment, sketch in progress (canvas mock is fine), search results, places map, a year book, lock screen, night feed
-- [ ] Each direction measured against the scroll and time-to-cursor budgets on the demo archive (numbers in the PR), so the owner chooses between looks that are all fast
-- [ ] Preview deployment; screenshots of every required screen of every direction in the PR; **owner chooses** (Owner action)
-- [ ] The chosen direction written into spec 03 as fact; the unchosen directions' code removed
-- [ ] Cleanup pass
+- [x] `packages/paper`: sketchy stroke, fills, paper stocks (baked), edges, attachments, stamps, 60+ ornaments, sky sketches, chart primitives; all deterministic with unit tests; `pnpm bake` reproducible with the drift check (`tests/unit/paper.test.ts`; `tests/unit/bake.test.ts`)
+- [x] `/design` specimen page of every primitive in both themes (`tests/e2e/design.spec.ts` "the specimen shows every primitive")
+- [x] Font candidates self-hosted and subset; a type specimen per direction (`tests/e2e/design.spec.ts` "type"; `scripts/fonts.ts`)
+- [x] Directions A, B and C as working screens on the `demo` archive (in memory): feed (phone, desktop, a year title page), composer and stamp moment, sketch in progress (canvas mock is fine), search results, places map, a year book, lock screen, night feed (`tests/e2e/design.spec.ts`, on the chosen direction; all three were built and reviewed before the choice)
+- [x] Each direction measured against the scroll and time-to-cursor budgets on the demo archive (numbers in the PR), so the owner chooses between looks that are all fast (`tests/perf/design.spec.ts`)
+- [x] Preview deployment; screenshots of every required screen of every direction in the PR; **owner chooses** (Owner action) (reviewed from screenshots of every screen of every direction; the owner chose C)
+- [x] The chosen direction written into spec 03 as fact; the unchosen directions' code removed (spec 03 "The look"; `tests/unit/art-rules.test.ts`)
+- [x] Cleanup pass (`pnpm hygiene`, `pnpm knip`)
 
 ## M2 — Design system, shell and the performance harness
 
 Specs: 03 (tokens, components, icons, night, motion, baselines), 07 (layout, virtualization, scrubber on demo data), 16 (manifest, icons, splash, safe areas, service worker shell), 17 (harness and budgets)
 
-- [ ] Tokens and components in the approved direction; drawn icons; night theme
-- [ ] Feed shell on the demo archive: pages, year title pages, months, quiet gaps, pinned strip, virtualized scroll with off-main-thread heights, scrubber, jump to date
-- [ ] The stamp and other motions, reduced-motion variants
-- [ ] Manifest, icon and splash art, safe areas, service worker precache of the shell
-- [ ] Large seed (200,000) and `tests/perf`: time to cursor, scroll frame times, long tasks, CLS, memory; all in CI against `budgets.json`; `pnpm perf`
-- [ ] Visual baselines for every screen built so far; **owner approves** them in the PR
-- [ ] Cleanup pass
+- [x] Tokens and components in the approved direction; drawn icons; night theme (`tests/unit/tokens.test.ts`; `tests/visual/screens.spec.ts`)
+- [x] Feed shell on the demo archive: pages, year title pages, months, quiet gaps, pinned strip, virtualized scroll with off-main-thread heights, scrubber, jump to date (`tests/e2e/feed.spec.ts`; `tests/unit/feed.test.ts`)
+- [x] The stamp and other motions, reduced-motion variants (`tests/e2e/feed.spec.ts` "with reduced motion")
+- [x] Manifest, icon and splash art, safe areas, service worker precache of the shell (`tests/unit/pwa.test.ts`; `tests/e2e/pwa.spec.ts`)
+- [x] Large seed (200,000) and `tests/perf`: time to cursor, scroll frame times, long tasks, CLS, memory; all in CI against `budgets.json`; `pnpm perf` (`tests/unit/seed.test.ts`; `tests/perf/feed.spec.ts`; `pnpm perf`)
+- [ ] Visual baselines for every screen built so far (`tests/visual/screens.spec.ts`, committed); **owner approves** them in the PR
+- [x] Cleanup pass (`pnpm hygiene`, `pnpm knip`)
 
 ## M3 — Data, auth and lock
 
 Specs: 04, 05, 02 (configuration), 15 (API foundation)
 
-- [ ] Migrations for every table, trigger, index and policy; `seq` with the concurrency test; tags and time-zone parity fixtures
-- [ ] Setup wizard, encrypted config, passcode sign-in, lockout, `RESET_PASSCODE`, sessions, devices, API tokens
-- [ ] Lock screen with offline verifier, timeout, optional WebAuthn unlock; no thought text in the DOM while locked
-- [ ] `/api/v1` plumbing: envelope, rate limits, OpenAPI document; headers and CSP
-- [ ] Cleanup pass
+- [x] Migrations for every table, trigger, index and policy; `seq` with the concurrency test; tags and time-zone parity fixtures (`tests/db/*.test.ts`; `tests/unit/parity.test.ts`)
+- [x] Setup wizard, encrypted config, passcode sign-in, lockout, `RESET_PASSCODE`, sessions, devices, API tokens (`tests/e2e/setup.spec.ts`, `tests/e2e/auth.spec.ts`, `tests/e2e/restart.spec.ts`; `tests/unit/server.test.ts`. The Settings screens for devices and tokens come with Settings; their API is here)
+- [x] Lock screen with offline verifier, timeout, optional WebAuthn unlock; no thought text in the DOM while locked (`tests/e2e/lock.spec.ts`; `tests/unit/lock.test.ts`; `tests/perf/lock.spec.ts`. The timeout's setting and switching the passkey off come with Settings)
+- [x] `/api/v1` plumbing: envelope, rate limits, OpenAPI document; headers and CSP (`tests/unit/api.test.ts`; `tests/e2e/auth.spec.ts`)
+- [x] Cleanup pass (`scripts/check-hygiene.sh`, knip)
 
 ## M4 — Local-first core
 
 Specs: 06, 16 (offline, updates, storage persistence)
 
-- [ ] `packages/local`: store, versioned upgrades, outbox with dead letters, sync worker (send, pull by `seq`, initial newest-first pass, Realtime trigger), multi-tab leader
-- [ ] Every acceptance test of spec 06, including the two-device offline convergence test and the large first sync
-- [ ] The whole app opens and reads offline after one online launch; updates activate on next launch
-- [ ] Cleanup pass
+- [x] `packages/local`: store, versioned upgrades, outbox with dead letters, sync worker (send, pull by `seq`, initial newest-first pass, Realtime trigger), multi-tab leader (`tests/unit/local.test.ts`; `tests/db/sync.test.ts`; `tests/e2e/sync.spec.ts`. The leader is chosen with the Web Locks API)
+- [x] Every acceptance test of spec 06, including the two-device offline convergence test and the large first sync (see spec 06; `tests/perf/sync.spec.ts`)
+- [x] The whole app opens and reads offline after one online launch; updates activate on next launch (`tests/offline/journal.spec.ts`; `tests/e2e/pwa.spec.ts` "a new edition waits")
+- [x] Cleanup pass (`scripts/check-hygiene.sh`, knip)
 
 ## M5 — Capture and the real feed
 

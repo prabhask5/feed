@@ -4,25 +4,33 @@ import { expect, test } from "./support/fixtures.ts";
 
 test.use({ baseURL: DEMO_ONLY_URL });
 
-test("every page is the demo", async ({ page }) => {
-  for (const path of [
-    "/",
-    "/setup",
-    "/lock",
-    "/settings",
-    "/t/0190a0c0-0000-7000-8000-000000000000",
-  ]) {
+// One page per address: in Playwright's WebKit a second navigation within a second of a
+// page's load can leave the new document short of its own `load` (CLAUDE.md §5).
+for (const path of [
+  "/",
+  "/setup",
+  "/lock",
+  "/settings",
+  "/t/0190a0c0-0000-7000-8000-000000000000",
+]) {
+  test(`${path} is the demo`, async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(`${DEMO_ONLY_URL}/demo`);
-  }
-  await expect(page.getByTestId("demo-pages").getByRole("listitem").first()).toBeVisible();
+    await expect(page.locator(".thought").first()).toBeVisible();
+  });
+}
+
+test("the design's screens stay: they run on the same invented archive", async ({ page }) => {
+  await page.goto("/design/lock");
+  await expect(page).toHaveURL(`${DEMO_ONLY_URL}/design/lock`);
+  await expect(page.getByRole("button", { name: "4" })).toBeVisible();
 });
 
 test("the demo talks to nothing but its own pages", async ({ page }) => {
   const requests: URL[] = [];
   page.on("request", (request) => requests.push(new URL(request.url())));
   await page.goto("/");
-  await expect(page.getByTestId("demo-pages").getByRole("listitem").first()).toBeVisible();
+  await expect(page.locator(".thought").first()).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(requests.length).toBeGreaterThan(0);
   for (const url of requests) {

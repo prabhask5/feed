@@ -4,25 +4,36 @@ Design only matters if everything is as smooth and fast as possible. Speed is pi
 
 ## Budgets
 
-| Area                                   | Budget                                                                                                                       | Measured by                                |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Initial JS on `/` (gzip)               | ≤ 150 KB, no Supabase client, no zod, no drawing engine, no charts                                                           | `check-budgets.mjs` after build            |
-| Initial JS on other routes             | ≤ 190 KB                                                                                                                     | same                                       |
-| Critical CSS + fonts on first paint    | ≤ 90 KB (three font subsets, one paper tile)                                                                                 | same                                       |
-| Baked art set (precached after launch) | ≤ 600 KB; geocoder data ≤ 2.5 MB; map tiles first tier ≤ 400 KB                                                              | same                                       |
-| Time to cursor (cold, unlocked)        | ≤ 400 ms on the WebKit iPhone CI profile (CPU throttled ×4)                                                                  | Playwright trace                           |
-| Time to cursor (warm)                  | ≤ 100 ms                                                                                                                     | Playwright trace                           |
-| Stamp → composer ready                 | ≤ 100 ms; thought durable in IndexedDB ≤ 50 ms                                                                               | Playwright + instrumented marks            |
-| Feed scroll                            | p95 frame ≤ 8.3 ms (120 Hz) / no frame over 16.7 ms on a 10 s fling through the 200,000 seed; zero blank frames              | Chromium trace + WebKit frame sampling     |
-| Long tasks                             | None over 50 ms on the main thread once a page has loaded, in any e2e test; none over 16 ms during scroll, typing or drawing | Long-task observer in every e2e test       |
-| Search as you type                     | ≤ 50 ms per keystroke at 200,000 thoughts                                                                                    | worker timing on the throttled profile     |
-| Almanac year                           | ≤ 150 ms to first chart from cache; ≤ 800 ms full recompute in the worker                                                    | worker timing                              |
-| First sync, today's page               | ≤ 1 s with 200,000 thoughts on the server                                                                                    | e2e with the large seed                    |
-| Memory                                 | JS heap ≤ 150 MB after scrolling 10 years of the large seed; flat over a 20-minute soak                                      | Chromium heap snapshots                    |
-| CLS                                    | 0                                                                                                                            | Playwright trace                           |
-| Sketch input latency                   | ≤ 1 frame                                                                                                                    | trace with synthetic 240 Hz pointer stream |
+| Area                                                                                    | Budget                                                                                                                       | Measured by                                |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Initial JS on `/` (gzip)                                                                | ≤ 150 KB, no Supabase client, no zod, no drawing engine, no charts                                                           | `check-budgets.mjs` after build            |
+| Initial JS on other routes                                                              | ≤ 190 KB                                                                                                                     | same                                       |
+| Critical CSS + fonts on first paint                                                     | ≤ 90 KB (three font subsets, one paper tile)                                                                                 | same                                       |
+| Baked art set (precached after launch)                                                  | ≤ 600 KB; geocoder data ≤ 2.5 MB; map tiles first tier ≤ 400 KB                                                              | same                                       |
+| Time to cursor (cold, unlocked)                                                         | ≤ 400 ms on the WebKit iPhone CI profile (CPU throttled ×4)                                                                  | Playwright trace                           |
+| Time to cursor (warm)                                                                   | ≤ 100 ms                                                                                                                     | Playwright trace                           |
+| Unlock (the passcode checked on the device)                                             | ≤ 250 ms, in a worker: no main-thread task over the long-task budget                                                         | `tests/perf/lock.spec.ts`                  |
+| First sync: today's page on a device with nothing on it, 200,000 thoughts on the server | ≤ 1,000 ms from opening the page, and no long task while the rest streams in                                                 | `tests/perf/sync.spec.ts`                  |
+| Stamp → composer ready                                                                  | ≤ 100 ms; thought durable in IndexedDB ≤ 50 ms                                                                               | Playwright + instrumented marks            |
+| Feed scroll                                                                             | p95 frame ≤ 8.3 ms (120 Hz) / no frame over 16.7 ms on a 10 s fling through the 200,000 seed; zero blank frames              | Chromium trace + WebKit frame sampling     |
+| Long tasks                                                                              | None over 50 ms on the main thread once a page has loaded, in any e2e test; none over 16 ms during scroll, typing or drawing | Long-task observer in every e2e test       |
+| Search as you type                                                                      | ≤ 50 ms per keystroke at 200,000 thoughts                                                                                    | worker timing on the throttled profile     |
+| Almanac year                                                                            | ≤ 150 ms to first chart from cache; ≤ 800 ms full recompute in the worker                                                    | worker timing                              |
+| First sync, today's page                                                                | ≤ 1 s with 200,000 thoughts on the server                                                                                    | e2e with the large seed                    |
+| Memory                                                                                  | JS heap ≤ 150 MB after scrolling 10 years of the large seed; flat over a 20-minute soak                                      | Chromium heap snapshots                    |
+| CLS                                                                                     | 0                                                                                                                            | Playwright trace                           |
+| Sketch input latency                                                                    | ≤ 1 frame                                                                                                                    | trace with synthetic 240 Hz pointer stream |
 
 The framework sets the floor of two of these. An empty page of Next.js 16.4 with React 19.3 downloads 131.5 KB of JavaScript (gzip), so the initial-JS budgets leave about 20 KB on `/` and 60 KB elsewhere for Feed's own code. Starting that runtime on a cold load is one main-thread task of 50 to 60 ms on a fast laptop, before the `load` event; it is bounded by the time-to-cursor budget, and long tasks are counted from the end of `load`.
+
+## How the harness measures
+
+`tests/perf` runs in Chromium against the production build on the large archive (`/demo?archive=large`), and `pnpm perf` prints the result against `budgets.json`.
+
+- **Time to cursor** is the first frame in which the composer has the cursor, with the processor slowed four times: on a first visit, and on a launch with the network off and everything on the device, which is what opening the Home Screen app is. Coming back to an app still in memory is measured on the phone.
+- **Frames** are timed with the frame rate uncapped, so the time between two frames is what a frame cost. A page at rest is still given a frame at the browser's idle beat (18.7 ms here); intervals within 2.5 ms of that beat are beats, not frames, and are left out.
+- **A blank frame** is one in which the rows in the page do not cover the window.
+- The clock is not faked in these tests: a faked clock runs animation frames from timers.
 
 ## Techniques required
 
@@ -42,5 +53,5 @@ CI measures on throttled desktop browsers. The owner's iPhone is the real target
 ## Acceptance criteria
 
 - [ ] Every budget above is measured in CI and fails the `required` check when exceeded.
-- [ ] A `pnpm perf` command reproduces the measurements locally and prints a table against `budgets.json`.
+- [x] A `pnpm perf` command reproduces the measurements locally and prints a table against `budgets.json`. (`scripts/perf-table.mjs`; `tests/perf/feed.spec.ts`)
 - [ ] Real-iPhone measurements recorded (owner action, performance milestone).

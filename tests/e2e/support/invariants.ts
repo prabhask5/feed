@@ -1,7 +1,8 @@
 // Screen-wide invariants: what must be true of any screen, whatever the test was about
 // (spec 19). They are checked at the end of every e2e test by the `page` fixture.
 //
-//   console       nothing is logged as an error and nothing throws
+//   console       nothing is logged as an error and nothing throws (the API refusing a
+//                 caller is not an error: see `refusal`)
 //   third-party   no request leaves for an origin that is not the instance or its Supabase
 //   axe           no accessibility violation
 //   long-task     once the page has loaded, the main thread never runs one task for longer
@@ -47,7 +48,7 @@ function observe(): void {
     // entry's own `hadRecentInput` is not used: it is also set after the viewport is sized,
     // which device emulation does on every navigation, and would hide the shifts of a load.
     let lastInput = -Infinity;
-    for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+    for (const type of ["pointerdown", "keydown", "input", "wheel", "touchstart"]) {
       addEventListener(type, (event) => (lastInput = event.timeStamp), {
         capture: true,
         passive: true,
@@ -68,11 +69,48 @@ export interface Watch {
   problems(): Promise<string[]>;
 }
 
+/**
+ * The API saying no to a caller (a wrong passcode, a field that is not right, a wait) is an
+ * answer, not a fault, and the page shows it. Chromium writes every such answer to the
+ * console all the same. A failure of the server (5xx), a missing file, or a refusal from
+ * anything but the API is still a problem.
+ */
+function refusal(text: string, url: string): boolean {
+  const status = /^Failed to load resource: the server responded with a status of (\d{3})/.exec(
+    text,
+  )?.[1];
+  return (
+    ["400", "401", "403", "423", "429"].includes(status ?? "") &&
+    new URL(url, "http://127.0.0.1").pathname.startsWith("/api/v1/")
+  );
+}
+
 /** Starts watching a page. Call before it navigates. */
 export async function watch(page: Page): Promise<Watch> {
   const seen: string[] = [];
+  // When the test takes the network away, a request that was on its way fails, and the
+  // browser says so in the console. That is the network's doing, not the app's: such a
+  // message is let through while the network is off and for a moment after it changes.
+  const context = page.context();
+  let cut = 0;
+  let off = false;
+  const setOffline = context.setOffline.bind(context);
+  context.setOffline = async (offline: boolean) => {
+    off = offline;
+    cut = Date.now();
+    await setOffline(offline);
+    cut = Date.now();
+  };
+  const networkCut = (text: string) =>
+    (off || Date.now() - cut < 3000) &&
+    /^Failed to load resource: (WebKit encountered an internal error|net::ERR_(INTERNET_DISCONNECTED|NETWORK_CHANGED|FAILED))/.test(
+      text,
+    );
   page.on("console", (message) => {
-    if (message.type() === "error") seen.push(`console: ${message.text()}`);
+    const text = message.text();
+    if (message.type() !== "error" || refusal(text, message.location().url) || networkCut(text))
+      return;
+    seen.push(`console: ${text}`);
   });
   page.on("pageerror", (error) => seen.push(`console: uncaught ${error.message}`));
   page.on("request", (request) => {

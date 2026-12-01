@@ -1,6 +1,6 @@
 # Feed
 
-Context for anyone, person or AI, who works on this code. What Feed does for its owner is in `README.md`; how it must behave is in `docs/spec/`; this file is the architecture, the rules, and the reasons that are not visible in the code. When the code and a document disagree, fix one of them in the same change.
+Context for anyone, person or AI, who works on this code. What Feed does for its owner is in `README.md`; how it must behave is in `docs/spec/`; this file is the architecture, the rules, and the reasons that are not visible in the code. [`ARCHITECTURE.md`](ARCHITECTURE.md) explains in depth how what is built so far works, and grows with each milestone; [`docs/development.md`](docs/development.md) has the commands that exist today. When the code and a document disagree, fix one of them in the same change.
 
 ## 1. What it is
 
@@ -20,18 +20,18 @@ Out of scope: language-model features of any kind (summaries, chat with the jour
 
 pnpm workspaces + Turborepo, the same shape as the owner's Stellar Planner. Internal packages export TypeScript source and are transpiled by Next; there is no per-package build.
 
-| Path                 | What it is                                                                                                                                                                              | Spec       |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `apps/web`           | Next.js App Router app: every screen, the service worker, setup wizard, `/api/v1`, server jobs                                                                                          | 07–16      |
-| `packages/shared`    | Pure logic for both server and client: dates and time zones, the thought model, zod schemas, search tokenizer, stats, OpenAPI                                                           | 04, 11, 12 |
-| `packages/db`        | SQL migrations, the embedded migration bundle and runner, generated table types                                                                                                         | 04         |
-| `packages/local`     | The on-device store: IndexedDB schema, outbox, sync engine, local search index                                                                                                          | 06, 11     |
-| `packages/paper`     | The art toolkit: paper and texture generation, the sketchy-stroke engine, hatching, lettering helpers, stamps, ornaments; pure functions that output SVG path data or baked image tiles | 03         |
-| `packages/ink`       | The drawing engine for sketches: input, stroke model, rendering, encoding, replay                                                                                                       | 09         |
-| `packages/ui-tokens` | `tokens.json` → CSS variables                                                                                                                                                           | 03         |
-| `dev/`               | Local Supabase stack                                                                                                                                                                    | 19         |
-| `tests/`             | Every test                                                                                                                                                                              | 19         |
-| `scripts/`           | `check-budgets.mjs`, `check-hygiene.sh`, `check-links.mjs`, the asset bakers                                                                                                            | 17, 21     |
+| Path                 | What it is                                                                                                                                                                              | Spec          |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `apps/web`           | Next.js App Router app: every screen, the service worker, setup wizard, `/api/v1`, server jobs (`lib/server` is the server's half: config, sign-in, the API's wrapper)                  | 02, 05, 07–16 |
+| `packages/shared`    | Pure logic for both server and client: dates and time zones, the thought model, zod schemas, search tokenizer, stats, OpenAPI                                                           | 04, 11, 12    |
+| `packages/db`        | SQL migrations, the embedded migration bundle and runner, generated table types                                                                                                         | 04            |
+| `packages/local`     | The on-device store: IndexedDB schema, outbox, sync engine, local search index                                                                                                          | 06, 11        |
+| `packages/paper`     | The art toolkit: paper and texture generation, the sketchy-stroke engine, hatching, lettering helpers, stamps, ornaments; pure functions that output SVG path data or baked image tiles | 03            |
+| `packages/ink`       | The drawing engine for sketches: input, stroke model, rendering, encoding, replay                                                                                                       | 09            |
+| `packages/ui-tokens` | `tokens.json` → CSS variables                                                                                                                                                           | 03            |
+| `dev/`               | Local Supabase stack                                                                                                                                                                    | 19            |
+| `tests/`             | Every test                                                                                                                                                                              | 19            |
+| `scripts/`           | `check-budgets.mjs`, `check-hygiene.sh`, `check-links.mjs`, the asset bakers                                                                                                            | 17, 21        |
 
 ### Data flow
 
@@ -53,7 +53,9 @@ pnpm build && pnpm budgets
 pnpm test                # unit
 pnpm test:db             # SQL behaviour and parity (needs the stack)
 pnpm test:e2e            # Playwright, including visual baselines and performance traces
-pnpm bake                # regenerate the baked art assets (spec 03) after changing packages/paper
+pnpm bake                # regenerate the baked art, icons and launch images after changing packages/paper
+pnpm tokens              # regenerate the CSS variables after changing tokens.json
+pnpm perf                # the performance harness, as a table against budgets.json
 ```
 
 How a change goes:
@@ -61,7 +63,7 @@ How a change goes:
 1. Read the spec section for the behaviour you touch. Decide what the behaviour should be before writing code.
 2. Write the test first, in `tests/`. Then make it pass.
 3. Run the quick checks before pushing (`pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`); CI runs the rest.
-4. Update `README.md` for what the owner can see, the spec for behaviour, and this file for what the next developer must know. One focused pull request, squash-merged when the `required` check is green.
+4. Update `README.md` for what the owner can see, the spec for behaviour, and this file for what the next developer must know. One focused pull request, squash-merged when the `ci / required` check is green.
 
 Rules:
 
@@ -70,6 +72,10 @@ Rules:
 - **Animate only `transform` and `opacity`** in anything that can run during scroll or typing. Larger effects run once, are interruptible, and stop for `prefers-reduced-motion`.
 - **The look is fixed by the visual baselines** once approved (spec 03). Changing them is a design change, called out in the pull request with before and after images, and needs the owner's approval.
 - **The main thread is never held.** Anything that formats or computes per thought is cached or moved to a worker; an `Intl.DateTimeFormat` is built once per time zone, never per row (building one costs about a millisecond, and twenty of them made a long task).
+- **Nothing moves after it is painted.** Content that arrives later (a scan of the archive, a restored draft) goes into room that was kept for it, or arrives in one piece below what is already there. A placeholder that grows is a layout shift.
+- **A box with `content-visibility` paints nothing outside itself.** Whatever hangs off a day (its postmark) gets room inside the day's own box.
+- **A row of the feed measures all of itself.** Whole pixels, and no margin of a child leaking out of it (`display: flow-root`, padding instead of margins). The feed trusts a row's measured height; a row that takes more room than it measures makes everything jump when it leaves the page.
+- **What moves is moved by `transform`**, including things that only follow the scroll (the ruler's thumb). Text that changes in place counts as moving; give it a new element (`key`) instead.
 - **Budgets are law.** `budgets.json` holds bundle sizes, time to cursor, scroll frame times, search latency and memory at 200,000 thoughts (spec 17). Never raise a budget to pass; make the code fit or explain in the pull request why the budget was wrong, for the owner to approve.
 - **Migrations are immutable and idempotent.** Never edit a migration that has shipped; add a new numbered one written so it can re-run, then regenerate the bundle.
 - **TS ↔ SQL parity.** Anything computed in both places (day boundaries in the thought's own time zone, statistics, search tokenization) shares fixtures, and parity tests hold them together.
@@ -92,4 +98,17 @@ Rules:
 Filled in as behaviour is verified on the real program: iOS Safari / Home Screen web apps (storage persistence and eviction, geolocation prompts, web push, Pencil pressure, keyboard and safe areas), WebKit, Supabase (Postgres, PostgREST, Realtime, pgvector), Nominatim, Open-Meteo, Dokploy, Traefik.
 
 - **Next.js 16.4.6 with React 19.3.1** (Turbopack build). An empty App Router page downloads 131.5 KB of JavaScript (gzip); the webpack build is within 1 KB of that. Starting the runtime on a cold load is one main-thread task of 50 to 60 ms on an Apple-silicon laptop, attributed to the React DOM chunk and finished before `load`. The proxy (`proxy.ts`) runs in the Node runtime and reads `process.env` at request time in the standalone server.
-- **Chromium, as shipped with Playwright 1.65.1**. The Long Tasks and Layout Instability APIs exist only here. Under device emulation every layout-shift entry in the first half second after a navigation has `hadRecentInput: true`, so the e2e invariant keeps its own record of input. Playwright's trace recorder adds main-thread tasks over 50 ms to the page it records, and its fake clock empties `performance.getEntriesByType`, so the invariant reads the time of `load` from the event itself.
+- **Firefox 159, as shipped with Playwright 1.65.1**. A `<section aria-labelledby>` naming itself by a heading inside it, within the feed's list, crashed the page when axe-core read the accessibility tree. Sections are named with `aria-label`. Mobile WebKit in Playwright has no mouse wheel; tests scroll with `window.scrollBy`.
+- **WebKit, as shipped with Playwright 1.65.1**. A second `page.goto` within about a second of a page's load, while that page is still busy (a link prefetch, a scan of the archive), can leave the new document at `readyState: "interactive"` for ever: every resource done, `load` never fired. It happens on the plain home page too, and not when a second passes between the two or when requests are routed (which turns the HTTP cache off). Tests give each address its own page. `ResizeObserver` reports "loop completed with undelivered notifications" as an uncaught error when its callback re-renders through React; the feed writes its height corrections straight to the page instead.
+- **Element height.** Chromium and WebKit lay out nothing taller than 33,554,432 px, Firefox about 17.8 million. The feed's spacer is capped at 6 million and moved along the feed.
+- **Playwright 1.65.1 screenshots on `ubuntu-26.04`**. Two comparing runs of the same commit on hosted runners match to the pixel. The image written for a missing baseline does not always match a later comparing run (text 1 to 4 % of pixels heavier, in WebKit and Chromium alike), so a baseline is taken from a comparing run's `-actual.png`.
+- **Postgres 15.x (the local stack's `postgres:15-bookworm`)**. `timestamptz at time zone text` and a cast to `date` are immutable, so `local_date` can be a generated column; `unaccent()` is not, and is wrapped. A `before ... for each statement` trigger runs before any row is locked, which is why the seq lock is taken there. In a regular expression `\\s` and `\\w` follow the database's locale; the tag rule spells its classes out.
+- **Supabase auth (GoTrue v2.198.0), PostgREST v16.6, postgres-meta v0.100.1 (the local stack)**. `auth.admin.signOut(jwt, "global")` ends every session of the token's user; deleting a row of `auth.sessions` ends that one session, and `getUser` refuses its access token from then on. Signing in with a password a second time makes a second session and leaves the first. pg-meta's `POST /pg/query` runs the whole migration set for the service role. The Supabase clients on the server are untyped until the table types are generated.
+- **Playwright 1.65.1 cookies and console**. A cookie deleted by an answer to `page.request` (the API client) is deleted in Chromium's and Firefox's browser and stays in WebKit's, so tests sign out from the page (`fetch`). Chromium writes "Failed to load resource" to the console for every 4xx answer, wanted or not; the console invariant lets the API's refusals through. Next's route announcer is a second `role="alert"` on every page.
+- **WebAuthn in Chromium (Playwright 1.65.1)**. A page at an IP address cannot make a passkey (the site needs a name; `localhost` will do). CDP's `WebAuthn.addVirtualAuthenticator` gives a page a platform authenticator; WebKit and Firefox have no such thing in Playwright. Not yet checked on a real iPhone: whether an installed web app may make and use a platform passkey with no server, and how long argon2id at 32 MiB takes there (46 ms in Chromium on an Apple-silicon laptop).
+- **React 19.3.1 effects**. A passive effect of a component can run after the first input event that reaches a listener added in its layout effect; anything that must be in place before the first keystroke is done in a layout effect.
+- **Supabase Realtime v2.174.0 (the local stack)**. A Phoenix channel over a WebSocket at `/realtime/v1/websocket?apikey=…&vsn=1.0.0`; joining `realtime:<any name>` with `config.postgres_changes` and `access_token` in the payload is answered `phx_reply` at once, and `system` "Subscribed to PostgreSQL" two to four seconds later; a change before that is not delivered. Heartbeats go to the topic `phoenix`. PostgREST answers a browser's preflight for any origin and any header.
+- **Postgres 15 `pg_timezone_names`** is a view that reads the zone files each time: 64 ms a query on the local stack. Never in a trigger.
+- **Next.js 16.4.6 standalone** serves a file under `public/` from disk at each request, so a file replaced there is the one served next.
+- **Console messages that are not faults (Playwright 1.65.1)**. WebKit: a `fetch` cut off by a reload is "Fetch API cannot load … due to access control checks", the same words as a real refusal; closing a WebSocket before it has opened is logged as an error; a request with the network off is "WebKit encountered an internal error". Registering a service worker with no network is logged as an error in every engine.
+- **Chromium, as shipped with Playwright 1.65.1**. The Long Tasks and Layout Instability APIs exist only here. Under device emulation every layout-shift entry in the first half second after a navigation has `hadRecentInput: true`, so the e2e invariant keeps its own record of input. With `--disable-frame-rate-limit --disable-gpu-vsync` a page at rest still gets a frame every 18.7 ms. A child's bottom margin collapses through a row with no bottom padding, so the row's border box is shorter than the room it takes. Playwright's fake clock runs `requestAnimationFrame` from timers, which shows up as long `setTimeout` tasks. Playwright's trace recorder adds main-thread tasks over 50 ms to the page it records, and its fake clock empties `performance.getEntriesByType`, so the invariant reads the time of `load` from the event itself.

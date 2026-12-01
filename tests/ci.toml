@@ -1,0 +1,113 @@
+# CI stages for the shared pipeline (github.com/prabhask5/standards, README "tests/ci.toml").
+# What each layer proves is in spec 19. The e2e matrix is read from tests/playwright.config.ts:
+# adding a Playwright project adds a job.
+version = 1
+
+[defaults]
+runs-on = "ubuntu-26.04"
+setup = ["node", "pnpm"]
+before = ["pnpm install --frozen-lockfile"]
+env = { NEXT_TELEMETRY_DISABLED = "1", TURBO_TELEMETRY_DISABLED = "1" }
+
+[quick]
+run = ["pnpm format:check", "pnpm lint", "pnpm typecheck", "pnpm hygiene"]
+
+[[stage]]
+name = "static"
+retry = 0
+run = [
+  "pnpm format:check",
+  "pnpm lint",
+  "pnpm typecheck",
+  "pnpm knip",
+  "pnpm links",
+  "pnpm hygiene",
+  # docs/configuration.md is generated from its source
+  "pnpm docs:config && git diff --exit-code docs/configuration.md",
+  # the baked art is what the toolkit makes
+  "pnpm bake:check",
+  # the token CSS is generated from tokens.json
+  "pnpm tokens && git diff --exit-code packages/ui-tokens/css",
+]
+
+[[stage]]
+name = "unit"
+run = "pnpm test"
+covers = ["tests/unit/*.test.ts"]
+
+# Against the local Supabase-compatible stack (dev/supabase).
+[[stage]]
+name = "db"
+timeout = 20
+before = ["pnpm install --frozen-lockfile", "pnpm stack:up"]
+run = "pnpm test:db"
+covers = ["tests/db/*.test.ts"]
+
+[[stage]]
+name = "build"
+retry = 0
+timeout = 30
+run = [
+  "pnpm build",
+  "pnpm test:build",
+  "pnpm budgets",
+  # One archive, so the symlinks inside Next's standalone output survive the upload.
+  "tar -czf build.tgz apps/web/.next/standalone apps/web/.next/static apps/web/.next/BUILD_ID apps/web/public",
+]
+upload = { name = "build", path = "build.tgz", retention = 3 }
+covers = ["tests/build/*.test.ts"]
+
+[[stage]]
+name = "e2e"
+needs = ["build"]
+download = ["build"]
+matrix-from = { file = "tests/playwright.config.ts", after = "projects:", key = "project" }
+# Playwright retries a failed test once itself and reports it as flaky.
+retry = 0
+timeout = 45
+before = [
+  "pnpm install --frozen-lockfile",
+  "tar -xzf build.tgz",
+  # The journal is set up against the local Supabase-compatible stack.
+  "pnpm stack:up",
+  "pnpm exec playwright install --with-deps $(node scripts/playwright-browser.mjs {matrix.project})",
+]
+run = "pnpm test:e2e --project={matrix.project}"
+# Also when it passed: a test that needed its retry leaves its trace here.
+upload = { name = "e2e-report-{matrix.project}", path = ["tests/playwright-report", "tests/test-results"], when = "always" }
+covers = ["tests/e2e/*.spec.ts"]
+
+# The visual, perf, sync and offline layers (spec 19), each its own project of
+# tests/layers.config.ts. The last two need a journal on the local stack; the first two
+# measure pixels and frames, and run on a machine with nothing else on it.
+[[stage]]
+name = "layers"
+needs = ["build"]
+download = ["build"]
+matrix = { layer = ["visual", "perf", "sync", "offline"] }
+retry = 0
+timeout = 30
+before = [
+  "pnpm install --frozen-lockfile",
+  "tar -xzf build.tgz",
+  # The baselines are compared on a phone (WebKit) and a desktop (Chromium).
+  "pnpm exec playwright install --with-deps chromium webkit",
+  "case {matrix.layer} in sync|offline) pnpm stack:up ;; esac",
+]
+run = "pnpm test:{matrix.layer}"
+# With the baselines as this run drew them: the baseline of a new screen is taken from here.
+upload = { name = "{matrix.layer}-results", path = ["tests/test-results", "tests/visual/baselines"], when = "always" }
+covers = ["tests/perf/*.spec.ts", "tests/visual/*.spec.ts", "tests/offline/*.spec.ts"]
+
+# Both images for both architectures, each started and checked the way a host runs it.
+[[stage]]
+name = "images"
+setup = ["qemu", "buildx"]
+before = []
+matrix = { arch = ["amd64", "arm64"], target = ["full", "lite"] }
+timeout = 45
+run = [
+  "docker buildx build --platform linux/{matrix.arch} --target {matrix.target} --load -t feed-{matrix.target}:ci-{matrix.arch} .",
+  "bash tests/image/smoke.sh feed-{matrix.target}:ci-{matrix.arch} linux/{matrix.arch}",
+]
+covers = ["tests/image/smoke.sh"]

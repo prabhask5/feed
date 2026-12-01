@@ -1,0 +1,544 @@
+import { randomBytes } from "node:crypto";
+import type { ApiToken, Device, PasscodeRequest } from "@feed/shared/api";
+import type { NextRequest, NextResponse } from "next/server";
+import { getConfig, type ReadyConfig, requireConfig, updateStoredConfig } from "./config";
+import { AUTH_COOKIE, DEVICE_COOKIE } from "./cookies";
+import { ApiError, clientIp, isSecure, limit } from "./http";
+import { clearLockout, readLockout, recordFailure, remainingLockMs } from "./lockout";
+import { hashPasscode, isValidPasscode, sha256, shapeOf, verifyPasscode } from "./passcode";
+import { OWNER_EMAIL, passcodeProblem, runSql } from "./setup";
+import { adminClient, type Db, decodeJwt, statelessClient, tokenClient } from "./supabase";
+
+type AuthEvent =
+  | "passcode_success"
+  | "passcode_failure"
+  | "passcode_locked"
+  | "passcode_changed"
+  | "signed_out"
+  | "signed_out_everywhere"
+  | "device_revoked"
+  | "token_created"
+  | "token_revoked";
+
+/** Adds a line to the sign-in log. A log that cannot be written never fails the request. */
+async function logEvent(
+  kind: AuthEvent,
+  req: NextRequest,
+  deviceKind: string | null = null,
+): Promise<void> {
+  try {
+    const config = requireConfig();
+    await adminClient(config)
+      .from("fd_auth_events")
+      .insert({ user_id: config.ownerUserId, kind, device_kind: deviceKind, ip: clientIp(req) });
+  } catch (err) {
+    console.warn("[auth] could not record the event", err);
+  }
+}
+
+// ── the passcode ───────────────────────────────────────────────────────────
+function lockedError(ms: number): ApiError {
+  const seconds = Math.ceil(ms / 1000);
+  const wait = seconds >= 120 ? `${Math.ceil(seconds / 60)} minutes` : `${seconds} seconds`;
+  return new ApiError("locked", `Too many attempts. Try again in ${wait}.`, seconds);
+}
+
+/** Checks of the passcode go one at a time: this process is the only one (spec 02). */
+let passcodeQueue: Promise<void> = Promise.resolve();
+
+/** How many times a minute one address may try the passcode, on top of the lockout that counts every address together. */
+const PASSCODE_PER_MINUTE = 30;
+
+/**
+ * Checks a passcode under the lockout. The caller learns only that it did not work, or how
+ * long to wait.
+ */
+async function checkPasscode(
+  req: NextRequest,
+  passcode: string,
+  deviceKind: string | null,
+): Promise<ReadyConfig> {
+  limit(req, "passcode", PASSCODE_PER_MINUTE);
+  const config = requireConfig();
+  // The lock is read before the slow hash and written after it, so guesses sent together
+  // would all be checked before any of them counted. In a queue, five attempts are five.
+  const turn = passcodeQueue.then(async () => {
+    const locked = remainingLockMs(readLockout(), Date.now());
+    if (locked > 0) return { kind: "locked" as const, ms: locked };
+    if (isValidPasscode(passcode) && (await verifyPasscode(config.passcodeHash, passcode))) {
+      clearLockout();
+      return { kind: "ok" as const };
+    }
+    return { kind: "failed" as const, ms: remainingLockMs(recordFailure(), Date.now()) };
+  });
+  passcodeQueue = turn.then(
+    () => undefined,
+    () => undefined,
+  );
+  const outcome = await turn;
+  if (outcome.kind === "locked") {
+    await logEvent("passcode_locked", req, deviceKind);
+    throw lockedError(outcome.ms);
+  }
+  if (outcome.kind === "failed") {
+    await logEvent("passcode_failure", req, deviceKind);
+    if (outcome.ms > 0) throw lockedError(outcome.ms);
+    throw new ApiError("unauthorized", "That passcode didn't work. Try again.");
+  }
+  return config;
+}
+
+export async function changePasscode(
+  req: NextRequest,
+  current: string,
+  passcode: string,
+  confirm: string,
+): Promise<void> {
+  await checkPasscode(req, current, null);
+  const problem = passcodeProblem(passcode, confirm);
+  if (problem) throw new ApiError("bad_request", problem);
+  updateStoredConfig({
+    passcodeHash: await hashPasscode(passcode),
+    passcodeShape: shapeOf(passcode),
+    passcodeVersion: getConfig().passcodeVersion + 1,
+  });
+  await logEvent("passcode_changed", req);
+}
+
+// ── sessions ───────────────────────────────────────────────────────────────
+/** A session of the hidden owner, as the server holds it. */
+export interface Held {
+  accessToken: string;
+  refreshToken: string;
+  /** Epoch seconds. */
+  expiresAt: number;
+  sessionId: string | null;
+}
+
+const SESSION_EXPIRED = "Your session has ended. Enter your passcode again.";
+/** A token with less than this left is replaced. */
+const FRESH_FOR_S = 300;
+const COOKIE_MAX_AGE_S = 60 * 60 * 24 * 400;
+
+/** The browsers' sessions, by the refresh token in each one's cookie, so that a page load does not spend a refresh. */
+const held = new Map<string, Held>();
+/** A refresh token that was just replaced, and what replaced it: two tabs may ask at once. */
+const replaced = new Map<string, { by: string; at: number }>();
+/** Refreshes go one at a time. */
+let refreshQueue: Promise<unknown> = Promise.resolve();
+
+function toHeld(session: {
+  access_token: string;
+  refresh_token: string;
+  expires_at?: number;
+  expires_in: number;
+}): Held {
+  const claims = decodeJwt(session.access_token);
+  return {
+    accessToken: session.access_token,
+    refreshToken: session.refresh_token,
+    expiresAt: session.expires_at ?? Math.floor(Date.now() / 1000) + session.expires_in,
+    sessionId: typeof claims?.session_id === "string" ? claims.session_id : null,
+  };
+}
+
+const fresh = (session: Held | undefined): session is Held =>
+  session !== undefined && session.expiresAt - Date.now() / 1000 > FRESH_FOR_S;
+
+async function refresh(config: ReadyConfig, refreshToken: string): Promise<Held> {
+  const run = refreshQueue.then(async () => {
+    const moved = replaced.get(refreshToken);
+    const now = held.get(moved?.by ?? refreshToken);
+    if (fresh(now)) return now;
+    const { data, error } = await statelessClient(config).auth.refreshSession({
+      refresh_token: moved?.by ?? refreshToken,
+    });
+    if (error || !data.session) {
+      // The auth server said no, or could not be asked: only the first ends the session.
+      if (error && (error.status ?? 500) < 500) throw new ApiError("unauthorized", SESSION_EXPIRED);
+      throw new ApiError("upstream_error", "Could not reach Supabase. Try again in a moment.");
+    }
+    if (data.user?.id !== config.ownerUserId) throw new ApiError("unauthorized", SESSION_EXPIRED);
+    const next = toHeld(data.session);
+    held.delete(moved?.by ?? refreshToken);
+    held.set(next.refreshToken, next);
+    replaced.set(refreshToken, { by: next.refreshToken, at: Date.now() });
+    for (const [token, entry] of replaced)
+      if (Date.now() - entry.at > 60_000) replaced.delete(token);
+    return next;
+  });
+  refreshQueue = run.catch(() => null);
+  return run;
+}
+
+/** The session of the browser that sent this request, refreshed when it is about to run out. */
+export async function browserSession(req: NextRequest): Promise<Held> {
+  const config = requireConfig();
+  const cookie = req.cookies.get(AUTH_COOKIE)?.value;
+  if (!cookie) throw new ApiError("unauthorized", "Enter your passcode to continue.");
+  const now = held.get(cookie);
+  return fresh(now) ? now : refresh(config, cookie);
+}
+
+/** Puts the session's refresh token, and the device, in cookies that page scripts cannot read. */
+export function setSessionCookies(
+  req: NextRequest,
+  res: NextResponse,
+  session: Held,
+  deviceId?: string | null,
+): NextResponse {
+  const options = {
+    httpOnly: true,
+    secure: isSecure(req),
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: COOKIE_MAX_AGE_S,
+  };
+  if (req.cookies.get(AUTH_COOKIE)?.value !== session.refreshToken)
+    res.cookies.set(AUTH_COOKIE, session.refreshToken, options);
+  if (deviceId) res.cookies.set(DEVICE_COOKIE, deviceId, options);
+  return res;
+}
+
+export function clearSessionCookies(res: NextResponse): NextResponse {
+  res.cookies.delete(AUTH_COOKIE);
+  return res;
+}
+
+async function ownerSignIn(config: ReadyConfig): Promise<Held> {
+  const { data, error } = await statelessClient(config).auth.signInWithPassword({
+    email: OWNER_EMAIL,
+    password: config.ownerPassword,
+  });
+  if (error || !data.session) {
+    console.error("[auth] the owner could not be signed in", error?.message);
+    throw new ApiError(
+      "upstream_error",
+      "Could not reach Supabase to sign in. Try again in a moment.",
+    );
+  }
+  return toHeld(data.session);
+}
+
+async function recordDevice(
+  config: ReadyConfig,
+  device: PasscodeRequest["device"],
+  session: Held,
+  existing: string | null,
+): Promise<string | null> {
+  const admin = adminClient(config);
+  const row = {
+    name: device.name,
+    kind: device.kind,
+    auth_session_id: session.sessionId,
+    last_seen_at: new Date().toISOString(),
+    revoked_at: null,
+  };
+  if (existing && /^[0-9a-f-]{36}$/.test(existing)) {
+    const { data } = await admin
+      .from("fd_devices")
+      .update(row)
+      .eq("id", existing)
+      .eq("user_id", config.ownerUserId)
+      .select("id")
+      .maybeSingle();
+    if (data) return data.id as string;
+  }
+  const { data, error } = await admin
+    .from("fd_devices")
+    .insert({ ...row, user_id: config.ownerUserId })
+    .select("id")
+    .single();
+  if (error) {
+    console.warn("[auth] could not record the device", error.message);
+    return null;
+  }
+  return data.id as string;
+}
+
+/** Signs the hidden owner in after a correct passcode. */
+export async function signIn(
+  req: NextRequest,
+  body: PasscodeRequest,
+): Promise<{ session: Held; deviceId: string | null }> {
+  const config = await checkPasscode(req, body.passcode, body.device.kind);
+  const session = await ownerSignIn(config);
+  held.set(session.refreshToken, session);
+  const deviceId = await recordDevice(
+    config,
+    body.device,
+    session,
+    req.cookies.get(DEVICE_COOKIE)?.value ?? null,
+  );
+  await logEvent("passcode_success", req, body.device.kind);
+  return { session, deviceId };
+}
+
+/** Signs one browser out: its session ends at the auth server and its device leaves the list. */
+export async function signOut(req: NextRequest): Promise<void> {
+  const cookie = req.cookies.get(AUTH_COOKIE)?.value;
+  if (!cookie) return;
+  const config = requireConfig();
+  try {
+    const session = await browserSession(req);
+    await adminClient(config).auth.admin.signOut(session.accessToken, "local");
+    held.delete(session.refreshToken);
+    if (session.sessionId) {
+      await adminClient(config)
+        .from("fd_devices")
+        .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
+        .eq("auth_session_id", session.sessionId);
+    }
+    await logEvent("signed_out", req);
+  } catch (err) {
+    // A session that has already ended is signed out.
+    if (!(err instanceof ApiError && err.code === "unauthorized")) throw err;
+  }
+}
+
+/** Gives the owner a new password and ends every session on every device. API tokens stay. */
+export async function signOutEverywhere(req: NextRequest, token: string): Promise<void> {
+  const config = requireConfig();
+  const admin = adminClient(config);
+  const password = randomBytes(48).toString("base64url").slice(0, 64);
+  const { error } = await admin.auth.admin.updateUserById(config.ownerUserId, { password });
+  if (error) throw new ApiError("upstream_error", `Could not re-key the owner: ${error.message}`);
+  updateStoredConfig({ ownerPassword: password });
+  const ended = await admin.auth.admin.signOut(token, "global");
+  if (ended.error) console.warn("[auth] could not end the sessions", ended.error.message);
+  held.clear();
+  replaced.clear();
+  server = null;
+  await admin
+    .from("fd_devices")
+    .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
+    .eq("user_id", config.ownerUserId)
+    .is("revoked_at", null);
+  await logEvent("signed_out_everywhere", req);
+}
+
+// ── devices ────────────────────────────────────────────────────────────────
+export async function listDevices(req: NextRequest, caller: Caller): Promise<Device[]> {
+  const config = requireConfig();
+  const { data, error } = await adminClient(config)
+    .from("fd_devices")
+    .select("id, name, kind, last_seen_at, created_at, auth_session_id")
+    .eq("user_id", config.ownerUserId)
+    .is("revoked_at", null)
+    .order("last_seen_at", { ascending: false });
+  if (error) throw new ApiError("upstream_error", `Could not read the devices: ${error.message}`);
+  const mine = req.cookies.get(DEVICE_COOKIE)?.value;
+  return data.map((row) => ({
+    id: row.id as string,
+    name: row.name as string,
+    kind: row.kind as Device["kind"],
+    last_seen_at: new Date(row.last_seen_at as string).toISOString(),
+    created_at: new Date(row.created_at as string).toISOString(),
+    current:
+      row.id === mine || (caller.sessionId !== null && row.auth_session_id === caller.sessionId),
+  }));
+}
+
+/** Ends one device's session. False when there is no such device. */
+export async function revokeDevice(req: NextRequest, deviceId: string): Promise<boolean> {
+  const config = requireConfig();
+  const admin = adminClient(config);
+  const { data: device } = await admin
+    .from("fd_devices")
+    .select("id, auth_session_id")
+    .eq("id", deviceId)
+    .eq("user_id", config.ownerUserId)
+    .is("revoked_at", null)
+    .maybeSingle();
+  if (!device) return false;
+  const sessionId = device.auth_session_id as string | null;
+  if (sessionId) {
+    if (!/^[0-9a-f-]{36}$/.test(sessionId))
+      throw new ApiError("internal_error", "The device's session is not an id.");
+    // Ending one session of several is not something the auth server's API offers.
+    const done = await runSql(
+      `delete from auth.sessions where id = '${sessionId}' and user_id = '${config.ownerUserId}'`,
+    );
+    if (done === null) {
+      throw new ApiError(
+        "conflict",
+        "Signing one device out needs the Postgres connection string. Add it to the connection, or sign out everywhere.",
+      );
+    }
+    for (const [token, session] of held) if (session.sessionId === sessionId) held.delete(token);
+  }
+  await admin
+    .from("fd_devices")
+    .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
+    .eq("id", deviceId);
+  await admin.from("fd_push_subscriptions").delete().eq("device_id", deviceId);
+  await logEvent("device_revoked", req);
+  return true;
+}
+
+// ── API tokens ─────────────────────────────────────────────────────────────
+const TOKEN_PREFIX = "fd_";
+const TOKEN_COLUMNS = "id, name, hint, last_used_at, created_at";
+
+function toToken(row: Record<string, unknown>): ApiToken {
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    hint: row.hint as string,
+    last_used_at: row.last_used_at ? new Date(row.last_used_at as string).toISOString() : null,
+    created_at: new Date(row.created_at as string).toISOString(),
+  };
+}
+
+export async function listTokens(): Promise<ApiToken[]> {
+  const config = requireConfig();
+  const { data, error } = await adminClient(config)
+    .from("fd_api_tokens")
+    .select(TOKEN_COLUMNS)
+    .eq("user_id", config.ownerUserId)
+    .is("revoked_at", null)
+    .order("created_at", { ascending: false });
+  if (error) throw new ApiError("upstream_error", `Could not read the tokens: ${error.message}`);
+  return data.map(toToken);
+}
+
+/** Makes a token. Only its SHA-256 is kept, so this is the one time it can be shown. */
+export async function createToken(
+  req: NextRequest,
+  name: string,
+): Promise<ApiToken & { token: string }> {
+  const config = requireConfig();
+  const token = `${TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
+  const { data, error } = await adminClient(config)
+    .from("fd_api_tokens")
+    .insert({
+      user_id: config.ownerUserId,
+      name,
+      token_hash: sha256(token),
+      hint: token.slice(0, 7),
+    })
+    .select(TOKEN_COLUMNS)
+    .single();
+  if (error) throw new ApiError("upstream_error", `Could not save the token: ${error.message}`);
+  await logEvent("token_created", req);
+  return { ...toToken(data), token };
+}
+
+export async function revokeToken(req: NextRequest, id: string): Promise<boolean> {
+  const config = requireConfig();
+  const { data } = await adminClient(config)
+    .from("fd_api_tokens")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", config.ownerUserId)
+    .is("revoked_at", null)
+    .select("id")
+    .maybeSingle();
+  if (!data) return false;
+  await logEvent("token_revoked", req);
+  return true;
+}
+
+/** The server's own session of the owner, which a caller with an API token acts through. */
+let server: Held | null = null;
+let serverQueue: Promise<unknown> = Promise.resolve();
+
+async function serverSession(config: ReadyConfig): Promise<Held> {
+  if (fresh(server ?? undefined)) return server as Held;
+  const run = serverQueue.then(async () => {
+    if (fresh(server ?? undefined)) return server as Held;
+    if (server) {
+      const { data } = await statelessClient(config).auth.refreshSession({
+        refresh_token: server.refreshToken,
+      });
+      if (data.session) return (server = toHeld(data.session));
+    }
+    return (server = await ownerSignIn(config));
+  });
+  serverQueue = run.catch(() => null);
+  return run;
+}
+
+// ── who is calling ─────────────────────────────────────────────────────────
+export interface Caller {
+  /** Acts as the owner; row level security applies. */
+  supabase: Db;
+  token: string;
+  userId: string;
+  sessionId: string | null;
+  via: "session" | "api-token";
+}
+
+/** How many requests a minute one address may make with a token that is not accepted. */
+const BAD_TOKEN_PER_MINUTE = 30;
+
+/**
+ * Who sent this request: the owner's own session, or an API token. Only the owner of this
+ * instance is accepted, since the Supabase project may have other users. A session is asked
+ * about at the auth server, so one that was ended stops working at once.
+ */
+export async function authenticate(req: NextRequest): Promise<Caller> {
+  const config = requireConfig();
+  const header = req.headers.get("authorization");
+  const bearer = header?.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : null;
+  if (!bearer)
+    throw new ApiError(
+      "unauthorized",
+      "Send an API token or a session as `Authorization: Bearer`.",
+    );
+  const refuse = (message: string): never => {
+    limit(req, "bad-token", BAD_TOKEN_PER_MINUTE);
+    throw new ApiError("unauthorized", message);
+  };
+
+  if (bearer.startsWith(TOKEN_PREFIX)) {
+    const admin = adminClient(config);
+    const { data } = await admin
+      .from("fd_api_tokens")
+      .select("id, last_used_at")
+      .eq("token_hash", sha256(bearer))
+      .eq("user_id", config.ownerUserId)
+      .is("revoked_at", null)
+      .maybeSingle();
+    if (!data) return refuse("That API token is not known, or was revoked.");
+    const last = data.last_used_at ? Date.parse(data.last_used_at as string) : 0;
+    if (Date.now() - last > 60_000)
+      await admin
+        .from("fd_api_tokens")
+        .update({ last_used_at: new Date().toISOString() })
+        .eq("id", data.id);
+    const session = await serverSession(config);
+    return {
+      supabase: tokenClient(session.accessToken, config),
+      token: session.accessToken,
+      userId: config.ownerUserId,
+      sessionId: null,
+      via: "api-token",
+    };
+  }
+
+  const claims = decodeJwt(bearer);
+  if (claims?.sub !== config.ownerUserId) return refuse(SESSION_EXPIRED);
+  const { data, error } = await statelessClient(config).auth.getUser(bearer);
+  if (error || data.user?.id !== config.ownerUserId) return refuse(SESSION_EXPIRED);
+  return {
+    supabase: tokenClient(bearer, config),
+    token: bearer,
+    userId: config.ownerUserId,
+    sessionId: typeof claims.session_id === "string" ? claims.session_id : null,
+    via: "session",
+  };
+}
+
+/** Setup's routes are open until setup is finished; after that they are the owner's. */
+export async function guardSetup(req: NextRequest): Promise<void> {
+  limit(req, "setup", 40);
+  let finished: boolean;
+  try {
+    finished = getConfig().setupCompletedAt !== null;
+  } catch {
+    // A configuration that cannot be read has nothing in it to protect.
+    return;
+  }
+  if (finished) await authenticate(req);
+}
