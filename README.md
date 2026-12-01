@@ -2,7 +2,9 @@
 
 A self-hosted journal of passing thoughts, kept for a lifetime. Write a line or doodle a sketch, stamp it with the moment and the place, and it joins an endless hand-made sketchbook you can scroll back through for decades, search, wander and read as a yearly almanac. Offline-first and installable on iPhone, running on your own server and your own Supabase.
 
-**Status:** early. The journal itself is not built yet. What runs today is the scaffold: a placeholder home page, and a demo page that shows the newest pages of an invented ten-year archive. The design is in [`docs/spec/`](docs/spec/README.md) and the build order in [`docs/milestones.md`](docs/milestones.md).
+**Status:** early. The journal itself is not built yet. What runs today is the scaffold and the design: a placeholder home page, a plain demo page, and at `/design` every screen of the sketchbook drawn on an invented ten-year archive.
+
+![The feed on a phone, by day and by night](.github/assets/design/feed-phone.jpg) The design is in [`docs/spec/`](docs/spec/README.md) and the build order in [`docs/milestones.md`](docs/milestones.md).
 
 ## Run it
 
@@ -31,6 +33,8 @@ pnpm build && pnpm budgets
 pnpm test                # unit tests
 pnpm test:e2e            # Playwright, against the production build
 pnpm test:image          # build the container image and run it
+pnpm bake                # regenerate the baked paper and ink textures
+pnpm screenshots         # every design screen, phone and desktop
 ```
 
 Before pushing: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`. [`CLAUDE.md`](CLAUDE.md) describes the architecture and the rules of the codebase.

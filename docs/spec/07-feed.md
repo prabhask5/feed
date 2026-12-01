@@ -6,7 +6,7 @@ The home screen: the whole life of thoughts as one endless sketchbook, newest at
 
 - **The composer** sits at the top of today's page: a blank scrap with a pencil cursor (spec 08). Scrolling down leaves it behind; a pencil in the tool tray brings it back from anywhere.
 - **Pages.** Thoughts are grouped by `local_date`. Each page begins with a hand-lettered date header ("Tuesday, the 1st of December") with that night's moon drawn beside it (spec 10) and, when thoughts carry places, a small postmark of the day's main place.
-- **Thoughts** are scraps on the page: the attachment (tape, clip, pin, none), slight rotation (±1.5°), paper stock variant and margin doodle are chosen by hashing the thought's id within the approved direction, so the page feels collected but each thought always looks the same. The stamp (time, and place when known) is printed on the scrap's corner. Sketch-only thoughts show the drawing on a larger scrap. Replies to past thoughts show a small thread line and the quoted first words of the earlier thought (spec 13).
+- **Thoughts** are written straight onto the page (spec 03): each begins with a charcoal mark, and the margin doodle beside it is chosen by hashing the thought's id, so the page feels drawn by hand but each thought always looks the same. The stamp (time, and place when known) is printed beneath the text. Sketch-only thoughts show the drawing larger. Replies to past thoughts show a small thread line and the quoted first words of the earlier thought (spec 13).
 - **Months** are marked with a thin hand-drawn rule and the month's name in the margin.
 - **Years** open with a **title page**: the year drawn large in hand lettering, the number of thoughts, the first and last thought of the year as bookends, a few of the year's places as stamps, and a doodle. With the feed newest-first, the title page is reached at the end of the year's pages (the scrolling direction is "back in time"); it reads as the year's cover as you go back.
 - **Pinned thoughts** are clipped to the inside cover, a strip above today that holds at most a few; tapping one jumps to it.
@@ -31,7 +31,7 @@ From the scrubber's label or the search screen: a calendar drawn as a small desk
 
 - [ ] Days, months, year title pages, quiet-gap markers and pinned strip render as described for the seed archive (e2e + visual baselines).
 - [ ] Grouping uses each thought's own time zone (e2e with a seed spanning zones and DST).
-- [ ] Each thought's attachment, rotation and doodle are stable across reloads and devices (unit: hash → variant; e2e: two contexts compare).
+- [ ] Each thought's mark and doodle are stable across reloads and devices (unit: hash → variant; e2e: two contexts compare).
 - [ ] Scrolling the 200,000-thought seed: frame time within budget, no blank frames during a fling, no long task over 50 ms (performance trace, spec 17).
 - [ ] Scrubber drag to any year lands on the right day within one frame of release (e2e).
 - [ ] Scroll position restored after visiting a thought and after relaunch within an hour (e2e).

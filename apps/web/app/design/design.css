@@ -1,0 +1,809 @@
+/* The design on the demo archive: the layout of each screen, then the sketchbook's own marks. */
+
+.dz {
+  --font-reading: "Fraunces";
+  --font-hand: "Shadows Into Light";
+  --font-stamp: "Barlow Condensed";
+  --ink: #1f1c18;
+  --graphite: #645d53;
+  --accent: #a83426;
+  --stamp-0: #1f1c18;
+  --pencil-0: #645d53;
+  --marker: #f1d65a;
+  --desk: #3f342b;
+  --line: 24px;
+  --reading-size: 1.0625rem;
+  --sketch-0: #6a645c;
+  --sketch-1: #1f1c18;
+  --sketch-2: #2f5f93;
+  --sketch-3: #b23a2a;
+  --sketch-4: #b8862a;
+
+  min-height: 100dvh;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--font-reading), "Iowan Old Style", Georgia, serif;
+  font-size: var(--reading-size);
+  line-height: var(--line);
+}
+
+.dz[data-theme="night"] {
+  --ink: #efe9da;
+  --graphite: #aaa394;
+  --accent: #f0907e;
+  --stamp-0: #d8d5cd;
+  --pencil-0: #aaa394;
+  --marker: #7a6a1c;
+  --desk: #060505;
+  --sketch-0: #b9b3a6;
+  --sketch-1: #efe9da;
+  --sketch-2: #8fb8e8;
+  --sketch-3: #f0907e;
+  --sketch-4: #e6c26a;
+}
+
+.dz main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dz .desk {
+  display: flex;
+  justify-content: center;
+  min-height: 100dvh;
+}
+
+.dz .book {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 46rem;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top) + 1.5rem) 1.25rem calc(env(safe-area-inset-bottom) + 6rem);
+  overflow-x: clip;
+}
+
+/* The tool tray: a slim strip at the bottom of a phone, tools beside the book on a desk. */
+.dz .tray {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-around;
+  padding: 0.35rem 0.5rem calc(env(safe-area-inset-bottom) + 0.35rem);
+  border-top: 1px solid color-mix(in srgb, var(--graphite) 35%, transparent);
+}
+.dz .tray a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
+}
+
+@media (min-width: 60rem) {
+  .dz .desk {
+    gap: 2rem;
+    padding: 2.5rem 2rem;
+  }
+  .dz .book {
+    min-height: calc(100dvh - 5rem);
+    padding: 3rem 4.5rem 5rem 5.5rem;
+    /* The gutter of an open book, and the edge of the sheet. */
+    border-left: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  }
+  .dz .tray {
+    position: sticky;
+    inset: 2.5rem auto auto auto;
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 0.75rem;
+    padding: 1rem 0.6rem;
+    border: 0;
+  }
+}
+
+.dz :is(h1, h2, h3) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-hand), cursive;
+  font-weight: 400;
+  color: var(--graphite);
+}
+.dz p {
+  margin: 0;
+}
+.dz ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dz a {
+  color: inherit;
+}
+/* Focus is a red-pencil ring around a control. A text field shows its caret instead: a
+   rounded corner would clip what is written in it. */
+.dz :focus-visible:not(textarea, input) {
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
+  border-radius: 40% 60% 55% 45%;
+}
+.dz .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.dz .screen-title {
+  margin-bottom: var(--line);
+  font-size: 2rem;
+  line-height: 48px;
+}
+
+/* ── The composer ─────────────────────────────────────────────────────────── */
+.dz .ribbon {
+  position: absolute;
+  top: 0;
+  right: 1.75rem;
+  width: 14px;
+  height: 64px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+}
+.dz .composer {
+  position: relative;
+  margin: 0.5rem 0 calc(var(--line) * 2);
+  padding: 0;
+}
+.dz .composer .hint {
+  display: block;
+  font-family: var(--font-hand), cursive;
+  font-size: 1.25rem;
+  color: var(--graphite);
+}
+.dz .grow {
+  display: grid;
+  min-height: calc(var(--line) * 3);
+}
+.dz .grow::after {
+  content: attr(data-text) " ";
+  visibility: hidden;
+}
+.dz .grow::after,
+.dz .composer textarea {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dz .composer textarea {
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+.dz .composer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+  margin-top: 0.5rem;
+  min-height: 44px;
+}
+.dz .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  font-family: var(--font-hand), cursive;
+  font-size: 1.1rem;
+  color: var(--graphite);
+  text-decoration: none;
+}
+.dz .stamp-button {
+  margin-left: auto;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 2px solid currentColor;
+  border-radius: 3px 5px 4px 6px;
+  background: none;
+  color: var(--accent);
+  font-family: var(--font-stamp), monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.dz .stamp-button:active {
+  transform: scale(0.97);
+}
+
+/* ── Pinned ───────────────────────────────────────────────────────────────── */
+.dz .pinned {
+  display: flex;
+  gap: 0.75rem;
+  /* Room is kept for the notes before they are found, so that nothing below them moves. */
+  height: 112px;
+  margin: 0 0 var(--line);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 14px 2px 6px;
+}
+.dz .pinned-note {
+  position: relative;
+  flex: 0 0 11rem;
+  box-sizing: border-box;
+  height: 82px;
+  overflow: hidden;
+  padding: 0.75rem 0.75rem 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--graphite) 30%, transparent);
+}
+.dz .clip-mark {
+  position: absolute;
+  top: -12px;
+  left: 1rem;
+  width: 10px;
+  height: 26px;
+  border: 2px solid var(--graphite);
+  border-radius: 6px;
+}
+
+/* ── Days ─────────────────────────────────────────────────────────────────── */
+.dz .day {
+  /* Room inside the day's own box for what hangs off it: the postmark above the heading,
+     the corners of tilted scraps. Nothing may paint outside a box with content-visibility. */
+  margin: 0 -14px var(--line);
+  padding: 68px 14px 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+.dz .day-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: 72px;
+  margin-bottom: var(--line);
+}
+.dz .day-head h2 {
+  font-size: clamp(1.3rem, 6vw, 1.6rem);
+  line-height: 48px;
+}
+.dz .day-head .moon {
+  color: var(--graphite);
+}
+.dz .day-head .underline {
+  grid-column: 1 / -1;
+  width: min(100%, 300px);
+  height: auto;
+  color: var(--graphite);
+}
+.dz .postmark {
+  position: absolute;
+  top: -68px;
+  right: 3.4rem;
+  opacity: 0.85;
+}
+.dz .day-head .wash {
+  inset: -14px auto auto -18px;
+  width: 240px;
+  height: 96px;
+  opacity: 0.55;
+  z-index: 0;
+}
+.dz .day-head > :not(.wash) {
+  z-index: 1;
+}
+
+.dz .thought {
+  position: relative;
+  margin-bottom: var(--line);
+}
+.dz .body {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.dz .body em {
+  font-style: normal;
+  text-decoration: underline;
+  text-decoration-color: var(--graphite);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.dz .tag {
+  color: var(--accent);
+}
+.dz mark {
+  background: none;
+  color: inherit;
+}
+.dz .answering {
+  margin-bottom: 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid color-mix(in srgb, var(--graphite) 55%, transparent);
+  font-family: var(--font-hand), cursive;
+  font-size: 1.05rem;
+  color: var(--graphite);
+}
+.dz .thought-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.dz .margin-doodle {
+  flex: none;
+  margin-top: -4px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* ── Stamps ───────────────────────────────────────────────────────────────── */
+.dz .stamp {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  margin-top: 6px;
+  font-family: var(--font-stamp), monospace;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transform-origin: center;
+}
+.dz .stamp-frame {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.dz .stamp-text {
+  position: relative;
+  font-weight: 500;
+}
+.dz .stamp-circle .stamp-text {
+  display: grid;
+  gap: 3px;
+  text-align: center;
+}
+.dz .stamp.pressed {
+  animation: dz-press 180ms ease-out both;
+}
+.dz .thought.fresh {
+  animation: dz-settle 240ms ease-out both;
+}
+@keyframes dz-press {
+  from {
+    opacity: 0;
+    scale: 1.04;
+  }
+}
+@keyframes dz-settle {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dz .stamp.pressed,
+  .dz .thought.fresh {
+    animation: dz-fade 120ms linear both;
+  }
+  @keyframes dz-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* ── Months, gaps, years ──────────────────────────────────────────────────── */
+.dz .month {
+  position: relative;
+  margin: 0 0 calc(var(--line) * 2);
+  font-family: var(--font-hand), cursive;
+  font-size: 1.25rem;
+  color: var(--graphite);
+}
+.dz .month-rule {
+  width: 100%;
+  height: 8px;
+}
+.dz .gap {
+  margin: 0 0 calc(var(--line) * 2);
+  text-align: center;
+  font-family: var(--font-hand), cursive;
+  font-size: 1.2rem;
+  color: var(--graphite);
+}
+.dz .year-title {
+  position: relative;
+  box-sizing: border-box;
+  /* A fixed height: the year's facts arrive after the page is laid out. */
+  height: 720px;
+  overflow: hidden;
+  margin: calc(var(--line) * 2) 0 calc(var(--line) * 3);
+  padding: 2.5rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--graphite) 40%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--graphite) 40%, transparent);
+  text-align: center;
+}
+.dz .year-numerals {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  color: var(--ink);
+}
+.dz .year-count {
+  min-height: 36px;
+  margin: 0.5rem 0 1.5rem;
+  font-family: var(--font-hand), cursive;
+  font-size: 1.5rem;
+  line-height: 36px;
+  color: var(--graphite);
+}
+.dz .bookends {
+  display: grid;
+  gap: var(--line);
+  margin: 0 auto calc(var(--line) * 1.5);
+  max-width: 30rem;
+  text-align: left;
+}
+.dz .bookends blockquote {
+  margin: 0;
+}
+.dz .year-title .bookend-text {
+  display: -webkit-box;
+  height: calc(var(--line) * 2);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.dz .bookend-label {
+  display: block;
+  font-family: var(--font-hand), cursive;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+.dz .year-places {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  height: 96px;
+  overflow: hidden;
+}
+.dz .year-doodle {
+  position: absolute;
+  right: 0;
+  bottom: 0.75rem;
+  opacity: 0.85;
+}
+.dz .sentinel {
+  height: 1px;
+}
+
+/* ── Search, places, year book, lock, sketch, type ───────────────────────── */
+.dz .search-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 2px solid var(--graphite);
+  border-radius: 0 0 40% 2% / 0 0 4px 3px;
+}
+.dz .search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  appearance: none;
+}
+.dz .histogram {
+  margin: var(--line) 0 calc(var(--line) * 1.5);
+  color: var(--graphite);
+}
+.dz .histogram svg {
+  max-width: 100%;
+  height: auto;
+}
+.dz .histogram figcaption {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  min-height: 27px;
+  max-width: 330px;
+  font-family: var(--font-hand), cursive;
+  font-size: 1.05rem;
+}
+.dz .result-year h2 {
+  margin-bottom: var(--line);
+  font-size: 1.6rem;
+  line-height: 48px;
+}
+.dz .margin-count {
+  font-family: var(--font-hand), cursive;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.dz .map {
+  margin: 0 -0.5rem var(--line);
+  color: var(--graphite);
+}
+.dz .map-drawing {
+  width: 100%;
+  height: auto;
+}
+.dz .map-label {
+  fill: var(--ink);
+  stroke: none;
+  font-family: var(--font-hand), cursive;
+  font-size: 34px;
+}
+.dz .place-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 40px;
+}
+
+.dz .yearbook h2 {
+  margin: calc(var(--line) * 1.5) 0 var(--line);
+  font-size: 1.5rem;
+  line-height: 36px;
+}
+.dz .yearbook .year-numerals {
+  margin: 0;
+}
+.dz .yearbook .year-count {
+  font-size: 1.25rem;
+}
+.dz .yearbook .bookends {
+  margin-left: 0;
+}
+.dz .months {
+  display: grid;
+  grid-template-columns: repeat(4, 75px);
+  gap: 0.75rem 1rem;
+  min-height: 290px;
+  color: var(--graphite);
+}
+.dz .months figure {
+  margin: 0;
+}
+.dz .months figcaption {
+  font-family: var(--font-hand), cursive;
+  font-size: 1rem;
+}
+@media (min-width: 60rem) {
+  .dz .months {
+    grid-template-columns: repeat(6, 75px);
+    min-height: 190px;
+  }
+}
+.dz .words {
+  min-height: 150px;
+  font-family: var(--font-hand), cursive;
+  line-height: 1.25;
+}
+.dz .busiest {
+  margin-bottom: var(--line);
+  font-family: var(--font-hand), cursive;
+  font-size: 1.2rem;
+  color: var(--graphite);
+}
+
+.dz .lock {
+  display: grid;
+  justify-items: center;
+  padding-top: 8vh;
+  text-align: center;
+}
+.dz .lock-title {
+  font-size: 3.2rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.dz .lock-hint {
+  font-family: var(--font-hand), cursive;
+  font-size: 1.3rem;
+  color: var(--graphite);
+}
+.dz .lock-dots {
+  display: flex;
+  gap: 0.6rem;
+  margin: 1.25rem 0 1.75rem;
+  color: var(--ink);
+}
+.dz .keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 68px);
+  gap: 0.9rem 1.4rem;
+}
+.dz .keypad button {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-stamp), monospace;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.dz .keypad button:active {
+  transform: scale(0.96);
+}
+.dz .key-frame {
+  position: absolute;
+  inset: 0;
+  color: var(--graphite);
+}
+.dz .keypad button span {
+  position: relative;
+}
+
+.dz .canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 30rem;
+  border: 1px solid color-mix(in srgb, var(--graphite) 45%, transparent);
+}
+.dz .canvas > span {
+  position: absolute;
+}
+.dz .canvas .in-hand {
+  opacity: 0.55;
+}
+.dz .pencil-case {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: var(--line);
+}
+.dz .pencil-case button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.dz .pencil-case button[aria-pressed="true"] {
+  outline: 2px solid var(--graphite);
+  outline-offset: -3px;
+  border-radius: 45% 55% 50% 50%;
+}
+.dz .inks {
+  display: flex;
+  margin: 0 0.5rem;
+}
+.dz .flipped {
+  transform: scaleX(-1);
+}
+
+.dz .type-specimen section {
+  margin-bottom: calc(var(--line) * 2);
+}
+.dz .type-specimen h2 {
+  font-family: var(--font-stamp), monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.dz .hand-large {
+  font-family: var(--font-hand), cursive;
+  font-size: 2.2rem;
+  line-height: 1.3;
+}
+.dz .hand-small {
+  font-family: var(--font-hand), cursive;
+  font-size: 1.3rem;
+  color: var(--graphite);
+}
+.dz .stamps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+.dz .type-specimen .ink {
+  display: inline-block;
+  margin-right: 1.5rem;
+}
+
+/* ── The artist's sketchbook: what it sets apart from the bare layout ───────── */
+.dz {
+  --ink: #23201c;
+  --graphite: #4d4640;
+  --accent: #9c3f2a;
+  --stamp-0: #3a342f;
+  --pencil-0: #3a342f;
+  --pencil-1: #9c3f2a;
+  --wash-0: #8fb0d2;
+  --wash-1: #e6b08a;
+  --wash-2: #b3cc98;
+  --wash-3: #dba2b6;
+  --wash-4: #e9d37e;
+  --line: 27px;
+  --reading-size: 1.09rem;
+  --desk: #2b2622;
+}
+.dz[data-theme="night"] {
+  --ink: #f0ebdf;
+  --graphite: #b5aea2;
+  --accent: #f0a08c;
+  --stamp-0: #d6d2c8;
+  --pencil-0: #d6d2c8;
+  --pencil-1: #f0a08c;
+  --wash-0: #35557a;
+  --wash-1: #7a4a30;
+  --wash-2: #44603a;
+  --wash-3: #73405a;
+  --wash-4: #70602a;
+  --desk: #040404;
+}
+.dz .day-head h2 {
+  font-size: clamp(1.35rem, 6.2vw, 2.1rem);
+  line-height: 54px;
+  color: var(--ink);
+}
+.dz .screen-title {
+  font-size: 2.6rem;
+  color: var(--ink);
+}
+.dz .thought {
+  padding-left: 1.1rem;
+  margin-bottom: calc(var(--line) * 1.2);
+}
+.dz .mark {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  color: var(--graphite);
+}
+.dz .stamp {
+  letter-spacing: 0.1em;
+}
+.dz .margin-doodle {
+  margin-top: -14px;
+  opacity: 0.6;
+}
+.dz .composer {
+  padding-bottom: 0.5rem;
+  border-bottom: 3px solid var(--graphite);
+  border-radius: 0 0 60% 3% / 0 0 5px 4px;
+}
+.dz .stamp-button {
+  border-width: 3px;
+  letter-spacing: 0.2em;
+}

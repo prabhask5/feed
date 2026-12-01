@@ -47,7 +47,7 @@ function observe(): void {
     // entry's own `hadRecentInput` is not used: it is also set after the viewport is sized,
     // which device emulation does on every navigation, and would hide the shifts of a load.
     let lastInput = -Infinity;
-    for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+    for (const type of ["pointerdown", "keydown", "input", "wheel", "touchstart"]) {
       addEventListener(type, (event) => (lastInput = event.timeStamp), {
         capture: true,
         passive: true,

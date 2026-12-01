@@ -32,14 +32,14 @@ Specs: CLAUDE.md, 02, 18 (image, Dokploy, previews, demo-only mode), 19 (CI skel
 
 Specs: 03 (toolkit, directions, motion, process steps 1–2), 01 (screens, words)
 
-- [ ] `packages/paper`: sketchy stroke, fills, paper stocks (baked), edges, attachments, stamps, 60+ ornaments, sky sketches, chart primitives; all deterministic with unit tests; `pnpm bake` reproducible with the drift check
-- [ ] `/design` specimen page of every primitive in both themes
-- [ ] Font candidates self-hosted and subset; a type specimen per direction
-- [ ] Directions A, B and C as working screens on the `demo` archive (in memory): feed (phone, desktop, a year title page), composer and stamp moment, sketch in progress (canvas mock is fine), search results, places map, a year book, lock screen, night feed
-- [ ] Each direction measured against the scroll and time-to-cursor budgets on the demo archive (numbers in the PR), so the owner chooses between looks that are all fast
-- [ ] Preview deployment; screenshots of every required screen of every direction in the PR; **owner chooses** (Owner action)
-- [ ] The chosen direction written into spec 03 as fact; the unchosen directions' code removed
-- [ ] Cleanup pass
+- [x] `packages/paper`: sketchy stroke, fills, paper stocks (baked), edges, attachments, stamps, 60+ ornaments, sky sketches, chart primitives; all deterministic with unit tests; `pnpm bake` reproducible with the drift check (`tests/unit/paper.test.ts`; `tests/unit/bake.test.ts`)
+- [x] `/design` specimen page of every primitive in both themes (`tests/e2e/design.spec.ts` "the specimen shows every primitive")
+- [x] Font candidates self-hosted and subset; a type specimen per direction (`tests/e2e/design.spec.ts` "type"; `scripts/fonts.ts`)
+- [x] Directions A, B and C as working screens on the `demo` archive (in memory): feed (phone, desktop, a year title page), composer and stamp moment, sketch in progress (canvas mock is fine), search results, places map, a year book, lock screen, night feed (`tests/e2e/design.spec.ts`, on the chosen direction; all three were built and reviewed before the choice)
+- [x] Each direction measured against the scroll and time-to-cursor budgets on the demo archive (numbers in the PR), so the owner chooses between looks that are all fast (`tests/perf/design.spec.ts`)
+- [x] Preview deployment; screenshots of every required screen of every direction in the PR; **owner chooses** (Owner action) (reviewed from screenshots of every screen of every direction; the owner chose C)
+- [x] The chosen direction written into spec 03 as fact; the unchosen directions' code removed (spec 03 "The look"; `tests/unit/art-rules.test.ts`)
+- [x] Cleanup pass (`pnpm hygiene`, `pnpm knip`)
 
 ## M2 — Design system, shell and the performance harness
 
