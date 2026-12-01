@@ -57,9 +57,9 @@ test.describe("screens to come", () => {
     await page.goto("/design/lock");
     await page.getByRole("button", { name: "4" }).click();
     await page.getByRole("button", { name: "2" }).click();
-    await expect(page.getByRole("status")).toHaveAccessibleName("two of six digits entered");
+    await expect(page.locator(".lock-dots")).toHaveAccessibleName("two of six digits entered");
     await page.getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByRole("status")).toHaveAccessibleName("one of six digits entered");
+    await expect(page.locator(".lock-dots")).toHaveAccessibleName("one of six digits entered");
     await expect(page.locator(".thought")).toHaveCount(0);
     await expect(page.getByRole("navigation")).toHaveCount(0);
   });

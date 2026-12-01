@@ -19,9 +19,9 @@ export function today(): string {
 export const demoArchive = (end: string = today()): ArchiveSpec => archive("demo", end);
 
 /** Lets the browser paint and take input before the next piece of work. */
-export const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve));
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve));
 
-export function pageOf(spec: ArchiveSpec, date: string): Page {
+function pageOf(spec: ArchiveSpec, date: string): Page {
   return { date, thoughts: generateDay(spec, date).reverse() };
 }
 
@@ -36,7 +36,7 @@ export async function scan(
   to: string,
   visit: (page: Page) => void,
   wanted: () => boolean,
-  perTask = 90,
+  perTask = 45,
 ): Promise<boolean> {
   const first = Math.max(dayNumber(to), dayNumber(archiveStart(spec)));
   let inTask = 0;

@@ -45,13 +45,13 @@ Specs: 03 (toolkit, directions, motion, process steps 1–2), 01 (screens, words
 
 Specs: 03 (tokens, components, icons, night, motion, baselines), 07 (layout, virtualization, scrubber on demo data), 16 (manifest, icons, splash, safe areas, service worker shell), 17 (harness and budgets)
 
-- [ ] Tokens and components in the approved direction; drawn icons; night theme
-- [ ] Feed shell on the demo archive: pages, year title pages, months, quiet gaps, pinned strip, virtualized scroll with off-main-thread heights, scrubber, jump to date
-- [ ] The stamp and other motions, reduced-motion variants
-- [ ] Manifest, icon and splash art, safe areas, service worker precache of the shell
-- [ ] Large seed (200,000) and `tests/perf`: time to cursor, scroll frame times, long tasks, CLS, memory; all in CI against `budgets.json`; `pnpm perf`
-- [ ] Visual baselines for every screen built so far; **owner approves** them in the PR
-- [ ] Cleanup pass
+- [x] Tokens and components in the approved direction; drawn icons; night theme (`tests/unit/tokens.test.ts`; `tests/visual/screens.spec.ts`)
+- [x] Feed shell on the demo archive: pages, year title pages, months, quiet gaps, pinned strip, virtualized scroll with off-main-thread heights, scrubber, jump to date (`tests/e2e/feed.spec.ts`; `tests/unit/feed.test.ts`)
+- [x] The stamp and other motions, reduced-motion variants (`tests/e2e/feed.spec.ts` "with reduced motion")
+- [x] Manifest, icon and splash art, safe areas, service worker precache of the shell (`tests/unit/pwa.test.ts`; `tests/e2e/pwa.spec.ts`)
+- [x] Large seed (200,000) and `tests/perf`: time to cursor, scroll frame times, long tasks, CLS, memory; all in CI against `budgets.json`; `pnpm perf` (`tests/unit/seed.test.ts`; `tests/perf/feed.spec.ts`; `pnpm perf`)
+- [ ] Visual baselines for every screen built so far (`tests/visual/screens.spec.ts`, committed); **owner approves** them in the PR
+- [x] Cleanup pass (`pnpm hygiene`, `pnpm knip`)
 
 ## M3 — Data, auth and lock
 

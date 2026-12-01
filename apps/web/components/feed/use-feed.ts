@@ -65,6 +65,10 @@ export function useFeed(
     base: 0,
     /** The row at the top of the window, and where it was when last looked at. */
     anchor: undefined as { row: Element; top: number; scrolled: number } | undefined,
+    /** The row last jumped to, until it has been drawn and put at the top of the window. */
+    target: undefined as number | undefined,
+    /** The rows last chosen for the page. */
+    shown: { first: 0, last: -1 },
   });
 
   /** How far the window is scrolled into the feed. */
@@ -102,6 +106,12 @@ export function useFeed(
     [place],
   );
 
+  /** The element of a row, if it is in the page. */
+  const elementOf = useCallback((index: number) => {
+    for (const [row, at] of state.current.elements) if (at === index && row.isConnected) return row;
+    return undefined;
+  }, []);
+
   /** Notes the first row that reaches into the window, and where it is. */
   const mark = useCallback(() => {
     const s = state.current;
@@ -137,9 +147,18 @@ export function useFeed(
     const total = s.offsets[s.offsets.length - 1] as number;
     if ((into < MARGIN && s.base > 0) || (into > TALLEST - MARGIN && s.base < total - TALLEST))
       rebase(y);
-    const reach = innerHeight * OVERSCAN;
+    // After a jump nothing of the old rows is of use. The rows in the window are drawn first
+    // and the ones around it a frame later, so that no one frame draws them all.
+    const near = rowAt(s.offsets, Math.max(0, y));
+    const jumped = near < s.shown.first - 4 || near > s.shown.last + 4;
+    const reach = innerHeight * (jumped ? 0.1 : OVERSCAN);
     const first = rowAt(s.offsets, Math.max(0, y - reach));
     const last = rowAt(s.offsets, Math.max(0, y + innerHeight + reach));
+    s.shown = { first, last };
+    if (jumped) {
+      cancelAnimationFrame(s.frame);
+      s.frame = requestAnimationFrame(look);
+    }
     mark();
     setRange((was) => (was.first === first && was.last === last ? was : { first, last }));
   }, [mark, position, rebase]);
@@ -154,6 +173,11 @@ export function useFeed(
     (changes: Iterable<readonly [index: number, height: number]>, seen = false) => {
       const s = state.current;
       if (!seen) mark();
+      // Before any row of a place just jumped to is in the page, there is no row to hold; the
+      // place itself is held instead, by where the feed's arithmetic puts it.
+      const at = rowAt(s.offsets, Math.max(0, position()));
+      const was = s.offsets[at] as number;
+      const unheld = !seen && !s.anchor;
       let changed = false;
       for (const [index, measured] of changes) {
         // Whole pixels, as every row's own height is.
@@ -168,8 +192,18 @@ export function useFeed(
         // position with them: a frame between would show the feed jump and come back. React
         // is told afterwards and renders the same values.
         place();
+        if (unheld) scrollBy(0, (s.offsets[at] as number) - was);
       }
-      hold();
+      // A row that was jumped to is put exactly at the top of the window once it is drawn:
+      // the rows drawn above it may not be the height they were thought to be.
+      const landed = seen && s.target !== undefined && elementOf(s.target);
+      if (landed) {
+        scrollBy(0, Math.round(landed.getBoundingClientRect().top));
+        s.target = undefined;
+        mark();
+      } else {
+        hold();
+      }
       if (!changed) return;
       redraw((n) => n + 1);
       if (seen) {
@@ -179,7 +213,7 @@ export function useFeed(
         look();
       }
     },
-    [hold, look, mark, place],
+    [elementOf, hold, look, mark, place, position],
   );
 
   useEffect(() => {
@@ -289,12 +323,20 @@ export function useFeed(
   const jumpTo = useCallback(
     (index: number) => {
       const s = state.current;
+      const here = elementOf(index);
+      if (here) {
+        // Already drawn: it is where it is, whatever the arithmetic says.
+        s.target = undefined;
+        scrollBy(0, Math.round(here.getBoundingClientRect().top));
+        return;
+      }
       const target = s.offsets[index] ?? 0;
+      s.target = index;
       rebase(target);
       const top = (list.current?.getBoundingClientRect().top ?? 0) + scrollY;
       scrollTo(0, top + target - s.base);
     },
-    [list, rebase],
+    [elementOf, list, rebase],
   );
 
   const yearFacts = useCallback(

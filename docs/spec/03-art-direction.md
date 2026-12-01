@@ -78,7 +78,7 @@ Pillar 1 outranks pillar 2. The art must be designed for the frame budget, not o
 
 ## Tokens and components
 
-- `packages/ui-tokens/tokens.json` holds colours (paper stocks, inks, graphite tones, per theme), type ramp, spacing, radii (mostly none), motion durations, and the attachment and stamp variants. `pnpm tokens` regenerates the CSS variables; a test fails on drift.
+- `packages/ui-tokens/tokens.json` holds the colours of each paper stock and each ink by day and by night, the three faces, the reading size and line, and the motion durations. `pnpm tokens` writes them to `packages/ui-tokens/css/tokens.css`; a test fails on drift. Day is the default; night follows the system setting unless an element says `data-theme="day"`, and `data-theme="night"` forces it on any element. The paper of each stock is a token too (`--paper-<stock>`, `--tile-<stock>`), so a stock needs no rule of its own for the night.
 - Components (`apps/web/components/ui`) are drawn, not styled: buttons are inked labels or stamped tags; toggles are a hand-drawn check box that gets a pencil tick; text fields are lines on the paper; sheets are a fresh sheet of paper sliding over the page; toasts are sticky notes.
 - Icons are drawn with the toolkit (pencil, magnifier, compass, book, gear, eraser, pin, tape, map pin, moon). No icon font, no emoji as icons.
 - Accessibility is not traded for art: WCAG AA contrast for all text and controls (graphite on paper included), 44×44 touch targets, full keyboard use, visible focus drawn as a pencil circle, screen-reader labels for every drawn control, Dynamic Type honoured by a rem-based ramp.
@@ -91,11 +91,11 @@ Baked art is reproducible. `pnpm bake` writes `apps/web/public/art/` and a manif
 
 ## Acceptance criteria
 
-- [ ] Every toolkit function is deterministic: same input and seed, byte-identical output (unit tests per primitive), and the specimen page covers every primitive in both themes (visual baseline).
+- [x] Every toolkit function is deterministic: same input and seed, byte-identical output (unit tests per primitive), and the specimen page covers every primitive in both themes (visual baseline). (`tests/unit/paper.test.ts`; `tests/visual/screens.spec.ts` "specimen")
 - [x] Baked assets are reproducible: `pnpm bake` twice gives identical files, and CI fails when the committed assets differ from a fresh bake. (`tests/unit/bake.test.ts`; `pnpm bake:check` in `static`)
 - [x] The baked art set and the critical-path art are within their budgets (`check-budgets.mjs`). (`scripts/check-budgets.mjs`)
 - [x] No live SVG filter, `backdrop-filter` or blur filter appears in any scrolling view (a lint over CSS and JSX, plus a runtime check in e2e that inspects computed styles in the feed). (`tests/unit/art-rules.test.ts`; `tests/e2e/design.spec.ts` "more days arrive")
-- [ ] No layout shift from art or fonts: CLS = 0 on feed load and while scrolling 500 thoughts (performance trace).
+- [x] No layout shift from art or fonts: CLS = 0 on feed load and while scrolling 500 thoughts (performance trace). (`tests/perf/feed.spec.ts` "a ten-second fling"; the layout-shift invariant after every e2e test)
 - [ ] Visual baselines for every screen and state, phone and desktop, day and night, approved in the design pull request.
-- [ ] axe reports no violations on any screen in either theme; contrast of every ink on every stock checked by a token test.
-- [ ] Reduced motion: every animation listed above is replaced by a fade or nothing (e2e with `reducedMotion: 'reduce'`).
+- [x] axe reports no violations on any screen in either theme; contrast of every ink on every stock checked by a token test. (the axe invariant after every e2e test; `tests/unit/tokens.test.ts`)
+- [x] Reduced motion: every animation listed above is replaced by a fade or nothing (e2e with `reducedMotion: 'reduce'`). (`tests/e2e/feed.spec.ts` "with reduced motion")

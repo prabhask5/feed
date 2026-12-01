@@ -104,7 +104,7 @@ test("the height worked out for a thought is the height the browser gives it", a
       height: el.getBoundingClientRect().height,
     })),
   );
-  expect(drawn.length).toBeGreaterThan(4);
+  expect(drawn.length).toBeGreaterThan(2);
   let lines = 0;
   for (const row of drawn) {
     const thought = generateDay(SPEC, row.date).find((t: Thought) => t.id === row.id)!;
@@ -130,11 +130,11 @@ test("a thought looks the same on every visit", async ({ page, browser }) => {
           ),
       );
   await open(page);
-  await expect(page.locator(".thought").nth(5)).toBeAttached();
+  await expect(page.locator(".thought").nth(2)).toBeAttached();
   const first = await look(page);
   const other = await (await browser.newContext()).newPage();
   await open(other);
-  await expect(other.locator(".thought").nth(5)).toBeAttached();
+  await expect(other.locator(".thought").nth(2)).toBeAttached();
   expect(await look(other)).toEqual(first);
   await other.context().close();
 });

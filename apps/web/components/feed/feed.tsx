@@ -107,12 +107,15 @@ export function Feed({ night: forced, draft }: { night?: boolean; draft?: string
   return (
     <>
       <h1 className="visually-hidden">Feed</h1>
-      <button
-        type="button"
-        className="ribbon"
-        aria-label="Back to today"
-        onClick={() => scrollTo(0, 0)}
-      />
+      <div className="markers">
+        {rows && <Calendar rows={rows} onChoose={(day) => feed.jumpTo(rowOfDay(rows, day))} />}
+        <button
+          type="button"
+          className="ribbon"
+          aria-label="Back to today"
+          onClick={() => scrollTo(0, 0)}
+        />
+      </div>
       <Composer draft={draft} onStamp={stampThought} />
       {mine.length > 0 && (
         <ol className="page just-stamped" aria-label="Just stamped">
@@ -190,7 +193,6 @@ export function Feed({ night: forced, draft }: { night?: boolean; draft?: string
       </div>
       {rows && (
         <>
-          <Calendar rows={rows} onChoose={(day) => feed.jumpTo(rowOfDay(rows, day))} />
           <Scrubber
             rows={rows}
             offsets={offsets}

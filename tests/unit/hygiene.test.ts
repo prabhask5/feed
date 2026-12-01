@@ -85,7 +85,10 @@ describe("check-hygiene.sh", () => {
       'test.skip(\n  name !== "chromium",\n  "reason: Chromium only",\n);\n',
     );
     write("Dockerfile", "RUN chown node /home/node\n");
-    write("apps/web/app/n.css", '.paper { background: url("/art/tile@2x.webp"); }\n');
+    write(
+      "apps/web/app/n.css",
+      '.paper { background: url("/art/tile@2x.webp"), url("/splash/393x852@3x-day.png"); }\n',
+    );
     expect(check()).toMatchObject({ ok: true, rules: [] });
   });
 

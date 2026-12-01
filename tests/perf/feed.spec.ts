@@ -108,7 +108,7 @@ test("the first page of 200,000 thoughts is on screen at once, and the whole fee
   await expect
     .poll(() =>
       page
-        .locator(".day")
+        .locator(".days [data-day]")
         .last()
         .evaluate((el) => (el as HTMLElement).dataset.day?.slice(0, 4)),
     )
@@ -120,6 +120,22 @@ test("a ten-second fling: frames, blank frames, long tasks and layout shift", as
   await page.goto(FEED);
   await expect(page.locator(".day").first()).toBeVisible();
   await page.waitForTimeout(1500);
+  // A page at rest is still given a frame now and then, at the browser's own idle beat. Those
+  // beats also fall between the frames of a fling, and are not frames that took long to make.
+  const beat = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const gaps: number[] = [];
+        let last = performance.now();
+        const step = (now: number) => {
+          gaps.push(now - last);
+          last = now;
+          if (gaps.length < 40) requestAnimationFrame(step);
+          else resolve(gaps.sort((a, b) => a - b)[20] as number);
+        };
+        requestAnimationFrame(step);
+      }),
+  );
   const fling = await page.evaluate(
     () =>
       new Promise<{
@@ -167,7 +183,9 @@ test("a ten-second fling: frames, blank frames, long tasks and layout shift", as
         requestAnimationFrame(step);
       }),
   );
-  const sorted = [...fling.intervals].sort((a, b) => a - b);
+  const made = fling.intervals.filter((ms) => Math.abs(ms - beat) > 2.5);
+  const sorted = [...made].sort((a, b) => a - b);
+  results.idleBeatMs = Number(beat.toFixed(1));
   Object.assign(results, {
     scrollFrames: sorted.length,
     scrollP95Ms: Number((sorted[Math.floor(sorted.length * 0.95)] as number).toFixed(1)),

@@ -20,8 +20,7 @@ const limits = {
 console.info(`${"Measure".padEnd(26)} ${"Measured".padStart(10)} ${"Budget".padStart(8)}`);
 let over = false;
 for (const [name, value] of Object.entries(measured)) {
-  // What the harness did not measure itself is not held to a budget here.
-  const limit = name in measured ? limits[name] : undefined;
+  const limit = limits[name];
   const ok = limit === undefined || value <= limit;
   if (!ok) over = true;
   console.info(

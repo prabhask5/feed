@@ -19,4 +19,4 @@ Every runtime dependency has a line here: what it is for, why not something smal
 
 Data: GeoNames `cities500` (CC BY 4.0), Natural Earth (public domain), fonts (Fraunces, Shadows Into Light and Barlow Condensed, all OFL; listed in `apps/web/public/fonts/LICENSES.md`, taken from their `@fontsource` packages and cut down with `subset-font` by `pnpm fonts`).
 
-Dev: TypeScript, ESLint (with `typescript-eslint`, `eslint-plugin-react-hooks`, `@next/eslint-plugin-next`, `globals`), Prettier, knip, Vitest, Playwright, `@axe-core/playwright` (the accessibility invariant), fake-indexeddb, Turborepo, esbuild, sharp (baking), `subset-font` and the three `@fontsource` packages (the typefaces), svgo.
+Dev: TypeScript, ESLint (with `typescript-eslint`, `eslint-plugin-react-hooks`, `@next/eslint-plugin-next`, `globals`), Prettier, knip, Vitest, Playwright, `@axe-core/playwright` (the accessibility invariant), fake-indexeddb, Turborepo, esbuild, sharp (baking), `subset-font` and the three `@fontsource` packages (the typefaces), `fontkit` (the character widths of the reading face), svgo.

@@ -51,6 +51,8 @@ jobs:
         run: pnpm docs:config && git diff --exit-code docs/configuration.md
       - name: The baked art is what the toolkit makes
         run: pnpm bake:check
+      - name: The token CSS is generated from tokens.json
+        run: pnpm tokens && git diff --exit-code packages/ui-tokens/css
 
   unit:
     name: unit
@@ -212,15 +214,18 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
-      - name: Install chromium
-        run: pnpm exec playwright install --with-deps chromium
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-webkit
+      - name: Install the browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm test:${{ matrix.layer }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: ${{ matrix.layer }}-results
-          path: tests/test-results
+          # With the baselines as this run drew them: a new screen's baseline is taken from here.
+          path: |
+            tests/test-results
+            tests/visual/baselines
           retention-days: 7
           if-no-files-found: ignore
 

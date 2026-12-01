@@ -24,7 +24,7 @@
     "test:build": "vitest run --config tests/vitest.config.ts --project build",
     "test:db": "vitest run --config tests/vitest.config.ts --project db --passWithNoTests",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
-    "test:visual": "playwright test --config tests/layers.config.ts --project visual --pass-with-no-tests",
+    "test:visual": "playwright test --config tests/layers.config.ts --project visual-phone --project visual-desktop",
     "test:perf": "playwright test --config tests/layers.config.ts --project perf",
     "test:offline": "playwright test --config tests/layers.config.ts --project offline --pass-with-no-tests",
     "test:image": "bash tests/image/smoke.sh",
@@ -78,8 +78,13 @@
         ]
       },
       "apps/web": {
+        "entry": [
+          "sw/sw.ts",
+          "workers/*.worker.ts",
+          "scripts/*.mjs"
+        ],
         "project": [
-          "**/*.{ts,tsx}"
+          "**/*.{ts,tsx,mjs}"
         ]
       },
       "packages/*": {

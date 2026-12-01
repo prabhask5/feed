@@ -19,9 +19,13 @@ Every e2e test ends with the screen-wide invariants (no console errors, no long 
 
 ## Seed archives
 
-The generator lives in `packages/shared/src/seed/` (it also runs in the browser, for the demo) and `tests/support/seed.ts` is its command line (`pnpm dev:seed`). It makes invented archives from a seed and a last day: `small` (2 years, ~1,500 thoughts) for e2e, `demo` (10 years, ~12,000 thoughts, written to look good) for the demo and baselines, `large` (40 years, 200,000 thoughts, several time zones, DST, places across the world, 5% sketches, replies, edits) for performance. Text comes from a curated invented corpus and templated variety, never from real people's writing. The same generator powers demo mode.
+The generator lives in `packages/shared/src/seed/` (it also runs in the browser, for the demo) and `tests/support/seed.ts` is its command line (`pnpm dev:seed`). It makes invented archives from a seed and a last day: `small` (2 years, ~1,500 thoughts), `demo` (10 years, ~12,000 thoughts, written to look good) for the demo and baselines, `large` (40 years, 200,000 thoughts, several time zones, DST, places across the world, 5% sketches, replies, edits) for performance. Text comes from a curated invented corpus and templated variety, never from real people's writing. The same generator powers demo mode.
 
 An archive is a pure function of its specification, and so is each of its days: `generateDay(spec, date)` returns one page without building the rest, which is how the demo opens a ten-year archive without a long task. The invented life is lived in three homes in turn (Portland, Edinburgh, Kyoto), with trips elsewhere, so the archive crosses time zones and clock changes.
+
+## Visual baselines
+
+`tests/visual/screens.spec.ts` photographs every screen by day and by night, on a phone (WebKit) and a desktop (Chromium), and compares each with its baseline in `tests/visual/baselines/`. Baselines are drawn on Linux, where CI compares them: the `visual` job uploads the baselines as it drew them, and the baseline of a new or changed screen is taken from there and committed with the change.
 
 ## CI
 
@@ -32,5 +36,5 @@ Never make CI green by weakening a test, a baseline or a budget.
 ## Acceptance criteria
 
 - [ ] Every layer above exists and runs in CI; `required` aggregates them.
-- [ ] Seeds are deterministic (same seed, identical archive) and the large seed meets its shape (counts, zones, DST, sketch share) (unit).
+- [x] Seeds are deterministic (same seed, identical archive) and the large seed meets its shape (counts, zones, DST, sketch share) (unit). (`tests/unit/seed.test.ts`)
 - [x] The invariants run after every e2e test (a meta-test that a deliberately bad page fails each invariant). (`tests/e2e/invariants.spec.ts`)

@@ -64,7 +64,7 @@ export function lineCount(text: string, available: number): number {
 }
 
 /** Whether a thought has a doodle beside its stamp: one in three, by the hash of its id. */
-export const hasDoodle = (seed: number): boolean => seed % 3 === 0;
+const hasDoodle = (seed: number): boolean => seed % 3 === 0;
 
 export function thoughtHeight(thought: Thought, seed: number, pageWidth: number): number {
   const text = thought.body
