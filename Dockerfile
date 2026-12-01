@@ -4,7 +4,7 @@
 
 # The JavaScript is the same for every architecture, so it is built once, on the machine
 # doing the build; only the runtime stage is made per architecture.
-FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS base
+FROM --platform=$BUILDPLATFORM node:25-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     NEXT_TELEMETRY_DISABLED=1 \
@@ -31,7 +31,7 @@ COPY . .
 RUN pnpm exec turbo run build --filter=@feed/web
 
 # ── runtime without the embedding model ──────────────────────────────────────
-FROM node:24-bookworm-slim AS lite
+FROM node:25-bookworm-slim AS lite
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
