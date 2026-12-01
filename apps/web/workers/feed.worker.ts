@@ -133,7 +133,9 @@ async function measure(): Promise<void> {
   if (!source || !rows) return;
   const mine = ++run;
   const [of, at] = [rows, edition];
-  const CHUNK = 1500;
+  // The journal's days are read from the device, which answers one reader at a time: a
+  // smaller piece here lets the page's own reads, of what is about to be on screen, in between.
+  const CHUNK = source.idsOf ? 500 : 1500;
   for (let from = 0; from < of.kinds.length; from += CHUNK) {
     const heights = of.heights.slice(from, from + CHUNK);
     // The days this stretch of rows covers that have not been measured yet, read in one go.

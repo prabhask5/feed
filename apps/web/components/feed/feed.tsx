@@ -85,6 +85,8 @@ export function Feed({
   // (The journal's days are read by the piece: a place in a day's list is empty until read.)
   const days = useRef(new Map<number, (Thought | undefined)[]>());
   const asked = useRef(new Set<number>());
+  /** The first row drawn when last looked at, to tell which way the feed is moving. */
+  const lastFirst = useRef(0);
   const [, drawn] = useState(0);
   /** Days whose thoughts have changed since they were read: drawn as they were until read again. */
   const stale = useRef(new Set<number>());
@@ -222,7 +224,16 @@ export function Feed({
   useEffect(() => {
     if (!journal || !rows) return;
     const wanted = new Map<number, [number, number]>();
-    for (let i = Math.max(0, first - 40); i <= Math.min(rows.kinds.length - 1, last + 40); i++) {
+    // Further ahead of the way the feed is moving than behind it: a fling covers a dozen
+    // screens a second, and what it reaches must already be there.
+    const down = first >= lastFirst.current;
+    lastFirst.current = first;
+    const [back, ahead] = down ? [30, 140] : [140, 30];
+    for (
+      let i = Math.max(0, first - back);
+      i <= Math.min(rows.kinds.length - 1, last + ahead);
+      i++
+    ) {
       if (rows.kinds[i] !== THOUGHT) continue;
       const [day, at] = [rows.values[i] as number, rows.counts[i] as number];
       const span = wanted.get(day);
