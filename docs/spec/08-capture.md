@@ -17,13 +17,13 @@ From tapping the Home Screen icon (app not in memory, unlocked) to a focused tex
 
 ## What gets stamped
 
-| Field | Value |
-|---|---|
-| `written_at` | Device clock at the tap of the stamp (or the backdated value) |
-| `tz` | The device's current IANA zone |
-| `lat`, `lng`, `accuracy_m` | Latest position if place is on and a fix is fresh (spec 10) |
-| `place_id` | Resolved on device (spec 10) |
-| `source` | `app` |
+| Field                      | Value                                                         |
+| -------------------------- | ------------------------------------------------------------- |
+| `written_at`               | Device clock at the tap of the stamp (or the backdated value) |
+| `tz`                       | The device's current IANA zone                                |
+| `lat`, `lng`, `accuracy_m` | Latest position if place is on and a fix is fresh (spec 10)   |
+| `place_id`                 | Resolved on device (spec 10)                                  |
+| `source`                   | `app`                                                         |
 
 ## Reading and editing a thought
 

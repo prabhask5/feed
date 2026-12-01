@@ -3,6 +3,7 @@
 ## Image
 
 - `Dockerfile`, multi-stage on `node:24-bookworm-slim`: the runtime holds Next's standalone output, `public/` (baked art, geocoder data, fonts) and, in a separate layer, the embedding model (spec 14) with its checksum; runs as `node`, exposes 3000, `VOLUME /data`, health check on `/api/v1/health`.
+- The JavaScript is the same for every architecture, so the build stages run once on the building machine's own architecture and only the runtime stage is made per target. The two variants are the Dockerfile targets `full` (the default) and `lite`.
 - Two tags per release: `feed` (full) and `feed-lite` (no embedding model, about 150 MB smaller), published to GHCR for amd64 and arm64.
 - `docker-compose.yml` runs it locally; any host that runs a container with a volume at `/data` and HTTPS in front of port 3000 works. Serverless platforms (Vercel and the like) are not supported: the app needs the on-disk config and the job loop. This is said in the README with the reason.
 
@@ -16,7 +17,7 @@
 
 - `/demo` runs the real interface on an invented archive generated in the browser from a seed (spec 19), held in memory: the outbox neither stores nor sends, no Supabase client is created, no geolocation. A cookie (`fd-demo`) lets the shells open without a session.
 - The demo archive is written to look good: ten years of believable, varied, invented thoughts (not lorem ipsum), sketches drawn by the toolkit's sketch generator, places across a few invented-but-plausible life moves, replies, prompts. It is what screenshots and visual baselines are made from.
-- `FEED_DEMO_ONLY=true` turns the whole instance into the demo (previews).
+- `FEED_DEMO_ONLY=true` turns the whole instance into the demo (previews): every page redirects to `/demo`, the health endpoint reports `"mode": "demo"`, and every other API route answers 404 with the code `demo_only`.
 
 ## Supabase
 
@@ -25,13 +26,13 @@
 
 ## Monitoring and backups
 
-- `/api/v1/health` reports `ok` / `degraded` (Supabase unreachable, migrations pending, job loop stalled) for an Uptime Kuma HTTP keyword monitor.
+- `/api/v1/health` answers `{ "status", "mode", "checks" }` and reports `ok` / `degraded` (Supabase unreachable, migrations pending, job loop stalled) for an Uptime Kuma HTTP keyword monitor.
 - Backups: everything that matters is in Postgres (the owner's server backs up Supabase databases) and `/data` (config and secret). The README's backup section names both. Each device's local store is a mirror, not a backup, except for unsent outbox entries.
 
 ## Acceptance criteria
 
 - [ ] Image builds for both architectures, runs as non-root, passes its health check, and survives a restart with `/data` (CI `images` job).
 - [ ] `feed-lite` has no model and meaning reports unavailable (e2e against the lite image).
-- [ ] `FEED_DEMO_ONLY=true`: no setup, no Supabase calls, the demo archive (e2e network assertion).
+- [x] `FEED_DEMO_ONLY=true`: no setup, no Supabase calls, the demo archive (e2e network assertion). (`tests/e2e/demo-only.spec.ts`)
 - [ ] Health endpoint states (unit + e2e).
 - [ ] Deployed to the owner's Dokploy with auto-deploy and a working preview (owner-verified, recorded in CLAUDE.md §5).

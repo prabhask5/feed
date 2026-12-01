@@ -1,0 +1,10 @@
+node_modules
+.next
+.turbo
+dist
+pnpm-lock.yaml
+apps/web/public
+docs/configuration.md
+tests/test-results
+tests/playwright-report
+tests/**/.tmp

@@ -1,0 +1,98 @@
+:root {
+  color-scheme: light dark;
+  --paper: #f6f1e4;
+  --ink: #26221c;
+  --graphite: #5d564b;
+  --rule: #d9d0bb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16130f;
+    --ink: #ece6d8;
+    --graphite: #a9a08f;
+    --rule: #37322a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    1.0625rem/1.6 "Iowan Old Style",
+    "Palatino Linotype",
+    Palatino,
+    Georgia,
+    serif;
+}
+
+main {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 3rem) 1.5rem calc(env(safe-area-inset-bottom) + 4rem);
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 2.5rem 0 0.75rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--graphite);
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.quiet {
+  color: var(--graphite);
+}
+
+.page {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thought {
+  margin: 0 0 1.25rem;
+}
+
+.thought p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.stamp {
+  display: block;
+  font:
+    0.75rem/1.5 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}

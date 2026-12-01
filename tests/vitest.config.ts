@@ -1,0 +1,33 @@
+import { defineConfig } from "vitest/config";
+
+// Projects are discovered by glob: a test file added under tests/unit, tests/build or
+// tests/db runs with no further configuration. Run one with `--project` (root package.json).
+export default defineConfig({
+  root: import.meta.dirname,
+  test: {
+    // A stray `.only` must fail the run instead of silently skipping every other test.
+    allowOnly: false,
+    projects: [
+      {
+        extends: true,
+        test: { name: "unit", include: ["unit/**/*.test.ts"], environment: "node" },
+      },
+      {
+        // Assertions over the output of `pnpm build`.
+        extends: true,
+        test: { name: "build", include: ["build/**/*.test.ts"], environment: "node" },
+      },
+      {
+        extends: true,
+        test: {
+          name: "db",
+          include: ["db/**/*.test.ts"],
+          // The suites share one database.
+          fileParallelism: false,
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+    ],
+  },
+});

@@ -1,0 +1,76 @@
+{
+  "name": "feed",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@feed/web",
+    "dev:seed": "node tests/support/seed.ts",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck && tsc --noEmit -p tests && tsc --noEmit -p scripts",
+    "lint": "turbo run lint && eslint tests scripts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "knip": "knip",
+    "hygiene": "bash scripts/check-hygiene.sh",
+    "links": "node scripts/check-links.mjs",
+    "docs:config": "node scripts/generate-configuration-doc.ts",
+    "budgets": "node scripts/check-budgets.mjs",
+    "test": "vitest run --config tests/vitest.config.ts --project unit",
+    "test:build": "vitest run --config tests/vitest.config.ts --project build",
+    "test:db": "vitest run --config tests/vitest.config.ts --project db --passWithNoTests",
+    "test:e2e": "playwright test --config tests/playwright.config.ts",
+    "test:visual": "playwright test --config tests/layers.config.ts --project visual --pass-with-no-tests",
+    "test:perf": "playwright test --config tests/layers.config.ts --project perf --pass-with-no-tests",
+    "test:offline": "playwright test --config tests/layers.config.ts --project offline --pass-with-no-tests",
+    "test:image": "bash tests/image/smoke.sh"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@feed/shared": "workspace:*",
+    "@next/eslint-plugin-next": "^16.4.6",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "knip": "^6.49.0",
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.13",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "knip": {
+    "workspaces": {
+      ".": {
+        "entry": [
+          "scripts/*.{mjs,ts}",
+          "tests/**/*.{test,spec}.ts",
+          "tests/support/*.ts",
+          "tests/*.config.ts",
+          "tests/e2e/support/*.{ts,mjs}"
+        ],
+        "project": [
+          "scripts/**",
+          "tests/**"
+        ]
+      },
+      "apps/web": {
+        "project": [
+          "**/*.{ts,tsx}"
+        ]
+      },
+      "packages/*": {
+        "project": [
+          "src/**/*.ts"
+        ]
+      }
+    }
+  }
+}

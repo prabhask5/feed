@@ -1,0 +1,34 @@
+{
+  "bundle": {
+    "initialJsHomeKb": 150,
+    "initialJsOtherKb": 190,
+    "criticalCssAndFontsKb": 90,
+    "bakedArtKb": 600,
+    "geocoderKb": 2500,
+    "mapTilesFirstTierKb": 400
+  },
+  "timing": {
+    "timeToCursorColdMs": 400,
+    "timeToCursorWarmMs": 100,
+    "stampToComposerMs": 100,
+    "thoughtDurableMs": 50,
+    "searchKeystrokeMs": 50,
+    "almanacFromCacheMs": 150,
+    "almanacRecomputeMs": 800,
+    "firstSyncTodayMs": 1000
+  },
+  "frames": {
+    "scrollP95Ms": 8.3,
+    "scrollMaxMs": 16.7,
+    "blankFrames": 0,
+    "longTaskMs": 50,
+    "longTaskInteractionMs": 16,
+    "sketchLatencyFrames": 1
+  },
+  "memory": {
+    "heapAfterTenYearsMb": 150
+  },
+  "layout": {
+    "cls": 0
+  }
+}

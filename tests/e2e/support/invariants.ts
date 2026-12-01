@@ -1,0 +1,106 @@
+// Screen-wide invariants: what must be true of any screen, whatever the test was about
+// (spec 19). They are checked at the end of every e2e test by the `page` fixture.
+//
+//   console       nothing is logged as an error and nothing throws
+//   third-party   no request leaves for an origin that is not the instance or its Supabase
+//   axe           no accessibility violation
+//   long-task     once the page has loaded, the main thread never runs one task for longer
+//                 than the budget (starting the framework is bounded by time to cursor)
+//   layout-shift  nothing on screen moves after it is painted
+//
+// The last two are measured with the Long Tasks and Layout Instability APIs, which only
+// Chromium implements; the other engines run the first three.
+import { readFileSync } from "node:fs";
+import { AxeBuilder } from "@axe-core/playwright";
+import { type Page } from "@playwright/test";
+import { fromRoot } from "../../support/paths.ts";
+
+const budgets = JSON.parse(readFileSync(fromRoot("budgets.json"), "utf8")) as {
+  frames: { longTaskMs: number };
+  layout: { cls: number };
+};
+
+interface Measured {
+  /** When the `load` event fired, on the timeline of the entries below. */
+  loaded: number;
+  /** Each long task: when it started, and how long it ran, in milliseconds. */
+  longTasks: { start: number; ms: number }[];
+  shift: number;
+}
+
+/** Runs in the page before any of its scripts. */
+function observe(): void {
+  const measured: Measured = { loaded: Infinity, longTasks: [], shift: 0 };
+  // The event's own time stamp: it is on the entries' timeline even when a test fakes the clock.
+  addEventListener("load", (event) => (measured.loaded = event.timeStamp), { once: true });
+  (window as unknown as { __invariants: Measured }).__invariants = measured;
+  const supported = PerformanceObserver.supportedEntryTypes ?? [];
+  if (supported.includes("longtask")) {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        measured.longTasks.push({ start: entry.startTime, ms: Math.round(entry.duration) });
+      }
+    }).observe({ type: "longtask", buffered: true });
+  }
+  if (supported.includes("layout-shift")) {
+    // A shift is excused only by something the person did in the half second before it. The
+    // entry's own `hadRecentInput` is not used: it is also set after the viewport is sized,
+    // which device emulation does on every navigation, and would hide the shifts of a load.
+    let lastInput = -Infinity;
+    for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+      addEventListener(type, (event) => (lastInput = event.timeStamp), {
+        capture: true,
+        passive: true,
+      });
+    }
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[]) {
+        if (entry.startTime - lastInput > 500) measured.shift += entry.value;
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  }
+}
+
+const loopback = (url: URL) => url.hostname === "127.0.0.1" || url.hostname === "localhost";
+
+export interface Watch {
+  /** One line per broken invariant, each starting with the invariant's name. */
+  problems(): Promise<string[]>;
+}
+
+/** Starts watching a page. Call before it navigates. */
+export async function watch(page: Page): Promise<Watch> {
+  const seen: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") seen.push(`console: ${message.text()}`);
+  });
+  page.on("pageerror", (error) => seen.push(`console: uncaught ${error.message}`));
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (/^https?:$/.test(url.protocol) && !loopback(url)) seen.push(`third-party: ${url.origin}`);
+  });
+  await page.addInitScript(observe);
+
+  return {
+    async problems() {
+      const found = [...seen];
+      const measured = await page.evaluate(async () => {
+        // Let the observers deliver what they have buffered.
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        const { __invariants: all } = window as unknown as { __invariants?: Measured };
+        return all && { ...all, longTasks: all.longTasks.filter((t) => t.start >= all.loaded) };
+      });
+      for (const { ms } of measured?.longTasks ?? []) {
+        if (ms > budgets.frames.longTaskMs) found.push(`long-task: ${ms} ms`);
+      }
+      if ((measured?.shift ?? 0) > budgets.layout.cls) {
+        found.push(`layout-shift: ${measured?.shift.toFixed(4)}`);
+      }
+      const axe = await new AxeBuilder({ page }).analyze();
+      for (const violation of axe.violations) {
+        found.push(`axe: ${violation.id} (${violation.nodes.length})`);
+      }
+      return [...new Set(found)];
+    },
+  };
+}

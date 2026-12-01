@@ -14,11 +14,11 @@ Inspirations: artists' sketchbooks and field journals, Moleskine and Midori note
 
 The design milestone (M1) builds three directions as working screens on the same demo archive. They share the toolkit below and differ in paper, palette, lettering and how maximal the collage is.
 
-| Direction | Paper and tools | Character |
-|---|---|---|
-| **A — Field notebook** | Cream dot-grid stock, graphite pencil, one black ink, a red pencil for accents, a ribbon bookmark | Quiet, precise, elegant; the most restrained |
-| **B — Scrapbook** | Mixed scraps: index cards, torn lined paper, kraft tags, graph paper; washi tape, paper clips, rubber stamps in several inks; coloured pencil doodles | Playful and collected; the most maximal |
-| **C — Artist's sketchbook** | Heavy toothy off-white paper, charcoal and graphite, loose watercolour washes as accents, big gestural hand lettering | Expressive and painterly |
+| Direction                   | Paper and tools                                                                                                                                       | Character                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **A — Field notebook**      | Cream dot-grid stock, graphite pencil, one black ink, a red pencil for accents, a ribbon bookmark                                                     | Quiet, precise, elegant; the most restrained |
+| **B — Scrapbook**           | Mixed scraps: index cards, torn lined paper, kraft tags, graph paper; washi tape, paper clips, rubber stamps in several inks; coloured pencil doodles | Playful and collected; the most maximal      |
+| **C — Artist's sketchbook** | Heavy toothy off-white paper, charcoal and graphite, loose watercolour washes as accents, big gestural hand lettering                                 | Expressive and painterly                     |
 
 Each direction must show at least: the feed (phone and desktop, day pages, a year title page, thoughts with and without sketches, with and without place), the composer mid-write and the stamp moment, a sketch in progress, search results, an explore screen (places map), the almanac of a year, the lock screen, and the night theme of the feed.
 
@@ -32,11 +32,11 @@ Night is not grey-on-dark UI. It is a **black-paper sketchbook**: deep warm blac
 
 Three roles, all self-hosted (`woff2`, subset, `font-display: swap` with metric-compatible fallbacks so nothing shifts):
 
-| Role | Use | Candidates (open licence) |
-|---|---|---|
-| **Reading** | Thought text, long reading | Newsreader, Literata, Source Serif 4, Fraunces (text optical size), iA Writer Quattro |
-| **Hand** | Dates, years, headings, margin notes, empty states | Caveat, Kalam, Gaegu, Shadows Into Light, Reenie Beanie; or a face drawn for this app with the toolkit |
-| **Stamp** | Date/time/place stamps, labels | Courier Prime, Special Elite, a condensed grotesque inked through the stamp texture |
+| Role        | Use                                                | Candidates (open licence)                                                                              |
+| ----------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Reading** | Thought text, long reading                         | Newsreader, Literata, Source Serif 4, Fraunces (text optical size), iA Writer Quattro                  |
+| **Hand**    | Dates, years, headings, margin notes, empty states | Caveat, Kalam, Gaegu, Shadows Into Light, Reenie Beanie; or a face drawn for this app with the toolkit |
+| **Stamp**   | Date/time/place stamps, labels                     | Courier Prime, Special Elite, a condensed grotesque inked through the stamp texture                    |
 
 Numerals in statistics are tabular. Hand lettering for the large year titles is **drawn, not typed**: each year's numerals are composed from the toolkit's sketchy strokes, so 2027 and 2072 look hand made and differ slightly from each other. The design milestone may replace the hand face with lettering drawn for the app if the candidates feel stock.
 
@@ -58,11 +58,11 @@ Every picture in the app is made with this toolkit, so all of them share one han
 
 Pillar 1 outranks pillar 2. The art must be designed for the frame budget, not optimised after. Allowed techniques by context:
 
-| Context | Allowed | Not allowed |
-|---|---|---|
-| Anything visible during scroll or typing | Baked image tiles; static SVG path data memoized by seed; CSS `transform`/`opacity` animation; `background-image` tiles; `mask-image` with baked masks | Live SVG filters (`feTurbulence`, `feDisplacementMap`, `feGaussianBlur`); `filter: blur()` or `backdrop-filter` over moving content; layout-affecting animation; per-frame JS drawing; box-shadow animation |
-| One-off moments (the stamp, opening a year, riffle) | A short canvas or SVG animation, ≤ 600 ms, interruptible, after first paint | Anything that blocks input or delays the next frame of scroll |
-| Off-screen / idle | Generating and caching art for items about to appear | Generating art for the whole archive up front |
+| Context                                             | Allowed                                                                                                                                                | Not allowed                                                                                                                                                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anything visible during scroll or typing            | Baked image tiles; static SVG path data memoized by seed; CSS `transform`/`opacity` animation; `background-image` tiles; `mask-image` with baked masks | Live SVG filters (`feTurbulence`, `feDisplacementMap`, `feGaussianBlur`); `filter: blur()` or `backdrop-filter` over moving content; layout-affecting animation; per-frame JS drawing; box-shadow animation |
+| One-off moments (the stamp, opening a year, riffle) | A short canvas or SVG animation, ≤ 600 ms, interruptible, after first paint                                                                            | Anything that blocks input or delays the next frame of scroll                                                                                                                                               |
+| Off-screen / idle                                   | Generating and caching art for items about to appear                                                                                                   | Generating art for the whole archive up front                                                                                                                                                               |
 
 - Geometry for a thought's decoration is generated when it enters the overscan of the virtual list, in the query worker or an idle callback, and kept in an LRU cache keyed by `(seed, variant, theme)`.
 - The whole baked art set (all stocks, masks, tape, stamps, map tiles for the first zoom tier) is ≤ 600 KB and is precached by the service worker after first launch, never on the critical path; the critical path carries one paper tile and the three fonts' subsets.

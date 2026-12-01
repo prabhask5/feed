@@ -12,7 +12,7 @@ The repository ends as a public, solo-maintained open-source project, in the sty
 
 ## Hygiene (`scripts/check-hygiene.sh`)
 
-The rules of the owner's other projects: `top-level`, `stray-file`, `large-file` (> 512 KB, except the lock file and the geocoder data), `binary` (only images, fonts, baked art and the geocoder data), `debug-output`, `todo-marker` (only `TODO(M<n>)`), `commented-out-code`, `skipped-test` (needs `reason:`), `unpinned-action`, `personal-data`. `--release` adds the end-state checks above.
+The rules of the owner's other projects: `top-level`, `stray-file`, `large-file` (> 512 KB, except the lock file and the geocoder data), `binary` (only images, fonts, baked art and the geocoder data), `debug-output`, `todo-marker` (only `TODO(M<n>)`), `commented-out-code`, `skipped-test` (needs `reason:`), `unpinned-action`, `personal-data` (an email address outside `example.com`, a home directory path), `test-location` (a test file outside `tests/`). `--release` adds the end-state checks above: `release-leftover`, `unticked-box`, `milestone-wording`, and no to-do marker of any form. Each problem is printed as `✗ <rule>: <where>`.
 
 ## Repository settings (owner)
 
@@ -20,7 +20,7 @@ Squash merge only, delete branches on merge, a ruleset on `main` requiring `requ
 
 ## Acceptance criteria
 
-- [ ] `check-hygiene.sh` (normal and `--release`) tested against a fixture repository that breaks each rule once.
-- [ ] Every docs link resolves (link check in `static`).
+- [x] `check-hygiene.sh` (normal and `--release`) tested against a fixture repository that breaks each rule once. (`tests/unit/hygiene.test.ts`)
+- [x] Every docs link resolves (link check in `static`). (`scripts/check-links.mjs`)
 - [ ] A fresh clone builds and passes CI with only Node, pnpm and Docker installed.
 - [ ] `v1.0.0` tagged, images published, release notes written.

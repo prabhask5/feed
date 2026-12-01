@@ -3,6 +3,7 @@
 Ordered. Each milestone names the spec sections it implements; their acceptance criteria are the definition of done. Tick a box only when its test exists and passes, and name the test next to it.
 
 **The goal is a public, solo-maintained open-source repository with no artifacts of how it was built** ([spec 21](spec/21-public-readiness.md)). **Every milestone ends clean**, with the same cleanup pass as its last box, mostly enforced by `scripts/check-hygiene.sh`:
+
 - remove any stub, shim or fallback the milestone superseded;
 - no debug output, commented-out code, or untracked to-dos (allowed only as `TODO(M<n>)`, removed by that milestone);
 - decisions are written into the spec **as fact**; scratch code and notes deleted;
@@ -11,22 +12,26 @@ Ordered. Each milestone names the spec sections it implements; their acceptance 
 
 **Every milestone keeps the budgets green** ([spec 17](spec/17-performance.md)). From M2 on, each milestone that adds a screen adds its performance trace and visual baselines in the same pull request.
 
-**Order rationale:** deployment and previews first, so the owner can review the look on the phone from the start. Then the art and design system *before* the data layer, because the look is the product and every feature is built inside it, and because the design can be judged on the demo archive with no backend. The performance harness lands with the design system, so the art is shaped by its budgets from day one rather than tuned after. Then the local-first data core, then features in the order the owner will use them: capture and the feed, sketching, place, search, the almanac, sparks, meaning. A dedicated performance pass on a real iPhone and the release close it.
+**Order rationale:** deployment and previews first, so the owner can review the look on the phone from the start. Then the art and design system _before_ the data layer, because the look is the product and every feature is built inside it, and because the design can be judged on the demo archive with no backend. The performance harness lands with the design system, so the art is shaped by its budgets from day one rather than tuned after. Then the local-first data core, then features in the order the owner will use them: capture and the feed, sketching, place, search, the almanac, sparks, meaning. A dedicated performance pass on a real iPhone and the release close it.
 
 ## M0 — Scaffold, CI and previews
+
 Specs: CLAUDE.md, 02, 18 (image, Dokploy, previews, demo-only mode), 19 (CI skeleton, seeds `small` and `demo`), 20, 21
-- [ ] pnpm + Turborepo workspace with every package of CLAUDE.md §2 as an empty, typechecked package; Next.js app with one static shell page
-- [ ] `tests/` layout, Vitest and Playwright configs, the e2e invariants (no console errors, no long tasks, no third-party requests, no layout shift, axe) and their meta-test
-- [ ] Seed generator: deterministic `small` and `demo` archives; the `demo` corpus written to read like a real person's ten years
-- [ ] CI with every job of spec 19 (jobs with nothing to test yet pass trivially) and `required`; `budgets.json` and `check-budgets.mjs` with the bundle budgets; Dependabot; Actions pinned
-- [ ] `check-hygiene.sh` (normal and `--release`) with its fixture tests, test-location guard, link check
-- [ ] Dockerfile (full/lite targets), compose file, health endpoint; `FEED_DEMO_ONLY` mode serving a placeholder demo page
+
+- [x] pnpm + Turborepo workspace with every package of CLAUDE.md §2 as an empty, typechecked package; Next.js app with one static shell page (`pnpm typecheck`; `tests/e2e/shell.spec.ts`)
+- [x] `tests/` layout, Vitest and Playwright configs, the e2e invariants (no console errors, no long tasks, no third-party requests, no layout shift, axe) and their meta-test (`tests/e2e/invariants.spec.ts`)
+- [x] Seed generator: deterministic `small` and `demo` archives; the `demo` corpus written to read like a real person's ten years (`tests/unit/seed.test.ts`)
+- [x] CI with every job of spec 19 (jobs with nothing to test yet pass trivially) and `required`; `budgets.json` and `check-budgets.mjs` with the bundle budgets; Dependabot; Actions pinned (`.github/workflows/ci.yml`; `scripts/check-budgets.mjs` in the `build` job; `unpinned-action` in `tests/unit/hygiene.test.ts`)
+- [x] `check-hygiene.sh` (normal and `--release`) with its fixture tests, test-location guard, link check (`tests/unit/hygiene.test.ts`; `pnpm links`)
+- [x] Dockerfile (full/lite targets), compose file, health endpoint; `FEED_DEMO_ONLY` mode serving a placeholder demo page (`tests/image/smoke.sh`; `tests/e2e/demo-only.spec.ts`; `tests/e2e/health.spec.ts`; `tests/unit/health.test.ts`)
 - [ ] Dokploy Application with auto-deploy and `preview`-label previews in demo-only mode (owner actions listed in the PR)
-- [ ] `LICENSE`, `SECURITY.md`, `CHANGELOG.md`, README saying what exists so far
-- [ ] Cleanup pass
+- [x] `LICENSE`, `SECURITY.md`, `CHANGELOG.md`, README saying what exists so far (`pnpm links`)
+- [x] Cleanup pass (`pnpm hygiene`, `pnpm knip`)
 
 ## M1 — Art toolkit and three directions (owner picks the look)
+
 Specs: 03 (toolkit, directions, motion, process steps 1–2), 01 (screens, words)
+
 - [ ] `packages/paper`: sketchy stroke, fills, paper stocks (baked), edges, attachments, stamps, 60+ ornaments, sky sketches, chart primitives; all deterministic with unit tests; `pnpm bake` reproducible with the drift check
 - [ ] `/design` specimen page of every primitive in both themes
 - [ ] Font candidates self-hosted and subset; a type specimen per direction
@@ -37,7 +42,9 @@ Specs: 03 (toolkit, directions, motion, process steps 1–2), 01 (screens, words
 - [ ] Cleanup pass
 
 ## M2 — Design system, shell and the performance harness
+
 Specs: 03 (tokens, components, icons, night, motion, baselines), 07 (layout, virtualization, scrubber on demo data), 16 (manifest, icons, splash, safe areas, service worker shell), 17 (harness and budgets)
+
 - [ ] Tokens and components in the approved direction; drawn icons; night theme
 - [ ] Feed shell on the demo archive: pages, year title pages, months, quiet gaps, pinned strip, virtualized scroll with off-main-thread heights, scrubber, jump to date
 - [ ] The stamp and other motions, reduced-motion variants
@@ -47,7 +54,9 @@ Specs: 03 (tokens, components, icons, night, motion, baselines), 07 (layout, vir
 - [ ] Cleanup pass
 
 ## M3 — Data, auth and lock
+
 Specs: 04, 05, 02 (configuration), 15 (API foundation)
+
 - [ ] Migrations for every table, trigger, index and policy; `seq` with the concurrency test; tags and time-zone parity fixtures
 - [ ] Setup wizard, encrypted config, passcode sign-in, lockout, `RESET_PASSCODE`, sessions, devices, API tokens
 - [ ] Lock screen with offline verifier, timeout, optional WebAuthn unlock; no thought text in the DOM while locked
@@ -55,28 +64,36 @@ Specs: 04, 05, 02 (configuration), 15 (API foundation)
 - [ ] Cleanup pass
 
 ## M4 — Local-first core
+
 Specs: 06, 16 (offline, updates, storage persistence)
+
 - [ ] `packages/local`: store, versioned upgrades, outbox with dead letters, sync worker (send, pull by `seq`, initial newest-first pass, Realtime trigger), multi-tab leader
 - [ ] Every acceptance test of spec 06, including the two-device offline convergence test and the large first sync
 - [ ] The whole app opens and reads offline after one online launch; updates activate on next launch
 - [ ] Cleanup pass
 
 ## M5 — Capture and the real feed
+
 Specs: 08, 07 (on real data)
+
 - [ ] Composer: time to cursor budgets, drafts, tags and emphasis, stamp, backdating
 - [ ] Thought view, edit with revisions and diff, delete/Undo/trash/purge, swipe and long-press actions, pin
 - [ ] Feed on real synced data with every spec 07 criterion; scroll restoration
 - [ ] Cleanup pass
 
 ## M6 — Sketching
+
 Specs: 09
+
 - [ ] `packages/ink`: input with coalesced/predicted events, pressure, palm rejection, tools, inks, undo/redo, zoom
 - [ ] Encoding in a worker, storage, on-demand fetch and cache, SVG rendering in the feed, night re-colouring, replay
 - [ ] Latency and long-task budgets for drawing
 - [ ] Cleanup pass
 
 ## M7 — Place, weather and sky
+
 Specs: 10
+
 - [ ] Location switch and fix handling (late fixes), offline geocoder data build and lookup, place reuse and rename, coordinate clearing
 - [ ] Server place refinement and weather jobs (off by default), with fakes in tests
 - [ ] Moon, sun and seasons; stamps and day headers show them
@@ -84,40 +101,52 @@ Specs: 10
 - [ ] Cleanup pass
 
 ## M8 — Search and explore
+
 Specs: 11
+
 - [ ] Query worker, incremental persisted index, query language, highlighted results with the year histogram, budgets
 - [ ] On this day (and its feed note), riffle, places map with baked pencil coastlines, the clock, the index, word lens, sketchbook, threads, echoes (without meaning)
 - [ ] Offline suite covers all of it
 - [ ] Cleanup pass
 
 ## M9 — Almanac
+
 Specs: 12
+
 - [ ] Life page and year books with every statistic, drawn charts with accessible tables, incremental caching, parity with SQL
 - [ ] Visual baselines and budgets
 - [ ] Cleanup pass
 
 ## M10 — Sparks, import, export and print
+
 Specs: 13, 15
+
 - [ ] Prompt deck, replies to past self and threads, nudges via web push, the iOS Shortcut (documented and tested against the API), `/new?text=`
 - [ ] Export zip, import of every format with preview and idempotency, the full API, the printable year
 - [ ] Cleanup pass
 
 ## M11 — Meaning
+
 Specs: 14
+
 - [ ] Model chosen by benchmark and recorded; meaning job with CPU cap; pgvector migration when switched on
 - [ ] Related thoughts, search by meaning, constellation with UMAP coordinates synced and an offline canvas at frame budget, themes over time
 - [ ] `feed-lite` image without the model
 - [ ] Cleanup pass
 
 ## M12 — Performance and polish on a real iPhone
+
 Specs: 17, 16, 03
+
 - [ ] Owner runs the large seed on a real iPhone (Owner action): time to cursor, scroll, search, almanac, drawing measured and recorded in CLAUDE.md §5; every miss fixed
 - [ ] A design polish pass with the owner on the preview: every screen, both themes; baselines updated with approval
 - [ ] Soak test (20 minutes of mixed use) flat in memory
 - [ ] Cleanup pass
 
 ## M13 — Release and the homelab
+
 Specs: 21, 18
+
 - [ ] Production deployment at the owner's domain with Uptime Kuma monitor and backups noted (Owner actions)
 - [ ] README with screenshots from the demo, docs of spec 21, release notes; images published for both architectures
 - [ ] `check-hygiene.sh --release` green: milestone and workflow files removed, spec in the present tense with every box ticked
