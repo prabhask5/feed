@@ -1,0 +1,16 @@
+node_modules
+.next
+.turbo
+dist
+coverage
+*.tsbuildinfo
+.DS_Store
+.env
+.env.local
+/data
+apps/web/.data
+next-env.d.ts
+tests/test-results
+tests/playwright-report
+tests/**/.tmp
+.claude/settings.local.json

@@ -1,0 +1,87 @@
+// The meta-test of spec 19: a deliberately bad page fails each invariant, and only that one.
+import { type Page } from "@playwright/test";
+import { expect, test } from "./support/fixtures.ts";
+import { type Watch } from "./support/invariants.ts";
+
+test.use({ checkInvariants: false });
+
+const page = (body: string) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A bad page</title></head>
+   <body><main><h1>A page</h1>${body}</main></body></html>`;
+
+const BAD: Record<string, string> = {
+  console: page(`<script>console.error("something broke")</script>`),
+  thrown: page(`<script>setTimeout(() => { throw new Error("nobody caught this") })</script>`),
+  "third-party": page(`<script>fetch("https://tracker.example.com/collect")</script>`),
+  axe: page(`<button></button>`),
+  "long-task": page(
+    `<script>addEventListener("load", () => setTimeout(() => {
+       const until = performance.now() + 150; while (performance.now() < until);
+     }, 100))</script>`,
+  ),
+  "layout-shift": page(
+    `<p id="moved">This paragraph is pushed down.</p>
+     <script>
+       // After the paragraph has been painted, so that moving it is a shift.
+       const shift = () => {
+         const late = document.createElement("div"); late.style.height = "200px";
+         document.getElementById("moved").before(late);
+       };
+       addEventListener("load", () =>
+         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(shift, 200))));
+     </script>`,
+  ),
+  clean: page(`<p>Nothing wrong here.</p>`),
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/bad/*", (route) => {
+    const name = new URL(route.request().url()).pathname.split("/").pop() ?? "";
+    return route.fulfill({ contentType: "text/html", body: BAD[name] ?? "" });
+  });
+  await page.route("https://tracker.example.com/**", (route) => route.fulfill({ body: "ok" }));
+});
+
+async function problemsOn(page: Page, invariants: Watch, name: string): Promise<string[]> {
+  await page.goto(`/bad/${name}`);
+  await page.waitForTimeout(800);
+  return invariants.problems();
+}
+
+test("a clean page passes", async ({ page, invariants }) => {
+  expect(await problemsOn(page, invariants, "clean")).toEqual([]);
+});
+
+test("an error in the console fails", async ({ page, invariants }) => {
+  expect(await problemsOn(page, invariants, "console")).toEqual(["console: something broke"]);
+});
+
+test("an uncaught exception fails", async ({ page, invariants }) => {
+  const problems = await problemsOn(page, invariants, "thrown");
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toMatch(/^console: uncaught .*nobody caught this/);
+});
+
+test("a request to a third party fails", async ({ page, invariants }) => {
+  expect(await problemsOn(page, invariants, "third-party")).toEqual([
+    "third-party: https://tracker.example.com",
+  ]);
+});
+
+test("an accessibility violation fails", async ({ page, invariants }) => {
+  expect(await problemsOn(page, invariants, "axe")).toEqual(["axe: button-name (1)"]);
+});
+
+test("a long task fails", async ({ page, invariants, browserName }) => {
+  test.skip(browserName !== "chromium", "reason: only Chromium has the Long Tasks API");
+  const problems = await problemsOn(page, invariants, "long-task");
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toMatch(/^long-task: 1\d\d ms$/);
+});
+
+test("a layout shift fails", async ({ page, invariants, browserName }) => {
+  test.skip(browserName !== "chromium", "reason: only Chromium has the Layout Instability API");
+  const problems = await problemsOn(page, invariants, "layout-shift");
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toMatch(/^layout-shift: 0\.\d+$/);
+});

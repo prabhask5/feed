@@ -17,13 +17,13 @@ Export of the 200,000 seed completes in under a minute on a phone and never bloc
 
 From Settings, a file picker; preview of what will be imported (count, date range, a sample) before anything is written; imported thoughts go through the outbox like any other (idempotent by a stable id derived from source and content, so importing the same file twice adds nothing).
 
-| Format | Notes |
-|---|---|
-| Feed export (`.zip` or `thoughts.jsonl`) | Lossless round trip |
-| Markdown / plain text | One file per day or one big file; dates from headings or front matter (`# 2019-03-14`, `## 9:41 pm`), configurable pattern; undated lines use the file date |
-| CSV | Columns mapped in the preview (date/time, text, optional place, lat, lng) |
-| Day One JSON | Text, dates, time zone, location |
-| Apple Notes | Via a text export (one note → one thought with the note's date) |
+| Format                                   | Notes                                                                                                                                                       |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feed export (`.zip` or `thoughts.jsonl`) | Lossless round trip                                                                                                                                         |
+| Markdown / plain text                    | One file per day or one big file; dates from headings or front matter (`# 2019-03-14`, `## 9:41 pm`), configurable pattern; undated lines use the file date |
+| CSV                                      | Columns mapped in the preview (date/time, text, optional place, lat, lng)                                                                                   |
+| Day One JSON                             | Text, dates, time zone, location                                                                                                                            |
+| Apple Notes                              | Via a text export (one note → one thought with the note's date)                                                                                             |
 
 ## API (`/api/v1`)
 

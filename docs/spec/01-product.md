@@ -10,18 +10,18 @@ You tap the icon on your phone, and before your thumb leaves the glass there is 
 
 ## Screens
 
-| Screen | Route | What it is | Spec |
-|---|---|---|---|
-| Feed | `/` | The endless sketchbook, newest first, with the composer on top | 07, 08 |
-| Compose | sheet over Feed (`/new` deep link) | Write and/or sketch, then stamp | 08, 09 |
-| Thought | `/t/:id` | One thought, its revisions, replies to it, related thoughts, replay of its sketch | 08, 13, 14 |
-| Search | `/search` | The finder: full text, filters, and the explore doorways | 11 |
-| Explore | `/explore/*` | On this day, riffle, places map, the clock, the index, word lens, sketchbook, constellation | 11, 14 |
-| Almanac | `/almanac`, `/almanac/:year` | Statistics across the life and the year book of each year | 12 |
-| Settings | `/settings` | Passcode, lock, place and weather, sparks, meaning, import and export, devices, theme | 05, 10, 13–15 |
-| Lock | `/lock` | Passcode entry | 05 |
-| Setup | `/setup` | First-run wizard | 05, 18 |
-| Demo | `/demo` | The real interface on an invented archive, in memory | 18 |
+| Screen   | Route                              | What it is                                                                                  | Spec          |
+| -------- | ---------------------------------- | ------------------------------------------------------------------------------------------- | ------------- |
+| Feed     | `/`                                | The endless sketchbook, newest first, with the composer on top                              | 07, 08        |
+| Compose  | sheet over Feed (`/new` deep link) | Write and/or sketch, then stamp                                                             | 08, 09        |
+| Thought  | `/t/:id`                           | One thought, its revisions, replies to it, related thoughts, replay of its sketch           | 08, 13, 14    |
+| Search   | `/search`                          | The finder: full text, filters, and the explore doorways                                    | 11            |
+| Explore  | `/explore/*`                       | On this day, riffle, places map, the clock, the index, word lens, sketchbook, constellation | 11, 14        |
+| Almanac  | `/almanac`, `/almanac/:year`       | Statistics across the life and the year book of each year                                   | 12            |
+| Settings | `/settings`                        | Passcode, lock, place and weather, sparks, meaning, import and export, devices, theme       | 05, 10, 13–15 |
+| Lock     | `/lock`                            | Passcode entry                                                                              | 05            |
+| Setup    | `/setup`                           | First-run wizard                                                                            | 05, 18        |
+| Demo     | `/demo`                            | The real interface on an invented archive, in memory                                        | 18            |
 
 Navigation is a desk metaphor rather than a tab bar: on the phone, a slim tool tray at the bottom (pencil = compose, magnifier = search, compass = explore, almanac = book, gear = settings) drawn as hand-drawn objects; on a wide screen, the sketchbook lies open on a desk, with the same tools beside it. The design milestone decides the exact form (spec 03).
 

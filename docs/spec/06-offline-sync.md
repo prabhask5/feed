@@ -6,14 +6,14 @@ Offline is the normal case, not the error case. The app is written as if there w
 
 IndexedDB through a thin typed wrapper (no heavy ORM; `idb` or hand-written). Object stores:
 
-| Store | Key | Holds | Indexes |
-|---|---|---|---|
-| `thoughts` | `id` | Every thought's row (spec 04) minus nothing | `written_at`, `local_date`, `place_id`, `reply_to`, `deleted_at` |
-| `sketches` | `id` | Encoded stroke data, fetched on demand and kept (LRU beyond 200 MB, never evicting unsynced) | — |
-| `places`, `prompts`, `settings` | `id` | Mirrors | — |
-| `outbox` | auto-increment | Pending operations in order | — |
-| `meta` | key | Sync cursor (`seq`), schema version, verifier, index snapshot | — |
-| `search` | chunk | Serialized search index chunks (spec 11) | — |
+| Store                           | Key            | Holds                                                                                        | Indexes                                                          |
+| ------------------------------- | -------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `thoughts`                      | `id`           | Every thought's row (spec 04) minus nothing                                                  | `written_at`, `local_date`, `place_id`, `reply_to`, `deleted_at` |
+| `sketches`                      | `id`           | Encoded stroke data, fetched on demand and kept (LRU beyond 200 MB, never evicting unsynced) | —                                                                |
+| `places`, `prompts`, `settings` | `id`           | Mirrors                                                                                      | —                                                                |
+| `outbox`                        | auto-increment | Pending operations in order                                                                  | —                                                                |
+| `meta`                          | key            | Sync cursor (`seq`), schema version, verifier, index snapshot                                | —                                                                |
+| `search`                        | chunk          | Serialized search index chunks (spec 11)                                                     | —                                                                |
 
 - `navigator.storage.persist()` is requested after the first stamp (iOS Home Screen apps are generally persistent; the result is shown in Settings with what it means).
 - Schema upgrades are versioned migrations of the local store, tested from every earlier version.

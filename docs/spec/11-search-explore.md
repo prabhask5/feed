@@ -13,18 +13,18 @@ A lifetime archive is only worth keeping if you can wander back into it. Search 
 
 Drawn as a page of tabs or a little cabinet of drawers in the approved direction.
 
-| Doorway | What it shows |
-|---|---|
-| **On this day** | Thoughts from today's date in every earlier year, as a stack of pages to leaf through. Also offered as a folded note at the top of the feed when such thoughts exist (dismissible, never nags) |
-| **Riffle** | Flick the pages and land on a random thought (weighted toward older, less-revisited thoughts). Shake to riffle on the phone if motion permission is granted. "Riffle again" and "Show me that day" |
-| **Places** | A hand-drawn map (spec 03 map sketching) with pins sized by count; zoom from the world to a street-level cluster; tap a pin for that place's thoughts in time order. Pins never request tiles from anywhere: the map is the baked pencil coastlines plus the places themselves |
-| **The clock** | A 24-hour clock face drawn on paper with every thought as a dot at its local hour, night hours shaded; tap an hour wedge to read what you think about at 3 am. Also the week: a seven-column version by weekday |
-| **The index** | The back-of-the-book index: every `#tag` and every place, alphabetical, with page references (dates) like a real index; tap a reference to jump |
-| **Word lens** | Type any word: when it first appeared, when it last appeared, a pencil sparkline of its frequency per month across the life, and its peak period with a sample of thoughts. "When did I start thinking about X" |
-| **Sketchbook** | Only the drawings, as a contact sheet of thumbnails by year; tap to open, replay |
-| **Threads** | Chains of replies to past self (spec 13), each drawn as a string connecting scraps across years |
-| **Constellation** | Thoughts as dots arranged by meaning (spec 14, when meaning is on) |
-| **Echoes** | For any thought: others with the same words, place, hour, or (with meaning on) the same idea, across the years |
+| Doorway           | What it shows                                                                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **On this day**   | Thoughts from today's date in every earlier year, as a stack of pages to leaf through. Also offered as a folded note at the top of the feed when such thoughts exist (dismissible, never nags)                                                                                 |
+| **Riffle**        | Flick the pages and land on a random thought (weighted toward older, less-revisited thoughts). Shake to riffle on the phone if motion permission is granted. "Riffle again" and "Show me that day"                                                                             |
+| **Places**        | A hand-drawn map (spec 03 map sketching) with pins sized by count; zoom from the world to a street-level cluster; tap a pin for that place's thoughts in time order. Pins never request tiles from anywhere: the map is the baked pencil coastlines plus the places themselves |
+| **The clock**     | A 24-hour clock face drawn on paper with every thought as a dot at its local hour, night hours shaded; tap an hour wedge to read what you think about at 3 am. Also the week: a seven-column version by weekday                                                                |
+| **The index**     | The back-of-the-book index: every `#tag` and every place, alphabetical, with page references (dates) like a real index; tap a reference to jump                                                                                                                                |
+| **Word lens**     | Type any word: when it first appeared, when it last appeared, a pencil sparkline of its frequency per month across the life, and its peak period with a sample of thoughts. "When did I start thinking about X"                                                                |
+| **Sketchbook**    | Only the drawings, as a contact sheet of thumbnails by year; tap to open, replay                                                                                                                                                                                               |
+| **Threads**       | Chains of replies to past self (spec 13), each drawn as a string connecting scraps across years                                                                                                                                                                                |
+| **Constellation** | Thoughts as dots arranged by meaning (spec 14, when meaning is on)                                                                                                                                                                                                             |
+| **Echoes**        | For any thought: others with the same words, place, hour, or (with meaning on) the same idea, across the years                                                                                                                                                                 |
 
 ## Acceptance criteria
 

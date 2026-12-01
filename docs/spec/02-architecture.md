@@ -29,14 +29,14 @@ Owner's Supabase (Postgres + PostgREST + Realtime + pgvector)
 
 One loop started from `instrumentation.ts`, every 5 s, each job idempotent and resumable:
 
-| Job | What it does | Spec |
-|---|---|---|
-| migrate | applies embedded migrations at boot (retried, never throws) | 04 |
-| place | refines places for thoughts that have coordinates but only a city-level name, if refinement is on | 10 |
-| weather | fills weather for thoughts with coordinates and none yet (live or historical), if weather is on | 10 |
-| meaning | embeds new or edited thoughts, if meaning is on | 14 |
-| nudge | sends the day's nudge push at its random time, if nudges are on | 13 |
-| purge | hard-deletes thoughts in the trash for more than 30 days | 08 |
+| Job     | What it does                                                                                      | Spec |
+| ------- | ------------------------------------------------------------------------------------------------- | ---- |
+| migrate | applies embedded migrations at boot (retried, never throws)                                       | 04   |
+| place   | refines places for thoughts that have coordinates but only a city-level name, if refinement is on | 10   |
+| weather | fills weather for thoughts with coordinates and none yet (live or historical), if weather is on   | 10   |
+| meaning | embeds new or edited thoughts, if meaning is on                                                   | 14   |
+| nudge   | sends the day's nudge push at its random time, if nudges are on                                   | 13   |
+| purge   | hard-deletes thoughts in the trash for more than 30 days                                          | 08   |
 
 ## Configuration
 
@@ -44,7 +44,7 @@ Stellar's model: the setup wizard writes `config.json` (AES-256-GCM, key from `A
 
 ## Acceptance criteria
 
-- [ ] Every page is a static shell: a test builds the app and asserts no page's HTML contains thought text from the seed.
-- [ ] A long-task observer in the e2e suite fails any test in which the main thread runs a task over 50 ms during scroll, typing or search (spec 17).
+- [x] Every page is a static shell: a test builds the app and asserts no page's HTML contains thought text from the seed. (`tests/build/static-shell.test.ts`)
+- [x] A long-task observer in the e2e suite fails any test in which the main thread runs a task over 50 ms once the page has loaded: during scroll, typing, search or navigation (spec 17). (`tests/e2e/support/invariants.ts`; `tests/e2e/invariants.spec.ts` "a long task fails")
 - [ ] Each server job is idempotent: running it twice over the same state changes nothing the second time (db tests per job).
-- [ ] `docs/configuration.md` matches the configuration source (unit test).
+- [x] `docs/configuration.md` matches the configuration source (unit test). (`tests/unit/configuration.test.ts`)

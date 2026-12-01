@@ -1,0 +1,77 @@
+// Every environment variable the server reads. This list is the one source: the table in
+// docs/configuration.md is generated from it, and `.env.example` and the compose file are
+// checked against it.
+
+export interface ConfigVariable {
+  name: string;
+  /** What it does, in one or two sentences of Markdown. */
+  description: string;
+  /** What happens when it is not set. */
+  whenUnset: string;
+}
+
+export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
+  {
+    name: "APP_SECRET",
+    description:
+      "Key that encrypts the saved configuration in `/data/config.json`. Use 32 or more random characters. Changing it later makes the saved configuration unreadable, and setup must be run again.",
+    whenUnset: "One is generated on first run and kept in `/data/secret`.",
+  },
+  {
+    name: "PUBLIC_APP_URL",
+    description: "The public address of the app, for example `https://feed.example.com`.",
+    whenUnset: "Detected from the request and the proxy's forwarding headers.",
+  },
+  {
+    name: "SUPABASE_URL",
+    description: "Base URL of your Supabase, without `/rest/v1` or `/auth/v1`.",
+    whenUnset: "The setup wizard asks for it.",
+  },
+  {
+    name: "SUPABASE_ANON_KEY",
+    description: "The Supabase anon key.",
+    whenUnset: "The setup wizard asks for it.",
+  },
+  {
+    name: "SUPABASE_SERVICE_ROLE_KEY",
+    description: "The Supabase service role key. It is used only on the server.",
+    whenUnset: "The setup wizard asks for it.",
+  },
+  {
+    name: "DATABASE_URL",
+    description:
+      "Direct Postgres connection string, reachable from the container. Lets the app apply its own migrations.",
+    whenUnset: "The setup wizard asks for it; it is optional there too.",
+  },
+  {
+    name: "RESET_PASSCODE",
+    description:
+      "Set to `true` and restart to choose a new passcode in the app, then remove it and restart again. Thoughts are not touched.",
+    whenUnset: "The passcode stays as it is.",
+  },
+  {
+    name: "FEED_DEMO_ONLY",
+    description:
+      "Set to `true` to turn the whole instance into the demo: an invented archive held in the browser, no setup, no Supabase. Used for preview deployments.",
+    whenUnset: "The instance is a real journal, with the demo at `/demo`.",
+  },
+];
+
+/** The text of docs/configuration.md. */
+export function renderConfigurationDoc(): string {
+  const cell = (text: string) => text.replace(/\|/g, "\\|");
+  return [
+    "# Configuration",
+    "",
+    "<!-- Generated from packages/shared/src/configuration.ts by `pnpm docs:config`. Do not edit by hand. -->",
+    "",
+    "Feed needs no environment variables: open it and the setup wizard asks for everything, then keeps it encrypted in the `/data` volume. Every variable below is optional. When one is set it wins over the value the wizard saved, and the wizard shows that field as set by the server.",
+    "",
+    "| Variable | What it does | When it is not set |",
+    "|---|---|---|",
+    ...CONFIG_VARIABLES.map(
+      (v) => `| \`${v.name}\` | ${cell(v.description)} | ${cell(v.whenUnset)} |`,
+    ),
+    "",
+  ].join("\n");
+}

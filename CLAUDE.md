@@ -20,18 +20,18 @@ Out of scope: language-model features of any kind (summaries, chat with the jour
 
 pnpm workspaces + Turborepo, the same shape as the owner's Stellar Planner. Internal packages export TypeScript source and are transpiled by Next; there is no per-package build.
 
-| Path | What it is | Spec |
-|---|---|---|
-| `apps/web` | Next.js App Router app: every screen, the service worker, setup wizard, `/api/v1`, server jobs | 07–16 |
-| `packages/shared` | Pure logic for both server and client: dates and time zones, the thought model, zod schemas, search tokenizer, stats, OpenAPI | 04, 11, 12 |
-| `packages/db` | SQL migrations, the embedded migration bundle and runner, generated table types | 04 |
-| `packages/local` | The on-device store: IndexedDB schema, outbox, sync engine, local search index | 06, 11 |
-| `packages/paper` | The art toolkit: paper and texture generation, the sketchy-stroke engine, hatching, lettering helpers, stamps, ornaments; pure functions that output SVG path data or baked image tiles | 03 |
-| `packages/ink` | The drawing engine for sketches: input, stroke model, rendering, encoding, replay | 09 |
-| `packages/ui-tokens` | `tokens.json` → CSS variables | 03 |
-| `dev/` | Local Supabase stack | 19 |
-| `tests/` | Every test | 19 |
-| `scripts/` | `check-budgets.mjs`, `check-hygiene.sh`, `check-links.mjs`, the asset bakers | 17, 21 |
+| Path                 | What it is                                                                                                                                                                              | Spec       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `apps/web`           | Next.js App Router app: every screen, the service worker, setup wizard, `/api/v1`, server jobs                                                                                          | 07–16      |
+| `packages/shared`    | Pure logic for both server and client: dates and time zones, the thought model, zod schemas, search tokenizer, stats, OpenAPI                                                           | 04, 11, 12 |
+| `packages/db`        | SQL migrations, the embedded migration bundle and runner, generated table types                                                                                                         | 04         |
+| `packages/local`     | The on-device store: IndexedDB schema, outbox, sync engine, local search index                                                                                                          | 06, 11     |
+| `packages/paper`     | The art toolkit: paper and texture generation, the sketchy-stroke engine, hatching, lettering helpers, stamps, ornaments; pure functions that output SVG path data or baked image tiles | 03         |
+| `packages/ink`       | The drawing engine for sketches: input, stroke model, rendering, encoding, replay                                                                                                       | 09         |
+| `packages/ui-tokens` | `tokens.json` → CSS variables                                                                                                                                                           | 03         |
+| `dev/`               | Local Supabase stack                                                                                                                                                                    | 19         |
+| `tests/`             | Every test                                                                                                                                                                              | 19         |
+| `scripts/`           | `check-budgets.mjs`, `check-hygiene.sh`, `check-links.mjs`, the asset bakers                                                                                                            | 17, 21     |
 
 ### Data flow
 
@@ -69,6 +69,7 @@ Rules:
 - **Art is cooked, not simmered.** Anything procedural (paper grain, sketchy outlines, hatching, ornaments, stamps) is computed once: at build time into baked assets in `apps/web/public/art/`, or at first use and memoized by a stable seed. Nothing artistic is recomputed per frame or per scroll, and no SVG filter (`feTurbulence`, `feDisplacementMap`) runs live in a scrolling view. Spec 03 lists the techniques allowed in each context.
 - **Animate only `transform` and `opacity`** in anything that can run during scroll or typing. Larger effects run once, are interruptible, and stop for `prefers-reduced-motion`.
 - **The look is fixed by the visual baselines** once approved (spec 03). Changing them is a design change, called out in the pull request with before and after images, and needs the owner's approval.
+- **The main thread is never held.** Anything that formats or computes per thought is cached or moved to a worker; an `Intl.DateTimeFormat` is built once per time zone, never per row (building one costs about a millisecond, and twenty of them made a long task).
 - **Budgets are law.** `budgets.json` holds bundle sizes, time to cursor, scroll frame times, search latency and memory at 200,000 thoughts (spec 17). Never raise a budget to pass; make the code fit or explain in the pull request why the budget was wrong, for the owner to approve.
 - **Migrations are immutable and idempotent.** Never edit a migration that has shipped; add a new numbered one written so it can re-run, then regenerate the bundle.
 - **TS ↔ SQL parity.** Anything computed in both places (day boundaries in the thought's own time zone, statistics, search tokenization) shares fixtures, and parity tests hold them together.
@@ -89,3 +90,6 @@ Rules:
 ## 5. Outside programs (versions checked against)
 
 Filled in as behaviour is verified on the real program: iOS Safari / Home Screen web apps (storage persistence and eviction, geolocation prompts, web push, Pencil pressure, keyboard and safe areas), WebKit, Supabase (Postgres, PostgREST, Realtime, pgvector), Nominatim, Open-Meteo, Dokploy, Traefik.
+
+- **Next.js 16.4.6 with React 19.3.1** (Turbopack build). An empty App Router page downloads 131.5 KB of JavaScript (gzip); the webpack build is within 1 KB of that. Starting the runtime on a cold load is one main-thread task of 50 to 60 ms on an Apple-silicon laptop, attributed to the React DOM chunk and finished before `load`. The proxy (`proxy.ts`) runs in the Node runtime and reads `process.env` at request time in the standalone server.
+- **Chromium, as shipped with Playwright 1.65.1**. The Long Tasks and Layout Instability APIs exist only here. Under device emulation every layout-shift entry in the first half second after a navigation has `hadRecentInput: true`, so the e2e invariant keeps its own record of input. Playwright's trace recorder adds main-thread tasks over 50 ms to the page it records, and its fake clock empties `performance.getEntriesByType`, so the invariant reads the time of `load` from the event itself.
