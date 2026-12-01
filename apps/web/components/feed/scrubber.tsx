@@ -4,7 +4,7 @@
 // more was written. Dragging it moves through time; a label names the month under the thumb.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { dateOfDay } from "@feed/shared/time";
-import { DAY, rowAt, YEAR, type Rows } from "@/lib/feed/rows";
+import { DAY, rowAt, THOUGHT, YEAR, type Rows } from "@/lib/feed/rows";
 import { MONTHS } from "@/lib/demo/words";
 
 interface Props {
@@ -69,8 +69,12 @@ export function Scrubber({ rows, offsets, position, jumpTo, openYear }: Props) {
   }, [position]);
 
   const row = rowAt(offsets, at * total);
+  // The day the row belongs to. A year's title page belongs to the year above it, a month's
+  // rule and a quiet gap to the day below.
+  const ofDay = (i: number) => rows.kinds[i] === DAY || rows.kinds[i] === THOUGHT;
+  const step = rows.kinds[row] === YEAR ? -1 : 1;
   let dayRow = row;
-  while (dayRow < rows.kinds.length - 1 && rows.kinds[dayRow] !== DAY) dayRow++;
+  while (dayRow > 0 && dayRow < rows.kinds.length - 1 && !ofDay(dayRow)) dayRow += step;
   const date = dateOfDay(rows.values[dayRow] ?? 0);
   const label = `${MONTHS[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
 

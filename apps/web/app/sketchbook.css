@@ -811,6 +811,14 @@
 .sketchbook .scrubber:is(.active, :hover, :focus-visible) {
   opacity: 1;
 }
+/* In use from the keyboard, the ring is drawn round its label, not round the whole ruler. */
+.sketchbook .scrubber:focus-visible {
+  outline: none;
+}
+.sketchbook .scrubber:focus-visible .scrubber-label {
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
+}
 .sketchbook .scrubber::before {
   content: "";
   position: absolute;
