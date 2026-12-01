@@ -59,7 +59,13 @@ Every test file must be covered by a stage, or the pipeline's sync check fails. 
 
 ## Visual baselines
 
-`pnpm test:visual` compares every screen with its baseline in `tests/visual/baselines/`. Baselines are drawn on Linux, so a run on another system will not match them exactly. When a screen is added or its look changes on purpose, delete its baselines, push, and take the new ones from the `visual-results` artifact of the failed `layers (visual)` job; commit them with the change, and show before and after in the pull request.
+`pnpm test:visual` compares every screen with its baseline in `tests/visual/baselines/`. Baselines are drawn on Linux, by CI, so a run on another system will not match them exactly.
+
+When a screen is added or its look changes on purpose:
+
+1. Delete its baselines and push. The `layers (visual)` job fails, and its `visual-results` artifact holds `tests/visual/baselines/` as that run drew them. Commit those and push.
+2. If the job fails again on the new baselines, take each `<name>-actual.png` from the artifact's `test-results/` as the baseline instead. The image Playwright writes for a missing baseline is not always pixel for pixel what it draws when it compares (text came out a little heavier), and the comparing run is the one that must match.
+3. Show before and after in the pull request.
 
 ## Making a change
 

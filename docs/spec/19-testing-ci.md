@@ -25,7 +25,7 @@ An archive is a pure function of its specification, and so is each of its days: 
 
 ## Visual baselines
 
-`tests/visual/screens.spec.ts` photographs every screen by day and by night, on a phone (WebKit) and a desktop (Chromium), and compares each with its baseline in `tests/visual/baselines/`. Baselines are drawn on Linux, where CI compares them: the `visual` job uploads the baselines as it drew them, and the baseline of a new or changed screen is taken from there and committed with the change.
+`tests/visual/screens.spec.ts` photographs every screen by day and by night, on a phone (WebKit) and a desktop (Chromium), and compares each with its baseline in `tests/visual/baselines/`. Baselines are drawn on Linux, where CI compares them: the `visual` job uploads the baselines and the screens as it drew them, and the baseline of a new or changed screen is taken from there and committed with the change (the steps are in `docs/development.md`).
 
 ## CI
 
