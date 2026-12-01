@@ -46,4 +46,4 @@ See [`SECURITY.md`](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 Prabhas Kurapati
+[MIT](LICENSE) © 2026 Claude Code
