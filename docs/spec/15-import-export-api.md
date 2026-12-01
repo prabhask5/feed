@@ -29,6 +29,8 @@ From Settings, a file picker; preview of what will be imported (count, date rang
 
 Thin REST over the same tables and RPCs, with the caller's bearer token (the owner's session or an API token), Stellar's envelope (`{ error: { code, message } }`), rate limits, and an OpenAPI document at `/api/v1/openapi.json` built from the zod schemas.
 
+Built so far: `POST /thoughts`, `GET /thoughts/:id`, the auth, device, token and setup routes, `GET /health` and `GET /openapi.json`. The routes, their request and response schemas and who may call each are one list in `packages/shared/src/api.ts`; the OpenAPI document is made from it. A failure of any route is `{ error: { code, message, retry_after_seconds? } }` with the matching status; what the database refuses about a thought itself (an unknown time zone, no text) is a 400 in the caller's words. `POST /thoughts` without an `id` is given a UUIDv7 by the server; coordinates are rounded to five places.
+
 `GET/POST /thoughts` (list with `updated_since` + `deleted_ids` delta, filters as in spec 11; create idempotent by `id`), `GET/PATCH/DELETE /thoughts/:id`, `GET /thoughts/:id/revisions`, `GET /sketches/:id`, `GET /places`, `PATCH /places/:id`, `POST /import`, `GET /export`, `GET /health`, auth endpoints (spec 05).
 
 ## The printable year
@@ -39,6 +41,6 @@ Thin REST over the same tables and RPCs, with the caller's bearer token (the own
 
 - [ ] Export → import into an empty instance gives an identical archive (round-trip e2e on the seed subset).
 - [ ] Each import format with its fixtures; re-importing adds nothing (unit + e2e).
-- [ ] Every route is in the OpenAPI document (unit test fails on an undocumented route); envelope and rate limits (e2e).
+- [x] Every route is in the OpenAPI document (unit test fails on an undocumented route); envelope and rate limits (e2e). (`tests/unit/api.test.ts`; `tests/e2e/auth.spec.ts` "every failure is the same envelope")
 - [ ] Export of the 200,000 seed within budget without long tasks (performance test).
 - [ ] Print layout of a year: page breaks never split a thought, index page numbers are correct (Playwright PDF + text checks).

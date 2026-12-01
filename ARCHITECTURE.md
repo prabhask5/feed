@@ -16,6 +16,7 @@ The rules for changing the code are in [CLAUDE.md](CLAUDE.md); the commands in [
 - [The feed](#the-feed)
 - [The app shell](#the-app-shell)
 - [The database](#the-database)
+- [Setup, sign-in and the API](#setup-sign-in-and-the-api)
 - [Seed archives and the demo](#seed-archives-and-the-demo)
 - [The web app today](#the-web-app-today)
 - [Configuration](#configuration)
@@ -131,6 +132,18 @@ Rules live in Postgres. `packages/db/migrations/0001_core.sql` creates every tab
 - **Shared rules have shared fixtures.** Tags (`fd_tags` and `packages/shared/src/tags.ts`) and the day and hour of a moment in a zone are computed in both SQL and TypeScript; `tests/fixtures/` holds one set of cases that both must agree with.
 - Migrations are idempotent and immutable once shipped. The runner applies them at boot; the whole set can also be pasted into a SQL editor.
 
+## Setup, sign-in and the API
+
+Everything here is in `apps/web/lib/server`, and none of it is reached by a page that shows thoughts: those will read the device's own store.
+
+- **Configuration** (`config.ts`, `crypto.ts`, `secret.ts`, `paths.ts`) is one file, `/data/config.json`, encrypted with AES-256-GCM under a key derived from `APP_SECRET` (or a secret generated into `/data/secret`). Environment variables win over it value by value. `stageOf` says how far setup has come: connect, database, passcode, complete.
+- **Setup** (`setup.ts`) checks a Supabase connection, runs migrations by whichever way in the instance has (the connection string, pg-meta, or the owner pasting SQL), and creates the hidden owner. `boot.ts`, started from `instrumentation.ts`, applies `RESET_PASSCODE` and migrates at every start.
+- **Sign-in** (`auth.ts`, `passcode.ts`, `lockout.ts`). The passcode is an argon2id hash; a correct one signs the hidden owner in to Supabase. The browser gets the refresh token in an httpOnly cookie and asks `/auth/session` for a short-lived access token. The lockout is a file, so a restart does not lift it.
+- **Who is calling** (`authenticate`): a bearer token that is either the owner's own session, checked at the auth server on every call, or an API token, looked up by its hash and then acting through a session the server holds. Either way the caller's Supabase client is the owner's, under row level security.
+- **The API's shape** is `packages/shared/src/api.ts`: zod schemas and the list of routes, from which `/api/v1/openapi.json` is made. `http.ts` wraps every handler: the limit per address, the refusal of another site's request, and the one error envelope.
+- **The proxy** (`proxy.ts`) decides which page opens (setup until set up, sign-in without the cookie, the demo always) by looking at nothing but the configuration and the presence of the cookie, and adds the Content-Security-Policy, which names the owner's Supabase. The other headers are in `next.config.ts`.
+- **Screens**: `/setup` and `/signin` (`components/auth`). The passcode pad is one component, shared with the lock of the design. The service worker does not keep these two pages: they are done with the server.
+
 ## Seed archives and the demo
 
 `packages/shared/src/seed/` generates invented archives from a seed and a last day: `small` (2 years), `demo` (10 years, about 12,000 thoughts, written to read like a real person's decade) for the demo and the design, and `large` (40 years, 200,000 thoughts) for performance. Text comes from an invented corpus and templated variety, never from real people's writing. The invented life is lived in three homes in turn (Portland, Edinburgh, Kyoto) with trips elsewhere, so archives cross time zones and clock changes.
@@ -139,7 +152,7 @@ Rules live in Postgres. `packages/db/migrations/0001_core.sql` creates every tab
 
 ## The web app today
 
-- `/` is a placeholder. `/demo` is the feed on the demo archive: the composer with the cursor in it, the pinned strip, days, months, quiet gaps and year title pages, the time ruler and the calendar. `/demo?archive=large` runs it on forty years and 200,000 thoughts.
+- `/` is a placeholder, behind setup and sign-in. `/demo` is the feed on the demo archive: the composer with the cursor in it, the pinned strip, days, months, quiet gaps and year title pages, the time ruler and the calendar. `/demo?archive=large` runs it on forty years and 200,000 thoughts.
 - `/design/[screen]`: the screens that are still drawings of what is to be built (a sketch in progress, search results, the places map, a year book, the lock screen, the type), on the demo archive, and at `/design` the specimen of every toolkit primitive.
 - `/api/v1/health` answers `{ status, mode, checks }`: `ok` when every check passes, `degraded` when any fails, so an uptime monitor can watch for the word. `mode` is `demo` when the instance serves only the demo.
 - **Demo-only mode** (`FEED_DEMO_ONLY=true`) sends every page of the journal to the demo (the design screens stay: they run on the same invented archive). It is what preview deployments run, so a preview can never touch a real journal. The value is read through a computed key at run time, so the build can't inline it.
@@ -194,7 +207,7 @@ The full list, with the reasons, is in CLAUDE.md §4 and the spec. The ones that
 
 ## What comes next
 
-The milestones, in order (details in [`docs/milestones.md`](docs/milestones.md)): data, sign-in and the lock screen on the owner's Supabase; then the local-first store and sync; then capture and the feed on real data, sketching, place, weather and sky, search, the almanac, sparks and meaning; then a performance pass on a real iPhone and the release. This document gains a section for each as it ships.
+The milestones, in order (details in [`docs/milestones.md`](docs/milestones.md)): the lock screen of the installed app; then the local-first store and sync; then capture and the feed on real data, sketching, place, weather and sky, search, the almanac, sparks and meaning; then a performance pass on a real iPhone and the release. This document gains a section for each as it ships.
 
 ## Glossary
 

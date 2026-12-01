@@ -58,9 +58,9 @@ Specs: 03 (tokens, components, icons, night, motion, baselines), 07 (layout, vir
 Specs: 04, 05, 02 (configuration), 15 (API foundation)
 
 - [x] Migrations for every table, trigger, index and policy; `seq` with the concurrency test; tags and time-zone parity fixtures (`tests/db/*.test.ts`; `tests/unit/parity.test.ts`)
-- [ ] Setup wizard, encrypted config, passcode sign-in, lockout, `RESET_PASSCODE`, sessions, devices, API tokens
+- [x] Setup wizard, encrypted config, passcode sign-in, lockout, `RESET_PASSCODE`, sessions, devices, API tokens (`tests/e2e/setup.spec.ts`, `tests/e2e/auth.spec.ts`, `tests/e2e/restart.spec.ts`; `tests/unit/server.test.ts`. The Settings screens for devices and tokens come with Settings; their API is here)
 - [ ] Lock screen with offline verifier, timeout, optional WebAuthn unlock; no thought text in the DOM while locked
-- [ ] `/api/v1` plumbing: envelope, rate limits, OpenAPI document; headers and CSP
+- [x] `/api/v1` plumbing: envelope, rate limits, OpenAPI document; headers and CSP (`tests/unit/api.test.ts`; `tests/e2e/auth.spec.ts`)
 - [ ] Cleanup pass
 
 ## M4 — Local-first core
