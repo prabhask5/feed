@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SCREENS } from "@/components/design/look";
+import { SCREENS } from "@/lib/look";
 import { Specimen } from "@/components/design/specimen";
 import "./specimen.css";
 
@@ -7,7 +7,7 @@ import "./specimen.css";
 export default function Design() {
   return (
     <div className="design-index">
-      <main>
+      <main className="plain stock stock-page">
         <h1>Feed — the design</h1>
         <p>
           An artist&rsquo;s sketchbook: heavy toothy paper, charcoal and graphite, loose watercolour

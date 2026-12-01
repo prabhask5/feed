@@ -2,7 +2,7 @@
 
 Feed is a self-hosted, single-owner journal of passing thoughts, kept for a lifetime: each thought a few words or a sketch, stamped with its moment and place, and the whole life of them one endless hand-made sketchbook. Two constraints outrank everything: it must be **fast and smooth always** (opening to a blinking cursor, writing and scrolling through decades never wait on the network or drop a frame), and it must look like **a cherished paper sketchbook**, not an app with a paper skin.
 
-**This document describes what is built.** Feed is being built in milestones ([`docs/milestones.md`](docs/milestones.md)); the full design, including everything not built yet, is the specification in [`docs/spec/`](docs/spec/README.md). Today that is the workspace, the art toolkit and the chosen look, the deterministic seed archives, a design surface drawn on an invented ten-year archive, the container image, and the test and performance harness. The journal itself (data, sync, sign-in, capture) is not built yet. Each section here grows as a milestone ships.
+**This document describes what is built.** Feed is being built in milestones ([`docs/milestones.md`](docs/milestones.md)); the full design, including everything not built yet, is the specification in [`docs/spec/`](docs/spec/README.md). Today that is the workspace, the art toolkit and the chosen look as a design system, the deterministic seed archives, the feed itself running on an invented archive (smooth on forty years and 200,000 thoughts), the installable app shell with its service worker, the performance harness and the visual baselines, the container image, and the tests that hold all of it. There is no journal yet: nothing is stored, and there is no sign-in.
 
 The rules for changing the code are in [CLAUDE.md](CLAUDE.md); the commands in [docs/development.md](docs/development.md).
 
@@ -13,6 +13,8 @@ The rules for changing the code are in [CLAUDE.md](CLAUDE.md); the commands in [
 - [The art toolkit](#the-art-toolkit)
 - [Baked art](#baked-art)
 - [The look](#the-look)
+- [The feed](#the-feed)
+- [The app shell](#the-app-shell)
 - [Seed archives and the demo](#seed-archives-and-the-demo)
 - [The web app today](#the-web-app-today)
 - [Configuration](#configuration)
@@ -27,15 +29,15 @@ The rules for changing the code are in [CLAUDE.md](CLAUDE.md); the commands in [
 ## The system at a glance
 
 ```
- browser (phone or desktop)                    the container (one Next.js standalone server)
- ┌──────────────────────────────┐   HTTPS     ┌──────────────────────────────────────────┐
- │ static shell pages           │ ──────────▶ │ /             placeholder home            │
- │ /design: every screen on the │             │ /demo         the demo page               │
- │   demo archive, generated in │             │ /design/...   the design surface          │
- │   the browser a day at a time│             │ /api/v1/health liveness for Docker,       │
- │ baked paper tiles, 3 fonts   │             │               Dokploy and a monitor       │
- └──────────────────────────────┘             │ /data         volume (config, secret)     │
-                                              └──────────────────────────────────────────┘
+ browser (phone, installed or not, or desktop)  the container (one Next.js standalone server)
+ ┌───────────────────────────────┐  HTTPS     ┌──────────────────────────────────────────┐
+ │ static shell pages            │ ─────────▶ │ /             placeholder home            │
+ │ /demo: the feed, a few rows   │            │ /demo         the feed on the demo archive│
+ │   in the page at a time       │            │ /design/...   screens still to be built   │
+ │ feed worker: rows and heights │            │ /api/v1/health liveness for Docker,       │
+ │ service worker: shells, code, │            │               Dokploy and a monitor       │
+ │   fonts and paper, offline    │            │ /data         volume (config, secret)     │
+ └───────────────────────────────┘            └──────────────────────────────────────────┘
 ```
 
 The design that the spec describes adds the owner's own Supabase (Postgres, auth, Realtime) behind the server, an IndexedDB mirror and outbox on the device, a sketch engine, and server jobs; none of those run yet.
@@ -46,14 +48,15 @@ The design that the spec describes adds the owner's own Supabase (Postgres, auth
 
 Internal packages export TypeScript source and are compiled by Next; there is no per-package build.
 
-| Path                                                                  | What it is today                                                                                                               |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/web`                                                            | The Next.js app: the home and demo pages, the `/design` surface, the health endpoint                                           |
-| `packages/paper`                                                      | The art toolkit: strokes, fills, paper and ink textures, lettering, stamps, ornaments, sky, maps, charts                       |
-| `packages/shared`                                                     | Pure logic: the seeded random generator, the seed archives, time, the thought model, configuration, health                     |
-| `packages/db`, `packages/local`, `packages/ink`, `packages/ui-tokens` | Typechecked, empty: the database, the on-device store, the sketch engine and the tokens arrive with their milestones           |
-| `scripts/`                                                            | `bake.ts`, `fonts.ts`, `coast.ts`, `check-budgets.mjs`, `check-hygiene.sh`, `check-links.mjs`, the configuration doc generator |
-| `tests/`                                                              | Every test                                                                                                                     |
+| Path                                            | What it is today                                                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web`                                      | The Next.js app: the home page, the feed at `/demo`, the `/design` surface, the health endpoint; its workers (`workers/`) and service worker (`sw/`), bundled by esbuild |
+| `packages/paper`                                | The art toolkit: strokes, fills, paper and ink textures, lettering, stamps, ornaments, sky, maps, charts                                                                 |
+| `packages/shared`                               | Pure logic: the seeded random generator, the seed archives, time, the thought model, configuration, health                                                               |
+| `packages/ui-tokens`                            | `tokens.json` and the CSS variables generated from it: paper and inks by day and by night, type, motion                                                                  |
+| `packages/db`, `packages/local`, `packages/ink` | Typechecked, empty: the database, the on-device store and the sketch engine arrive with their milestones                                                                 |
+| `scripts/`                                      | `bake.ts`, `fonts.ts`, `metrics.ts`, `coast.ts`, `check-budgets.mjs`, `perf-table.mjs`, `check-hygiene.sh`, `check-links.mjs`, the configuration doc generator           |
+| `tests/`                                        | Every test                                                                                                                                                               |
 
 ## The art toolkit
 
@@ -96,18 +99,38 @@ Chosen by the owner from three working directions on the demo archive (spec 03):
 - **Night** is a black-paper sketchbook (white gel pen, chalky pastels, silver stamps), not grey-on-dark UI; every baked asset has a night value.
 - **Type**: Fraunces for reading, Shadows Into Light for the hand, Barlow Condensed for stamps. All self-hosted, subset by `pnpm fonts` to the characters Feed sets, and preloaded.
 
+## The feed
+
+The feed is the whole archive as one page, newest first, and it has to stay smooth however long the archive is. `apps/web/components/feed/` and `apps/web/lib/feed/` are how.
+
+- **Rows.** The feed is a flat list of rows: a heading for each day that has thoughts, a row for each thought, and between days a month's rule, a year's title page or the mark of a quiet gap. They are held as parallel typed arrays (`lib/feed/rows.ts`), so 200,000 thoughts are about two megabytes.
+- **A worker measures.** `workers/feed.worker.ts` builds the rows from the day counts and answers at once with rough heights, then sends true heights newest first. A thought's height is arithmetic (`lib/feed/layout.ts`): its text, the page's width, and the widths of the reading face's characters (`lib/feed/metrics.json`, written by `pnpm metrics`). It is within a line of what the browser lays out.
+- **Only the rows near the window are in the page** (`use-feed.ts`), inside a spacer. What the browser measures of a drawn row replaces the worker's figure.
+- **Nothing on screen moves when a height changes.** The hook notes the row at the top of the window and where it is; after any change it scrolls by however far that row was moved, in the same frame, with the spacer and the rows' place written straight to the page. Rows are whole pixels tall and hold their children's margins inside themselves, because the feed trusts a row's measured height.
+- **A feed taller than a browser can lay out.** Browsers lay out nothing taller than about 33 million pixels (Firefox, 17 million), and forty years of thoughts are taller. The spacer is at most 6 million pixels: a window on the feed that is moved along it, with the scroll position moved the other way.
+- **Jumps** (the time ruler, the calendar, a pinned note) draw the rows in the window first and the rows around it a frame later, then put the row jumped to exactly at the top. What is about to scroll into view is drawn while the page is idle.
+- **The time ruler** (`scrubber.tsx`) has a tick per year, longer for busier years; it is a slider for the keyboard. **The calendar** (`calendar.tsx`) jumps to a date or the nearest day with thoughts.
+
+Today the feed reads the demo archive, generated in the browser; the on-device store replaces that source later.
+
+## The app shell
+
+- **Tokens** (`packages/ui-tokens`): every colour of paper and ink by day and by night, the faces and the motion durations, generated into CSS variables. Night follows the system setting; `data-theme` forces either on any element.
+- **Installable**: a manifest (`app/manifest.ts`), an icon drawn with the toolkit, and launch images for sixteen iPhone and iPad screens by day and by night, all baked by `pnpm bake`.
+- **The service worker** (`apps/web/sw/sw.ts`, built after `next build`) keeps one cache per build: the shell of every page, every file of the build, the fonts, the workers, the icons and the page's paper; the rest of the art follows in the background. A new build waits until the old one's windows have closed. After one visit the app opens with no network.
+
 ## Seed archives and the demo
 
-`packages/shared/src/seed/` generates invented archives from a seed and a last day: `small` (2 years) for end-to-end tests, `demo` (10 years, about 12,000 thoughts, written to read like a real person's decade) for the demo and the design, and `large` (40 years, 200,000 thoughts) for performance. Text comes from an invented corpus and templated variety, never from real people's writing. The invented life is lived in three homes in turn (Portland, Edinburgh, Kyoto) with trips elsewhere, so archives cross time zones and clock changes.
+`packages/shared/src/seed/` generates invented archives from a seed and a last day: `small` (2 years), `demo` (10 years, about 12,000 thoughts, written to read like a real person's decade) for the demo and the design, and `large` (40 years, 200,000 thoughts) for performance. Text comes from an invented corpus and templated variety, never from real people's writing. The invented life is lived in three homes in turn (Portland, Edinburgh, Kyoto) with trips elsewhere, so archives cross time zones and clock changes.
 
-**An archive is a pure function of its specification, and so is each day**: `generateDay(spec, date)` returns one page without building the rest. That is what lets the browser open a ten-year archive without a long task: `apps/web/lib/demo/archive.ts` generates days on demand, a few months per task (about ten milliseconds of work each), so the main thread is never held, and never keeps the whole archive. `tests/support/seed.ts` is the command line (`pnpm dev:seed`).
+**An archive is a pure function of its specification, and so is each day**: `generateDay(spec, date)` returns one page without building the rest. That is what lets the browser open a ten-year archive without a long task: The feed asks for a day when its rows come near the window, and the design screens that need the whole archive (`apps/web/lib/demo/archive.ts`) read it a month or two per task, so the main thread is never held and the whole archive is never kept. One thought in twenty carries a sketch, composed by the toolkit from its id. `tests/support/seed.ts` is the command line (`pnpm dev:seed`).
 
 ## The web app today
 
-- `/` is a placeholder; `/demo` the demo page.
-- `/design` and `/design/[screen]`: every screen of the chosen look (the feed on a phone and a desk, a year's title page, the composer and the stamp moment, a sketch in progress, search results, the places map, a year book, the lock screen, the night feed) drawn on the demo archive in memory, plus the specimen of every toolkit primitive. It is where the look is reviewed, and what the visual and performance tests measure.
+- `/` is a placeholder. `/demo` is the feed on the demo archive: the composer with the cursor in it, the pinned strip, days, months, quiet gaps and year title pages, the time ruler and the calendar. `/demo?archive=large` runs it on forty years and 200,000 thoughts.
+- `/design/[screen]`: the screens that are still drawings of what is to be built (a sketch in progress, search results, the places map, a year book, the lock screen, the type), on the demo archive, and at `/design` the specimen of every toolkit primitive.
 - `/api/v1/health` answers `{ status, mode, checks }`: `ok` when every check passes, `degraded` when any fails, so an uptime monitor can watch for the word. `mode` is `demo` when the instance serves only the demo.
-- **Demo-only mode** (`FEED_DEMO_ONLY=true`) sends every page to the demo. It is what preview deployments run, so a preview can never touch a real journal. The value is read through a computed key at run time, so the build can't inline it.
+- **Demo-only mode** (`FEED_DEMO_ONLY=true`) sends every page of the journal to the demo (the design screens stay: they run on the same invented archive). It is what preview deployments run, so a preview can never touch a real journal. The value is read through a computed key at run time, so the build can't inline it.
 
 ## Configuration
 
@@ -118,7 +141,7 @@ Chosen by the owner from three working directions on the demo archive (spec 03):
 `budgets.json` holds every budget of spec 17, and they are law: never raised to make a change pass.
 
 - **Bundles** (checked by `pnpm budgets` after a build): initial JavaScript ≤ 150 KB on `/` and ≤ 190 KB elsewhere, critical CSS and fonts ≤ 90 KB, baked art ≤ 600 KB; code that must load later (the Supabase client, zod) may not appear in initial JavaScript at all, which the checker finds by strings only that code contains.
-- **Timing and frames** (checked by `tests/perf`): time to cursor ≤ 400 ms cold with the processor slowed 4×, scroll frames p95 ≤ 8.3 ms and never over 16.7 ms, no blank frames, no long task over 50 ms, no layout shift. The design was measured against these before it was chosen, and the numbers go to `tests/test-results/perf-design.json`.
+- **Timing, frames and memory** (checked by `tests/perf` on the 200,000-thought archive, and printed against the budgets by `pnpm perf`): time to cursor ≤ 400 ms on a first visit and on a launch from the device, with the processor slowed 4×; in a ten-second fling, frames p95 ≤ 8.3 ms and never over 16.7 ms, no blank frame, no long task, no layout shift; heap ≤ 150 MB after ten years of scrolling. Frames are timed with the frame rate uncapped, so the time between two is what a frame cost.
 
 ## Infrastructure and deployment
 
@@ -130,15 +153,16 @@ Chosen by the owner from three working directions on the demo archive (spec 03):
 
 All tests are in `tests/`.
 
-| Layer           | Where                              | What it proves                                                                                                                                                                                      |
-| --------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit            | `tests/unit/*.test.ts` (Vitest)    | The toolkit is deterministic and shaped right; the bake reproduces; seeds are deterministic; configuration and its doc agree; health; hygiene rules; the art rules of the chosen look               |
-| Build           | `tests/build/*.test.ts`            | Assertions over the build output (static shells)                                                                                                                                                    |
-| End to end      | `tests/e2e/*.spec.ts` (Playwright) | The shell, the design surface, demo-only mode and health, in five projects: WebKit iPhone and iPad, Chromium phone and desktop, Firefox                                                             |
-| Invariants      | `tests/e2e/support/invariants.ts`  | After **every** e2e test: no console errors, no third-party requests, no accessibility violations (axe), and in Chromium no long task and no layout shift; a meta-test proves a bad page fails each |
-| Performance     | `tests/perf/*.spec.ts`             | Time to cursor and scroll frames against `budgets.json`                                                                                                                                             |
-| Visual, offline | `tests/layers.config.ts` projects  | Arrive with their milestones (the stages run and pass with no tests until then)                                                                                                                     |
-| Image           | `tests/image/smoke.sh`             | Each image, for each architecture, runs as non-root, passes its own health check, serves health, keeps `/data` across a restart, and in demo-only mode sends every page to the demo                 |
+| Layer       | Where                              | What it proves                                                                                                                                                                                                                                                                   |
+| ----------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit        | `tests/unit/*.test.ts` (Vitest)    | The toolkit is deterministic and shaped right; the bake reproduces; seeds are deterministic; tokens and their CSS agree and every ink can be read on its paper; the feed's rows and heights; the manifest and launch images; configuration; health; hygiene rules; the art rules |
+| Build       | `tests/build/*.test.ts`            | Assertions over the build output (static shells)                                                                                                                                                                                                                                 |
+| End to end  | `tests/e2e/*.spec.ts` (Playwright) | The feed, the app shell (installable, open offline), the design screens, demo-only mode and health, in five projects: WebKit iPhone and iPad, Chromium phone and desktop, Firefox                                                                                                |
+| Invariants  | `tests/e2e/support/invariants.ts`  | After **every** e2e test: no console errors, no third-party requests, no accessibility violations (axe), and in Chromium no long task and no layout shift; a meta-test proves a bad page fails each                                                                              |
+| Performance | `tests/perf/*.spec.ts`             | Time to cursor, frames, blank frames, long tasks, layout shift and memory against `budgets.json`, on the large archive                                                                                                                                                           |
+| Visual      | `tests/visual/*.spec.ts`           | Every screen by day and by night, on a phone (WebKit) and a desktop (Chromium), against the baselines in `tests/visual/baselines/` (drawn on Linux, by CI)                                                                                                                       |
+| Offline     | `tests/layers.config.ts` project   | Arrives with the on-device store (the stage runs and passes with no tests until then)                                                                                                                                                                                            |
+| Image       | `tests/image/smoke.sh`             | Each image, for each architecture, runs as non-root, passes its own health check, serves health, keeps `/data` across a restart, and in demo-only mode sends every page to the demo                                                                                              |
 
 **CI** is the shared pipeline ([prabhask5/standards](https://github.com/prabhask5/standards)) with the stages in `tests/ci.toml`: `static`, `unit`, `db`, `build` (with the build archive the browser stages download), `e2e` (one job per Playwright project, read from the config), `layers` (visual, perf, offline), and `images` (both targets × both architectures, under QEMU for arm64). Every test file must be covered by a stage; Playwright retries a failed test once and reports it as flaky; `ci / required` gates merges into `main`, which takes squash-merged pull requests only.
 
@@ -157,7 +181,7 @@ The full list, with the reasons, is in CLAUDE.md §4 and the spec. The ones that
 
 ## What comes next
 
-The milestones, in order (details in [`docs/milestones.md`](docs/milestones.md)): the design system, the feed shell and the full performance harness on a 200,000-thought archive; then data, sign-in and the lock screen on the owner's Supabase; then the local-first store and sync; then capture and the feed, sketching, place, weather and sky, search, the almanac, sparks and meaning; then a performance pass on a real iPhone and the release. This document gains a section for each as it ships.
+The milestones, in order (details in [`docs/milestones.md`](docs/milestones.md)): data, sign-in and the lock screen on the owner's Supabase; then the local-first store and sync; then capture and the feed on real data, sketching, place, weather and sky, search, the almanac, sparks and meaning; then a performance pass on a real iPhone and the release. This document gains a section for each as it ships.
 
 ## Glossary
 
@@ -166,5 +190,7 @@ The milestones, in order (details in [`docs/milestones.md`](docs/milestones.md))
 - **Stock**: a kind of paper (watercolour, dot grid, kraft, black, …), baked as a seamless tile.
 - **Tool**: the roughness, bowing, passes and overshoot of a drawn stroke.
 - **Bake**: generating pixel art at build time into committed files.
+- **Row**: one line of the feed's list: a day's heading, a thought, a month's rule, a quiet gap or a year's title page.
+- **Spacer**: the empty element as tall as the feed (or as tall as a browser allows) that the rows in the page are placed in.
 - **Seed archive**: an invented journal generated from a seed (`small`, `demo`, `large`).
 - **Demo-only mode**: an instance that serves nothing but the demo archive.

@@ -24,6 +24,15 @@ Design only matters if everything is as smooth and fast as possible. Speed is pi
 
 The framework sets the floor of two of these. An empty page of Next.js 16.4 with React 19.3 downloads 131.5 KB of JavaScript (gzip), so the initial-JS budgets leave about 20 KB on `/` and 60 KB elsewhere for Feed's own code. Starting that runtime on a cold load is one main-thread task of 50 to 60 ms on a fast laptop, before the `load` event; it is bounded by the time-to-cursor budget, and long tasks are counted from the end of `load`.
 
+## How the harness measures
+
+`tests/perf` runs in Chromium against the production build on the large archive (`/demo?archive=large`), and `pnpm perf` prints the result against `budgets.json`.
+
+- **Time to cursor** is the first frame in which the composer has the cursor, with the processor slowed four times: on a first visit, and on a launch with the network off and everything on the device, which is what opening the Home Screen app is. Coming back to an app still in memory is measured on the phone.
+- **Frames** are timed with the frame rate uncapped, so the time between two frames is what a frame cost. A page at rest is still given a frame at the browser's idle beat (18.7 ms here); intervals within 2.5 ms of that beat are beats, not frames, and are left out.
+- **A blank frame** is one in which the rows in the page do not cover the window.
+- The clock is not faked in these tests: a faked clock runs animation frames from timers.
+
 ## Techniques required
 
 - **Static shells + precache** so the first paint never waits on the server; the composer is in the shell.
@@ -42,5 +51,5 @@ CI measures on throttled desktop browsers. The owner's iPhone is the real target
 ## Acceptance criteria
 
 - [ ] Every budget above is measured in CI and fails the `required` check when exceeded.
-- [ ] A `pnpm perf` command reproduces the measurements locally and prints a table against `budgets.json`.
+- [x] A `pnpm perf` command reproduces the measurements locally and prints a table against `budgets.json`. (`scripts/perf-table.mjs`; `tests/perf/feed.spec.ts`)
 - [ ] Real-iPhone measurements recorded (owner action, performance milestone).

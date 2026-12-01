@@ -2,12 +2,12 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main>
+    <main className="plain stock stock-page">
       <h1>Feed</h1>
       <p>A journal of passing thoughts, kept for a lifetime.</p>
       <p className="quiet">
-        The sketchbook is not bound yet. Until it is, the <Link href="/demo">demo</Link> shows a few
-        pages of an invented one.
+        The sketchbook cannot be written in yet. Until it can, the <Link href="/demo">demo</Link> is
+        the whole of it, on ten invented years.
       </p>
     </main>
   );

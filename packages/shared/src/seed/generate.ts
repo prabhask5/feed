@@ -21,6 +21,8 @@ const PRESETS = {
   small: { seed: 7, years: 2, perDay: 2.05 },
   /** Ten years, about 12,000 thoughts: what the demo and the visual baselines show. */
   demo: { seed: 2016, years: 10, perDay: 3.29 },
+  /** Forty years, 200,000 thoughts: what the performance budgets are measured on. */
+  large: { seed: 1986, years: 40, perDay: 13.72 },
 } as const;
 
 export type ArchiveName = keyof typeof PRESETS;
@@ -31,7 +33,8 @@ export function archive(name: ArchiveName, end: string): ArchiveSpec {
 
 /** Share of weeks in which nothing is written. */
 const SILENT_WEEKS = 0.06;
-const MAX_PER_DAY = 14;
+/** Share of thoughts that carry a sketch; one in five of those is a sketch alone. */
+const SKETCHES = 0.05;
 /** How likely a thought is to be written in each hour of the day. */
 const HOURS = [1, 0.6, 0.4, 0.2, 0.3, 1, 3, 6, 8, 6, 4, 4, 6, 5, 4, 4, 4, 5, 6, 7, 8, 9, 7, 3];
 const HOURS_TOTAL = HOURS.reduce((a, b) => a + b, 0);
@@ -82,9 +85,12 @@ function plan(spec: ArchiveSpec): Plan {
 }
 
 function poisson(mean: number, r: Rng): number {
-  const limit = Math.exp(-mean);
+  // Knuth's method underflows for a large mean, so a busy day is the sum of smaller draws.
   let n = 0;
-  for (let p = r.next(); p > limit && n < MAX_PER_DAY; p *= r.next()) n++;
+  for (let left = mean; left > 0; left -= 8) {
+    const limit = Math.exp(-Math.min(8, left));
+    for (let p = r.next(); p > limit; p *= r.next()) n++;
+  }
   return n;
 }
 
@@ -236,18 +242,20 @@ function draftsOn(spec: ArchiveSpec, p: Plan, day: number): Draft[] {
             scene,
             r,
           );
+    const sketched = r.chance(SKETCHES);
     const spot = r.chance(0.72) ? r.pick(city.spots) : null;
     const jitter = () => (r.next() - 0.5) * 0.004;
     const source: ThoughtSource = r.chance(0.95) ? "app" : r.chance(0.8) ? "shortcut" : "api";
     return {
       id: uuidv7(writtenAt, r),
-      body,
+      body: sketched && single === undefined && !reply && r.chance(0.2) ? "" : body,
       writtenAt,
       tz: city.tz,
       localDate: date,
       lat: spot ? Number((spot.lat + jitter()).toFixed(5)) : null,
       lng: spot ? Number((spot.lng + jitter()).toFixed(5)) : null,
       place: spot ? spot.name : null,
+      sketchId: sketched ? uuidv7(writtenAt, r) : null,
       replyTo: null,
       pinned: r.chance(0.0006),
       source,

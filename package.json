@@ -24,28 +24,34 @@
     "test:build": "vitest run --config tests/vitest.config.ts --project build",
     "test:db": "vitest run --config tests/vitest.config.ts --project db --passWithNoTests",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
-    "test:visual": "playwright test --config tests/layers.config.ts --project visual --pass-with-no-tests",
+    "test:visual": "playwright test --config tests/layers.config.ts --project visual-phone --project visual-desktop",
     "test:perf": "playwright test --config tests/layers.config.ts --project perf",
     "test:offline": "playwright test --config tests/layers.config.ts --project offline --pass-with-no-tests",
     "test:image": "bash tests/image/smoke.sh",
     "bake": "node scripts/bake.ts",
     "bake:check": "node scripts/bake.ts --check",
-    "fonts": "node scripts/fonts.ts",
-    "screenshots": "node tests/support/screenshots.ts"
+    "fonts": "node scripts/fonts.ts && node scripts/metrics.ts",
+    "screenshots": "node tests/support/screenshots.ts",
+    "tokens": "pnpm --filter @feed/ui-tokens generate",
+    "metrics": "node scripts/metrics.ts",
+    "perf": "rm -f tests/test-results/perf.json && pnpm test:perf; node scripts/perf-table.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@feed/paper": "workspace:*",
     "@feed/shared": "workspace:*",
+    "@feed/ui-tokens": "workspace:*",
     "@fontsource/barlow-condensed": "^5.3.0",
     "@fontsource/fraunces": "^5.3.0",
     "@fontsource/shadows-into-light": "^5.3.0",
     "@next/eslint-plugin-next": "^16.4.6",
     "@playwright/test": "^1.65.1",
+    "@types/fontkit": "^2.0.9",
     "@types/node": "^24.0.0",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fontkit": "^3.0.0",
     "globals": "^17.14.0",
     "knip": "^6.49.0",
     "prettier": "^3.10.1",
@@ -72,8 +78,13 @@
         ]
       },
       "apps/web": {
+        "entry": [
+          "sw/sw.ts",
+          "workers/*.worker.ts",
+          "scripts/*.mjs"
+        ],
         "project": [
-          "**/*.{ts,tsx}"
+          "**/*.{ts,tsx,mjs}"
         ]
       },
       "packages/*": {

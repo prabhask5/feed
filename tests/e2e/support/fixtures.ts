@@ -12,7 +12,10 @@ export const test = base.extend<{ invariants: Watch; checkInvariants: boolean }>
     const watching = await watch(page);
     watches.set(page, watching);
     await use(page);
-    if (checkInvariants) expect(await watching.problems(), "screen-wide invariants").toEqual([]);
+    // A test that was skipped before it opened anything has no screen to check.
+    if (checkInvariants && page.url() !== "about:blank") {
+      expect(await watching.problems(), "screen-wide invariants").toEqual([]);
+    }
   },
   /** The watch on this test's page, for asking what it has seen so far. */
   invariants: async ({ page }, use) => {

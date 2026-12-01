@@ -8,5 +8,7 @@ docs/configuration.md
 tests/test-results
 tests/playwright-report
 tests/**/.tmp
+packages/ui-tokens/css
+apps/web/lib/feed/metrics.json
 # managed by prabhask5/standards
 .github/workflows/ci.yml

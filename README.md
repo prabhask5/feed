@@ -2,7 +2,7 @@
 
 A self-hosted journal of passing thoughts, kept for a lifetime. Write a line or doodle a sketch, stamp it with the moment and the place, and it joins an endless hand-made sketchbook you can scroll back through for decades, search, wander and read as a yearly almanac. Offline-first and installable on iPhone, running on your own server and your own Supabase.
 
-**Status:** early. The journal itself is not built yet. What runs today is the scaffold and the design: a placeholder home page, a plain demo page, and at `/design` every screen of the sketchbook drawn on an invented ten-year archive.
+**Status:** early. The journal itself is not built yet. What runs today is the feed on an invented archive: at `/demo`, ten years of thoughts as one endless page with a time ruler and a calendar, by day and by night, installable and working offline. The screens still to be built are drawn at `/design`.
 
 ![The feed on a phone, by day and by night](.github/assets/design/feed-phone.jpg) The design is in [`docs/spec/`](docs/spec/README.md) and the build order in [`docs/milestones.md`](docs/milestones.md).
 
@@ -33,7 +33,8 @@ pnpm build && pnpm budgets
 pnpm test                # unit tests
 pnpm test:e2e            # Playwright, against the production build
 pnpm test:image          # build the container image and run it
-pnpm bake                # regenerate the baked paper and ink textures
+pnpm bake                # regenerate the baked paper, ink textures, icons and launch images
+pnpm perf                # the speed budgets, measured on 200,000 thoughts
 pnpm screenshots         # every design screen, phone and desktop
 ```
 

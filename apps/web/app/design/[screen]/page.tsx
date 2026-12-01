@@ -1,5 +1,5 @@
 import { type Metadata } from "next";
-import { SCREENS, type Screen } from "@/components/design/look";
+import { SCREENS, type Screen } from "@/lib/look";
 import { ScreenView } from "@/components/design/screen-view";
 
 export const dynamicParams = false;

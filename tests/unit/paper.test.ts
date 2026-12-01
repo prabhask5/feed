@@ -61,6 +61,7 @@ const PRIMITIVES: Record<string, (seed: number) => string> = {
   dial: (seed) => JSON.stringify(paper.dial([1, 0, 3, 2], { size: 100, seed })),
   coastline: (seed) => paper.coastline(400, seed),
   wear: (seed) => JSON.stringify(paper.wear(seed)),
+  scene: (seed) => JSON.stringify(paper.scene(seed)),
 };
 
 describe("the art toolkit", () => {

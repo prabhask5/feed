@@ -11,3 +11,4 @@ export * from "./sky.ts";
 export * from "./stamps.ts";
 export * from "./stroke.ts";
 export * from "./map.ts";
+export * from "./scene.ts";

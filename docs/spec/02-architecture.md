@@ -23,7 +23,7 @@ Owner's Supabase (Postgres + PostgREST + Realtime + pgvector)
 - **Main thread**: rendering and input only. It must never parse a sync page, build a search index, compute statistics over the archive, or encode a sketch.
 - **Sync worker** (`packages/local/src/worker.ts`): owns the network side of sync and writes pulled rows into IndexedDB in batches.
 - **Query worker**: runs search, statistics and the explore queries over IndexedDB and the in-memory index, and answers the main thread with small results. A query is cancellable; a new keystroke cancels the old search.
-- Workers are bundled with esbuild outside Next (Stellar's lesson: WebKit strips the URL fragment Turbopack's worker bootstrap needs).
+- Workers live in `apps/web/workers`, are built into `public/workers/` by `apps/web/scripts/build-workers.mjs`, and are started after `load`. They are bundled with esbuild outside Next (Stellar's lesson: WebKit strips the URL fragment Turbopack's worker bootstrap needs).
 
 ## Server jobs
 
