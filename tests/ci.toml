@@ -35,10 +35,13 @@ name = "unit"
 run = "pnpm test"
 covers = ["tests/unit/*.test.ts"]
 
-# TODO(M3) start the local Supabase stack before the tests.
+# Against the local Supabase-compatible stack (dev/supabase).
 [[stage]]
 name = "db"
+timeout = 20
+before = ["pnpm install --frozen-lockfile", "pnpm stack:up"]
 run = "pnpm test:db"
+covers = ["tests/db/*.test.ts"]
 
 [[stage]]
 name = "build"

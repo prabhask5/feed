@@ -57,7 +57,7 @@ Specs: 03 (tokens, components, icons, night, motion, baselines), 07 (layout, vir
 
 Specs: 04, 05, 02 (configuration), 15 (API foundation)
 
-- [ ] Migrations for every table, trigger, index and policy; `seq` with the concurrency test; tags and time-zone parity fixtures
+- [x] Migrations for every table, trigger, index and policy; `seq` with the concurrency test; tags and time-zone parity fixtures (`tests/db/*.test.ts`; `tests/unit/parity.test.ts`)
 - [ ] Setup wizard, encrypted config, passcode sign-in, lockout, `RESET_PASSCODE`, sessions, devices, API tokens
 - [ ] Lock screen with offline verifier, timeout, optional WebAuthn unlock; no thought text in the DOM while locked
 - [ ] `/api/v1` plumbing: envelope, rate limits, OpenAPI document; headers and CSP

@@ -49,6 +49,11 @@ export function wallTime(moment: number, tz: string): WallTime {
   return { date: new Date(asUtc).toISOString().slice(0, 10), minutes: hour * 60 + minute, asUtc };
 }
 
+/** The hour of the day, 0 to 23, that `tz` shows at a moment. */
+export function localHour(moment: number, tz: string): number {
+  return Math.floor(wallTime(moment, tz).minutes / 60);
+}
+
 /** The calendar date a moment falls on in `tz`. */
 export function localDate(moment: number, tz: string): string {
   return wallTime(moment, tz).date;

@@ -1,23 +1,24 @@
 # 04 — Data model
 
-All objects live in `public` with the prefix `fd_`. Every table has `user_id uuid not null default auth.uid()` (cascade from `auth.users`) and RLS `user_id = auth.uid()`. Every synced table has `seq bigint` set from one sequence `fd_seq` by trigger on every insert and update, which is the pull cursor (spec 06).
+All objects live in `public` with the prefix `fd_`. Every table has `user_id uuid not null default auth.uid()` (cascade from `auth.users`) and RLS `user_id = auth.uid()`. Every synced table has `seq bigint` set from one sequence `fd_seq` by trigger on every insert and update, which is the pull cursor (spec 06). A transaction that writes a synced table first takes a lock that it holds until it commits (`fd_seq_lock`, a statement trigger, so the lock is taken before any row is), so writers go one at a time and the order of their seqs is the order of their commits: a reader that has pulled up to a seq will never see a lower one arrive.
 
 ## Tables
 
-| Table                          | Holds                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------- |
-| `fd_thoughts`                  | One row per thought (below)                                               |
-| `fd_thought_revisions`         | Every earlier version of a thought's text and sketch reference            |
-| `fd_sketches`                  | Stroke data for a sketch, encoded (spec 09)                               |
-| `fd_places`                    | Resolved places, shared by thoughts written in the same spot              |
-| `fd_embeddings`                | `vector(384)` per thought, when meaning is on (spec 14)                   |
-| `fd_settings`                  | One row: theme, place and weather switches, sparks, meaning, lock timeout |
-| `fd_prompts`                   | Built-in and the owner's own prompts (spec 13)                            |
-| `fd_devices`, `fd_auth_events` | Signed-in devices, sign-in log                                            |
-| `fd_push_subscriptions`        | Web push endpoints                                                        |
-| `fd_applied_ops`               | Outbox operation ids already applied (idempotency)                        |
-| `fd_tombstones`                | Ids of thoughts purged from the trash, so offline devices learn of it     |
-| `fd_schema_version`            | Applied migrations                                                        |
+| Table                          | Holds                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fd_thoughts`                  | One row per thought (below)                                                                                                                 |
+| `fd_thought_revisions`         | Every earlier version of a thought's text and sketch reference                                                                              |
+| `fd_sketches`                  | Stroke data for a sketch, encoded (spec 09)                                                                                                 |
+| `fd_places`                    | Resolved places, shared by thoughts written in the same spot                                                                                |
+| `fd_api_tokens`                | API tokens for integrations (spec 05): a name, the SHA-256 of the token, and its first characters. The hash is readable by the server alone |
+| `fd_embeddings`                | `vector(384)` per thought, when meaning is on (spec 14)                                                                                     |
+| `fd_settings`                  | One row: theme, place and weather switches, sparks, meaning, lock timeout                                                                   |
+| `fd_prompts`                   | Built-in and the owner's own prompts (spec 13)                                                                                              |
+| `fd_devices`, `fd_auth_events` | Signed-in devices, sign-in log                                                                                                              |
+| `fd_push_subscriptions`        | Web push endpoints                                                                                                                          |
+| `fd_applied_ops`               | Outbox operation ids already applied (idempotency)                                                                                          |
+| `fd_tombstones`                | Ids of thoughts purged from the trash, so offline devices learn of it                                                                       |
+| `fd_schema_version`            | Applied migrations                                                                                                                          |
 
 ### `fd_thoughts`
 
@@ -43,9 +44,9 @@ All objects live in `public` with the prefix `fd_`. Every table has `user_id uui
 | `deleted_at`               | `timestamptz null`      | In the trash                                                                                      |
 | `seq`                      | `bigint`                | Pull cursor                                                                                       |
 
-Hashtags are not a column: `#word` in the body is a tag, extracted by one tokenizer shared by SQL and TypeScript (parity tested), and indexed in `fd_thoughts_tags` (generated, `text[]`, GIN).
+Hashtags: `#word` in the body is a tag, extracted by one rule shared by SQL (`fd_tags`) and TypeScript (`packages/shared/src/tags.ts`), parity tested, and kept in the generated column `tags` (`text[]`, GIN). A tag is `#` and up to 64 characters that are neither white space nor punctuation (underscore allowed), where the `#` opens the text or follows a space, a tab, a line break or an opening bracket or quotation mark; tags are lower-cased and listed once. The character classes are spelled out in both places, because `\\s` and `\\w` mean different things in different database locales.
 
-Full-text: a generated `tsvector` with the `simple` configuration plus unaccent (so names and other languages work), GIN index; used by the API and server-side features. The app searches locally (spec 11).
+Full-text: the generated column `search`, a `tsvector` with the `simple` configuration over the body without its accents (`fd_unaccent`, an immutable wrapper of the `unaccent` extension), so names and other languages work; GIN index; used by the API and server-side features. The app searches locally (spec 11).
 
 ### Time zones
 
@@ -61,9 +62,9 @@ Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged b
 
 ## Acceptance criteria
 
-- [ ] Migrations create every table, index, trigger and policy above; re-running them changes nothing (db test).
-- [ ] RLS: another user's token reads and writes nothing (db test).
-- [ ] `seq` strictly increases across inserts and updates in concurrent transactions; a pull by `seq` never misses a committed row (db test with concurrent writers, which must use commit-order safety, e.g. assigning `seq` in a deferred trigger under an advisory lock, or an equivalent proven by the test).
-- [ ] `local_date` and hour grouping are correct across DST changes and zones (parity fixtures: TS and SQL agree).
-- [ ] Tag extraction agrees between TS and SQL on the fixture set (unicode, punctuation, `#` inside URLs ignored).
-- [ ] An edit writes exactly one revision; revisions cannot be updated (db test).
+- [x] Migrations create every table, index, trigger and policy above; re-running them changes nothing (db test). (`tests/db/migrations.test.ts`)
+- [x] RLS: another user's token reads and writes nothing (db test). (`tests/db/thoughts.test.ts`)
+- [x] `seq` strictly increases across inserts and updates in concurrent transactions; a pull by `seq` never misses a committed row (db test with concurrent writers, which must use commit-order safety, e.g. assigning `seq` in a deferred trigger under an advisory lock, or an equivalent proven by the test). (`tests/db/seq.test.ts`)
+- [x] `local_date` and hour grouping are correct across DST changes and zones (parity fixtures: TS and SQL agree). (`tests/unit/parity.test.ts`, `tests/db/parity.test.ts`, on `tests/fixtures/time-zones.json`)
+- [x] Tag extraction agrees between TS and SQL on the fixture set (unicode, punctuation, `#` inside URLs ignored). (`tests/unit/parity.test.ts`, `tests/db/parity.test.ts`, on `tests/fixtures/tags.json`)
+- [x] An edit writes exactly one revision; revisions cannot be updated (db test). (`tests/db/thoughts.test.ts`)

@@ -1,0 +1,156 @@
+[
+  {
+    "at": "2026-05-03T14:50:00Z",
+    "tz": "Asia/Tokyo",
+    "date": "2026-05-03",
+    "hour": 23,
+    "note": "ten to midnight in Tokyo"
+  },
+  {
+    "at": "2026-05-03T15:10:00Z",
+    "tz": "Asia/Tokyo",
+    "date": "2026-05-04",
+    "hour": 0,
+    "note": "ten past midnight in Tokyo"
+  },
+  {
+    "at": "2026-05-03T14:50:00Z",
+    "tz": "America/New_York",
+    "date": "2026-05-03",
+    "hour": 10,
+    "note": "the same moment in New York"
+  },
+  {
+    "at": "2026-03-08T09:59:00Z",
+    "tz": "America/Los_Angeles",
+    "date": "2026-03-08",
+    "hour": 1,
+    "note": "a minute before clocks go forward"
+  },
+  {
+    "at": "2026-03-08T10:00:00Z",
+    "tz": "America/Los_Angeles",
+    "date": "2026-03-08",
+    "hour": 3,
+    "note": "clocks have gone forward: 2 am never was"
+  },
+  {
+    "at": "2026-11-01T08:30:00Z",
+    "tz": "America/Los_Angeles",
+    "date": "2026-11-01",
+    "hour": 1,
+    "note": "the first 1:30 am"
+  },
+  {
+    "at": "2026-11-01T09:30:00Z",
+    "tz": "America/Los_Angeles",
+    "date": "2026-11-01",
+    "hour": 1,
+    "note": "the second 1:30 am"
+  },
+  {
+    "at": "2026-03-29T00:59:00Z",
+    "tz": "Europe/London",
+    "date": "2026-03-29",
+    "hour": 0,
+    "note": "before British Summer Time"
+  },
+  {
+    "at": "2026-03-29T01:00:00Z",
+    "tz": "Europe/London",
+    "date": "2026-03-29",
+    "hour": 2,
+    "note": "British Summer Time begins"
+  },
+  {
+    "at": "2026-10-25T00:30:00Z",
+    "tz": "Europe/London",
+    "date": "2026-10-25",
+    "hour": 1,
+    "note": "the first 1:30 am in London"
+  },
+  {
+    "at": "2026-10-25T01:30:00Z",
+    "tz": "Europe/London",
+    "date": "2026-10-25",
+    "hour": 1,
+    "note": "the second 1:30 am in London"
+  },
+  {
+    "at": "2026-12-31T23:30:00Z",
+    "tz": "Europe/London",
+    "date": "2026-12-31",
+    "hour": 23,
+    "note": "the last half hour of the year"
+  },
+  {
+    "at": "2026-12-31T23:30:00Z",
+    "tz": "Pacific/Auckland",
+    "date": "2027-01-01",
+    "hour": 12,
+    "note": "already next year in Auckland"
+  },
+  {
+    "at": "2026-12-31T23:30:00Z",
+    "tz": "Pacific/Honolulu",
+    "date": "2026-12-31",
+    "hour": 13,
+    "note": "still afternoon in Honolulu"
+  },
+  {
+    "at": "2026-06-15T18:15:00Z",
+    "tz": "Asia/Kolkata",
+    "date": "2026-06-15",
+    "hour": 23,
+    "note": "a half-hour zone"
+  },
+  {
+    "at": "2026-06-15T18:45:00Z",
+    "tz": "Asia/Kolkata",
+    "date": "2026-06-16",
+    "hour": 0,
+    "note": "a half-hour zone, past midnight"
+  },
+  {
+    "at": "2026-06-15T18:10:00Z",
+    "tz": "Asia/Kathmandu",
+    "date": "2026-06-15",
+    "hour": 23,
+    "note": "a quarter-hour zone"
+  },
+  {
+    "at": "2026-04-04T13:30:00Z",
+    "tz": "Australia/Sydney",
+    "date": "2026-04-05",
+    "hour": 0,
+    "note": "Sydney, southern summer time"
+  },
+  {
+    "at": "2026-04-04T16:30:00Z",
+    "tz": "Australia/Sydney",
+    "date": "2026-04-05",
+    "hour": 2,
+    "note": "Sydney, after clocks go back"
+  },
+  {
+    "at": "2000-02-29T12:00:00Z",
+    "tz": "UTC",
+    "date": "2000-02-29",
+    "hour": 12,
+    "note": "a leap day"
+  },
+  {
+    "at": "1987-07-04T03:00:00Z",
+    "tz": "America/Los_Angeles",
+    "date": "1987-07-03",
+    "hour": 20,
+    "note": "long ago"
+  },
+  {
+    "at": "2026-01-01T00:00:00Z",
+    "tz": "Atlantic/Reykjavik",
+    "date": "2026-01-01",
+    "hour": 0,
+    "note": "a zone with no clock changes"
+  }
+]

@@ -24,6 +24,7 @@ export default defineConfig({
         test: {
           name: "db",
           include: ["db/**/*.test.ts"],
+          globalSetup: [path.join(import.meta.dirname, "db/support/global-setup.ts")],
           // The suites share one database.
           fileParallelism: false,
           testTimeout: 30_000,
