@@ -1092,3 +1092,35 @@
   color: var(--pencil-0);
   cursor: pointer;
 }
+
+/* ── The journal's first page ────────────────────────────────────────────── */
+/* What the page says about sync: a pencil note, with room kept for it. */
+.sketchbook .sync-note {
+  display: flex;
+  align-items: center;
+  /* The height of the button it sometimes holds, always: nothing below it moves. */
+  height: 44px;
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  color: var(--graphite);
+}
+.sketchbook .sync-note button,
+.sketchbook .leave {
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 1.15rem var(--font-hand);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.sketchbook .leave {
+  flex: none;
+  color: var(--graphite);
+}
+.sketchbook .leave:disabled {
+  text-decoration: none;
+}
