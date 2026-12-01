@@ -20,6 +20,8 @@ export interface StoredConfig {
   passcodeHash: string | null;
   /** Digits (and how many) or a phrase, so that the sign-in screen can draw itself. */
   passcodeShape: PasscodeShape | null;
+  /** Goes up by one each time a passcode is chosen, so that a device can tell its copy is of an older one. */
+  passcodeVersion: number;
   setupCompletedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -56,6 +58,7 @@ export function emptyConfig(): StoredConfig {
     ownerPassword: null,
     passcodeHash: null,
     passcodeShape: null,
+    passcodeVersion: 0,
     setupCompletedAt: null,
     createdAt: now,
     updatedAt: now,

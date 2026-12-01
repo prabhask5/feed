@@ -61,6 +61,8 @@ export const setupStateSchema = z.object({
   }),
   /** How the sign-in screen draws itself. Null until a passcode exists. */
   passcode: passcodeShapeSchema.nullable(),
+  /** Goes up each time a passcode is chosen: a device compares it with the one its own copy was made from. */
+  passcode_version: z.number().int(),
 });
 export type SetupState = z.infer<typeof setupStateSchema>;
 

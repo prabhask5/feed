@@ -11,6 +11,7 @@
     "timeToCursorColdMs": 400,
     "timeToCursorWarmMs": 100,
     "stampToComposerMs": 100,
+    "unlockVerifyMs": 250,
     "thoughtDurableMs": 50,
     "searchKeystrokeMs": 50,
     "almanacFromCacheMs": 150,

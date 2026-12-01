@@ -87,3 +87,28 @@ body {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* The lock of the app. The cover is in every journal page and is seen only while the app is
+   locked or out of sight; what is behind it is then not shown, and soon not there. */
+.cover {
+  display: none;
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  overflow: auto;
+  background: var(--desk);
+}
+.cover > .book {
+  min-height: 100dvh;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: calc(env(safe-area-inset-top) + 1rem) 1.5rem calc(env(safe-area-inset-bottom) + 2rem);
+}
+html[data-lock] .cover,
+html[data-cover] .cover {
+  display: block;
+}
+html[data-lock] .behind-lock,
+html[data-cover] .behind-lock {
+  visibility: hidden;
+}
