@@ -9,6 +9,21 @@ A lifetime archive is only worth keeping if you can wander back into it. Search 
 - **Results** in reading order (newest first by default; "best match" and "oldest first" available), grouped by year with counts in the margin, each match **highlighted with a highlighter-marker swipe** (baked mask, not a live filter). A tiny pencilled histogram above the results shows when the matches happened across the years; tapping a bar filters to that year.
 - Latency: results update as you type, ≤ 50 ms for the 200,000-thought archive on an iPhone 13-class device (spec 17).
 
+### As built: the core of search
+
+Everything here is in `packages/shared/src/search/`, pure, and the same on the server and the device.
+
+- **Words** (`fold.ts`, and `fd_tokens` in SQL, migration 0006; one set of fixtures holds the two together). A text is lower-cased, its accents are taken off (`ß` is `ss`, `æ` is `ae`, `ø` is `o`, and so on), and it is split wherever there is something that is neither a letter nor a digit: white space, punctuation, the signs of Latin-1, the general and CJK punctuation blocks. The underscore is a letter. A word is cut at 64 characters. So "don't" is two words, `don` and `t`, and a run of Chinese or Japanese without punctuation is one word, found by its beginning.
+- **The query language** (`query.ts`). Everything typed is a query and nothing is an error: a piece that is not a filter is read as words.
+  - A word is found at the **beginning** of a word of the thought or of its place's name; a word of **five letters or more** is also found one letter away (one added, dropped or changed). Words are not stemmed.
+  - `"a phrase"` is those words side by side in what was written, exactly. A quotation left open is a phrase as far as it goes. A typed word that is several words (`don't`, `9:41`) is a phrase.
+  - `#tag` is a tag of the thought, exactly. `-` before anything excludes it.
+  - `in:2027`, `in:march` (a month's name or its first three letters or more, of any year), `before:` and `after:` a year, a month or a day (`before:2030-05` is before the 1st of May; `after:2029` is after the 31st of December), `at:brook` or `at:"new york"` (words of the place's name side by side, the last by its beginning), `hour:3` or `hour:22-4` (round midnight), `has:sketch`, `has:place`, `is:reply`, `is:pinned`, `is:night` (written after dark), `weather:rain`.
+  - **The bare word `night` is a word.** Written after dark is `is:night`: a journal says "night" too often for the word to be taken away from it.
+- **What answers a query** is defined the plain way, one thought at a time (`match.ts`), and that is also what marks the words to highlight: each word that answered, each phrase whole, a tag with its `#`, overlapping answers once, nothing for what was excluded.
+- **The index** (`index.ts`) answers the same question quickly. Thoughts are numbered as they are added; a thought that changes is added again and its old entry struck out, so nothing written down moves. For each entry it keeps its words as numbers, its tags, its place's name and the facts the filters ask about; for each word, the entries that have it. A query is one pass over the entries, newest first, which gives the count, the count for each year and the first page at once. "Best first" puts the thoughts that say the most of what was asked, the most exactly, first. It is written down in chunks of 2,000 entries, only those that changed, with the words new to its vocabulary, and read back without reading a thought again.
+- **Measured** on the 200,000-thought archive, on an Apple-silicon laptop: a query takes 2 to 14 ms (the slowest is a single letter that most thoughts answer), the first query after a change 66 ms (the order of the thoughts is made again), reading the index back 0.8 s, building it from nothing 4 s, and it holds about 40 MB.
+
 ## Explore doorways (`/explore`)
 
 Drawn as a page of tabs or a little cabinet of drawers in the approved direction.
@@ -28,7 +43,7 @@ Drawn as a page of tabs or a little cabinet of drawers in the approved direction
 
 ## Acceptance criteria
 
-- [ ] Every query operator works and combines (unit tests over the seed, compared with a brute-force reference implementation on random queries: property test).
+- [x] Every query operator works and combines (unit tests over the seed, compared with a brute-force reference implementation on random queries: property test). (`tests/unit/search.test.ts` "the query language", "what answers a query", and "the index › answers every query as asking each thought does": 400 random queries of every kind over the small archive)
 - [ ] Incremental index: after N local writes and pulls, the index equals one built from scratch (property test); no rebuild on launch (e2e timing).
 - [ ] Search latency within budget on the 200,000 seed (performance test).
 - [ ] Highlights mark the right spans, including phrases and folded diacritics (unit + visual baseline).

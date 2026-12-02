@@ -2,9 +2,11 @@
 // and hour of a moment in a time zone. tests/db/parity.test.ts runs the same fixtures
 // through Postgres.
 import { describe, expect, it } from "vitest";
+import { tokens, tokenSpans } from "@feed/shared/search/fold";
 import { tagSpans, tagsOf } from "@feed/shared/tags";
 import { localDate, localHour } from "@feed/shared/time";
 import tags from "../fixtures/tags.json" with { type: "json" };
+import words from "../fixtures/tokens.json" with { type: "json" };
 import zones from "../fixtures/time-zones.json" with { type: "json" };
 
 describe("tags", () => {
@@ -31,5 +33,16 @@ describe("where the tags are", () => {
       if (!seen.includes(tag)) seen.push(tag);
     }
     expect(seen).toEqual(expected);
+  });
+});
+
+describe("the words of a text", () => {
+  it.each(words)("$body", ({ body, tokens: expected }) => {
+    expect(tokens(body)).toEqual(expected);
+    // Where each word is in the text as written reads back as the same word.
+    const spans = tokenSpans(body);
+    expect(spans.map((span) => span.token)).toEqual(expected);
+    for (const span of spans)
+      expect(tokens(body.slice(span.start, span.end)).join("")).toBe(span.token);
   });
 });
