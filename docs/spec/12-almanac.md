@@ -47,4 +47,4 @@ Laid out like a page spread in a yearbook or a field guide:
 - [x] Incremental recomputation: after writes, cached year results equal a fresh computation (property test). (`tests/unit/almanac.test.ts` "after any run of changes, counting only the years that changed…"; `tests/unit/almanac-keeper.test.ts`)
 - [x] The almanac of the 200,000 seed opens within the screen budget (spec 17) and computing a year never blocks the main thread. (`tests/perf/almanac.spec.ts`: the slowest year worked out in 51 ms, the life added up and a book made in 37 ms, no long task; it times the counting, not the reading of thoughts from the device)
 - [x] Every chart renders as drawn art and has an accessible table equivalent for screen readers (e2e + axe). (`tests/e2e/almanac.spec.ts`; axe runs on every e2e page)
-- [ ] Visual baselines for the life page and a year book, both themes, phone and desktop.
+- [x] Visual baselines for the life page and a year book, both themes, phone and desktop. (`tests/visual/screens.spec.ts` "life" and "yearbook", on the demo's ten years)

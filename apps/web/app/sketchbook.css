@@ -1670,3 +1670,112 @@
 .sketchbook .per-year .histogram-year {
   display: block;
 }
+
+/* ── Answering an earlier thought (spec 13) ──────────────────────────────── */
+/* In the room of the composer's hint, and no taller: answering moves nothing. */
+.sketchbook .composer .answering-hint {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+/* One line, however long what is answered: cut short, never onto a second. */
+.sketchbook .composer .answering-line {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sketchbook .composer .answering-hint .leave {
+  flex: none;
+  min-height: 0;
+  padding: 0 0.25rem;
+  font-size: inherit;
+  line-height: inherit;
+}
+.sketchbook .thread-line {
+  margin: 0 0 var(--line);
+  padding: 0 0 0 0.9rem;
+  border-left: 2px dotted var(--graphite);
+  list-style: none;
+  font-family: var(--font-hand);
+  font-size: 1.1rem;
+  color: var(--graphite);
+}
+.sketchbook .answer-this {
+  list-style: none;
+}
+
+/* ── The prompt deck (spec 13) ───────────────────────────────────────────── */
+/* The card a thought was written under: fainter than what it answers, and no rule beside it. */
+.sketchbook .answering.prompted {
+  padding-left: 0;
+  border-left: 0;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A card in the composer's hint: one line, and a tap draws another. */
+.sketchbook .composer .card-hint {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+.sketchbook .composer .card {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  cursor: pointer;
+}
+/* The flip: turned on its edge and back, by transform alone, once. */
+@keyframes card-flip {
+  from {
+    transform: rotateX(90deg);
+  }
+  to {
+    transform: rotateX(0);
+  }
+}
+.sketchbook .composer .card {
+  animation: card-flip 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sketchbook .composer .card {
+    animation: none;
+  }
+}
+.sketchbook .composer .card-hint .leave {
+  flex: none;
+  min-height: 0;
+  padding: 0 0.25rem;
+  font-size: inherit;
+  line-height: inherit;
+}
+.sketchbook .settings .deck {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 16rem;
+  overflow: auto;
+}
+.sketchbook .settings .deck li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.sketchbook .settings .deck li[data-retired="true"] span {
+  text-decoration: line-through;
+  color: var(--graphite);
+}

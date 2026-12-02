@@ -210,6 +210,8 @@ interface ThoughtProps {
   thought: Thought;
   /** The first words of the thought this one answers. */
   answering?: string;
+  /** The words of the card it was written under, shown faintly above it. */
+  prompted?: string;
   /** Just stamped: the stamp presses in. */
   fresh?: boolean;
   find?: string;
@@ -228,6 +230,7 @@ interface ThoughtProps {
 export const ThoughtEntry = memo(function ThoughtEntry({
   thought,
   answering,
+  prompted,
   fresh,
   find,
   marks,
@@ -261,6 +264,7 @@ export const ThoughtEntry = memo(function ThoughtEntry({
           }}
         />
       )}
+      {prompted && <p className="answering prompted">{prompted}</p>}
       {answering && <p className="answering">{answering}</p>}
       {thought.body && <Body text={thought.body} find={find} found={marks} />}
       {thought.sketchId &&

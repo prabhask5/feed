@@ -11,6 +11,7 @@ import { journal, kick } from "@/lib/client/journal";
 import { revisionsOf } from "@/lib/client/revisions";
 import { underSky } from "@/lib/journal/sky";
 import { toThought } from "@/lib/journal/thought";
+import { lineOf } from "@/lib/client/answers";
 import { placeNames, refreshPlaceNames } from "@/lib/client/place-names";
 import { When } from "./when";
 
@@ -21,11 +22,14 @@ export function ThoughtSheet({
   id,
   onClose,
   onDeleted,
+  onReply,
   onChange,
 }: {
   id: string;
   onClose: () => void;
   onDeleted: (row: ThoughtRow) => void;
+  /** The owner wants to answer this thought. */
+  onReply: (row: ThoughtRow) => void;
   /** Called just before the thought is changed here. */
   onChange: () => void;
 }) {
@@ -42,6 +46,8 @@ export function ThoughtSheet({
   /** The owner's places by id; and the name being given to this thought's place. */
   const [names, setNames] = useState<ReadonlyMap<string, string>>();
   const [renaming, setRenaming] = useState<string>();
+  /** The thread it is in: the thought it answers, and those that answer it. */
+  const [thread, setThread] = useState<{ earlier?: ThoughtRow; later: ThoughtRow[] }>();
   const [versions, setVersions] = useState<{ revisions: Revision[]; complete: boolean }>();
   const field = useRef<HTMLTextAreaElement>(null);
 
@@ -50,11 +56,15 @@ export function ThoughtSheet({
     let stop: (() => void) | undefined;
     void journal().then((store) => {
       const read = () =>
-        void Promise.all([store.get(id), placeNames()]).then(([found, places]) => {
-          if (!wanted) return;
-          setNames(new Map(places));
-          setRow(found ?? null);
-        });
+        void Promise.all([store.get(id), placeNames(), store.repliesTo(id)]).then(
+          async ([found, places, later]) => {
+            const earlier = found?.reply_to ? await store.get(found.reply_to) : undefined;
+            if (!wanted) return;
+            setNames(new Map(places));
+            setThread({ earlier: earlier && !earlier.deleted_at ? earlier : undefined, later });
+            setRow(found ?? null);
+          },
+        );
       const again = () => void refreshPlaceNames().then(read);
       const stops = [store.onChange(read), store.onPlaces(again)];
       stop = () => stops.forEach((end) => end());
@@ -159,6 +169,21 @@ export function ThoughtSheet({
               }
             />
           </ol>
+          {/* The thread it is in, as a string: what it answers above, what answers it below. */}
+          {thread && (thread.earlier || thread.later.length > 0) && (
+            <ul className="thread-line" aria-label="Its thread">
+              {thread.earlier && (
+                <li>
+                  answering <a href={`/t/${thread.earlier.id}`}>{lineOf(thread.earlier)}</a>
+                </li>
+              )}
+              {thread.later.map((later) => (
+                <li key={later.id}>
+                  answered by <a href={`/t/${later.id}`}>{lineOf(later)}</a>
+                </li>
+              ))}
+            </ul>
+          )}
           {row.deleted_at && <p className="sheet-said">In the trash.</p>}
           {row.edit_conflict && (
             <p className="sheet-said">Edited on two devices; both versions are kept.</p>
@@ -289,6 +314,11 @@ export function ThoughtSheet({
                   {row.pinned ? "unpin" : "pin"}
                 </button>
               </>
+            )}
+            {!row.deleted_at && (
+              <button type="button" className="chip" onClick={() => onReply(row)}>
+                reply
+              </button>
             )}
             {!row.deleted_at && (
               <a className="chip" href={`/explore?door=echoes&of=${id}`}>

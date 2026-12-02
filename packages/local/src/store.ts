@@ -8,6 +8,7 @@ import { openDatabase, request, type Stores, transact, walk } from "./idb.ts";
 import { DB_NAME, DB_VERSION, STORES, upgrade } from "./schema.ts";
 import { DEFAULT_SETTINGS } from "./types.ts";
 import type {
+  PromptRow,
   PlaceRow,
   Settings,
   Where,
@@ -24,7 +25,7 @@ import type {
 } from "./types.ts";
 
 const S = STORES;
-const WRITE = [S.thoughts, S.outbox, S.meta, S.sketches, S.places, S.settings];
+const WRITE = [S.thoughts, S.outbox, S.meta, S.sketches, S.places, S.settings, S.prompts];
 
 /** Thoughts written within this many metres of a place are written at that place (spec 10). */
 export const SAME_PLACE_M = 150;
@@ -434,6 +435,31 @@ export class Store {
     this.emitPlaces();
   }
 
+  /** Every card of the deck the device has: the built-in ones and the owner's own. */
+  prompts(): Promise<PromptRow[]> {
+    return transact(
+      this.db,
+      [S.prompts],
+      "readonly",
+      (stores) => request((stores[S.prompts] as IDBObjectStore).getAll()) as Promise<PromptRow[]>,
+    );
+  }
+
+  /** Adds a card of the owner's own to the deck. */
+  async createPrompt(text: string): Promise<PromptRow> {
+    const words = text.trim();
+    if (!words) throw new Error("A card needs some words.");
+    const prompt: PromptRow = { id: uuidv7(), text: words.slice(0, 300), is_builtin: false };
+    await this.write(async (stores, queue) => {
+      (stores[S.prompts] as IDBObjectStore).put(prompt);
+      queue(
+        { op_id: uuidv7(), kind: "prompt.create", prompt: { id: prompt.id, text: prompt.text } },
+        prompt.id,
+      );
+    }, []);
+    return prompt;
+  }
+
   /** The settings as the device has them: the server's, or the defaults before a first sync. */
   settings(): Promise<Settings> {
     return transact(this.db, [S.settings], "readonly", async (stores) => {
@@ -662,6 +688,19 @@ export class Store {
         request((stores[S.thoughts] as IDBObjectStore).index("page_at").getAllKeys()) as Promise<
           string[]
         >,
+    );
+  }
+
+  /** The thoughts that answer one thought, oldest first, the trash left out. */
+  repliesTo(id: string): Promise<ThoughtRow[]> {
+    return transact(this.db, [S.thoughts], "readonly", async (stores) =>
+      (
+        (await request(
+          (stores[S.thoughts] as IDBObjectStore).index("reply_to").getAll(id),
+        )) as ThoughtRow[]
+      )
+        .filter((row) => !row.deleted_at)
+        .sort((a, b) => (a.written_at < b.written_at ? -1 : 1)),
     );
   }
 

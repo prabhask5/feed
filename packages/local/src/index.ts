@@ -9,6 +9,7 @@ export {
   DEFAULT_SETTINGS,
   TransportError,
   type PlaceRow,
+  type PromptRow,
   type Settings,
   type Where,
   type DeadLetter,

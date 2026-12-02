@@ -65,11 +65,12 @@ test("the passcode opens the sketchbook, and the page never holds the refresh to
 });
 
 test("a page asked for before signing in is where signing in leads", async ({ page, context }) => {
-  await page.goto("/?text=thought");
-  await expect(page).toHaveURL(/\/signin\?next=%2F%3Ftext%3Dthought$/);
+  // (Not `/?text=…`: that is the composer being handed words, and tidies its own address.)
+  await page.goto("/search?q=thought");
+  await expect(page).toHaveURL(/\/signin\?next=%2Fsearch%3Fq%3Dthought$/);
   await expect(page.getByRole("button", { name: "1", exact: true })).toBeEnabled();
   await page.keyboard.type(PASSCODE);
-  await expect(page).toHaveURL(/\/\?text=thought$/);
+  await expect(page).toHaveURL(/\/search\?q=thought$/);
   // Nowhere but this app: an address on another site is not followed.
   expect(await signOut(page)).toEqual({ ok: true });
   const again = await context.newPage();

@@ -33,6 +33,12 @@ const row = async (q: Q, id: string) =>
       [id],
     )
   )[0];
+/** The seq of the last card of the built-in deck (migration 0007): everything a test makes comes after it. */
+const afterDeck = async (db: pg.Client) =>
+  Number(
+    (await db.query("select coalesce(max(seq), 0) as seq from fd_prompts where is_builtin")).rows[0]
+      .seq,
+  );
 const create = (over: Record<string, unknown> = {}) => {
   const id = randomUUID();
   return {
@@ -281,7 +287,8 @@ describe.skipIf(!available)("pulling", () => {
     await asUser(db, owner, (q) => q("delete from fd_thoughts where id = $1", [ids[1]]));
 
     const seen: { kind: string; id: string; seq: number }[] = [];
-    let cursor = 0;
+    // From after the built-in deck of prompts, which a device has whole from its first sync.
+    let cursor = await afterDeck(db);
     for (let pages = 0; ; pages++) {
       const page = await asUser(db, owner, (q) => pull(q, cursor, 3));
       for (const t of page.thoughts ?? [])
@@ -326,7 +333,8 @@ describe.skipIf(!available)("pulling", () => {
     expect(Object.keys(next.thoughts![0]!)).not.toContain("search");
     expect(Object.keys(next.thoughts![0]!)).not.toContain("user_id");
     // Another person pulls none of it.
-    const theirs = await asUser(db, other, (q) => pull(q, 0, 100));
+    const deck = await afterDeck(db);
+    const theirs = await asUser(db, other, (q) => pull(q, deck, 100));
     expect(theirs.thoughts!.map((t) => t.body)).toEqual(["Somebody else's."]);
     expect(theirs.places).toEqual([]);
   });
@@ -553,10 +561,12 @@ describe.skipIf(!available)("sketches", () => {
       code: "23503",
     });
 
+    const since = await afterDeck(db);
     const page = (
       await asUser(db, owner, (q) =>
         q<{ page: { sketches: Record<string, unknown>[] } }>(
-          "select public.fd_pull(0, 100) as page",
+          "select public.fd_pull($1, 100) as page",
+          [since],
         ),
       )
     )[0]!.page;
@@ -797,6 +807,98 @@ describe.skipIf(!available)("places and settings", () => {
     // Each owner has their own.
     await asUser(db, other, async (q) => {
       expect(await q("select count(*)::int as n from fd_settings")).toEqual([{ n: 0 }]);
+    });
+  });
+});
+
+describe.skipIf(!available)("the prompt deck", () => {
+  let db: pg.Client;
+  let owner: string;
+  let other: string;
+  beforeAll(async () => {
+    db = await open();
+    owner = await createUser(db);
+    other = await createUser(db);
+  });
+  afterAll(async () => {
+    await dropUser(db, owner);
+    await dropUser(db, other);
+    await db.end();
+  });
+  const op = (kind: string, rest: Record<string, unknown>) => ({
+    op_id: randomUUID(),
+    kind,
+    ...rest,
+  });
+
+  it("the built-in deck is in the database, word for word, and everyone may read it", async () => {
+    const { BUILTIN_PROMPTS } = await import("@feed/shared/prompts");
+    await asUser(db, owner, async (q) => {
+      const rows = await q<{ text: string; id: string; made: string }>(
+        "select text, id, md5('feed prompt: ' || text)::uuid::text as made from fd_prompts where is_builtin",
+      );
+      expect(rows.map((row) => row.text).sort()).toEqual(
+        BUILTIN_PROMPTS.map((prompt) => prompt.text).sort(),
+      );
+      // A card's id is made from its words.
+      expect(rows.every((row) => row.id === row.made)).toBe(true);
+      const page = (
+        await q<{ page: { prompts: { id: string }[] } }>(
+          "select public.fd_pull_initial(null, null, 10) as page",
+        )
+      )[0]!.page;
+      expect(page.prompts.length).toBeGreaterThanOrEqual(BUILTIN_PROMPTS.length);
+    });
+  });
+
+  it("the owner adds a card of their own, keeps a thought's card, retires cards, and chooses how often", async () => {
+    const mine = { id: randomUUID(), text: "What did the harbour look like this morning?" };
+    const thought = create({ prompt_id: mine.id });
+    await asUser(db, owner, async (q) => {
+      const made = op("prompt.create", { prompt: mine });
+      expect((await apply(q, [made, thought, made])).map((r) => r.status)).toEqual([
+        "applied",
+        "applied",
+        "replayed",
+      ]);
+      expect(await q("select text, is_builtin from fd_prompts where id = $1", [mine.id])).toEqual([
+        { text: mine.text, is_builtin: false },
+      ]);
+      expect(
+        await q("select prompt_id from fd_thoughts where id = $1", [thought.thought.id]),
+      ).toEqual([{ prompt_id: mine.id }]);
+      const [builtin] = await q<{ id: string }>(
+        "select id from fd_prompts where is_builtin order by text limit 1",
+      );
+      await apply(q, [
+        op("settings.set", {
+          changes: { prompts: "sometimes", retired_prompts: [mine.id, builtin!.id] },
+        }),
+      ]);
+      expect(await q("select prompts, retired_prompts from fd_settings")).toEqual([
+        { prompts: "sometimes", retired_prompts: [mine.id, builtin!.id] },
+      ]);
+      // Brought back: the list is what the device last said, whole.
+      await apply(q, [op("settings.set", { changes: { retired_prompts: [] } })]);
+      expect(await q("select prompts, retired_prompts from fd_settings")).toEqual([
+        { prompts: "sometimes", retired_prompts: [] },
+      ]);
+      const refused = await apply(q, [
+        op("settings.set", { changes: { prompts: "constantly" } }),
+        op("prompt.create", { prompt: { id: randomUUID(), text: "  " } }),
+        op("prompt.create", { prompt: { text: "No id." } }),
+      ]);
+      expect(refused.map((r) => r.status)).toEqual(["refused", "refused", "refused"]);
+    });
+    // Somebody else has the deck, and not this owner's card.
+    await asUser(db, other, async (q) => {
+      expect(await q("select count(*)::int as n from fd_prompts where id = $1", [mine.id])).toEqual(
+        [{ n: 0 }],
+      );
+      expect(
+        (await q<{ n: number }>("select count(*)::int as n from fd_prompts where is_builtin"))[0]!
+          .n,
+      ).toBe(200);
     });
   });
 });

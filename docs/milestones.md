@@ -114,8 +114,8 @@ Specs: 11
 Specs: 12
 
 - [x] Life page and year books with every statistic, drawn charts with accessible tables, incremental caching, parity with SQL (`tests/unit/almanac.test.ts`, `tests/unit/almanac-keeper.test.ts`, `tests/db/almanac.test.ts`, `tests/e2e/almanac.spec.ts`)
-- [ ] Visual baselines and budgets
-- [ ] Cleanup pass
+- [x] Visual baselines and budgets (`life-*` and `yearbook-*` in `tests/visual/baselines`; `tests/perf/almanac.spec.ts`)
+- [x] Cleanup pass
 
 ## M10 — Sparks, import, export and print
 

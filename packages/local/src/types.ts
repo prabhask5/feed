@@ -77,6 +77,8 @@ export type Op = { op_id: string } & (
   /** Forgets a thought's coordinates. Its place stays. */
   | { kind: "thought.unlocate"; id: string }
   | { kind: "settings.set"; changes: Partial<Settings> }
+  /** A card of the owner's own for the deck. */
+  | { kind: "prompt.create"; prompt: { id: string; text: string } }
   /** A drawing, sent before the thought that carries it. */
   | { kind: "sketch.create"; sketch: SketchRow }
   /** For good: out of the trash and off every device. */
@@ -95,6 +97,13 @@ export interface PlaceRow {
   seq?: number;
 }
 
+/** A card of the prompt deck (spec 13): one of the built-in ones, or the owner's own. */
+export interface PromptRow {
+  id: string;
+  text: string;
+  is_builtin: boolean;
+}
+
 /** The owner's settings: one row, the same on every device. */
 export interface Settings {
   theme: "system" | "day" | "night";
@@ -105,6 +114,10 @@ export interface Settings {
   weather: boolean;
   nudges: boolean;
   meaning: boolean;
+  /** How often the composer shows a card from the deck (spec 13). */
+  prompts: "off" | "sometimes" | "always";
+  /** The cards the owner does not want shown again: their own, or the deck's. */
+  retired_prompts: string[];
 }
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -114,6 +127,8 @@ export const DEFAULT_SETTINGS: Settings = {
   weather: false,
   nudges: false,
   meaning: false,
+  prompts: "off",
+  retired_prompts: [],
 };
 
 /** Where a thought was written: a fix, and the name the device gave the spot. */
@@ -173,7 +188,7 @@ export interface PullPage {
   /** Sketches come without their strokes, which are fetched when a sketch is looked at. */
   sketches?: SketchRow[];
   places?: PlaceRow[];
-  prompts?: { id: string }[];
+  prompts?: PromptRow[];
   settings?: Record<string, unknown>[];
   tombstones?: { table: string; id: string }[];
 }

@@ -17,6 +17,7 @@ export function toThought(row: ThoughtRow, names?: ReadonlyMap<string, string>):
     place: (row.place_id && names?.get(row.place_id)) || null,
     sketchId: row.sketch_id,
     replyTo: row.reply_to,
+    ...(row.prompt_id ? { promptId: row.prompt_id } : {}),
     pinned: row.pinned,
     source: row.source === "shortcut" || row.source === "api" ? row.source : "app",
     revision: row.revision,

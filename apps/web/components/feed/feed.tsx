@@ -19,6 +19,8 @@ import { type FeedSource } from "@/lib/feed/protocol";
 import { DAY, GAP, MONTH, rowOfDay, THOUGHT, YEAR } from "@/lib/feed/rows";
 import { underSky } from "@/lib/journal/sky";
 import { toThought } from "@/lib/journal/thought";
+import { answerLine, learnAnswers } from "@/lib/client/answers";
+import { learnPrompts, promptLine } from "@/lib/client/prompts";
 import { placeNames, refreshPlaceNames } from "@/lib/client/place-names";
 import { stampDate } from "@/lib/demo/words";
 import { Calendar } from "./calendar";
@@ -113,6 +115,7 @@ export function Feed({
   const [, drawn] = useState(0);
   /** Days whose thoughts have changed since they were read: drawn as they were until read again. */
   const stale = useRef(new Set<number>());
+  const deckRead = useRef(false);
   /** Counts up each time days are marked stale, and when each day last was: a read begun before that is of the old thoughts. */
   const marks = useRef({ count: 0, at: new Map<number, number>() });
   const markStale = (day: number) => {
@@ -264,6 +267,13 @@ export function Feed({
     await Promise.all(
       jobs.map(async ([day, from, to]) => {
         const rowsOfDay = await store.slice(dateOfDay(day), from, to - from + 1);
+        // What each thought that answers an earlier one is answering, before it is drawn.
+        await learnAnswers(rowsOfDay.map((row) => row.reply_to));
+        // And the words of the card each was written under, the first time one is met.
+        if (!deckRead.current && rowsOfDay.some((row) => row.prompt_id)) {
+          deckRead.current = true;
+          await learnPrompts();
+        }
         if (!asked.current.delete(day)) return;
         // A day that changed while this was being read: what was read may be the thoughts as
         // they were. It stays marked, and is read once more.
@@ -571,10 +581,17 @@ export function Feed({
                     onOpen={journal?.onOpen}
                     sketch={journal && drawSketch}
                     edited={journal !== undefined && thought.revision > 1}
+                    prompted={
+                      journal && thought.promptId ? promptLine(thought.promptId) : undefined
+                    }
                     answering={
                       thought.editConflict
                         ? "edited on two devices: both versions are kept"
-                        : earlier && `${stampDate(earlier.localDate)} — ${firstWords(earlier.body)}`
+                        : earlier
+                          ? `${stampDate(earlier.localDate)} — ${firstWords(earlier.body)}`
+                          : journal && thought.replyTo
+                            ? answerLine(thought.replyTo)
+                            : undefined
                     }
                   />
                 );
