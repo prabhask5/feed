@@ -76,7 +76,7 @@ test("a long task fails", async ({ page, invariants, browserName }) => {
   test.skip(browserName !== "chromium", "reason: only Chromium has the Long Tasks API");
   const problems = await problemsOn(page, invariants, "long-task");
   expect(problems).toHaveLength(1);
-  expect(problems[0]).toMatch(/^long-task: 1\d\d ms$/);
+  expect(problems[0]).toMatch(/^long-task: 1\d\d ms, \d+ ms after load$/);
 });
 
 test("a layout shift fails", async ({ page, invariants, browserName }) => {

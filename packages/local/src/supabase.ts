@@ -62,6 +62,9 @@ export function supabaseTransport(access: GetAccess, fetcher: typeof fetch = fet
   };
 }
 
+/** How often the device asks for changes while it listens, whatever the channel has said. */
+export const QUIET_PULL_MS = 15_000;
+
 /**
  * Listens for changes on the server (Supabase Realtime, a Phoenix channel over a WebSocket)
  * and calls back when there is one. What changed is not read from the message: the device
@@ -112,6 +115,9 @@ export function listen(
       if (event === "postgres_changes" || (event === "system" && payload?.status === "ok"))
         onChange();
       else if (event === "phx_reply" && payload?.status === "ok") failures = 0;
+      // The server could not set the subscription up: a channel that is joined and hears
+      // nothing. Start again.
+      else if (event === "system" && payload?.status === "error") ws.close();
       // The channel was closed from the other end (a token that ran out): start again.
       else if (event === "phx_close" || event === "phx_error") ws.close();
     };
@@ -125,8 +131,12 @@ export function listen(
     );
   }
   void connect();
+  // The channel is a hint, not a promise: a change it did not carry is found by asking,
+  // every so often, for as long as the server is listened to.
+  const ask = setInterval(onChange, QUIET_PULL_MS);
   return () => {
     wanted = false;
+    clearInterval(ask);
     clearInterval(beat);
     clearTimeout(again);
     clearTimeout(renew);
