@@ -184,11 +184,13 @@ async function measure(): Promise<void> {
       if (of.kinds[from + i] !== THOUGHT || known.has(day)) continue;
       [oldest, newest] = [Math.min(oldest, day), Math.max(newest, day)];
     }
-    if (newest >= oldest) {
-      const days = await source.thoughts(oldest, newest);
-      if (mine !== run) return;
-      learn(days);
-    }
+    // Nothing here was unmeasured: the rows went to the page with these heights already in
+    // them, and there is nothing to add. (When the feed is counted again and most days are
+    // as they were, that is nearly every stretch.)
+    if (newest < oldest) continue;
+    const days = await source.thoughts(oldest, newest);
+    if (mine !== run) return;
+    learn(days);
     for (let i = 0; i < heights.length; i++) {
       if (of.kinds[from + i] !== THOUGHT) continue;
       const height = known.get(of.values[from + i] as number)?.[of.counts[from + i] as number];
