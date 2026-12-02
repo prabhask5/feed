@@ -184,7 +184,12 @@ test("thoughts written offline on two devices: both, and the server, end with al
       .poll(async () => (await onDevice(device, mark)).thoughts.length, { timeout: 60_000 })
       .toBe(each);
   };
-  await Promise.all([writeAll(page, "Phone"), writeAll(desk.page, "Desk")]);
+  // One after the other. Both are without a network while they write, so "at the same time"
+  // adds nothing to what is tested; and two pages stamping flat out side by side took the
+  // processor from each other on a hosted runner, until a few milliseconds' work in one of
+  // them was counted as a task of fifty (three runs in four, on the day this was changed).
+  await writeAll(page, "Phone");
+  await writeAll(desk.page, "Desk");
   expect(await onServer(mark)).toHaveLength(0);
 
   await Promise.all([page.context().setOffline(false), desk.context.setOffline(false)]);
