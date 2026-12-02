@@ -4,7 +4,7 @@
 // from the device, on the device: the thoughts themselves from the store, the counts from
 // the search index in its worker. One page holds them all, and the address says which.
 import Link from "next/link";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { bars, coastline, dial, ellipse, hash, mapHeight, project, trend } from "@feed/paper";
 import type { PlaceRow, ThoughtRow } from "@feed/local";
 import type { Thought } from "@feed/shared";
@@ -13,6 +13,7 @@ import type { Contents, When } from "@feed/shared/search/index";
 import { Drawn } from "@/components/feed/drawn";
 import { StampMark, ThoughtEntry } from "@/components/feed/thought";
 import { Ink, once } from "@/components/paper/ink";
+import { answerLine } from "@/lib/client/answers";
 import { onThisDay, riffle, threads, today } from "@/lib/client/explore";
 import { journal } from "@/lib/client/journal";
 import { knownPlaceNames, placeNames } from "@/lib/client/place-names";
@@ -68,17 +69,33 @@ function useThoughts(rows: readonly ThoughtRow[] | undefined): Thought[] | undef
     return rows?.filter((row) => !row.deleted_at).map((row) => underSky(toThought(row, names)));
   }, [rows]);
 }
-function Thoughts({ rows }: { rows: readonly ThoughtRow[] | undefined }) {
+function Thoughts({
+  rows,
+  answer = false,
+}: {
+  rows: readonly ThoughtRow[] | undefined;
+  answer?: boolean;
+}) {
   const thoughts = useThoughts(rows);
   return (
     <ol className="page">
       {thoughts?.map((thought) => (
-        <ThoughtEntry
-          key={thought.id}
-          thought={thought}
-          sketch={(id) => <Drawn id={id} />}
-          onOpen={(id) => location.assign(`/t/${id}`)}
-        />
+        <Fragment key={thought.id}>
+          <ThoughtEntry
+            thought={thought}
+            sketch={(id) => <Drawn id={id} />}
+            onOpen={(id) => location.assign(`/t/${id}`)}
+            answering={thought.replyTo ? answerLine(thought.replyTo) : undefined}
+          />
+          {/* An earlier thought met again can be answered (spec 13). */}
+          {answer && (
+            <li className="answer-this">
+              <a className="chip" href={`/?reply=${thought.id}`}>
+                answer this
+              </a>
+            </li>
+          )}
+        </Fragment>
       ))}
     </ol>
   );
@@ -112,7 +129,7 @@ function OnThisDay() {
           <h2>
             {year} <span className="margin-count">{count(rows.length)}</span>
           </h2>
-          <Thoughts rows={rows} />
+          <Thoughts rows={rows} answer />
         </section>
       ))}
     </>
@@ -182,7 +199,7 @@ function Riffle() {
       {row === null && <p className="sheet-said">There is nothing to land on yet.</p>}
       <div className="landing" data-riffle={landed?.seed}>
         {row && <p className="quiet">{dayWords(row.local_date)}</p>}
-        <Thoughts rows={rows} />
+        <Thoughts rows={rows} answer />
       </div>
     </>
   );

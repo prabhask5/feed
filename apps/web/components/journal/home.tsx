@@ -114,6 +114,16 @@ export function Home() {
       stop?.();
     };
   }, []);
+  /** The earlier thought the next one answers (spec 13), with the line that says so. */
+  const [reply, setReply] = useState<{ id: string; line: string }>();
+  const answer = useCallback(async (row: { id: string; local_date: string; body: string }) => {
+    // Fetched when first wanted: answering is not on the way to the cursor.
+    const { lineOf, noteAnswer } = await import("@/lib/client/answers");
+    noteAnswer(row);
+    setReply({ id: row.id, line: lineOf(row) });
+    // Once the sheet it was asked from has closed, the cursor is in the composer.
+    requestAnimationFrame(() => document.getElementById("thought")?.focus());
+  }, []);
   /** The moment the next thought is stamped with, when it is not now. */
   const [when, setWhen] = useState<number>();
   const stamp = useCallback(
@@ -134,6 +144,7 @@ export function Home() {
           sketch: drawn && { data: await writeSketch(drawn), aspect: drawn.aspect },
           // A thought given another moment was not written here and now.
           where: here,
+          reply_to: reply?.id,
         },
         { fromDraft: true },
       );
@@ -142,6 +153,7 @@ export function Home() {
       else if (!placeless && when === undefined && place.current?.allowedHere())
         place.current.stampedWithout(row.id);
       setPlaceless(false);
+      setReply(undefined);
       sketch.current = undefined;
       setSketched(false);
       setDrawing(false);
@@ -151,15 +163,22 @@ export function Home() {
       void navigator.storage?.persist?.().catch(() => false);
       kick();
     },
-    [when, placeless],
+    [when, placeless, reply],
   );
 
   // A thought begun and not stamped is kept, and put back the next time the app is opened.
   const [draft, setDraft] = useState("");
   useEffect(() => {
-    void journal()
-      .then((store) => store.draft())
-      .then(setDraft);
+    // Words handed over in the address (`/new?text=…`) come before a draft that was kept; an
+    // earlier thought named there (`/?reply=…`) is the one being answered.
+    const asked = new URLSearchParams(location.search);
+    const [given, answering] = [asked.get("text"), asked.get("reply")];
+    if (given !== null || answering !== null) history.replaceState(null, "", "/");
+    void journal().then(async (store) => {
+      setDraft(given || (await store.draft()));
+      const earlier = answering ? await store.get(answering) : undefined;
+      if (earlier && !earlier.deleted_at) void answer(earlier);
+    });
     // What was typed in the last moment is not left to a timer when the app is put away.
     const flush = () => {
       if (pending.current.timer === undefined) return;
@@ -174,7 +193,7 @@ export function Home() {
       document.removeEventListener("visibilitychange", onHidden);
       removeEventListener("pagehide", flush);
     };
-  }, []);
+  }, [answer]);
   const typed = useCallback((text: string, height: number) => {
     releaseDraftRoom();
     noteDraftHeight(text, height);
@@ -311,6 +330,21 @@ export function Home() {
         onStamp={(body) => void stamp(body)}
         onChange={typed}
         wordless={sketched}
+        hint={
+          reply && (
+            <>
+              <span className="answering-line">{`answering ${reply.line}`}</span>
+              <button
+                type="button"
+                className="leave"
+                aria-label="Not answering it"
+                onClick={() => setReply(undefined)}
+              >
+                ×
+              </button>
+            </>
+          )
+        }
         tools={
           <>
             <When moment={when} onChange={setWhen} />
@@ -415,6 +449,10 @@ export function Home() {
             onClose={close}
             onChange={mine}
             onDeleted={(row) => setThrown({ id: row.id })}
+            onReply={(row) => {
+              close();
+              void answer(row);
+            }}
           />
         </Suspense>
       )}

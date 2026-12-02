@@ -19,6 +19,7 @@ import { type FeedSource } from "@/lib/feed/protocol";
 import { DAY, GAP, MONTH, rowOfDay, THOUGHT, YEAR } from "@/lib/feed/rows";
 import { underSky } from "@/lib/journal/sky";
 import { toThought } from "@/lib/journal/thought";
+import { answerLine, learnAnswers } from "@/lib/client/answers";
 import { placeNames, refreshPlaceNames } from "@/lib/client/place-names";
 import { stampDate } from "@/lib/demo/words";
 import { Calendar } from "./calendar";
@@ -264,6 +265,8 @@ export function Feed({
     await Promise.all(
       jobs.map(async ([day, from, to]) => {
         const rowsOfDay = await store.slice(dateOfDay(day), from, to - from + 1);
+        // What each thought that answers an earlier one is answering, before it is drawn.
+        await learnAnswers(rowsOfDay.map((row) => row.reply_to));
         if (!asked.current.delete(day)) return;
         // A day that changed while this was being read: what was read may be the thoughts as
         // they were. It stays marked, and is read once more.
@@ -574,7 +577,11 @@ export function Feed({
                     answering={
                       thought.editConflict
                         ? "edited on two devices: both versions are kept"
-                        : earlier && `${stampDate(earlier.localDate)} — ${firstWords(earlier.body)}`
+                        : earlier
+                          ? `${stampDate(earlier.localDate)} — ${firstWords(earlier.body)}`
+                          : journal && thought.replyTo
+                            ? answerLine(thought.replyTo)
+                            : undefined
                     }
                   />
                 );

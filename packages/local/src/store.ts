@@ -665,6 +665,19 @@ export class Store {
     );
   }
 
+  /** The thoughts that answer one thought, oldest first, the trash left out. */
+  repliesTo(id: string): Promise<ThoughtRow[]> {
+    return transact(this.db, [S.thoughts], "readonly", async (stores) =>
+      (
+        (await request(
+          (stores[S.thoughts] as IDBObjectStore).index("reply_to").getAll(id),
+        )) as ThoughtRow[]
+      )
+        .filter((row) => !row.deleted_at)
+        .sort((a, b) => (a.written_at < b.written_at ? -1 : 1)),
+    );
+  }
+
   /** Every thought that answers another, the trash left out. */
   replies(): Promise<ThoughtRow[]> {
     return transact(this.db, [S.thoughts], "readonly", async (stores) =>

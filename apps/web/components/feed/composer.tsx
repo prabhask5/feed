@@ -9,11 +9,14 @@ export function Composer({
   tools,
   onChange,
   wordless = false,
+  hint,
 }: {
   draft?: string;
   onStamp: (text: string) => void;
   /** What sits beside the Stamp button: the place, the moment, the way to a sketch. */
   tools?: ReactNode;
+  /** What the line above the field says instead of its usual words: what is being answered. */
+  hint?: ReactNode;
   /** There is something to stamp besides words (a sketch): an empty field may be stamped. */
   wordless?: boolean;
   /** Called with what is in the field whenever the owner changes it, and how tall the field then is. */
@@ -57,9 +60,11 @@ export function Composer({
         stampIt();
       }}
     >
-      <label htmlFor="thought" className="hint">
+      {/* The field is always named the same; what is shown above it may be what is being answered. */}
+      <label htmlFor="thought" className={hint ? "visually-hidden" : "hint"}>
         what&rsquo;s on your mind
       </label>
+      {hint && <div className="hint answering-hint">{hint}</div>}
       {/* The field grows with what is written: an unseen copy of the text gives it its height. */}
       <div className="grow" ref={grow} data-text={text}>
         <textarea

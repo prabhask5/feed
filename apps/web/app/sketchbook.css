@@ -1670,3 +1670,33 @@
 .sketchbook .per-year .histogram-year {
   display: block;
 }
+
+/* ── Answering an earlier thought (spec 13) ──────────────────────────────── */
+/* In the room of the composer's hint, and no taller: answering moves nothing. */
+.sketchbook .answering-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.sketchbook .answering-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sketchbook .answering-hint .leave {
+  min-height: 0;
+  line-height: 1;
+}
+.sketchbook .thread-line {
+  margin: 0 0 var(--line);
+  padding: 0 0 0 0.9rem;
+  border-left: 2px dotted var(--graphite);
+  list-style: none;
+  font-family: var(--font-hand);
+  font-size: 1.1rem;
+  color: var(--graphite);
+}
+.sketchbook .answer-this {
+  list-style: none;
+}
