@@ -588,6 +588,8 @@ describe("the trash, and earlier versions", () => {
     await desk.sync.kick();
 
     await phone.store.deleteThought(one.id);
+    // A moment later: the trash is in the order of the clock, which counts in milliseconds.
+    await new Promise((resolve) => setTimeout(resolve, 3));
     await phone.store.deleteThought(two.id);
     expect((await phone.store.trash()).map((row) => row.body)).toEqual([
       "Thrown away for good.",

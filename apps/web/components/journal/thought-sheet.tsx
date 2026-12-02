@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Revision, ThoughtRow } from "@feed/local";
 import { diffWords } from "@feed/shared/diff";
+import { Drawn } from "@/components/feed/drawn";
 import { ThoughtEntry } from "@/components/feed/thought";
 import { journal, kick } from "@/lib/client/journal";
 import { revisionsOf } from "@/lib/client/revisions";
@@ -130,7 +131,7 @@ export function ThoughtSheet({
       ) : (
         <>
           <ol className="page sheet-thought">
-            <ThoughtEntry thought={toThought(row)} />
+            <ThoughtEntry thought={toThought(row)} sketch={(sketchId) => <Drawn id={sketchId} />} />
           </ol>
           {row.deleted_at && <p className="sheet-said">In the trash.</p>}
           {row.edit_conflict && (

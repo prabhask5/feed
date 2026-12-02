@@ -71,6 +71,11 @@ Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged b
 - `thought.purge` is an operation of `fd_apply_ops`: it deletes the thought for good, its revisions with it, and leaves a tombstone. A thought that is already gone is not refused.
 - `fd_purge(days)` empties the trash of what has been in it for that long (thirty days) and forgets older applied operations. Only the service role may call it; the server does, hourly.
 
+## Sketches (migration 0004)
+
+- `sketch.create` is an operation of `fd_apply_ops`: it keeps a drawing once, by id. A thought that points at a drawing that never arrived is refused (the foreign key), not saved pointing at nothing.
+- A sketch belongs to one thought: `thought.purge` and the purge job delete it with its thought.
+
 ## Acceptance criteria
 
 - [x] Migrations create every table, index, trigger and policy above; re-running them changes nothing (db test). (`tests/db/migrations.test.ts`)

@@ -271,6 +271,9 @@ importers:
       '@feed/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@feed/ink':
+        specifier: workspace:*
+        version: link:../../packages/ink
       '@feed/local':
         specifier: workspace:*
         version: link:../../packages/local

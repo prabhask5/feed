@@ -21,6 +21,7 @@ import { toThought } from "@/lib/journal/thought";
 import { stampDate } from "@/lib/demo/words";
 import { Calendar } from "./calendar";
 import { Composer } from "./composer";
+import { Drawn } from "./drawn";
 import { DemoTools } from "./composer-tools";
 import { Scrubber } from "./scrubber";
 import { DayHeader, MonthRule, prepare, QuietGap, ThoughtEntry } from "./thought";
@@ -29,6 +30,8 @@ import { useNight } from "./use-night";
 import { YearTitle } from "./year-title";
 
 const NONE: Thought[] = [];
+/** The journal's sketches are the owner's own drawings, read from the device. */
+const drawSketch = (id: string) => <Drawn id={id} />;
 const preventDefault = (event: Event) => event.preventDefault();
 
 const firstWords = (text: string) => {
@@ -276,7 +279,7 @@ export function Feed({
       for (const i of [...Array(16).keys()].flatMap((k) => [last + 1 + k, first - 1 - k])) {
         if (rows.kinds[i] !== THOUGHT) continue;
         const thought = thoughtsOf(rows.values[i] as number)?.[rows.counts[i] as number];
-        if (thought) prepare(thought);
+        if (thought) prepare(thought, journal !== undefined);
       }
     });
     return () => cancel(task);
@@ -487,6 +490,7 @@ export function Feed({
                     thought={thought}
                     fresh={thought.id === journal?.fresh?.id}
                     onOpen={journal?.onOpen}
+                    sketch={journal && drawSketch}
                     edited={journal !== undefined && thought.revision > 1}
                     answering={
                       thought.editConflict

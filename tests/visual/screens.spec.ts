@@ -72,6 +72,13 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   type: async (page) => {
     await page.goto("/design/type");
   },
+  // A sketch through the drawing engine: its inks by day and by night.
+  drawing: async (page) => {
+    await page.goto("/design/drawing");
+    await expect(
+      page.getByRole("img", { name: "Pencil, pen and marker in the five inks" }),
+    ).toBeVisible();
+  },
   specimen: async (page) => {
     await page.goto("/design");
     await page

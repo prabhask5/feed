@@ -1268,3 +1268,27 @@
 .sketchbook .chip.danger {
   color: var(--accent);
 }
+
+/* ── A drawing: the owner's own sketch, as SVG ───────────────────────────── */
+/* The box is the size the feed keeps for a sketch; the drawing's shape gives its width. */
+.sketchbook .sketch-drawn {
+  width: auto;
+}
+.sketchbook .drawn {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+}
+.sketchbook .sketch-away {
+  font-family: var(--font-hand);
+  font-size: 1.1rem;
+  color: var(--graphite);
+}
+.sketchbook .sketch-large {
+  max-width: 34rem;
+  margin: 0.5rem 0 1.5rem;
+}
+.sketchbook .sketch-large .drawn {
+  width: 100%;
+  height: auto;
+}
