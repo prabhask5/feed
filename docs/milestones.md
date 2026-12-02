@@ -123,7 +123,7 @@ Specs: 13, 15
 
 - [x] Prompt deck, replies to past self and threads, nudges via web push, the iOS Shortcut (documented and tested against the API), `/new?text=` (`tests/e2e/sparks.spec.ts`, `tests/e2e/nudge.spec.ts`, `tests/e2e/shortcut.spec.ts`, `tests/unit/nudge.test.ts`, `tests/unit/prompts.test.ts`)
 - [x] Export zip, import of every format with preview and idempotency, the full API, the printable year (`tests/e2e/archive.spec.ts`, `tests/e2e/api.spec.ts`, `tests/e2e/print.spec.ts`, `tests/unit/archive.test.ts`, `tests/unit/zip.test.ts`, `tests/perf/sync.spec.ts`)
-- [ ] Cleanup pass
+- [x] Cleanup pass (`pnpm hygiene`, `pnpm knip`)
 
 ## M11 — Meaning
 
