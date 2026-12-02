@@ -1673,20 +1673,26 @@
 
 /* ── Answering an earlier thought (spec 13) ──────────────────────────────── */
 /* In the room of the composer's hint, and no taller: answering moves nothing. */
-.sketchbook .answering-hint {
+.sketchbook .composer .answering-hint {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.5rem;
   min-width: 0;
-}
-.sketchbook .answering-line {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sketchbook .answering-hint .leave {
+/* One line, however long what is answered: cut short, never onto a second. */
+.sketchbook .composer .answering-line {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sketchbook .composer .answering-hint .leave {
+  flex: none;
   min-height: 0;
-  line-height: 1;
+  padding: 0 0.25rem;
+  font-size: inherit;
+  line-height: inherit;
 }
 .sketchbook .thread-line {
   margin: 0 0 var(--line);
