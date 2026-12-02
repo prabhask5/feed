@@ -31,11 +31,11 @@ The installed app holds the whole archive offline, so a phone left unlocked on a
 
 Thought text never leaves the owner's server and Supabase, in any configuration; there is no language-model feature (spec 14). Features that contact a third party are off until switched on, and Settings says plainly what each sends:
 
-| Feature                    | Sends                                                                                                | Default |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- | ------- |
-| Place refinement (spec 10) | Coordinates to the configured geocoder (Nominatim by default), from the server, never from the phone | Off     |
-| Weather (spec 10)          | Coordinates rounded to 0.1° and a date to Open-Meteo, from the server                                | Off     |
-| Web push (spec 13)         | A generic notification text through the platform push service; never thought text                    | Off     |
+| Feature                    | Sends                                                                                                                                 | Default |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Place refinement (spec 10) | Coordinates to the configured geocoder (Nominatim by default), from the server, never from the phone                                  | Off     |
+| Weather (spec 10)          | Coordinates rounded to 0.1° and a date to Open-Meteo, from the server                                                                 | Off     |
+| Web push (spec 13)         | An empty push through the browser's push service, and a contact address for it; no text at all, the words of the nudge are in the app | Off     |
 
 Embeddings (spec 14) run inside the container and send nothing.
 

@@ -4,7 +4,7 @@
 
 - `Dockerfile`, multi-stage on `node:24-bookworm-slim`: the runtime holds Next's standalone output, `public/` (baked art, geocoder data, fonts) and, in a separate layer, the embedding model (spec 14) with its checksum; runs as `node`, exposes 3000, `VOLUME /data`, health check on `/api/v1/health`.
 - The JavaScript is the same for every architecture, so the build stages run once on the building machine's own architecture and only the runtime stage is made per target. The two variants are the Dockerfile targets `full` (the default) and `lite`.
-- Two tags per release: `feed` (full) and `feed-lite` (no embedding model, about 150 MB smaller), published to GHCR for amd64 and arm64.
+- Two tags per release: `feed` (full) and `feed-lite` (no embedding model and no runtime for it: about 50 MB smaller; 301 MB against 351 MB for arm64 as built on 2026-12-02), published to GHCR for amd64 and arm64.
 - `docker-compose.yml` runs it locally; any host that runs a container with a volume at `/data` and HTTPS in front of port 3000 works. Serverless platforms (Vercel and the like) are not supported: the app needs the on-disk config and the job loop. This is said in the README with the reason.
 
 ## Dokploy (the owner's homelab)
