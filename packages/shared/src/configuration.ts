@@ -62,6 +62,29 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
       "Set to `true` to turn the whole instance into the demo: an invented archive held in the browser, no setup, no Supabase. Used for preview deployments.",
     whenUnset: "The instance is a real journal, with the demo at `/demo`.",
   },
+  {
+    name: "FEED_GEOCODER_URL",
+    description:
+      "Base URL of a Nominatim-compatible geocoder, asked for neighbourhood names when place refinement is switched on in the app. It is sent coordinates rounded to three decimal places, at most once a second.",
+    whenUnset: "`https://nominatim.openstreetmap.org`. Nothing is asked while refinement is off.",
+  },
+  {
+    name: "FEED_GEOCODER_USER_AGENT",
+    description:
+      "How Feed names itself to the geocoder. Nominatim's usage policy asks for something that identifies the application; add a contact address if you run a busy instance.",
+    whenUnset: "`Feed (self-hosted journal)`.",
+  },
+  {
+    name: "FEED_WEATHER_URL",
+    description:
+      "The Open-Meteo forecast endpoint, asked for the weather of thoughts of the last two days when weather is switched on in the app. It is sent coordinates rounded to a tenth of a degree and a date.",
+    whenUnset: "`https://api.open-meteo.com/v1/forecast`. Nothing is asked while weather is off.",
+  },
+  {
+    name: "FEED_WEATHER_ARCHIVE_URL",
+    description: "The Open-Meteo archive endpoint, asked for the weather of older thoughts.",
+    whenUnset: "`https://archive-api.open-meteo.com/v1/archive`.",
+  },
 ];
 
 /** The text of docs/configuration.md. */

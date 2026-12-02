@@ -1,11 +1,16 @@
 // The on-device store (spec 06): the first home of every thought. A write goes into the
 // thought's row and into the outbox in one transaction, and is saved when that transaction
 // commits, with or without a network.
+import { distanceKm } from "@feed/shared/geo";
 import { tagsOf } from "@feed/shared/tags";
 import { localDate } from "@feed/shared/time";
 import { openDatabase, request, type Stores, transact, walk } from "./idb.ts";
 import { DB_NAME, DB_VERSION, STORES, upgrade } from "./schema.ts";
+import { DEFAULT_SETTINGS } from "./types.ts";
 import type {
+  PlaceRow,
+  Settings,
+  Where,
   DeadLetter,
   Revision,
   Op,
@@ -19,7 +24,42 @@ import type {
 } from "./types.ts";
 
 const S = STORES;
-const WRITE = [S.thoughts, S.outbox, S.meta, S.sketches];
+const WRITE = [S.thoughts, S.outbox, S.meta, S.sketches, S.places, S.settings];
+
+/** Thoughts written within this many metres of a place are written at that place (spec 10). */
+export const SAME_PLACE_M = 150;
+/** Coordinates are kept to five decimal places: about a metre. */
+const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
+
+/**
+ * The place a fix is at: one the device knows within 150 m, the nearest if there are several,
+ * or a new one, made here and queued to be sent before whatever is written there.
+ */
+async function placeAt(
+  stores: Stores,
+  queue: (op: Op, target: string) => void,
+  where: Where,
+  target: string,
+): Promise<string> {
+  const places = stores[S.places] as IDBObjectStore;
+  let [nearest, metres] = [undefined as PlaceRow | undefined, SAME_PLACE_M];
+  for (const place of (await request(places.getAll())) as PlaceRow[]) {
+    if (place.lat === null || place.lng === null) continue;
+    const away = distanceKm(where.lat, where.lng, place.lat, place.lng) * 1000;
+    if (away <= metres) [nearest, metres] = [place, away];
+  }
+  if (nearest) return nearest.id;
+  const place: PlaceRow = {
+    id: uuidv7(),
+    name: where.name,
+    lat: round5(where.lat),
+    lng: round5(where.lng),
+    source: "device",
+  };
+  places.add(place);
+  queue({ op_id: uuidv7(), kind: "place.create", place }, target);
+  return place.id;
+}
 
 /** A UUIDv7: 48 bits of the moment, then random. Made on the device, so a thought has its id before it has a server. */
 export function uuidv7(moment = Date.now()): string {
@@ -85,6 +125,8 @@ export interface NewThought {
   accuracy_m?: number | null;
   place_id?: string | null;
   sketch_id?: string | null;
+  /** Where it is being written, when the device knows: the thought is given that place. */
+  where?: Where;
   /** A drawing made with the thought: its strokes, encoded, and the shape of its sheet. */
   sketch?: Omit<SketchRow, "id"> & { data: string };
   reply_to?: string | null;
@@ -96,6 +138,7 @@ type Listener = (ids: string[] | null) => void;
 
 export class Store {
   private listeners = new Set<Listener>();
+  private placeListeners = new Set<() => void>();
   private channel: BroadcastChannel | null;
 
   readonly db: IDBDatabase;
@@ -105,8 +148,13 @@ export class Store {
     // Other tabs, and the sync worker, say when they have changed something.
     this.channel =
       typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(`${name}-store`);
-    this.channel?.addEventListener("message", (event: MessageEvent<string[] | null>) =>
-      this.emit(event.data, false),
+    this.channel?.addEventListener(
+      "message",
+      (event: MessageEvent<string[] | null | { places: true }>) => {
+        const said = event.data;
+        if (said && !Array.isArray(said)) this.emitPlaces(false);
+        else this.emit(said, false);
+      },
     );
   }
 
@@ -124,6 +172,20 @@ export class Store {
   onChange(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /**
+   * Calls back when a place is renamed or forgotten, here or in another tab: thoughts written
+   * there read differently, though none of them has changed.
+   */
+  onPlaces(listener: () => void): () => void {
+    this.placeListeners.add(listener);
+    return () => this.placeListeners.delete(listener);
+  }
+
+  private emitPlaces(tell = true): void {
+    for (const listener of this.placeListeners) listener();
+    if (tell) this.channel?.postMessage({ places: true });
   }
 
   private emit(ids: string[] | null, tell = true): void {
@@ -187,20 +249,7 @@ export class Store {
       seq: 0,
     };
     paged(row);
-    const {
-      id,
-      body,
-      sketch_id,
-      written_at,
-      tz,
-      lat,
-      lng,
-      accuracy_m,
-      place_id,
-      reply_to,
-      prompt_id,
-      source,
-    } = row;
+    const id = row.id;
     await this.write(
       async (stores, queue) => {
         // The drawing first, on the device and on its way: the thought points at it.
@@ -208,8 +257,17 @@ export class Store {
           (stores[S.sketches] as IDBObjectStore).put(drawn);
           queue({ op_id: uuidv7(), kind: "sketch.create", sketch: drawn }, row.id);
         }
+        // The place before the thought, for the same reason.
+        if (input.where) {
+          row.place_id = await placeAt(stores, queue, input.where, id);
+          row.lat = round5(input.where.lat);
+          row.lng = round5(input.where.lng);
+          row.accuracy_m = input.where.accuracy_m ?? null;
+        }
         (stores[S.thoughts] as IDBObjectStore).add(row);
         if (options.fromDraft) (stores[S.meta] as IDBObjectStore).delete("draft");
+        const { body, sketch_id, written_at, tz, lat, lng, accuracy_m, place_id } = row;
+        const { reply_to, prompt_id, source } = row;
         queue(
           {
             op_id: uuidv7(),
@@ -281,6 +339,106 @@ export class Store {
       },
       (row) => ({ kind: "thought.edit", id, base_revision: row.revision, changes }),
     );
+  }
+
+  /**
+   * Completes a thought's stamp with a fix that came just after it (spec 10). It is not an
+   * edit. A thought that already says where it was written is left as it is.
+   */
+  async locateThought(id: string, where: Where): Promise<ThoughtRow | undefined> {
+    return this.write(
+      async (stores, queue) => {
+        const thoughts = stores[S.thoughts] as IDBObjectStore;
+        const row = (await request(thoughts.get(id))) as ThoughtRow | undefined;
+        if (!row || row.lat !== null || row.lng !== null || row.place_id !== null) return row;
+        const place_id = await placeAt(stores, queue, where, id);
+        const located = {
+          ...row,
+          lat: round5(where.lat),
+          lng: round5(where.lng),
+          accuracy_m: where.accuracy_m ?? null,
+          place_id,
+        };
+        thoughts.put(located);
+        const { lat, lng, accuracy_m } = located;
+        queue({ op_id: uuidv7(), kind: "thought.locate", id, lat, lng, accuracy_m, place_id }, id);
+        return located;
+      },
+      [id],
+    );
+  }
+
+  /** Forgets a thought's coordinates. The name of its place stays on its stamp. */
+  unlocateThought(id: string): Promise<ThoughtRow> {
+    return this.change(
+      id,
+      (row) => ({ ...row, lat: null, lng: null, accuracy_m: null }),
+      () => ({ kind: "thought.unlocate", id }),
+    );
+  }
+
+  // ── places and settings ──────────────────────────────────────────────────
+  places(): Promise<PlaceRow[]> {
+    return transact(
+      this.db,
+      [S.places],
+      "readonly",
+      (stores) => request((stores[S.places] as IDBObjectStore).getAll()) as Promise<PlaceRow[]>,
+    );
+  }
+
+  /** The owner's own word for a place: it is on every thought written there. */
+  async renamePlace(id: string, name: string): Promise<void> {
+    const word = name.trim();
+    if (!word) throw new Error("A place needs a name.");
+    await this.write(async (stores, queue) => {
+      const places = stores[S.places] as IDBObjectStore;
+      const place = (await request(places.get(id))) as PlaceRow | undefined;
+      if (!place) throw new Error("There is no such place on this device.");
+      places.put({ ...place, name: word, source: "owner" });
+      queue({ op_id: uuidv7(), kind: "place.rename", id, name: word }, id);
+    }, []);
+    this.emitPlaces();
+  }
+
+  /** Forgets where a place is, and where each thought there was written. The name stays. */
+  async clearPlace(id: string): Promise<void> {
+    await this.write(async (stores, queue) => {
+      const places = stores[S.places] as IDBObjectStore;
+      const place = (await request(places.get(id))) as PlaceRow | undefined;
+      if (!place) throw new Error("There is no such place on this device.");
+      places.put({ ...place, lat: null, lng: null });
+      const thoughts = stores[S.thoughts] as IDBObjectStore;
+      for (const row of (await request(thoughts.index("place_id").getAll(id))) as ThoughtRow[]) {
+        if (row.lat !== null || row.lng !== null)
+          thoughts.put({ ...row, lat: null, lng: null, accuracy_m: null });
+      }
+      queue({ op_id: uuidv7(), kind: "place.clear", id }, id);
+    }, []);
+    this.emitPlaces();
+  }
+
+  /** The settings as the device has them: the server's, or the defaults before a first sync. */
+  settings(): Promise<Settings> {
+    return transact(this.db, [S.settings], "readonly", async (stores) => {
+      const kept = (await request((stores[S.settings] as IDBObjectStore).get("settings"))) as
+        Record<string, unknown> | undefined;
+      // Only what is a setting: the row as the server sends it has more on it.
+      const settings: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+      for (const key of Object.keys(DEFAULT_SETTINGS)) {
+        if (kept && kept[key] !== undefined) settings[key] = kept[key];
+      }
+      return settings as unknown as Settings;
+    });
+  }
+
+  async setSettings(changes: Partial<Settings>): Promise<void> {
+    await this.write(async (stores, queue) => {
+      const settings = stores[S.settings] as IDBObjectStore;
+      const now = (await request(settings.get("settings"))) as Partial<Settings> | undefined;
+      settings.put({ ...DEFAULT_SETTINGS, ...now, ...changes, key: "settings" });
+      queue({ op_id: uuidv7(), kind: "settings.set", changes }, "settings");
+    }, []);
   }
 
   deleteThought(id: string): Promise<ThoughtRow> {
@@ -694,6 +852,7 @@ export class Store {
       S.held,
       S.meta,
     ];
+    let renamed = false;
     const changed = await transact(this.db, names, "readwrite", async (stores) => {
       const thoughts = stores[S.thoughts] as IDBObjectStore;
       const pending = (stores[S.outbox] as IDBObjectStore).index("target");
@@ -722,8 +881,13 @@ export class Store {
           bulk = true;
         }
       }
-      for (const mirror of [S.places, S.prompts] as const) {
-        for (const row of page[mirror] ?? []) (stores[mirror] as IDBObjectStore).put(row);
+      for (const row of page.prompts ?? []) (stores[S.prompts] as IDBObjectStore).put(row);
+      for (const row of page.places ?? []) {
+        const places = stores[S.places] as IDBObjectStore;
+        const have = (await request(places.get(row.id))) as PlaceRow | undefined;
+        // A place renamed elsewhere: every thought written there reads differently.
+        if (have && have.name !== row.name) renamed = true;
+        places.put(row);
       }
       // A sketch comes without its strokes: the ones the device already has are kept.
       for (const row of page.sketches ?? []) {
@@ -748,6 +912,7 @@ export class Store {
       if (cursor.initial) meta.put(cursor.initial, "initial");
       return bulk || ids.length > 200 ? null : ids;
     });
+    if (renamed) this.emitPlaces();
     // A few thoughts are named; a page of a first sync is "many".
     if (changed === null || changed.length > 0) this.emit(changed);
     else if (cursor.initial?.done) this.emit([]);

@@ -1,4 +1,4 @@
-// A server in memory that keeps the rules of the real one (migrations 0001 and 0002): each
+// A server in memory that keeps the rules of the real one (the migrations): each
 // operation applies once, every change takes the next seq, an edit keeps the version it
 // replaced. The SQL tests hold the real one to the same rules; this one lets the device's
 // side be tested without a database, and made to fail in the ways a network does.
@@ -6,6 +6,8 @@ import { tagsOf } from "@feed/shared/tags";
 import { localDate } from "@feed/shared/time";
 import {
   type Op,
+  type PlaceRow,
+  type Settings,
   type OpResult,
   type PullPage,
   type ThoughtRow,
@@ -17,6 +19,8 @@ export class FakeServer {
   seq = 0;
   thoughts = new Map<string, ThoughtRow>();
   sketches = new Map<string, { id: string; data?: string; aspect: string }>();
+  places = new Map<string, PlaceRow & { seq: number }>();
+  settings: (Partial<Settings> & { seq: number }) | undefined;
   revisions: { id: string; revision: number; body: string }[] = [];
   tombstones: { table: string; id: string; seq: number }[] = [];
   applied = new Set<string>();
@@ -76,6 +80,31 @@ export class FakeServer {
       if (!this.sketches.has(op.sketch.id)) this.sketches.set(op.sketch.id, op.sketch);
       return;
     }
+    if (op.kind === "place.create") {
+      if (!op.place.name.trim()) throw new Refusal("23514", "fd_places_name_chk");
+      if (!this.places.has(op.place.id))
+        this.places.set(op.place.id, { ...op.place, seq: ++this.seq });
+      return;
+    }
+    if (op.kind === "place.rename" || op.kind === "place.clear") {
+      const place = this.places.get(op.id);
+      if (!place) throw new Refusal("P0002", "There is no such place");
+      if (op.kind === "place.rename") {
+        if (!op.name.trim()) throw new Refusal("23514", "fd_places_name_chk");
+        this.places.set(op.id, { ...place, name: op.name, source: "owner", seq: ++this.seq });
+        return;
+      }
+      this.places.set(op.id, { ...place, lat: null, lng: null, seq: ++this.seq });
+      for (const row of [...this.thoughts.values()]) {
+        if (row.place_id === op.id && (row.lat !== null || row.lng !== null))
+          this.stamp({ ...row, lat: null, lng: null, accuracy_m: null });
+      }
+      return;
+    }
+    if (op.kind === "settings.set") {
+      this.settings = { ...this.settings, ...op.changes, seq: ++this.seq };
+      return;
+    }
     if (op.kind === "thought.purge") {
       if (this.thoughts.has(op.id)) this.purge(op.id);
       return;
@@ -87,7 +116,7 @@ export class FakeServer {
       const edited =
         next.body !== row.body ||
         next.written_at !== row.written_at ||
-        next.place_id !== row.place_id ||
+        (row.place_id !== null && next.place_id !== row.place_id) ||
         next.sketch_id !== row.sketch_id;
       if (edited) this.revisions.push({ id: row.id, revision: row.revision, body: row.body });
       this.stamp({
@@ -97,6 +126,15 @@ export class FakeServer {
         revision: row.revision + (edited ? 1 : 0),
         edit_conflict: row.edit_conflict || op.base_revision < row.revision,
       });
+    } else if (op.kind === "thought.locate") {
+      // Only a thought with no place yet: the same fix twice changes nothing.
+      if (row.lat === null && row.lng === null && row.place_id === null) {
+        const { lat, lng, accuracy_m, place_id } = op;
+        this.stamp({ ...row, lat, lng, accuracy_m, place_id });
+      }
+    } else if (op.kind === "thought.unlocate") {
+      if (row.lat !== null || row.lng !== null)
+        this.stamp({ ...row, lat: null, lng: null, accuracy_m: null });
     } else if (op.kind === "thought.delete")
       this.stamp({ ...row, deleted_at: row.deleted_at ?? new Date().toISOString() });
     else if (op.kind === "thought.restore") this.stamp({ ...row, deleted_at: null });
@@ -159,6 +197,12 @@ export class FakeServer {
             .filter((t) => t.seq > since)
             .map((t) => ({ seq: t.seq, thought: t })),
           ...this.tombstones.filter((t) => t.seq > since).map((t) => ({ seq: t.seq, gone: t })),
+          ...[...this.places.values()]
+            .filter((p) => p.seq > since)
+            .map((p) => ({ seq: p.seq, place: p })),
+          ...(this.settings && this.settings.seq > since
+            ? [{ seq: this.settings.seq, settings: this.settings }]
+            : []),
         ]
           .sort((a, b) => a.seq - b.seq)
           .slice(0, limit);
@@ -168,9 +212,13 @@ export class FakeServer {
           more: changed.length === limit,
           thoughts: [],
           tombstones: [],
+          places: [],
+          settings: [],
         };
         for (const change of changed) {
           if ("thought" in change) page.thoughts!.push(wire(change.thought));
+          else if ("place" in change) page.places!.push(change.place);
+          else if ("settings" in change) page.settings!.push(change.settings);
           else page.tombstones!.push(change.gone);
         }
         // As the real pull does: the sketches of those thoughts, without their strokes.
@@ -208,7 +256,14 @@ export class FakeServer {
         return {
           thoughts,
           more: thoughts.length === limit,
-          ...(before ? {} : { seq: this.seq, sketches }),
+          ...(before
+            ? {}
+            : {
+                seq: this.seq,
+                sketches,
+                places: [...this.places.values()],
+                settings: this.settings ? [this.settings] : [],
+              }),
         };
       },
     };

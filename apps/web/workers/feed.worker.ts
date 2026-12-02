@@ -87,9 +87,9 @@ async function journalSource(): Promise<Source> {
       }
       return days;
     },
-    pinned: async () => (await store.pinned()).slice(0, 3).map(toThought),
+    pinned: async () => (await store.pinned()).slice(0, 3).map((row) => toThought(row)),
     watch: (changed) => void store.onChange(changed),
-    byIds: async (ids) => (await store.many(ids)).map(toThought),
+    byIds: async (ids) => (await store.many(ids)).map((row) => toThought(row)),
     idsOf: (day) => store.idsOf(dateOfDay(day)),
   };
 }

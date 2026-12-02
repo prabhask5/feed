@@ -9,7 +9,9 @@ import { Drawn, Redrawn } from "@/components/feed/drawn";
 import { ThoughtEntry } from "@/components/feed/thought";
 import { journal, kick } from "@/lib/client/journal";
 import { revisionsOf } from "@/lib/client/revisions";
+import { underSky } from "@/lib/journal/sky";
 import { toThought } from "@/lib/journal/thought";
+import { placeNames, refreshPlaceNames } from "@/lib/client/place-names";
 import { When } from "./when";
 
 const TIMES = ["", "once", "twice", "three times", "four times", "five times"];
@@ -37,6 +39,9 @@ export function ThoughtSheet({
   useEffect(() => setStill(matchMedia("(prefers-reduced-motion: reduce)").matches), []);
   /** The sketch is being drawn again. */
   const [replaying, setReplaying] = useState(false);
+  /** The owner's places by id; and the name being given to this thought's place. */
+  const [names, setNames] = useState<ReadonlyMap<string, string>>();
+  const [renaming, setRenaming] = useState<string>();
   const [versions, setVersions] = useState<{ revisions: Revision[]; complete: boolean }>();
   const field = useRef<HTMLTextAreaElement>(null);
 
@@ -44,8 +49,15 @@ export function ThoughtSheet({
     let wanted = true;
     let stop: (() => void) | undefined;
     void journal().then((store) => {
-      const read = () => void store.get(id).then((found) => wanted && setRow(found ?? null));
-      stop = store.onChange(read);
+      const read = () =>
+        void Promise.all([store.get(id), placeNames()]).then(([found, places]) => {
+          if (!wanted) return;
+          setNames(new Map(places));
+          setRow(found ?? null);
+        });
+      const again = () => void refreshPlaceNames().then(read);
+      const stops = [store.onChange(read), store.onPlaces(again)];
+      stop = () => stops.forEach((end) => end());
       read();
     });
     return () => {
@@ -137,7 +149,7 @@ export function ThoughtSheet({
         <>
           <ol className="page sheet-thought">
             <ThoughtEntry
-              thought={toThought(row)}
+              thought={underSky(toThought(row, names))}
               sketch={(sketchId) =>
                 replaying ? (
                   <Redrawn id={sketchId} onEnd={() => setReplaying(false)} />
@@ -202,6 +214,66 @@ export function ThoughtSheet({
                 </li>
               )}
             </ol>
+          )}
+          {row.place_id && !row.deleted_at && (
+            <p className="place-line">
+              {renaming === undefined ? (
+                <>
+                  <button
+                    type="button"
+                    className="chip"
+                    onClick={() => setRenaming(names?.get(row.place_id as string) ?? "")}
+                  >
+                    rename this place
+                  </button>
+                  {row.lat !== null && (
+                    <>
+                      <button
+                        type="button"
+                        className="chip"
+                        onClick={() => void act((store) => store.unlocateThought(id))}
+                      >
+                        forget where this was
+                      </button>
+                      <button
+                        type="button"
+                        className="chip"
+                        onClick={() =>
+                          void act((store) => store.clearPlace(row.place_id as string))
+                        }
+                      >
+                        forget where this place is
+                      </button>
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <input
+                    aria-label="The name of this place"
+                    value={renaming}
+                    maxLength={200}
+                    autoFocus
+                    onChange={(event) => setRenaming(event.target.value)}
+                  />
+                  <button type="button" className="chip" onClick={() => setRenaming(undefined)}>
+                    cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="chip"
+                    disabled={!renaming.trim()}
+                    onClick={() =>
+                      void act((store) => store.renamePlace(row.place_id as string, renaming)).then(
+                        () => setRenaming(undefined),
+                      )
+                    }
+                  >
+                    name it
+                  </button>
+                </>
+              )}
+            </p>
           )}
           <p className="sheet-keys">
             {!row.deleted_at && (

@@ -94,11 +94,11 @@ Specs: 09
 
 Specs: 10
 
-- [ ] Location switch and fix handling (late fixes), offline geocoder data build and lookup, place reuse and rename, coordinate clearing
-- [ ] Server place refinement and weather jobs (off by default), with fakes in tests
-- [ ] Moon, sun and seasons; stamps and day headers show them
+- [x] Location switch and fix handling (late fixes), offline geocoder data build and lookup, place reuse and rename, coordinate clearing (`tests/e2e/place.spec.ts`, `tests/unit/fix.test.ts`, `tests/unit/geo.test.ts`, `tests/unit/local.test.ts` "places", `tests/db/sync.test.ts` "places and settings")
+- [x] Server place refinement and weather jobs (off by default), with fakes in tests (`tests/unit/outside.test.ts`, `tests/db/jobs.test.ts`, `tests/e2e/place.spec.ts`)
+- [x] Moon, sun and seasons; stamps and day headers show them (`tests/unit/sky.test.ts`, `tests/unit/paper.test.ts`, `tests/e2e/place.spec.ts` "…a thought written after dark has a star"; the seasons are worked out and first drawn by the almanac, M9)
 - [ ] iOS geolocation behaviour verified on a device (Owner action) and recorded in CLAUDE.md §5
-- [ ] Cleanup pass
+- [x] Cleanup pass
 
 ## M8 — Search and explore
 

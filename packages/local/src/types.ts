@@ -54,11 +54,70 @@ export type Op = { op_id: string } & (
   | { kind: "thought.delete"; id: string }
   | { kind: "thought.restore"; id: string }
   | { kind: "thought.pin"; id: string; pinned: boolean }
+  /** A place, sent before the first thought written there. */
+  | { kind: "place.create"; place: Pick<PlaceRow, "id" | "name" | "lat" | "lng" | "source"> }
+  /** The owner's own word for a place, on every thought written there. */
+  | { kind: "place.rename"; id: string; name: string }
+  /** Forgets where a place is, and where its thoughts were written. The name stays. */
+  | { kind: "place.clear"; id: string }
+  /** A fix that came just after the stamp: it completes the thought, and is not an edit. */
+  | {
+      kind: "thought.locate";
+      id: string;
+      lat: number;
+      lng: number;
+      accuracy_m: number | null;
+      place_id: string;
+    }
+  /** Forgets a thought's coordinates. Its place stays. */
+  | { kind: "thought.unlocate"; id: string }
+  | { kind: "settings.set"; changes: Partial<Settings> }
   /** A drawing, sent before the thought that carries it. */
   | { kind: "sketch.create"; sketch: SketchRow }
   /** For good: out of the trash and off every device. */
   | { kind: "thought.purge"; id: string }
 );
+
+/** A place thoughts were written at (spec 10). Thoughts written within 150 m of it share it. */
+export interface PlaceRow {
+  id: string;
+  name: string;
+  /** Null once the owner has had them forgotten. */
+  lat: number | null;
+  lng: number | null;
+  /** `device`: named from the list of towns. `server`: refined by the geocoder. `owner`: renamed by hand. */
+  source: "device" | "server" | "owner";
+  seq?: number;
+}
+
+/** The owner's settings: one row, the same on every device. */
+export interface Settings {
+  theme: "system" | "day" | "night";
+  /** Seconds in the background before the lock returns. 0: at once. Null: never. */
+  lock_after_s: number | null;
+  place: boolean;
+  place_refine: boolean;
+  weather: boolean;
+  nudges: boolean;
+  meaning: boolean;
+}
+export const DEFAULT_SETTINGS: Settings = {
+  theme: "system",
+  lock_after_s: 300,
+  place: false,
+  place_refine: false,
+  weather: false,
+  nudges: false,
+  meaning: false,
+};
+
+/** Where a thought was written: a fix, and the name the device gave the spot. */
+export interface Where {
+  lat: number;
+  lng: number;
+  accuracy_m?: number | null;
+  name: string;
+}
 
 /** A drawing as it is kept: its strokes, encoded (spec 09), and the shape of its sheet. */
 export interface SketchRow {
@@ -108,7 +167,7 @@ export interface PullPage {
   thoughts?: ThoughtRow[];
   /** Sketches come without their strokes, which are fetched when a sketch is looked at. */
   sketches?: SketchRow[];
-  places?: { id: string }[];
+  places?: PlaceRow[];
   prompts?: { id: string }[];
   settings?: Record<string, unknown>[];
   tombstones?: { table: string; id: string }[];

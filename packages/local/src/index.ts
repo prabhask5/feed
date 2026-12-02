@@ -1,10 +1,14 @@
 // The on-device store: IndexedDB schema, the outbox and the sync engine (spec 06).
-export { Store, uuidv7, type Initial, type NewThought } from "./store.ts";
+export { SAME_PLACE_M, Store, uuidv7, type Initial, type NewThought } from "./store.ts";
 export { backoffMs, Sync, type SyncOptions } from "./sync.ts";
 export { DB_NAME, DB_VERSION, STORES, upgrade, UPGRADES } from "./schema.ts";
 export { openDatabase, request, transact } from "./idb.ts";
 export {
+  DEFAULT_SETTINGS,
   TransportError,
+  type PlaceRow,
+  type Settings,
+  type Where,
   type DeadLetter,
   type Op,
   type OpResult,
