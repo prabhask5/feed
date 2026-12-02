@@ -3,12 +3,14 @@
 // what is near some words). Off, none of it loads the model or asks the database for more
 // than the owner's switch.
 import { MIGRATIONS } from "@feed/db";
+import { MAP_ROW } from "@feed/shared/constellation";
 import type { Caller } from "../auth";
 import { ApiError } from "../http";
 import { runSql } from "../setup";
 import type { Db } from "../supabase";
 import { type LoadedModel, loadModel, modelAt } from "./embed";
-import type { MeaningDb, ModelAtRest, ToRead } from "./job";
+import type { Embedded, KeptAtlas, Layout, MapDb, MeaningDb, ModelAtRest, ToRead } from "./job";
+import { ATLAS_SIZE, fitAtlas, kept, place } from "./map";
 
 /** The model stays in memory this long after it was last used, and is then let go. */
 const IDLE_MS = 10 * 60_000;
@@ -54,10 +56,9 @@ export function meaningDb(db: Db): MeaningDb & { ready(): Promise<boolean> } {
       const there = async () =>
         !(await db.from("fd_embeddings").select("thought_id").limit(1)).error;
       if (await there()) return true;
-      const migration = MIGRATIONS.find((each) => each.name.includes("meaning"));
-      if (!migration) return false;
-      // The migration is written to be run again; with no way in to run it, meaning waits.
-      await runSql(migration.sql).catch(() => null);
+      // The migrations are written to be run again; with no way in to run them, meaning waits.
+      for (const migration of MIGRATIONS.filter((each) => each.name.includes("meaning")))
+        await runSql(migration.sql).catch(() => null);
       // PostgREST is told that there are new tables and functions.
       await runSql("notify pgrst, 'reload schema'").catch(() => null);
       return there();
@@ -81,6 +82,132 @@ export function meaningDb(db: Db): MeaningDb & { ready(): Promise<boolean> } {
       );
       if (error) throw new Error(error.message);
     },
+  };
+}
+
+/** A vector as pgvector writes one. */
+const fromVector = (text: string): Float32Array => Float32Array.from(JSON.parse(text) as number[]);
+const embeddedRows = (rows: unknown): Embedded[] =>
+  ((rows ?? []) as { thought_id: string; embedding: string }[]).map((row) => ({
+    id: row.thought_id,
+    vector: fromVector(row.embedding),
+  }));
+
+/** The database as the map job needs it, through the service role. */
+export function mapDb(db: Db): MapDb {
+  const must = <T>(answer: { data: T; error: { message: string } | null }): T => {
+    if (answer.error) throw new Error(answer.error.message);
+    return answer.data;
+  };
+  const atlasOf = (row: {
+    model: string;
+    thoughts: number;
+    points: KeptAtlas["points"];
+    fitted_at: string;
+  }): KeptAtlas => ({
+    model: row.model,
+    thoughts: row.thoughts,
+    points: row.points,
+    fittedAt: row.fitted_at,
+  });
+  return {
+    owner: async () =>
+      (
+        must(
+          await db.from("fd_settings").select("user_id").eq("meaning", true).limit(1).maybeSingle(),
+        ) as { user_id: string } | null
+      )?.user_id ?? null,
+    embedded: async (owner) => {
+      const { count, error } = await db
+        .from("fd_embeddings")
+        .select("thought_id", { count: "exact", head: true })
+        .eq("user_id", owner);
+      if (error) throw new Error(error.message);
+      return count ?? 0;
+    },
+    atlas: async (owner) => {
+      const row = must(
+        await db
+          .from("fd_map_atlas")
+          .select("model, thoughts, points, fitted_at")
+          .eq("user_id", owner)
+          .maybeSingle(),
+      );
+      return row ? atlasOf(row as Parameters<typeof atlasOf>[0]) : null;
+    },
+    keepAtlas: async (owner, atlas) =>
+      atlasOf(
+        must(
+          await db
+            .from("fd_map_atlas")
+            .upsert(
+              {
+                user_id: owner,
+                model: atlas.model,
+                thoughts: atlas.thoughts,
+                points: atlas.points,
+                fitted_at: new Date().toISOString(),
+              },
+              { onConflict: "user_id" },
+            )
+            .select("model, thoughts, points, fitted_at")
+            .single(),
+        ) as Parameters<typeof atlasOf>[0],
+      ),
+    sample: async (owner, limit) =>
+      embeddedRows(must(await db.rpc("fd_map_sample", { owner, lim: limit }))),
+    vectors: async (ids) => embeddedRows(must(await db.rpc("fd_map_vectors", { ids }))),
+    unplaced: async (owner, since, limit) =>
+      embeddedRows(must(await db.rpc("fd_map_unplaced", { owner, since, lim: limit }))),
+    put: async (rows) => void must(await db.rpc("fd_map_place", { rows })),
+  };
+}
+
+/** The layout as the job uses it: UMAP for the sample, and the rest placed among it. */
+export const layout: Layout = {
+  size: ATLAS_SIZE,
+  fit: async (sample) => fitAtlas(sample),
+  place: (atlas, vector) => {
+    const [x, y] = place(atlas, vector);
+    return [kept(x), kept(y)];
+  },
+};
+
+/** The sheet for a device (spec 14): every placed thought as 22 bytes, its id, where it is, and its day. */
+export async function mapFile(
+  caller: Caller,
+): Promise<{ bytes: Uint8Array; count: number; fittedAt: string | null }> {
+  await mustBeOn(caller);
+  const { data: status } = await caller.supabase.rpc("fd_map_status");
+  const pages: [string, number, number, number][][] = [];
+  let after: string | null = null;
+  for (;;) {
+    const { data, error } = await caller.supabase.rpc("fd_map_page", { after, lim: 20_000 });
+    if (error) throw new ApiError("upstream_error", `Could not read the sheet: ${error.message}`);
+    const page = (data ?? []) as [string, number, number, number][];
+    if (page.length === 0) break;
+    pages.push(page);
+    after = (page.at(-1) as [string, number, number, number])[0];
+    if (page.length < 20_000) break;
+  }
+  const count = pages.reduce((sum, page) => sum + page.length, 0);
+  const bytes = new Uint8Array(count * MAP_ROW);
+  const view = new DataView(bytes.buffer);
+  let at = 0;
+  for (const page of pages)
+    for (const [id, x, y, day] of page) {
+      const hex = id.replaceAll("-", "");
+      for (let i = 0; i < 16; i++) bytes[at + i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      // Where it is, from -1 to 1, in sixteen bits each; its day, counted from 1970.
+      view.setInt16(at + 16, Math.round(x * 32767), true);
+      view.setInt16(at + 18, Math.round(y * 32767), true);
+      view.setUint16(at + 20, Math.max(0, Math.min(65535, day)), true);
+      at += MAP_ROW;
+    }
+  return {
+    bytes,
+    count,
+    fittedAt: (status as { fitted_at: string | null } | null)?.fitted_at ?? null,
   };
 }
 

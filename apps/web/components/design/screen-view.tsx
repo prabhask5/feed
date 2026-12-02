@@ -11,6 +11,11 @@ const AlmanacSpecimen = lazy(() =>
   import("./almanac").then((m) => ({ default: m.AlmanacSpecimen })),
 );
 
+// And the constellation its worker.
+const ConstellationSpecimen = lazy(() =>
+  import("./constellation").then((m) => ({ default: m.ConstellationSpecimen })),
+);
+
 /** One screen of the design, on the demo archive. */
 export function ScreenView({ screen }: { screen: Screen }) {
   return (
@@ -23,6 +28,11 @@ export function ScreenView({ screen }: { screen: Screen }) {
       {screen === "type" && <TypeSpecimen />}
       {screen === "drawing" && <DrawingSpecimen />}
       {screen === "pad" && <PadSpecimen />}
+      {screen === "constellation" && (
+        <Suspense>
+          <ConstellationSpecimen />
+        </Suspense>
+      )}
       {(screen === "life" || screen === "yearbook") && (
         <Suspense>
           <AlmanacSpecimen book={screen === "yearbook"} />

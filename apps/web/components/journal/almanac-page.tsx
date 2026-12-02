@@ -1,10 +1,12 @@
 "use client";
 
 // The journal's almanac: the life, or the year named in the address (`/almanac?year=2025`).
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { journal } from "@/lib/client/journal";
 import type { AlmanacSource } from "@/lib/client/almanac";
 import { Almanac } from "./almanac";
 
+const Themes = lazy(() => import("./themes").then((m) => ({ default: m.Themes })));
 const SOURCE: AlmanacSource = { kind: "journal" };
 const link = (year: number | null) => (year ? `/almanac?year=${year}` : "/almanac");
 const toDay = (date: string) => {
@@ -18,6 +20,12 @@ export function JournalAlmanac() {
   useEffect(() => {
     const asked = Number(new URLSearchParams(location.search).get("year"));
     setYear(Number.isInteger(asked) && asked > 0 ? asked : null);
+  }, []);
+  const [meaning, setMeaning] = useState(false);
+  useEffect(() => {
+    void journal()
+      .then((store) => store.settings())
+      .then((settings) => setMeaning(settings.meaning));
   }, []);
   if (year === undefined) return null;
   return (
@@ -33,6 +41,12 @@ export function JournalAlmanac() {
         )}
       </p>
       <Almanac source={SOURCE} year={year ?? undefined} link={link} toDay={toDay} />
+      {/* With meaning on, the life has its themes: below everything, since they come from a worker. */}
+      {year === null && meaning && (
+        <Suspense fallback={null}>
+          <Themes />
+        </Suspense>
+      )}
     </>
   );
 }

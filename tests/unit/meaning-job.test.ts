@@ -4,6 +4,11 @@
 import { describe, expect, it } from "vitest";
 import {
   type Embedder,
+  forgetAtlas,
+  type KeptAtlas,
+  type Layout,
+  type MapDb,
+  mapThoughts,
   type MeaningDb,
   readThoughts,
   textOf,
@@ -157,5 +162,121 @@ describe("the meaning job", () => {
       ),
     ).toEqual({ read: 0, more: true, workedMs: 0, restedMs: 0 });
     expect(w.loads).toBe(0);
+  });
+});
+
+describe("the map job", () => {
+  const vector = (n: number) => Float32Array.from({ length: 4 }, (_, d) => (d === n % 4 ? 1 : 0));
+  function sheet(count: number) {
+    const w = {
+      now: 0,
+      owner: "u" as string | null,
+      embedded: new Map<string, { vector: Float32Array; at?: string; x?: number }>(),
+      atlas: null as KeptAtlas | null,
+      fits: 0,
+      asked: [] as string[],
+    };
+    for (let n = 0; n < count; n++)
+      w.embedded.set(`t${String(n).padStart(4, "0")}`, { vector: vector(n) });
+    const db: MapDb = {
+      owner: async () => w.owner,
+      embedded: async () => w.embedded.size,
+      atlas: async () => w.atlas,
+      keepAtlas: async (_owner, atlas) => (w.atlas = { ...atlas, fittedAt: `fit-${++w.fits}` }),
+      sample: async (_owner, limit) =>
+        [...w.embedded].slice(0, limit).map(([id, row]) => ({ id, vector: row.vector })),
+      vectors: async (ids) => {
+        w.asked.push(`vectors:${ids.length}`);
+        return ids.flatMap((id) =>
+          w.embedded.has(id) ? [{ id, vector: w.embedded.get(id)!.vector }] : [],
+        );
+      },
+      unplaced: async (_owner, since, limit) =>
+        [...w.embedded]
+          .filter(([, row]) => row.at !== since)
+          .slice(0, limit)
+          .map(([id, row]) => ({ id, vector: row.vector })),
+      put: async (rows) => {
+        for (const row of rows)
+          Object.assign(w.embedded.get(row.id)!, { at: w.atlas!.fittedAt, x: row.x });
+        w.now += 10;
+      },
+    };
+    const layout: Layout = {
+      size: 3,
+      fit: async (sample) => sample.map((each, i) => ({ ...each, x: i, y: 0 })),
+      // Where the sample's first thought of the same kind is.
+      place: (atlas, v) => [
+        atlas.find((point) => point.vector.every((x, d) => x === v[d]))?.x ?? -1,
+        0,
+      ],
+    };
+    const run = (model = "model-a", options = { batch: 2, cpu: 0.5, budgetMs: 60_000 }) =>
+      mapThoughts(
+        db,
+        layout,
+        model,
+        { now: () => w.now, wait: async (ms) => void (w.now += ms) },
+        options,
+      );
+    return { w, run };
+  }
+
+  it("does nothing while meaning is off or nothing has been read", async () => {
+    const off = sheet(5);
+    off.w.owner = null;
+    expect(await off.run()).toBeNull();
+    expect(await sheet(0).run()).toEqual({ fitted: false, placed: 0, more: false });
+  });
+
+  it("lays the sheet out once, puts every thought on it, and then only what is new", async () => {
+    forgetAtlas();
+    const { w, run } = sheet(8);
+    expect(await run()).toEqual({ fitted: true, placed: 8, more: false });
+    expect(w.atlas).toMatchObject({ model: "model-a", thoughts: 8, fittedAt: "fit-1" });
+    expect(w.atlas!.points).toEqual([
+      { id: "t0000", x: 0, y: 0 },
+      { id: "t0001", x: 1, y: 0 },
+      { id: "t0002", x: 2, y: 0 },
+    ]);
+    // Each thought is where the sample's thought of its kind is; the fourth kind has none.
+    expect([...w.embedded.values()].map((row) => row.x)).toEqual([0, 1, 2, -1, 0, 1, 2, -1]);
+    expect(await run()).toEqual({ fitted: false, placed: 0, more: false });
+    // A new thought, and one read again: placed, on the same sheet.
+    w.embedded.set("t0100", { vector: vector(1) });
+    w.embedded.get("t0002")!.at = undefined;
+    expect(await run()).toEqual({ fitted: false, placed: 2, more: false });
+    expect(w.fits).toBe(1);
+    expect(w.embedded.get("t0100")!.x).toBe(1);
+  });
+
+  it("lays it out again when twice as many thoughts have been read, or by another model, and places everything again", async () => {
+    forgetAtlas();
+    const { w, run } = sheet(4);
+    await run();
+    for (let n = 4; n < 7; n++)
+      w.embedded.set(`t${String(n).padStart(4, "0")}`, { vector: vector(n) });
+    expect(await run()).toEqual({ fitted: false, placed: 3, more: false });
+    w.embedded.set("t0007", { vector: vector(7) });
+    expect(await run()).toEqual({ fitted: true, placed: 8, more: false });
+    expect(w.atlas).toMatchObject({ thoughts: 8, fittedAt: "fit-2" });
+    expect(await run("model-b")).toEqual({ fitted: true, placed: 8, more: false });
+    expect(w.atlas).toMatchObject({ model: "model-b", fittedAt: "fit-3" });
+  });
+
+  it("reads the atlas's vectors back after a restart, and stops when its time is up", async () => {
+    forgetAtlas();
+    const { w, run } = sheet(1200);
+    // Two batches of five hundred fit in the time: 10 working and 10 resting each.
+    expect(await run("model-a", { batch: 2, cpu: 0.5, budgetMs: 35 })).toEqual({
+      fitted: true,
+      placed: 1000,
+      more: true,
+    });
+    expect(w.asked).toEqual([]);
+    forgetAtlas();
+    expect(await run()).toEqual({ fitted: false, placed: 200, more: false });
+    expect(w.asked).toEqual(["vectors:3"]);
+    expect(w.fits).toBe(1);
   });
 });

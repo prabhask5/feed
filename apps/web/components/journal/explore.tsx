@@ -4,7 +4,7 @@
 // from the device, on the device: the thoughts themselves from the store, the counts from
 // the search index in its worker. One page holds them all, and the address says which.
 import Link from "next/link";
-import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { bars, coastline, dial, ellipse, hash, mapHeight, project, trend } from "@feed/paper";
 import type { PlaceRow, ThoughtRow } from "@feed/local";
 import type { Thought } from "@feed/shared";
@@ -31,7 +31,12 @@ const DOORS = [
   ["sketches", "Sketchbook", "only the drawings"],
   ["threads", "Threads", "thoughts that answer earlier ones"],
 ] as const;
-type Door = (typeof DOORS)[number][0] | "echoes";
+type Door = (typeof DOORS)[number][0] | "echoes" | "constellation";
+
+/** The constellation (spec 14) comes with meaning, and with its worker: it is loaded when its door is opened. */
+const Constellation = lazy(() =>
+  import("./constellation").then((m) => ({ default: () => <m.Constellation /> })),
+);
 
 const MONTHS = [
   "January",
@@ -668,6 +673,11 @@ const ROOMS: Record<Door, () => ReactNode> = {
   sketches: Sketchbook,
   threads: Threads,
   echoes: Echoes,
+  constellation: () => (
+    <Suspense fallback={null}>
+      <Constellation />
+    </Suspense>
+  ),
 };
 
 export function Explore() {
@@ -678,9 +688,20 @@ export function Explore() {
     // The names of the owner's places first: every door draws thoughts with them.
     void placeNames().then(() => setDoor(asked && asked in ROOMS ? (asked as Door) : null));
   }, []);
+  // The constellation's door is there when meaning is on.
+  const [meaning, setMeaning] = useState(false);
+  useEffect(() => {
+    void journal()
+      .then((store) => store.settings())
+      .then((settings) => setMeaning(settings.meaning));
+  }, []);
   const Room = door ? ROOMS[door] : undefined;
   const title =
-    door === "echoes" ? "Echoes" : (DOORS.find(([key]) => key === door)?.[1] ?? "Explore");
+    door === "echoes"
+      ? "Echoes"
+      : door === "constellation"
+        ? "Constellation"
+        : (DOORS.find(([key]) => key === door)?.[1] ?? "Explore");
   return (
     <div className="explore" data-door={door ?? ""}>
       <h1 className="screen-title">{title}</h1>
@@ -703,6 +724,12 @@ export function Explore() {
               <span className="quiet">{words}</span>
             </li>
           ))}
+          {meaning && (
+            <li>
+              <a href="/explore?door=constellation">Constellation</a>
+              <span className="quiet">every thought a point, near the thoughts it is like</span>
+            </li>
+          )}
         </ul>
       )}
       {Room && <Room />}

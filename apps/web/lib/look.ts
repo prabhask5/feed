@@ -28,6 +28,7 @@ export const SCREENS = {
   pad: "The pad a sketch is drawn on",
   life: "The almanac: a life",
   yearbook: "The almanac: a year book, as built",
+  constellation: "The constellation, as built",
   type: "Type specimen",
 } as const;
 

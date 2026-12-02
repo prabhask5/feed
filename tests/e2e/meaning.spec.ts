@@ -127,6 +127,81 @@ test("off, nothing is read and no model is in memory; on, every thought is read 
   }
   expect((await api.search(" ")).status()).toBe(400);
 
+  // On the screens. A thought's sheet has its echoes below everything else, each a way to that thought.
+  await settings(page).getByRole("button", { name: "close" }).click();
+  await page.goto(`/t/${id(1)}`, { waitUntil: "domcontentloaded" });
+  const echoes = page
+    .getByRole("dialog", { name: "A thought" })
+    .getByRole("list", { name: "Echoes" });
+  await expect(echoes.getByRole("listitem")).toHaveCount(5, { timeout: 20_000 });
+  await expect(echoes.getByRole("listitem").first()).toContainText("an echo:");
+  expect(await echoes.getByRole("link").first().getAttribute("href")).toBe(`/t/${near[0]!.id}`);
+  // Search has "ideas" beside "words": words that are in no thought find the thoughts about them.
+  await page.goto("/search", { waitUntil: "domcontentloaded" });
+  const by = page.getByRole("group", { name: "Search by" });
+  await expect(by.getByRole("button", { name: "words" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Search your thoughts").fill("boats and the ocean");
+  await expect(page.getByRole("status").filter({ hasText: "found" })).toHaveText(
+    "0 thoughts found",
+  );
+  await by.getByRole("button", { name: "ideas" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "nearest" })).toHaveText(
+    "the 10 nearest",
+    { timeout: 20_000 },
+  );
+  const first = page
+    .getByRole("region", { name: "Nearest in meaning" })
+    .locator(".thought .body")
+    .first();
+  const nearest = await first.textContent();
+  expect(THOUGHTS.find(([, body]) => body === nearest)?.[0]).toBe("sea");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "settings" }).click();
+
+  // The constellation: the server has laid the thoughts out, and the device fetches the sheet and keeps it.
+  await page.goto("/explore", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Constellation" }).click();
+  const sky = page.locator(".constellation");
+  await expect(sky).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
+  await expect(sky).toHaveAttribute("data-from", "server");
+  await expect(page.locator(".constellation-said")).toContainText("10 thoughts, in ");
+  await expect(page.locator(".constellation-sheet")).toHaveAttribute("data-drawn", "10");
+  // The slider takes thoughts away from the newest back: at its first day only the first is drawn.
+  const slider = page.getByLabel("Thoughts up to");
+  await slider.fill((await slider.getAttribute("min")) as string);
+  await expect(page.locator(".constellation-sheet")).toHaveAttribute("data-drawn", "1");
+  await expect(page.locator(".constellation-time")).toContainText("up to 1 January 2026");
+  // Its gatherings are named by words of the thoughts in them.
+  const names = (
+    await page.getByRole("list", { name: "Gatherings" }).getByRole("button").allTextContents()
+  ).join(" ");
+  expect(
+    THOUGHTS.some(([, body]) =>
+      names.split(/[ ·]+/).some((word) => word.length > 2 && body.toLowerCase().includes(word)),
+    ),
+  ).toBe(true);
+  // With no network it is there all the same, from what the device kept.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state),
+      { timeout: 20_000 },
+    )
+    .toBe("activated");
+  await page.context().setOffline(true);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(sky).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
+  await expect(sky).toHaveAttribute("data-from", "kept");
+  await expect(page.locator(".constellation-sheet")).toHaveAttribute("data-drawn", "10");
+  await page.context().setOffline(false);
+  // And the almanac has the themes over time.
+  await page.goto("/almanac", { waitUntil: "domcontentloaded" });
+  const themes = page.getByRole("region", { name: "Themes over time" });
+  await expect(themes).toBeVisible({ timeout: 20_000 });
+  await expect(themes.getByRole("img")).toHaveAttribute("aria-label", /from 2026 to 2026$/);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "settings" }).click();
+
   // An edit is read again; a thought thrown away is no longer found.
   await db.query(
     "update fd_thoughts set body = 'Roasted a chicken with lemon.', revision = revision + 1 where id = $1",
@@ -152,6 +227,17 @@ test("off, nothing is read and no model is in memory; on, every thought is read 
   await settings(page).getByRole("button", { name: "finding by meaning is on" }).click();
   await expect.poll(async () => (await api.status()).on).toBe(false);
   expect((await api.search("the sea")).status()).toBe(409);
+  // And nothing of it is on the screens: no echoes, and no "ideas" in search.
+  await page.goto("/search", { waitUntil: "domcontentloaded" });
+  await expect(page.getByLabel("Search your thoughts")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Search by" })).toHaveCount(0);
+  await page.goto(`/t/${id(1)}`, { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("dialog", { name: "A thought" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("list", { name: "Echoes" })).toHaveCount(0);
+  await page.goto("/explore", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("link", { name: "Riffle" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Constellation" })).toHaveCount(0);
 });
 
 test("a server with no model says that meaning is not available, and offers nothing", async ({
