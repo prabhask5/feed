@@ -139,6 +139,8 @@ test.afterAll(async () => {
 });
 
 const SECOND = { waitUntil: "domcontentloaded" } as const;
+/** A doorway asks its worker, which may still be starting: longer than an expectation waits by itself. */
+const LONG = { timeout: 20_000 };
 const door =
   (name: string, shown: (page: Page) => Promise<void>, query = "") =>
   async (page: Page) => {
@@ -167,23 +169,31 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
       page.getByRole("dialog", { name: "A thought" }).getByRole("list", { name: "Its thread" }),
     ).toBeVisible();
   },
-  "door-today": door("today", (page) => expect(page.locator(".explore .thought")).toHaveCount(2)),
+  "door-today": door("today", (page) =>
+    expect(page.locator(".explore .thought")).toHaveCount(2, LONG),
+  ),
   "door-riffle": door(
     "riffle",
-    (page) => expect(page.locator(".explore .thought")).toHaveCount(1),
+    (page) => expect(page.locator(".explore .thought")).toHaveCount(1, LONG),
     "&seed=7",
   ),
   "door-places": door("places", (page) =>
-    expect(page.locator(".explore svg").first()).toBeVisible(),
+    expect(page.locator(".explore svg").first()).toBeVisible(LONG),
   ),
-  "door-clock": door("clock", (page) => expect(page.locator(".explore svg").first()).toBeVisible()),
-  "door-index": door("index", (page) => expect(page.getByText("harbour").first()).toBeVisible()),
-  "door-word": door("word", (page) => expect(page.locator(".explore input").first()).toBeVisible()),
+  "door-clock": door("clock", (page) =>
+    expect(page.locator(".explore svg").first()).toBeVisible(LONG),
+  ),
+  "door-index": door("index", (page) =>
+    expect(page.getByText("harbour").first()).toBeVisible(LONG),
+  ),
+  "door-word": door("word", (page) =>
+    expect(page.locator(".explore input").first()).toBeVisible(LONG),
+  ),
   "door-sketches": door("sketches", (page) =>
-    expect(page.locator(".explore .drawn path").first()).toBeVisible(),
+    expect(page.locator(".explore .drawn path").first()).toBeVisible(LONG),
   ),
   "door-threads": door("threads", (page) =>
-    expect(page.locator(".explore .thought").first()).toBeVisible(),
+    expect(page.locator(".explore .thought").first()).toBeVisible(LONG),
   ),
   settings: async (page) => {
     await page.getByRole("button", { name: "settings" }).click();

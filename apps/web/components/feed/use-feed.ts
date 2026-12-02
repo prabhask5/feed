@@ -137,6 +137,12 @@ export function useFeed(
     held: undefined as RowsMessage | undefined,
     /** Until when a change is taken to be the owner's own. */
     ownUntil: 0,
+    /**
+     * A day written on here that the feed did not have yet, and until when its rows are
+     * waited for. The worker's next rows naming that day are this page's own writing, however
+     * long a slow machine takes to send them (a second and a half was not always enough).
+     */
+    owed: undefined as { day: number; until: number } | undefined,
     /** New rows have been taken and are about to be drawn. */
     adopted: false,
   });
@@ -366,7 +372,13 @@ export function useFeed(
         s.held = data;
         setWaiting(Math.max(1, data.changed?.length ?? 1));
       };
-      if (!old || old.kinds.length === 0 || Date.now() < s.ownUntil) return adopt(data);
+      const owed = s.owed;
+      const mine =
+        owed !== undefined &&
+        Date.now() < owed.until &&
+        (data.changed === null || data.changed === undefined || data.changed.includes(owed.day));
+      if (mine) s.owed = undefined;
+      if (!old || old.kinds.length === 0 || mine || Date.now() < s.ownUntil) return adopt(data);
       const moved = wouldMove(old, data, s.offsets, position());
       if (moved === false) return adopt(data);
       if (moved === true || !unmoved.current) return hold();
@@ -398,6 +410,7 @@ export function useFeed(
         // The day is not in the feed yet. Its heading, and whatever rule belongs above the
         // day before, are the worker's to make; what it sends next is this thought's.
         s.ownUntil = Date.now() + 1500;
+        s.owed = { day, until: Date.now() + 30_000 };
         return;
       }
       const n = old.kinds.length;
