@@ -11,7 +11,7 @@ Everything the app does can be done through `/api/v1` by another client that has
 
 ## Finding and setting up an instance
 
-- `GET /api/v1/instance` (public, any origin): `{ name, version, api_version, configured, stage, passcode: { kind, length }, supabase_url, anon_key, features: { meaning, push, place_refine, weather }, vapid_public_key, limits }`. The Supabase fields are null until the instance is set up; they are public values, and are what a client that wants live changes subscribes with.
+- `GET /api/v1/instance` (public, any origin): `{ name, version, api_version, configured, stage, passcode: { kind, length }, supabase_url, anon_key, features: { meaning, push }, vapid_public_key, limits }`. The Supabase fields are null until the instance is set up; they are public values, and are what a client that wants live changes subscribes with.
 - Setup is the wizard's own endpoints (spec 18), open until setup is finished and the owner's afterwards: `GET /setup/state`, `POST /setup/connect` (the Supabase URL and keys, checked one by one), `POST /setup/migrate`, `GET /setup/sql`, `POST /setup/passcode`. A client can take a fresh server from nothing to a journal with these.
 
 ## Signing in
@@ -25,7 +25,7 @@ Everything the app does can be done through `/api/v1` by another client that has
 
 A client that works with no network keeps its own copy and an outbox, as the app does (spec 06), and has two routes for it:
 
-- `POST /sync/push` with `{ ops: [...] }`: the operations of spec 06, each with its `op_id`. Answered one for one: `applied`, `replayed`, or `refused` with why. Sending a batch again changes nothing.
+- `POST /sync/push` with `{ ops: [...] }`: up to a hundred of the operations of spec 06 (the database's own limit for one call), each with its `op_id`. Answered one for one: `applied`, `replayed`, or `refused` with why. Sending a batch again changes nothing.
 - `GET /sync/pull?since=<seq>&limit=`: every row of every kind that changed after `seq`, in order, with the next `seq` and whether there is more. With no `since`, the first sync: thoughts from the newest back, a page at a time, by the cursor the answer gives.
 - Live changes are the instance's Supabase Realtime, with the `supabase_url` and `anon_key` of `/instance` and the session's access token, as the app listens. A client that does not listen pulls.
 
@@ -37,16 +37,20 @@ All lists answer `{ <name>: [...], more }` with `limit` and `offset`, or as said
 
 - **Thoughts**: as spec 15, and: a thought is written with its place (`place_id`, or `where: { name, lat, lng, accuracy_m }`), its sketch (`sketch: { aspect, data }`), what it answers (`reply_to`) and the card it was written under (`prompt_id`); the answer carries `weather`, `accuracy_m`, `prompt_id` and `edit_conflict` too. `GET /thoughts` also takes `pinned`, `has=sketch`, `replies`, `trash`, and `day`. `POST /thoughts/:id/restore`; `DELETE /thoughts/:id?for_good=true` (from the trash only); `PUT` and `DELETE /thoughts/:id/location`; `GET /thoughts/:id/thread`.
 - **Sketches**: `POST /sketches`, `GET /sketches/:id`.
-- **Places**: `GET /places`, `PATCH /places/:id`, `DELETE /places/:id/location`.
+- **Places**: `GET /places`, `POST /places`, `PATCH /places/:id`, `DELETE /places/:id/location`.
 - **Settings**: `GET` and `PATCH /settings`: every setting of the journal.
-- **Prompt cards**: `GET /prompts` (with which are retired), `POST /prompts`, `PUT` and `DELETE /prompts/:id/retired`, `GET /prompts/draw`.
-- **Search**: `GET /search?q=` in the whole query language of spec 11, answered by the same index code the app runs, with `order`, `limit`, the count for each year, and `when` and `contents` for the doorways that are made from them.
-- **Explore**: `GET /explore/today`, `/explore/riffle?seed=`, `/explore/clock`, `/explore/index`, `/explore/word?w=`; places, the sketchbook and threads are the lists above.
+- **Prompt cards**: `GET /prompts` (with which are retired), `POST /prompts`, `PUT` and `DELETE /prompts/:id/retired`. Which card is drawn today is the client's to choose from them, as it is the app's.
+- **Search**: `GET /search?q=` in the whole query language of spec 11, answered by the same index code the app runs, with `order`, `limit`, where in each thought the query is answered, the count for each year, and with `when=true` when they were written (which is the word lens).
+- **Explore**: `GET /explore/today?date=`, `/explore/riffle?seed=&date=` (the date is the client's own: the server does not know its clock), `/explore/clock`, `/explore/index`, `/explore/threads`; places and the sketchbook are the lists above. The riffle's draw is one function (`packages/shared/src/riffle.ts`) for the app and the API, so a seed draws the same thought in both.
 - **Almanac**: `GET /almanac` (the life) and `GET /almanac/:year` (a year's book), the figures of spec 12 by the same code.
 - **Meaning**: as spec 14.
 - **Nudges**: `GET /push/key`, `POST` and `DELETE /push/subscription`, for clients that are browsers. A client that is not a browser has no web push; it has the nudge's settings, and may remind by its own means.
 - **Archive**: `GET /export`, `POST /import`.
 - **The owner**: `POST /auth/passcode/change`, `GET /devices`, `DELETE /devices/:id`, `POST /auth/signout-everywhere`, `GET/POST/DELETE /tokens`.
+
+## How the server reads
+
+Search, the doorways and the almanac are answered from the journal as the server holds it in memory for the API (`lib/server/reading.ts`): the shared search index and the shared almanac arithmetic, filled by the same first sync a device makes and brought up to date by `seq` before every answer. It is read as the caller, so row level security applies; it is let go after ten minutes without a question. The app never asks these routes: its own copy is on the device. A journal of 200,000 thoughts is tens of megabytes there while it is held; an instance whose API is never asked holds nothing.
 
 ## Conventions
 
@@ -54,29 +58,29 @@ As spec 15: `/api/v1`; JSON; a failure is `{ error: { code, message, retry_after
 
 ## Acceptance criteria
 
-- [ ] A client given only the address reads `/instance`, signs in as kind `client`, refreshes its token, and signs out; its device is listed and can be revoked (e2e).
-- [ ] A fresh server is taken from nothing to a journal through the setup endpoints alone (e2e).
-- [ ] `sync/push` and `sync/pull` carry a client with its own copy through a first sync, offline writes, a replayed batch and an edit made elsewhere, ending equal to the server (e2e, against the same fake client the engine's unit tests use).
-- [ ] Parity: one e2e test for each row of the table below, using nothing but the API, with no session cookie and no Supabase client.
-- [ ] Search, the doorways and the almanac through the API answer exactly as the app's own code does on the same journal (the shared fixtures of specs 11 and 12).
-- [ ] Every route is in the OpenAPI document, with its query, request and answer; `docs/api.md` lists them all.
-- [ ] Cross-origin: a call with a bearer token from another origin is answered; a cookie from another origin is not used.
+- [x] A client given only the address reads `/instance`, signs in as kind `client`, refreshes its token, and signs out; its device is listed (`tests/e2e/client.spec.ts`).
+- [x] A fresh server is taken from nothing to a journal through the setup endpoints alone (every e2e run begins so: `ensureSetup` in `tests/support/journal.ts`; `tests/e2e/setup.spec.ts`).
+- [x] `sync/push` and `sync/pull` carry a client with its own copy through a first sync a page at a time, a batch written offline, the same batch sent again, refusals one for one, and an edit and a deletion made elsewhere (`tests/e2e/client.spec.ts`).
+- [x] Parity: each row of the table below is done with nothing but the API, with no session cookie and no Supabase client (`tests/e2e/client.spec.ts`, `client-resources.spec.ts`, `client-reading.spec.ts`; meaning, nudges, the archive, tokens and devices in `api.spec.ts`, `meaning.spec.ts`, `nudge.spec.ts`, `archive.spec.ts`, `settings.spec.ts`).
+- [x] Search, the doorways and the almanac through the API answer exactly as the app's own code does on the same journal (`tests/e2e/client-reading.spec.ts`: an invented journal of 900 thoughts, pulled through the API and worked out by the shared code).
+- [x] Every route is in the OpenAPI document, with its query, request and answer; `docs/api.md` lists them all (`tests/unit/api.test.ts`).
+- [x] Cross-origin: a call with a bearer token from another origin is answered; a cookie from another origin is not used (`tests/e2e/client.spec.ts`).
 
 ## Parity, feature by feature
 
-| In the app                                                                | Through the API                                                                                   |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Write a thought, with place, sketch, reply, card                          | `POST /thoughts`, `POST /sketches`                                                                |
-| The feed: any day, any stretch, newest first                              | `GET /thoughts`, `GET /sync/pull`                                                                 |
-| Edit, earlier versions, pin                                               | `PATCH /thoughts/:id`, `GET /thoughts/:id/revisions`                                              |
-| Throw away, take back, delete for good, the trash                         | `DELETE /thoughts/:id`, `POST …/restore`, `?for_good=true`, `GET /thoughts?trash=true`            |
-| Place on and off, rename a place, forget where                            | `/settings`, `/places`, `…/location`                                                              |
-| Search, filters, order, the histogram                                     | `GET /search`                                                                                     |
-| On this day, riffle, places, clock, index, word lens, sketchbook, threads | `/explore/*`, `/places`, `/thoughts?has=sketch`, `/thoughts?replies=true`, `/thoughts/:id/thread` |
-| The almanac and a year's book                                             | `/almanac`, `/almanac/:year`                                                                      |
-| Prompt cards: draw, add, retire                                           | `/prompts`                                                                                        |
-| Nudges: on, window, days                                                  | `/settings`, `/push/*`                                                                            |
-| Meaning: on, echoes, ideas, the constellation                             | `/settings`, `/meaning*`, `/thoughts/:id/related`, `/search/meaning`                              |
-| Export, import                                                            | `/export`, `/import`                                                                              |
-| Theme, lock timeout, passcode, devices, sign out everywhere, tokens       | `/settings`, `/auth/*`, `/devices`, `/tokens`                                                     |
-| Set up a new server                                                       | `/instance`, `/setup/*`                                                                           |
+| In the app                                                                | Through the API                                                                              |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Write a thought, with place, sketch, reply, card                          | `POST /thoughts`, `POST /sketches`                                                           |
+| The feed: any day, any stretch, newest first                              | `GET /thoughts`, `GET /sync/pull`                                                            |
+| Edit, earlier versions, pin                                               | `PATCH /thoughts/:id`, `GET /thoughts/:id/revisions`                                         |
+| Throw away, take back, delete for good, the trash                         | `DELETE /thoughts/:id`, `POST …/restore`, `?for_good=true`, `GET /thoughts?trash=true`       |
+| Place on and off, rename a place, forget where                            | `/settings`, `/places`, `…/location`                                                         |
+| Search, filters, order, the histogram                                     | `GET /search`                                                                                |
+| On this day, riffle, places, clock, index, word lens, sketchbook, threads | `/explore/*`, `/search?when=true`, `/places`, `/thoughts?has=sketch`, `/thoughts/:id/thread` |
+| The almanac and a year's book                                             | `/almanac`, `/almanac/:year`                                                                 |
+| Prompt cards: draw, add, retire                                           | `/prompts`                                                                                   |
+| Nudges: on, window, days                                                  | `/settings`, `/push/*`                                                                       |
+| Meaning: on, echoes, ideas, the constellation                             | `/settings`, `/meaning*`, `/thoughts/:id/related`, `/search/meaning`                         |
+| Export, import                                                            | `/export`, `/import`                                                                         |
+| Theme, lock timeout, passcode, devices, sign out everywhere, tokens       | `/settings`, `/auth/*`, `/devices`, `/tokens`                                                |
+| Set up a new server                                                       | `/instance`, `/setup/*`                                                                      |

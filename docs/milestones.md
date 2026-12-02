@@ -147,12 +147,12 @@ Specs: 17, 16, 03
 
 Specs: 22, 15. Built before the release of M13; numbered after it because it was asked for after it.
 
-- [ ] `GET /instance`; sign-in for a client that keeps its own tokens, `auth/refresh`; cross-origin calls with a bearer token
-- [ ] `sync/push` and `sync/pull`, for a client with its own copy
-- [ ] Thoughts in full (place, sketch, reply, card; restore, delete for good, trash, thread, location), sketches, places, settings, prompt cards
-- [ ] Search in the whole query language, the doorways and the almanac, by the app's own code on the server
-- [ ] Parity: one API-only e2e for each feature of spec 22's table; every route in OpenAPI and `docs/api.md`
-- [ ] Cleanup pass
+- [x] `GET /instance`; sign-in for a client that keeps its own tokens, `auth/refresh`; cross-origin calls with a bearer token (`tests/e2e/client.spec.ts`)
+- [x] `sync/push` and `sync/pull`, for a client with its own copy (`tests/e2e/client.spec.ts`)
+- [x] Thoughts in full (place, sketch, reply, card; restore, delete for good, trash, thread, location), sketches, places, settings, prompt cards (`tests/e2e/client-resources.spec.ts`)
+- [x] Search in the whole query language, the doorways and the almanac, by the app's own code on the server (`tests/e2e/client-reading.spec.ts`)
+- [x] Parity: one API-only e2e for each feature of spec 22's table; every route in OpenAPI and `docs/api.md` (`tests/unit/api.test.ts` and the three `client*` specs)
+- [x] Cleanup pass
 
 ## M13 — Release and the homelab
 

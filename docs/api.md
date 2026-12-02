@@ -55,25 +55,107 @@ Answers are JSON. A failure of any route is the same shape, with the matching st
 
 ## Routes
 
-| Route                              | What it does                                                                                                                                                                                                                                   |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /thoughts`                   | Writes a thought: `{ body, tz }`, and optionally `written_at`, `lat` and `lng` (together), `id`, `source`. Sending the same `id` again changes nothing, so a retry is safe                                                                     |
-| `GET /thoughts`                    | Lists thoughts, newest first: `limit` (100, at most 500), `offset`, and the filters `q`, `tag`, `place_id`, `from`, `to`. With `updated_since`, what changed after that moment and `deleted_ids`, what went                                    |
-| `GET /thoughts/:id`                | One thought                                                                                                                                                                                                                                    |
-| `PATCH /thoughts/:id`              | Changes `body`, `written_at`, `tz` or `pinned`. The version before is kept                                                                                                                                                                     |
-| `DELETE /thoughts/:id`             | Puts it in the trash, where it stays for thirty days                                                                                                                                                                                           |
-| `GET /thoughts/:id/revisions`      | Its earlier versions                                                                                                                                                                                                                           |
-| `GET /thoughts/:id/related`        | The thoughts nearest to it in meaning, when meaning is on                                                                                                                                                                                      |
-| `POST /search/meaning`             | `{ q, k }`: the thoughts nearest in meaning to some words, when meaning is on                                                                                                                                                                  |
-| `GET /sketches/:id`                | A sketch's strokes; with `?format=svg`, the drawing                                                                                                                                                                                            |
-| `GET /places`, `PATCH /places/:id` | The places, with how many thoughts were written at each; give one your own name                                                                                                                                                                |
-| `GET /export`                      | The whole journal as the zip described in [`import-export.md`](import-export.md)                                                                                                                                                               |
-| `POST /import`                     | `{ format, text, tz }`, where `format` is `feed`, `markdown`, `csv`, `dayone` or `notes`. Answers `{ added, already, problems }`                                                                                                               |
-| `GET /health`                      | Whether the instance is well. Needs no token                                                                                                                                                                                                   |
-| `POST /sync/push`                  | `{ ops }`: up to 100 operations, the ones the app itself sends, each with its `op_id`. Answers one result for each: `applied`, `replayed` (it had been sent before, and nothing was done twice) or `refused` with why                          |
-| `GET /sync/pull`                   | With `since`, every row that changed after that `seq`, with the new `seq` and `more`. Without, the first sync: thoughts from the newest back, `limit` at a time, with `next` to send as `before_written_at` and `before_id` for the page after |
+Every route, under `/api/v1`. "Owner" routes need `Authorization: Bearer` with a session's access token or an API token; the few marked "session" refuse an API token.
 
-A thought in an answer has `id`, `body`, `written_at`, `tz`, `local_date` (its day where it was written), `lat`, `lng`, `place_id`, `sketch_id`, `reply_to`, `pinned`, `source`, `revision`, `tags`, `created_at`, `updated_at` and `deleted_at`.
+### The instance and setting it up
+
+| Route                  | What it does                                                      |
+| ---------------------- | ----------------------------------------------------------------- |
+| `GET /health`          | Whether the instance is well. Needs no sign-in                    |
+| `GET /instance`        | What the server is (above). Needs no sign-in                      |
+| `GET /openapi.json`    | The machine-readable description of all of this                   |
+| `GET /setup/state`     | How far setup is, and which values the server's environment fixes |
+| `POST /setup/connect`  | The Supabase address and keys, each checked before it is kept     |
+| `POST /setup/migrate`  | Makes the tables, or brings them up to date                       |
+| `GET /setup/sql`       | The same as a script to paste into Supabase's SQL editor          |
+| `POST /setup/passcode` | Chooses the passcode and finishes setup                           |
+
+### Signing in and the owner's own
+
+| Route                           | What it does                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| `POST /auth/passcode`           | Signs in (above)                                                             |
+| `POST /auth/refresh`            | A new access token and refresh token for a `client`                          |
+| `GET /auth/session`             | For the app in a browser: a new access token from its cookie                 |
+| `POST /auth/signout`            | Ends the session whose access token is sent (or, in a browser, the cookie's) |
+| `POST /auth/signout-everywhere` | Ends every session on every device. Session                                  |
+| `POST /auth/passcode/change`    | `{ current, next }`. Session                                                 |
+| `GET /devices`                  | The signed-in devices                                                        |
+| `DELETE /devices/:id`           | Signs one out                                                                |
+| `GET /tokens`                   | The API tokens. Session                                                      |
+| `POST /tokens`                  | Makes one; it is shown this once. Session                                    |
+| `DELETE /tokens/:id`            | Revokes one. Session                                                         |
+
+### Thoughts
+
+| Route                           | What it does                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /thoughts`                | Writes a thought: `{ body, tz }`, and optionally `id`, `written_at`, `lat` and `lng` (together), `accuracy_m`, `place_id` or `where: { name, lat, lng }` (a place, made if new), `sketch: { data, aspect }` or `sketch_id`, `reply_to`, `prompt_id`, `pinned`, `source`. Sending the same `id` again changes nothing, so a retry is safe |
+| `GET /thoughts`                 | Lists thoughts, newest first: `limit` (100, at most 500), `offset`, and the filters `q`, `tag`, `place_id`, `from`, `to`, `day`, `pinned`, `has=sketch`, `replies=true`. `trash=true` lists the trash. With `updated_since`, what changed after that moment and `deleted_ids`, what went                                                 |
+| `GET /thoughts/:id`             | One thought                                                                                                                                                                                                                                                                                                                              |
+| `PATCH /thoughts/:id`           | Changes `body`, `written_at`, `tz` or `pinned`. The version before is kept                                                                                                                                                                                                                                                               |
+| `DELETE /thoughts/:id`          | Puts it in the trash, where it stays for thirty days. With `?for_good=true`, deletes one that is already in the trash, for good                                                                                                                                                                                                          |
+| `POST /thoughts/:id/restore`    | Takes it back out of the trash                                                                                                                                                                                                                                                                                                           |
+| `GET /thoughts/:id/revisions`   | Its earlier versions                                                                                                                                                                                                                                                                                                                     |
+| `GET /thoughts/:id/thread`      | What it answers, itself, and what answers it                                                                                                                                                                                                                                                                                             |
+| `PUT /thoughts/:id/location`    | Says where a thought with no place was written: `lat` and `lng`, `accuracy_m`, `place_id`                                                                                                                                                                                                                                                |
+| `DELETE /thoughts/:id/location` | Forgets where it was written                                                                                                                                                                                                                                                                                                             |
+| `GET /thoughts/:id/related`     | The thoughts nearest to it in meaning, when meaning is on                                                                                                                                                                                                                                                                                |
+| `POST /sketches`                | Keeps a drawing: `{ data, aspect }`, to be named by a thought's `sketch_id`                                                                                                                                                                                                                                                              |
+| `GET /sketches/:id`             | A sketch's strokes; with `?format=svg`, the drawing                                                                                                                                                                                                                                                                                      |
+
+### Places, settings, prompt cards
+
+| Route                         | What it does                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `GET /places`                 | The places, with how many thoughts were written at each                                   |
+| `POST /places`                | Makes a place: `{ name }`, and `lat` and `lng`                                            |
+| `PATCH /places/:id`           | Gives one your own name                                                                   |
+| `DELETE /places/:id/location` | Forgets where a place is, and where each thought there was written. The name stays        |
+| `GET /settings`               | Every setting: theme, lock, place, weather, nudges and their hours, meaning, prompt cards |
+| `PATCH /settings`             | Changes what is named                                                                     |
+| `GET /prompts`                | The prompt cards, Feed's and your own, with which are put away                            |
+| `POST /prompts`               | Adds a card of your own: `{ text }`                                                       |
+| `PUT /prompts/:id/retired`    | Puts a card away                                                                          |
+| `DELETE /prompts/:id/retired` | Brings it back                                                                            |
+
+### Reading
+
+These answer what the app itself works out, by the same code.
+
+| Route                  | What it does                                                                                                                                                                                                                                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /search`          | `q` in the app's whole query language (words, `"phrases"`, `-not`, `#tags`, `at:`, `on:`, `before:`, `after:`, `hour:`, `has:`, `is:`), `order` (`newest`, `oldest`, `best`), `limit`. Answers `total`, the first `thoughts`, `marks` (where in each the query is answered) and `per_year`; with `when=true`, also when they were written |
+| `GET /explore/today`   | On this day: `date` (yours; the server does not know your clock), and the thoughts of that date in each earlier year                                                                                                                                                                                                                      |
+| `GET /explore/riffle`  | A thought at random, the older the likelier: `seed`, `date`. The same seed draws the same thought                                                                                                                                                                                                                                         |
+| `GET /explore/clock`   | When thoughts were written, by hour, weekday and month; of all, or of what answers `q`                                                                                                                                                                                                                                                    |
+| `GET /explore/index`   | Every tag and place with its days                                                                                                                                                                                                                                                                                                         |
+| `GET /explore/threads` | The chains of thoughts that answer earlier ones                                                                                                                                                                                                                                                                                           |
+| `GET /almanac`         | What the life adds up to                                                                                                                                                                                                                                                                                                                  |
+| `GET /almanac/:year`   | One year's book                                                                                                                                                                                                                                                                                                                           |
+
+### Meaning, nudges, the archive
+
+| Route                       | What it does                                                                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /meaning`              | Whether meaning is on and how far the reading has got                                                                            |
+| `POST /meaning/read`        | Asks the server to read what it has not yet                                                                                      |
+| `GET /meaning/map`          | The constellation: every read thought's place on the sheet, packed                                                               |
+| `POST /search/meaning`      | `{ q, k }`: the thoughts nearest in meaning to some words                                                                        |
+| `GET /push/key`             | The key a browser subscribes to nudges with                                                                                      |
+| `POST /push/subscription`   | Subscribes this browser. Session                                                                                                 |
+| `DELETE /push/subscription` | Unsubscribes it. Session                                                                                                         |
+| `GET /export`               | The whole journal as the zip described in [`import-export.md`](import-export.md)                                                 |
+| `POST /import`              | `{ format, text, tz }`, where `format` is `feed`, `markdown`, `csv`, `dayone` or `notes`. Answers `{ added, already, problems }` |
+
+### Keeping in step
+
+| Route             | What it does                                                                                                                                                                                                                                   |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /sync/push` | `{ ops }`: up to 100 operations, the ones the app itself sends, each with its `op_id`. Answers one result for each: `applied`, `replayed` (it had been sent before, and nothing was done twice) or `refused` with why                          |
+| `GET /sync/pull`  | With `since`, every row that changed after that `seq`, with the new `seq` and `more`. Without, the first sync: thoughts from the newest back, `limit` at a time, with `next` to send as `before_written_at` and `before_id` for the page after |
+
+A thought in an answer has `id`, `body`, `written_at`, `tz`, `local_date` (its day where it was written), `lat`, `lng`, `accuracy_m`, `place_id`, `weather`, `sketch_id`, `reply_to`, `prompt_id`, `edit_conflict`, `pinned`, `source`, `revision`, `tags`, `created_at`, `updated_at` and `deleted_at`. Answers may gain fields; ignore what you do not know.
 
 ## Keeping a copy in step
 
