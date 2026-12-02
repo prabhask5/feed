@@ -94,10 +94,11 @@ const iso = (value: string | null | undefined): string | null =>
   value ? new Date(value).toISOString() : null;
 
 /** Gives a thought its `page`: where it is in the feed, unless it is in the trash. */
-function paged(row: ThoughtRow): ThoughtRow {
+function paged(row: ThoughtRow, stamped = true): ThoughtRow {
   if (row.deleted_at) delete row.page;
   else row.page = row.local_date;
-  row.changed = stamp();
+  if (stamped) row.changed = stamp();
+  else delete row.changed;
   return row;
 }
 
@@ -116,15 +117,18 @@ function stamp(): number {
 const pages = (from: string, to: string) => IDBKeyRange.bound([from, ""], [to, "\uffff"]);
 
 /** A thought as the server sent it, with its moments written the way the device sorts them. */
-function fromServer(row: ThoughtRow): ThoughtRow {
-  return paged({
-    ...row,
-    written_at: iso(row.written_at) as string,
-    created_at: iso(row.created_at) as string,
-    updated_at: iso(row.updated_at) as string,
-    deleted_at: iso(row.deleted_at),
-    seq: Number(row.seq),
-  });
+function fromServer(row: ThoughtRow, stamped: boolean): ThoughtRow {
+  return paged(
+    {
+      ...row,
+      written_at: iso(row.written_at) as string,
+      created_at: iso(row.created_at) as string,
+      updated_at: iso(row.updated_at) as string,
+      deleted_at: iso(row.deleted_at),
+      seq: Number(row.seq),
+    },
+    stamped,
+  );
 }
 
 export interface NewThought {
@@ -978,7 +982,12 @@ export class Store {
       let bulk = false;
       const pins: { id: string; pinned: boolean }[] = [];
       for (const sent of page.thoughts ?? []) {
-        const row = fromServer(sent);
+        // The pages of a first sync are not numbered as written: there are a lifetime of them,
+        // and whoever keeps something made from the thoughts finds what it lacks by counting.
+        // (A thought the device already has is numbered all the same: what was known of it may be stale.)
+        const fresh =
+          cursor.initial !== undefined && (await request(thoughts.getKey(sent.id))) === undefined;
+        const row = fromServer(sent, !fresh);
         if ((await request(pending.count(row.id))) > 0) (stores[S.held] as IDBObjectStore).put(row);
         else {
           thoughts.put(row);

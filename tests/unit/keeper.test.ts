@@ -165,4 +165,28 @@ describe("the search index on the device", () => {
     await third.open();
     expect([third.opened, third.search("rain").total]).toEqual(["read", 31]);
   });
+
+  it("takes in a first sync that arrives after it was made, though those pages carry no number", async () => {
+    const server = new FakeServer();
+    const desk = await device(server);
+    for (let i = 0; i < 120; i++)
+      await desk.store.createThought({ body: `heron number ${i}`, tz: "UTC" });
+    await desk.sync.kick();
+    // A new device: search is opened before anything has arrived, and then the journal does.
+    const phone = await device(server);
+    const keeper = new SearchKeeper(phone.store);
+    await keeper.open();
+    expect(keeper.size).toBe(0);
+    await phone.sync.kick();
+    expect((await phone.store.all()).every((row) => row.changed === undefined)).toBe(true);
+    expect(await keeper.catchUp()).toBe(true);
+    expect(keeper.search("heron").total).toBe(120);
+    await same(keeper, phone.store);
+    // What is written after the first sync is numbered as before.
+    await phone.store.editThought((await phone.store.all())[0]!.id, {
+      body: "an egret, after all",
+    });
+    await keeper.catchUp();
+    expect([keeper.search("heron").total, keeper.search("egret").total]).toEqual([119, 1]);
+  });
 });

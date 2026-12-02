@@ -61,11 +61,23 @@ function observe(): void {
         if (entry.startTime - lastInput <= 500) continue;
         measured.shift += entry.value;
         // What moved, for whoever has to find out why.
-        const sources = (entry as unknown as { sources?: { node?: Node | null }[] }).sources ?? [];
-        for (const { node } of sources) {
+        type Source = {
+          node?: Node | null;
+          previousRect: DOMRectReadOnly;
+          currentRect: DOMRectReadOnly;
+        };
+        const sources = (entry as unknown as { sources?: Source[] }).sources ?? [];
+        for (const { node, previousRect: was, currentRect: is } of sources) {
           const el = node instanceof Element ? node : node?.parentElement;
-          if (el && measured.moved.length < 6)
-            measured.moved.push(`${el.tagName.toLowerCase()}.${el.className}`.slice(0, 60));
+          if (!el || measured.moved.length >= 6) continue;
+          // What it was, what it says, how far it went (and whether it changed height), when,
+          // and where the page was scrolled to: enough to find out why from a log alone.
+          const words = (el.textContent ?? "").trim().slice(0, 24);
+          measured.moved.push(
+            `${el.tagName.toLowerCase()}.${el.className}`.slice(0, 40) +
+              ` "${words}" ${Math.round(is.y - was.y)}px (height ${Math.round(was.height)} to ${Math.round(is.height)})` +
+              ` ${Math.round(entry.startTime - measured.loaded)} ms after load, at scroll ${Math.round(scrollY)}`,
+          );
         }
       }
     }).observe({ type: "layout-shift", buffered: true });

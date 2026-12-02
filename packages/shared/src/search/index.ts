@@ -43,6 +43,37 @@ export interface Found {
   perYear: Map<number, number>;
 }
 
+/** When the thoughts that answer a query were written. */
+export interface When {
+  total: number;
+  /** For each hour on the clock, 0 to 23. */
+  hours: number[];
+  /** For each day of the week, Monday first. */
+  weekdays: number[];
+  /** For each month that has any, `YYYY-MM`. */
+  months: Map<string, number>;
+  /** The first and the last of them. */
+  first: string | null;
+  last: string | null;
+}
+export interface ContentsLine {
+  name: string;
+  /** How many thoughts. */
+  count: number;
+  /** The days referred to, `YYYY-MM-DD`: the first few and the last. */
+  days: string[];
+  /** How many days between the first few and the last are left out. */
+  more: number;
+}
+export interface Contents {
+  tags: ContentsLine[];
+  places: ContentsLine[];
+}
+const isoDay = (date: number) => {
+  const text = String(date);
+  return `${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6)}`;
+};
+
 /** One chunk of entries, as it is written down: plain arrays, in entry order. */
 export interface IndexChunk {
   ids: string[];
@@ -354,6 +385,97 @@ export class SearchIndex {
       found.length = Math.min(found.length, limit);
     }
     return { total, ids: found.map((at) => (this.entries[at] as Entry).id), perYear };
+  }
+
+  // ── counting, for the doorways (spec 11) ─────────────────────────────────
+  /** The entries that answer a query, as they are. */
+  private *answering(query: Query): Generator<Entry> {
+    const tests = query.clauses.map((clause) => ({ not: clause.not, holds: this.test(clause) }));
+    for (let at = 0; at < this.entries.length; at++) {
+      const entry = this.entries[at] as Entry;
+      if (entry.alive && tests.every(({ not, holds }) => holds(entry, at) !== not)) yield entry;
+    }
+  }
+
+  /**
+   * The thoughts that answer a query, counted by when they were written: for each hour of
+   * the day, each day of the week (Monday first) and each month of each year (`YYYY-MM`),
+   * with the first and the last of them.
+   */
+  when(query: Query): When {
+    const when: When = {
+      total: 0,
+      hours: Array(24).fill(0),
+      weekdays: Array(7).fill(0),
+      months: new Map(),
+      first: null,
+      last: null,
+    };
+    let [first, last] = [undefined as Entry | undefined, undefined as Entry | undefined];
+    for (const entry of this.answering(query)) {
+      when.total++;
+      (when.hours[entry.hour] as number)++;
+      const [year, month, day] = [
+        Math.floor(entry.date / 10000),
+        Math.floor(entry.date / 100) % 100,
+        entry.date % 100,
+      ];
+      // Monday is 0: a week on paper begins with it.
+      (when.weekdays[(new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7] as number)++;
+      const key = `${year}-${String(month).padStart(2, "0")}`;
+      when.months.set(key, (when.months.get(key) ?? 0) + 1);
+      if (!first || entry.writtenAt < first.writtenAt) first = entry;
+      if (!last || entry.writtenAt > last.writtenAt) last = entry;
+    }
+    when.first = first?.id ?? null;
+    when.last = last?.id ?? null;
+    return when;
+  }
+
+  /**
+   * The back-of-the-book index: every tag and every place, in the order of the alphabet,
+   * each with how many thoughts and the days of the first few and the last.
+   */
+  contents(pages = 8): Contents {
+    const gather = (key: (entry: Entry) => readonly number[]) => {
+      const days = new Map<number, number[]>();
+      for (const entry of this.entries) {
+        if (!entry.alive) continue;
+        for (const n of key(entry)) {
+          const list = days.get(n);
+          if (list) list.push(entry.date);
+          else days.set(n, [entry.date]);
+        }
+      }
+      return days;
+    };
+    const lines = (days: Map<number, number[]>, name: (n: number) => string): ContentsLine[] =>
+      [...days]
+        .map(([n, dates]) => {
+          const sorted = [...new Set(dates)].sort((a, b) => a - b);
+          // The first days and the last: a long entry in an index trails off, and then says where it ends.
+          const shown =
+            sorted.length > pages
+              ? [...sorted.slice(0, pages - 1), sorted.at(-1) as number]
+              : sorted;
+          return {
+            name: name(n),
+            count: dates.length,
+            days: shown.map(isoDay),
+            more: sorted.length - shown.length,
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, "en"));
+    return {
+      tags: lines(
+        gather((entry) => [...new Set(entry.tags)]),
+        (n) => this.vocabulary[n] as string,
+      ),
+      places: lines(
+        gather((entry) => (entry.place < 0 ? [] : [entry.place])),
+        (n) => this.places[n] as string,
+      ),
+    };
   }
 
   // ── writing down, and reading back ───────────────────────────────────────

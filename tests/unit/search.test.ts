@@ -216,7 +216,8 @@ describe("what is marked", () => {
 });
 
 // ── the index ────────────────────────────────────────────────────────────────
-describe("the index", () => {
+// These read whole invented archives and ask hundreds of questions of them: they are given room.
+describe("the index", { timeout: 30_000 }, () => {
   const WEATHERS = ["clear", "cloud", "rain", "snow", "storm", "fog", "wind", null, null];
   /** The small invented archive, each thought given a weather so that every filter has something to find. */
   const docs: SearchDoc[] = generateArchive(archive("small", "2026-06-30")).map((thought, i) => ({
@@ -336,7 +337,7 @@ describe("the index", () => {
         kind,
       ).toBe(true);
     }
-  });
+  }, 30_000);
 
   it("counts the answers by year, and gives them oldest first or best first when asked", () => {
     const index = built(docs);
@@ -436,5 +437,65 @@ describe("the index", () => {
     expect(all(back, "zyzzyva")).toEqual([]);
     // (The edited thought had been written again at the end: that is the chunk that changed.)
     expect([...back.chunks().chunks.keys()]).toEqual([2]);
+  });
+
+  it("counts the answers by hour, by weekday and by month, and knows the first and the last", () => {
+    const index = built(docs);
+    for (const text of ["rain", "#walk", "", "at:kyoto -rain"]) {
+      const answering = docs.filter((each) => matches(parseQuery(text), each));
+      const when = index.when(parseQuery(text));
+      expect(when.total, text).toBe(answering.length);
+      expect(when.hours, text).toEqual(
+        Array.from(
+          { length: 24 },
+          (_, hour) => answering.filter((each) => each.hour === hour).length,
+        ),
+      );
+      expect(when.weekdays, text).toEqual(
+        Array.from(
+          { length: 7 },
+          (_, day) =>
+            answering.filter(
+              (each) => (new Date(`${each.localDate}T00:00:00Z`).getUTCDay() + 6) % 7 === day,
+            ).length,
+        ),
+      );
+      const months = new Map<string, number>();
+      for (const each of answering)
+        months.set(each.localDate.slice(0, 7), (months.get(each.localDate.slice(0, 7)) ?? 0) + 1);
+      expect(new Map([...when.months].sort()), text).toEqual(new Map([...months].sort()));
+      const byTime = [...answering].sort((a, b) => a.writtenAt - b.writtenAt);
+      expect([when.first, when.last], text).toEqual([
+        byTime[0]?.id ?? null,
+        byTime.at(-1)?.id ?? null,
+      ]);
+    }
+    expect(index.when(parseQuery("zebra"))).toMatchObject({ total: 0, first: null, last: null });
+  });
+
+  it("makes the back-of-the-book index: every tag and place by the alphabet, with its days", () => {
+    const contents = built(docs).contents(4);
+    const tags = [...new Set(docs.flatMap((each) => each.tags))].sort((a, b) =>
+      a.localeCompare(b, "en"),
+    );
+    expect(contents.tags.map((line) => line.name)).toEqual(tags);
+    for (const line of contents.tags) {
+      const days = [
+        ...new Set(
+          docs.filter((each) => each.tags.includes(line.name)).map((each) => each.localDate),
+        ),
+      ].sort();
+      expect(line.count).toBe(docs.filter((each) => each.tags.includes(line.name)).length);
+      // The first three days and the last, and how many are between.
+      expect(line.days).toEqual(days.length > 4 ? [...days.slice(0, 3), days.at(-1)] : days);
+      expect(line.more).toBe(Math.max(0, days.length - 4));
+    }
+    const places = [...new Set(docs.flatMap((each) => (each.place ? [each.place] : [])))].sort(
+      (a, b) => a.localeCompare(b, "en"),
+    );
+    expect(contents.places.map((line) => line.name)).toEqual(places);
+    expect(contents.places.reduce((sum, line) => sum + line.count, 0)).toBe(
+      docs.filter((each) => each.place).length,
+    );
   });
 });

@@ -118,10 +118,17 @@ export class SearchKeeper {
       learned ||= rows.length > 0;
       if (rows.length < 1000) break;
     }
-    // A thought deleted for good leaves no row to say so: if the counts differ, ask which are left.
+    // A thought deleted for good leaves no row to say so, and the pages of a first sync
+    // arrive without a number: if the counts differ, ask which thoughts there are.
     if (this.index.size !== (await this.store.liveCount())) {
       const live = new Set(await this.store.liveIds());
       for (const id of this.index.ids()) if (!live.has(id)) this.index.remove(id);
+      const lacking = [...live].filter((id) => !this.index.has(id));
+      for (let from = 0; from < lacking.length; from += 500) {
+        for (const row of await this.store.many(lacking.slice(from, from + 500))) {
+          if (!row.deleted_at) this.index.add(searchRow(row, this.places));
+        }
+      }
       learned = true;
     }
     if (learned) await this.write(false);
