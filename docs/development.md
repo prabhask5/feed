@@ -37,6 +37,7 @@ The database tests and the e2e suite need the local stack: `pnpm stack:up` start
 | `pnpm test:build`                                 | Assertions over the build output (after `pnpm build`)                                                                                                                         |
 | `pnpm test:e2e [--project=<name>]`                | Playwright against the standalone build (after `pnpm build`)                                                                                                                  |
 | `pnpm test:perf` / `test:visual` / `test:offline` | The layers of `tests/layers.config.ts`, against the build                                                                                                                     |
+| `pnpm test:soak`                                  | Twenty minutes of use in one page, with the heap weighed each minute (needs the stack; `FEED_SOAK_MINUTES=3` for a short one)                                                 |
 | `pnpm perf`                                       | The performance harness, then its numbers as a table against `budgets.json`                                                                                                   |
 | `pnpm test:image`                                 | Builds the full image and runs `tests/image/smoke.sh` (needs Docker)                                                                                                          |
 | `pnpm bake` / `bake:check`                        | Regenerate the baked art after changing `packages/paper`; check it is current                                                                                                 |
@@ -52,16 +53,16 @@ For the browser suites, install the browsers once: `pnpm exec playwright install
 
 CI is the shared pipeline ([prabhask5/standards](https://github.com/prabhask5/standards)); this repository's stages are in [`tests/ci.toml`](../tests/ci.toml), and what each layer proves is in [spec 19](spec/19-testing-ci.md):
 
-| Stage    | Runs                                                                                               |
-| -------- | -------------------------------------------------------------------------------------------------- |
-| `static` | format, lint, typecheck, knip, links, hygiene, the configuration doc, the baked art, the token CSS |
-| `unit`   | `pnpm test`                                                                                        |
-| `db`     | starts the stack, then `pnpm test:db`                                                              |
-| `model`  | `pnpm model`, then `pnpm test:model`                                                               |
-| `build`  | build, build assertions, budgets, and an archive of the build for the browser stages               |
-| `e2e`    | starts the stack; one job per Playwright project, read from `tests/playwright.config.ts`           |
-| `layers` | visual and perf; and, with the stack started, sync and offline                                     |
-| `images` | both targets for both architectures (arm64 under QEMU), each run by `tests/image/smoke.sh`         |
+| Stage    | Runs                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------- |
+| `static` | format, lint, typecheck, knip, links, hygiene, the configuration doc, the baked art, the token CSS            |
+| `unit`   | `pnpm test`                                                                                                   |
+| `db`     | starts the stack, then `pnpm test:db`                                                                         |
+| `model`  | `pnpm model`, then `pnpm test:model`                                                                          |
+| `build`  | build, build assertions, budgets, and an archive of the build for the browser stages                          |
+| `e2e`    | starts the stack; one job per Playwright project, read from `tests/playwright.config.ts`                      |
+| `layers` | perf; and, with the stack started, visual (the journal's own screens are drawn on it), sync, offline and soak |
+| `images` | both targets for both architectures (arm64 under QEMU), each run by `tests/image/smoke.sh`                    |
 
 Every test file must be covered by a stage, or the pipeline's sync check fails. The pre-push hook runs the `[quick]` list; skip it once with `git push --no-verify`.
 
