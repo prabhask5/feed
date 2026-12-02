@@ -46,8 +46,7 @@ let letGo: ReturnType<typeof setTimeout> | undefined;
 /** One at a time: two callers at once read the journal once. */
 let queue: Promise<unknown> = Promise.resolve();
 
-/** For tests, and for when the owner signs out everywhere. */
-export function forgetReading(): void {
+function forgetReading(): void {
   kept = undefined;
 }
 
