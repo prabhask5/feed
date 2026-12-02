@@ -47,3 +47,5 @@ See [`SECURITY.md`](SECURITY.md).
 ## License
 
 [MIT](LICENSE) © 2026 Claude Code
+
+Place names come from [GeoNames](https://www.geonames.org/) (`cities500`), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The list is reduced and repacked for the device by `scripts/places.ts`.

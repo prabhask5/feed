@@ -31,6 +31,7 @@
     "test:image": "bash tests/image/smoke.sh",
     "bake": "node scripts/bake.ts",
     "bake:check": "node scripts/bake.ts --check",
+    "places": "node scripts/places.ts",
     "fonts": "node scripts/fonts.ts && node scripts/metrics.ts",
     "screenshots": "node tests/support/screenshots.ts",
     "tokens": "pnpm --filter @feed/ui-tokens generate",

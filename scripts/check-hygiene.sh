@@ -56,7 +56,7 @@ while IFS= read -r f; do
   if ! grep -Iq '' "$f"; then
     case "$f" in
       apps/web/public/geo/*) ;;
-      apps/web/public/*.png | apps/web/public/*.jpg | apps/web/public/*.webp | apps/web/public/*.avif | apps/web/public/*.ico | apps/web/public/*.woff2) ;;
+      apps/web/public/*.png | apps/web/public/*.jpg | apps/web/public/*.webp | apps/web/public/*.avif | apps/web/public/*.ico | apps/web/public/*.woff2 | apps/web/public/geo/*.bin) ;;
       apps/web/app/*.png | apps/web/app/*.ico) ;;
       tests/visual/*.png | .github/assets/*.png | .github/assets/*.jpg) ;;
       *) problem binary "$f" ;;
