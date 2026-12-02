@@ -21,6 +21,10 @@ export const PATCH = api<{ id: string }>(async (req, { id }) => {
 
 export const DELETE = api<{ id: string }>(async (req, { id }) => {
   const caller = await authenticate(req);
-  await deleteThought(caller, z.uuid().parse(id));
+  await deleteThought(
+    caller,
+    z.uuid().parse(id),
+    req.nextUrl.searchParams.get("for_good") === "true",
+  );
   return json({ ok: true as const });
 });

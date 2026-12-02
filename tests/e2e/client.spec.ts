@@ -95,7 +95,7 @@ test("given only the address: what the server is, signing in, renewing, signing 
   expect(renewed.status()).toBe(200);
   const next = (await renewed.json()) as Tokens;
   expect(next.refresh_token).not.toBe(tokens.refresh_token);
-  expect((await client.get("/api/v1/settings", { headers: as(next) })).status()).not.toBe(401);
+  expect((await client.get("/api/v1/settings", { headers: as(next) })).status()).toBe(200);
   const spent = await client.post("/api/v1/auth/refresh", {
     data: { refresh_token: "not-a-token" },
   });
