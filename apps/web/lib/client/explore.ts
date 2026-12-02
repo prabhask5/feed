@@ -1,6 +1,6 @@
 // What the doorways read from the device (spec 11), apart from what the search index counts.
 import type { ThoughtRow } from "@feed/local";
-import { rng } from "@feed/shared/rng";
+import { drawDay } from "@feed/shared/riffle";
 import { journal } from "./journal";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -34,25 +34,8 @@ export async function onThisDay(date = today()): Promise<{ year: number; rows: T
  */
 export async function riffle(seed: number, date = today()): Promise<ThoughtRow | undefined> {
   const store = await journal();
-  const days = [...(await store.dayCounts())].sort(([a], [b]) => (a < b ? -1 : 1));
-  const year = Number(date.slice(0, 4));
-  const weights = days.map(
-    ([day, count]) => count * (1 + Math.max(0, year - Number(day.slice(0, 4)))),
-  );
-  const whole = weights.reduce((sum, weight) => sum + weight, 0);
-  if (whole === 0) return undefined;
-  const r = rng(seed);
-  let at = r.next() * whole;
-  const drawn =
-    days[
-      Math.max(
-        0,
-        weights.findIndex((weight) => (at -= weight) < 0),
-      )
-    ] ?? days.at(-1);
-  if (!drawn) return undefined;
-  const [day, count] = drawn;
-  return (await store.slice(day, r.int(count), 1))[0];
+  const drawn = drawDay(await store.dayCounts(), seed, date);
+  return drawn && (await store.slice(drawn.day, drawn.index, 1))[0];
 }
 
 /** The chains of thoughts that answer earlier ones, each from its first thought on, the longest first. */

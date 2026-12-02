@@ -65,7 +65,7 @@ test("given only the address: what the server is, signing in, renewing, signing 
     passcode: { kind: "digits", length: 6 },
     supabase_url: stack().url,
     features: { push: true },
-    limits: { thought_characters: 20_000, ops_per_push: 500 },
+    limits: { thought_characters: 20_000, ops_per_push: 100 },
   });
   expect(instance.version).toMatch(/^\d+\.\d+\.\d+/);
   expect(typeof instance.anon_key).toBe("string");

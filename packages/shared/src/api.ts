@@ -167,7 +167,7 @@ export const pushRequestSchema = z.object({
   ops: z
     .array(z.looseObject({ op_id: uuid, kind: z.string().min(1).max(40) }))
     .min(1)
-    .max(500),
+    .max(100),
 });
 export const pushResponseSchema = z.object({
   results: z.array(
@@ -393,6 +393,81 @@ export const createPlaceRequestSchema = z.object({
   name: z.string().trim().min(1).max(120),
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
+});
+
+// ── reading: search, the doorways, the almanac (spec 22) ───────────────────
+const day = z.iso.date();
+export const searchQuerySchema = z.object({
+  /** In the query language of spec 11: words, "phrases", -not, #tags, at:, on:, before:, has: and the rest. */
+  q: z.string().max(500).default(""),
+  order: z.enum(["newest", "oldest", "best"]).default("newest"),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  /** `true`: also when the thoughts that answer were written. */
+  when: z.enum(["true"]).optional(),
+});
+const whenSchema = z.object({
+  total: z.number().int(),
+  /** For each hour on the clock, 0 to 23. */
+  hours: z.array(z.number().int()),
+  /** For each day of the week, Monday first. */
+  weekdays: z.array(z.number().int()),
+  /** Each month that has any, `YYYY-MM`, with how many. */
+  months: z.array(z.tuple([z.string(), z.number().int()])),
+  first: z.string().nullable(),
+  last: z.string().nullable(),
+});
+export const searchResponseSchema = z.object({
+  /** How many thoughts answer; `thoughts` is the first `limit` of them. */
+  total: z.number().int(),
+  thoughts: z.array(z.lazy(() => thoughtSchema)),
+  /** For each thought, the stretches of its text that answer the query, as [start, end). */
+  marks: z.array(z.array(z.tuple([z.number().int(), z.number().int()]))),
+  /** How many in each year, for the histogram. */
+  per_year: z.array(z.tuple([z.number().int(), z.number().int()])),
+  when: whenSchema.optional(),
+});
+export const clockQuerySchema = z.object({ q: z.string().max(500).default("") });
+export const clockResponseSchema = whenSchema;
+const contentsLine = z.object({
+  name: z.string(),
+  count: z.number().int(),
+  days: z.array(z.string()),
+  more: z.number().int(),
+});
+export const contentsResponseSchema = z.object({
+  tags: z.array(contentsLine),
+  places: z.array(contentsLine),
+});
+/** The date on the asker's own clock: the server does not know what day it is where they are. */
+export const todayQuerySchema = z.object({ date: day });
+export const todayResponseSchema = z.object({
+  years: z.array(
+    z.object({ year: z.number().int(), thoughts: z.array(z.lazy(() => thoughtSchema)) }),
+  ),
+});
+export const riffleQuerySchema = z.object({
+  seed: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(2 ** 31),
+  date: day,
+});
+export const riffleResponseSchema = z.object({ thought: z.lazy(() => thoughtSchema).nullable() });
+export const threadsResponseSchema = z.object({
+  threads: z.array(z.array(z.lazy(() => thoughtSchema))),
+});
+/** The figures of spec 12, as the app works them out. */
+export const almanacResponseSchema = z.looseObject({
+  years: z.array(z.tuple([z.number().int(), z.number().int()])),
+  thoughts: z.number().int(),
+  words: z.number().int(),
+});
+export const almanacYearResponseSchema = z.object({
+  year: z.looseObject({ year: z.number().int(), thoughts: z.number().int() }),
+  /** The words that were this year's more than any other's, with how much more. */
+  defining: z.array(z.unknown()),
+  new_places: z.array(z.looseObject({ name: z.string(), count: z.number().int() })),
 });
 
 /** Every setting of the journal (specs 05, 10, 13, 14, 16). */
@@ -822,6 +897,67 @@ export const ROUTES: readonly Route[] = [
     summary: "Forget where a place is, and where each thought there was written. The name stays.",
     auth: "owner",
     response: placeSchema,
+  },
+  {
+    method: "GET",
+    path: "/search",
+    summary: "Search in the whole query language, by the index the app itself uses.",
+    auth: "owner",
+    query: searchQuerySchema,
+    response: searchResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/explore/today",
+    summary:
+      "On this day: the thoughts of a date in each earlier year, the most recent year first.",
+    auth: "owner",
+    query: todayQuerySchema,
+    response: todayResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/explore/riffle",
+    summary: "A thought at random, the older the likelier. The same seed draws the same thought.",
+    auth: "owner",
+    query: riffleQuerySchema,
+    response: riffleResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/explore/clock",
+    summary: "When thoughts were written: by hour, weekday and month, of all or of what answers q.",
+    auth: "owner",
+    query: clockQuerySchema,
+    response: clockResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/explore/index",
+    summary: "The back-of-the-book index: every tag and place, with its days.",
+    auth: "owner",
+    response: contentsResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/explore/threads",
+    summary: "The chains of thoughts that answer earlier ones, the longest first.",
+    auth: "owner",
+    response: threadsResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/almanac",
+    summary: "What the life adds up to.",
+    auth: "owner",
+    response: almanacResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/almanac/{year}",
+    summary: "One year's book: its figures, the words that were its own, the places new in it.",
+    auth: "owner",
+    response: almanacYearResponseSchema,
   },
   {
     method: "GET",

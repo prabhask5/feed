@@ -20,7 +20,7 @@ A program needs only the server's address. `GET /api/v1/instance` needs no sign-
   "vapid_public_key": "…",
   "limits": {
     "thought_characters": 20000,
-    "ops_per_push": 500,
+    "ops_per_push": 100,
     "rows_per_pull": 2000,
     "import_bytes": 20000000
   }
@@ -70,7 +70,7 @@ Answers are JSON. A failure of any route is the same shape, with the matching st
 | `GET /export`                      | The whole journal as the zip described in [`import-export.md`](import-export.md)                                                                                                                                                               |
 | `POST /import`                     | `{ format, text, tz }`, where `format` is `feed`, `markdown`, `csv`, `dayone` or `notes`. Answers `{ added, already, problems }`                                                                                                               |
 | `GET /health`                      | Whether the instance is well. Needs no token                                                                                                                                                                                                   |
-| `POST /sync/push`                  | `{ ops }`: up to 500 operations, the ones the app itself sends, each with its `op_id`. Answers one result for each: `applied`, `replayed` (it had been sent before, and nothing was done twice) or `refused` with why                          |
+| `POST /sync/push`                  | `{ ops }`: up to 100 operations, the ones the app itself sends, each with its `op_id`. Answers one result for each: `applied`, `replayed` (it had been sent before, and nothing was done twice) or `refused` with why                          |
 | `GET /sync/pull`                   | With `since`, every row that changed after that `seq`, with the new `seq` and `more`. Without, the first sync: thoughts from the newest back, `limit` at a time, with `next` to send as `before_written_at` and `before_id` for the page after |
 
 A thought in an answer has `id`, `body`, `written_at`, `tz`, `local_date` (its day where it was written), `lat`, `lng`, `place_id`, `sketch_id`, `reply_to`, `pinned`, `source`, `revision`, `tags`, `created_at`, `updated_at` and `deleted_at`.

@@ -22,7 +22,7 @@ export function uuidv7(): string {
 
 const moment = (value: unknown) => (value ? new Date(value as string).toISOString() : null);
 
-function toThought(row: Record<string, unknown>): ApiThought {
+export function toThought(row: Record<string, unknown>): ApiThought {
   return {
     ...(row as ApiThought),
     written_at: moment(row.written_at) as string,

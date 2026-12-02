@@ -35,7 +35,7 @@ export const GET = api(() => {
     vapid_public_key: done ? vapidKeys().publicKey : null,
     limits: {
       thought_characters: 20_000,
-      ops_per_push: 500,
+      ops_per_push: 100,
       rows_per_pull: 2000,
       import_bytes: 20_000_000,
     },
