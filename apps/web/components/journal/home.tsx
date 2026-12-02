@@ -252,15 +252,41 @@ export function Home() {
     setThrown(undefined);
     kick();
   };
+  const unpacked = status !== undefined && !status.unpacking;
+  // Today's date in an earlier year: how many years back the nearest is, unless the owner
+  // has said not today. Looked for when the page is at rest; it is offered, never pressed.
+  const [past, setPast] = useState<number>();
+  useEffect(() => {
+    let wanted = true;
+    const look = async () => {
+      const { onThisDay, today } = await import("@/lib/client/explore");
+      const date = today();
+      if (!wanted || localStorage.getItem("fd-on-this-day") === date) return;
+      const [nearest] = await onThisDay(date);
+      if (wanted && nearest) setPast(Number(date.slice(0, 4)) - nearest.year);
+    };
+    if (document.readyState === "complete") void look();
+    else addEventListener("load", () => void look(), { once: true });
+    return () => {
+      wanted = false;
+    };
+    // Looked for again when a first sync has brought the journal to this device.
+  }, [unpacked]);
+  const notToday = () => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    localStorage.setItem(
+      "fd-on-this-day",
+      `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    );
+    setPast(undefined);
+  };
   const [trash, setTrash] = useState(false);
   const [settings, setSettings] = useState(false);
 
   const words = statusWords(status);
   const signOut = (
     <>
-      <a className="leave" href="/search">
-        search
-      </a>
       <button type="button" className="leave" onClick={() => setSettings(true)}>
         settings
       </button>
@@ -321,22 +347,44 @@ export function Home() {
           <SketchPad onChange={drew} />
         </Suspense>
       )}
-      {waiting > 0 ? (
-        <p key="arrived" className="sync-note">
-          <button type="button" onClick={() => show.current()}>
-            {waiting === 1 ? "1 change" : `${waiting} changes`} from another device: show
-          </button>
+      <div className="note-line">
+        {waiting > 0 ? (
+          <p key="arrived" className="sync-note">
+            <button type="button" onClick={() => show.current()}>
+              {waiting === 1 ? "1 change" : `${waiting} changes`} from another device: show
+            </button>
+          </p>
+        ) : (
+          <p
+            key={words}
+            className="sync-note"
+            role="status"
+            data-state={status && !status.unpacking ? "ready" : "unpacking"}
+          >
+            {words}
+          </p>
+        )}
+        {/* Beside the note, in room of their own: the ways into the rest of the journal. */}
+        {/* Where the note is when it has nothing to say: an offer, in its own room. */}
+        {past && waiting === 0 && !words && (
+          <p className="past">
+            <a className="leave" href="/explore?door=today">
+              {`on this day, ${past === 1 ? "a year" : `${past} years`} ago`}
+            </a>
+            <button type="button" className="leave" aria-label="Not today" onClick={notToday}>
+              ×
+            </button>
+          </p>
+        )}
+        <p className="ways">
+          <a className="leave" href="/search">
+            search
+          </a>
+          <a className="leave" href="/explore">
+            explore
+          </a>
         </p>
-      ) : (
-        <p
-          key={words}
-          className="sync-note"
-          role="status"
-          data-state={status && !status.unpacking ? "ready" : "unpacking"}
-        >
-          {words}
-        </p>
-      )}
+      </div>
       <Suspense>
         <Feed
           journal={{

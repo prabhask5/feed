@@ -3,7 +3,14 @@
 // carry a number that grows (`changed`), and the index remembers the last one it has seen.
 // It is written down in chunks, so that opening search reads the index and not the journal.
 import { fold } from "@feed/shared/search/fold";
-import { type Found, type IndexChunk, type Order, SearchIndex } from "@feed/shared/search/index";
+import {
+  type Contents,
+  type Found,
+  type IndexChunk,
+  type Order,
+  SearchIndex,
+  type When,
+} from "@feed/shared/search/index";
 import type { SearchDoc } from "@feed/shared/search/match";
 import { parseQuery } from "@feed/shared/search/query";
 import { afterDark } from "@feed/shared/sky";
@@ -150,6 +157,16 @@ export class SearchKeeper {
     };
     entries.set("meta", kept);
     await this.store.keep(entries, afresh);
+  }
+
+  /** When the thoughts that answer a query were written (for the clock and the word lens). */
+  when(text: string): When {
+    return this.index.when(parseQuery(text));
+  }
+
+  /** The back-of-the-book index: every tag and place, with its days. */
+  contents(): Contents {
+    return this.index.contents();
   }
 
   search(text: string, options: { order?: Order; limit?: number } = {}): Found {

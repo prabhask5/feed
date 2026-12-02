@@ -360,6 +360,29 @@ export function Feed({
     restored.current = true;
     let frame = 0;
     try {
+      // Sent here from a doorway to see a day (spec 11): that day, whatever was left open.
+      const asked = sessionStorage.getItem("fd-jump");
+      if (asked) {
+        sessionStorage.removeItem("fd-jump");
+        const heading = rowOfDay(rows, dayNumber(asked));
+        if (heading < 0) return;
+        jumpTo(heading);
+        // Heights that far back may still be rough: the day's first thought is brought to
+        // the top of the window until it stays there.
+        let [tries, settled] = [0, 0];
+        const arrive = () => {
+          const row = list.current?.querySelector<HTMLElement>(`li.thought[data-day="${asked}"]`);
+          // Not drawn: something has taken the page elsewhere meanwhile (a browser brings a
+          // field it focuses into view). Gone to again.
+          if (!row && tries % 10 === 9) jumpTo(heading);
+          const off = row ? Math.round(row.getBoundingClientRect().top) - 120 : undefined;
+          if (off !== undefined && Math.abs(off) > 1) scrollBy(0, off);
+          settled = off !== undefined && Math.abs(off) <= 1 ? settled + 1 : 0;
+          if (settled < 2 && ++tries < 90) frame = requestAnimationFrame(arrive);
+        };
+        frame = requestAnimationFrame(arrive);
+        return () => cancelAnimationFrame(frame);
+      }
       const place = JSON.parse(localStorage.getItem(PLACE_KEY) ?? "null") as Place | null;
       if (!place || Date.now() - place.time > PLACE_FOR_MS) return;
       const heading = rowOfDay(rows, place.day);
