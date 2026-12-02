@@ -1416,3 +1416,38 @@
   color: var(--graphite);
   vertical-align: middle;
 }
+
+/* ── Search on the journal ───────────────────────────────────────────────── */
+.sketchbook .search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9rem;
+  min-height: 44px;
+}
+.sketchbook .search-chips .chip {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.sketchbook .histogram-bars {
+  position: relative;
+  width: 330px;
+  max-width: 100%;
+}
+.sketchbook .histogram-year {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.sketchbook .histogram-year[aria-pressed="true"] {
+  border-bottom: 2px solid var(--accent);
+}
+/* Above what is found, which arrives later and must push nothing. */
+.sketchbook .search-back {
+  margin: 0;
+}

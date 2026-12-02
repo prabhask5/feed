@@ -81,6 +81,10 @@ Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged b
 - Operations: `place.create` (once, by id), `place.rename` (the name becomes the owner's), `place.clear` (the place's coordinates and those of its thoughts), `thought.locate` (fills a thought that has no coordinates and no place), `thought.unlocate`, `settings.set`.
 - A place given to a thought that had none completes its stamp and writes no revision; changing a thought's place from one to another is an edit, as before.
 
+## The words of a text (migration 0006)
+
+`fd_tokens(text)` gives the words of a text as search sees them (spec 11): the same rule as `packages/shared/src/search/fold.ts`, held to it by `tests/fixtures/tokens.json`.
+
 ## Acceptance criteria
 
 - [x] Migrations create every table, index, trigger and policy above; re-running them changes nothing (db test). (`tests/db/migrations.test.ts`)

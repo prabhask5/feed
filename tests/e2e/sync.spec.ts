@@ -221,7 +221,9 @@ test("what is written on one device appears on another that is open, when the ow
   await stamp(desk.page, `From the desk. ${mark}`);
   // The phone hears of it by itself, and moves nothing until it is asked to.
   const arrived = page.getByRole("button", { name: "1 change from another device: show" });
-  await expect(arrived).toBeVisible({ timeout: 20_000 });
+  // By the channel at once, or failing that by the pull the device makes every 15 seconds
+  // while it listens (QUIET_PULL_MS): the wait is that, and time to pull and to draw.
+  await expect(arrived).toBeVisible({ timeout: 40_000 });
   await expect(latest(page).getByText(`From the desk. ${mark}`)).toHaveCount(0);
   await arrived.click();
   await expect(latest(page).getByText(`From the desk. ${mark}`)).toBeVisible();
@@ -286,6 +288,8 @@ test("a thought the server refuses is kept on the device and in the dead letters
   await stamp(page, `${mark} ${"long ".repeat(4100)}`);
   await stamp(page, `After it. ${mark}`);
   await expect(note(page)).toHaveText("1 thought could not be sent, and is kept here.");
+  // The note speaks as soon as one is refused; the thought after it may still be on its way.
+  await expect.poll(async () => (await onDevice(page, mark)).outbox).toBe(0);
   const held = await onDevice(page, mark);
   expect(held.thoughts).toHaveLength(2);
   expect(held).toMatchObject({ outbox: 0, dead: 1 });

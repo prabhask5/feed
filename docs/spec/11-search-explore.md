@@ -9,6 +9,29 @@ A lifetime archive is only worth keeping if you can wander back into it. Search 
 - **Results** in reading order (newest first by default; "best match" and "oldest first" available), grouped by year with counts in the margin, each match **highlighted with a highlighter-marker swipe** (baked mask, not a live filter). A tiny pencilled histogram above the results shows when the matches happened across the years; tapping a bar filters to that year.
 - Latency: results update as you type, ≤ 50 ms for the 200,000-thought archive on an iPhone 13-class device (spec 17).
 
+### As built: the core of search
+
+Everything here is in `packages/shared/src/search/`, pure, and the same on the server and the device.
+
+- **Words** (`fold.ts`, and `fd_tokens` in SQL, migration 0006; one set of fixtures holds the two together). A text is lower-cased, its accents are taken off (`ß` is `ss`, `æ` is `ae`, `ø` is `o`, and so on), and it is split wherever there is something that is neither a letter nor a digit: white space, punctuation, the signs of Latin-1, the general and CJK punctuation blocks. The underscore is a letter. A word is cut at 64 characters. So "don't" is two words, `don` and `t`, and a run of Chinese or Japanese without punctuation is one word, found by its beginning.
+- **The query language** (`query.ts`). Everything typed is a query and nothing is an error: a piece that is not a filter is read as words.
+  - A word is found at the **beginning** of a word of the thought or of its place's name; a word of **five letters or more** is also found one letter away (one added, dropped or changed). Words are not stemmed.
+  - `"a phrase"` is those words side by side in what was written, exactly. A quotation left open is a phrase as far as it goes. A typed word that is several words (`don't`, `9:41`) is a phrase.
+  - `#tag` is a tag of the thought, exactly. `-` before anything excludes it.
+  - `in:2027`, `in:march` (a month's name or its first three letters or more, of any year), `before:` and `after:` a year, a month or a day (`before:2030-05` is before the 1st of May; `after:2029` is after the 31st of December), `at:brook` or `at:"new york"` (words of the place's name side by side, the last by its beginning), `hour:3` or `hour:22-4` (round midnight), `has:sketch`, `has:place`, `is:reply`, `is:pinned`, `is:night` (written after dark), `weather:rain`.
+  - **The bare word `night` is a word.** Written after dark is `is:night`: a journal says "night" too often for the word to be taken away from it.
+- **What answers a query** is defined the plain way, one thought at a time (`match.ts`), and that is also what marks the words to highlight: each word that answered, each phrase whole, a tag with its `#`, overlapping answers once, nothing for what was excluded.
+- **The index** (`index.ts`) answers the same question quickly. Thoughts are numbered as they are added; a thought that changes is added again and its old entry struck out, so nothing written down moves. For each entry it keeps its words as numbers, its tags, its place's name and the facts the filters ask about; for each word, the entries that have it. A query is one pass over the entries, newest first, which gives the count, the count for each year and the first page at once. "Best first" puts the thoughts that say the most of what was asked, the most exactly, first. It is written down in chunks of 2,000 entries, only those that changed, with the words new to its vocabulary, and read back without reading a thought again.
+- **Measured** on the 200,000-thought archive, on an Apple-silicon laptop: a query takes 2 to 14 ms (the slowest is a single letter that most thoughts answer), the first query after a change 66 ms (the order of the thoughts is made again), reading the index back 0.8 s, building it from nothing 4 s, and it holds about 40 MB.
+
+### As built: search on the device
+
+- **Exclusions are by the beginning only.** A word one letter away answers a word that is looked for, and never one that is excluded: `-train` does not take away every thought of rain. (`train` does still find `rain`; "best match" puts the thoughts that say the word itself first.)
+- **Kept beside the thoughts** (`packages/local/src/search.ts`, the store's `search` object store). The index is made once, from every thought not in the trash, and written down: its vocabulary in the order it grew, its entries in chunks of 2,000, and how far it has read. From then on it only learns. Every thought row written on the device carries a number that grows (`changed`, local schema 4; it starts from the clock and never goes back), and the index asks for the rows with a greater number than the last it saw. A thought in the trash leaves the index. A place renamed has its thoughts taken in again. The pages of a first sync are not numbered (a thought the device did not have before is written without `changed`), and a thought deleted for good leaves no row to say so: when the index and the device do not hold the same number of thoughts, the index asks which there are, drops what is gone and takes in what it lacks. When more than half of it is struck-out entries it is made again.
+- **The worker** (`workers/search.worker.ts`) opens the index when search is first opened, answers each keystroke, and takes in changes a moment after they are made, in this tab or another; the page then asks its question again. An answer to a question that has since been replaced is dropped.
+- **The screen** (`/search`, from the foot of the journal's page): the field; chips for the yes-or-no filters (sketches, with a place, after dark, pinned, replies); the histogram, whose bars are buttons for `in:` that year; the order (newest, oldest, best match); and the answers, sixty at a time, grouped by year with the year's count, drawn as the feed draws thoughts with the words that answered under the marker. The query is in the address (`/search?q=`). What is typed before the page is ready is kept.
+- **Not built yet:** drawn controls for `at:`, `hour:`, `before:`, `after:` and `weather:` (they are typed), and a visual baseline of the real screen's highlights (the design's search screen has one).
+
 ## Explore doorways (`/explore`)
 
 Drawn as a page of tabs or a little cabinet of drawers in the approved direction.
@@ -28,9 +51,9 @@ Drawn as a page of tabs or a little cabinet of drawers in the approved direction
 
 ## Acceptance criteria
 
-- [ ] Every query operator works and combines (unit tests over the seed, compared with a brute-force reference implementation on random queries: property test).
-- [ ] Incremental index: after N local writes and pulls, the index equals one built from scratch (property test); no rebuild on launch (e2e timing).
-- [ ] Search latency within budget on the 200,000 seed (performance test).
+- [x] Every query operator works and combines (unit tests over the seed, compared with a brute-force reference implementation on random queries: property test). (`tests/unit/search.test.ts` "the query language", "what answers a query", and "the index › answers every query as asking each thought does": 400 random queries of every kind over the small archive)
+- [x] Incremental index: after N local writes and pulls, the index equals one built from scratch (property test); no rebuild on launch (e2e timing). (`tests/unit/search.test.ts` and `tests/unit/keeper.test.ts` "after any run of writes here and pulls from elsewhere…"; no rebuild: `tests/unit/keeper.test.ts` "opened again it is read back, and no thought is read to do it", `tests/e2e/search.spec.ts` "the index is made once and read back after…")
+- [x] Search latency within budget on the 200,000 seed (performance test). (`tests/perf/search.spec.ts`: every keystroke of seven queries, there and back; the slowest 14 ms on a laptop)
 - [ ] Highlights mark the right spans, including phrases and folded diacritics (unit + visual baseline).
 - [ ] On this day, riffle (deterministic with a seeded random in tests), places map (no network requests beyond the app), clock, index, word lens, sketchbook and threads each render and navigate correctly on the seed (one e2e per doorway + visual baselines).
 - [ ] Everything here works with the network off (e2e suite run offline).
