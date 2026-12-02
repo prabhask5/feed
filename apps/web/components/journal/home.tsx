@@ -10,6 +10,7 @@ import { Composer } from "@/components/feed/composer";
 import type { JournalFeed } from "@/components/feed/feed";
 import { noteDraftHeight, releaseDraftRoom } from "@/lib/client/draft";
 import { journal, kick, signOutDevice, startSync } from "@/lib/client/journal";
+import { atRest } from "@/lib/client/rest";
 import { knownPlaceNames, notePlace, placeNames } from "@/lib/client/place-names";
 import { writeSketch } from "@/lib/client/sketches";
 import type * as Place from "@/lib/client/where";
@@ -67,13 +68,12 @@ export function Home() {
     const start = () => {
       if (wanted) stopSync = startSync();
     };
-    if (document.readyState === "complete") start();
-    else addEventListener("load", start, { once: true });
+    const never = atRest(start);
     return () => {
       wanted = false;
       stop?.();
       stopSync?.();
-      removeEventListener("load", start);
+      never();
     };
   }, []);
 
@@ -106,11 +106,11 @@ export function Home() {
       await where.seek();
       read();
     };
-    if (document.readyState === "complete") void start();
-    else addEventListener("load", () => void start(), { once: true });
+    const never = atRest(() => void start());
     void placeNames();
     return () => {
       wanted = false;
+      never();
       stop?.();
     };
   }, []);
@@ -265,10 +265,10 @@ export function Home() {
       const [nearest] = await onThisDay(date);
       if (wanted && nearest) setPast(Number(date.slice(0, 4)) - nearest.year);
     };
-    if (document.readyState === "complete") void look();
-    else addEventListener("load", () => void look(), { once: true });
+    const never = atRest(() => void look());
     return () => {
       wanted = false;
+      never();
     };
     // Looked for again when a first sync has brought the journal to this device.
   }, [unpacked]);

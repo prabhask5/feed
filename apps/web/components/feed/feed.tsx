@@ -378,10 +378,16 @@ export function Feed({
           const off = row ? Math.round(row.getBoundingClientRect().top) - 120 : undefined;
           if (off !== undefined && Math.abs(off) > 1) scrollBy(0, off);
           settled = off !== undefined && Math.abs(off) <= 1 ? settled + 1 : 0;
-          if (settled < 2 && ++tries < 90) frame = requestAnimationFrame(arrive);
+          // Held for a third of a second before it is let go, and tried for five: on a slow
+          // start the page is still being pulled about a second or two in.
+          if (settled < 20 && ++tries < 300) frame = requestAnimationFrame(arrive);
         };
         frame = requestAnimationFrame(arrive);
-        return () => cancelAnimationFrame(frame);
+        // The owner's own scrolling ends it at once.
+        const stop = () => cancelAnimationFrame(frame);
+        for (const type of ["wheel", "touchstart", "keydown"] as const)
+          addEventListener(type, stop, { once: true, passive: true });
+        return stop;
       }
       const place = JSON.parse(localStorage.getItem(PLACE_KEY) ?? "null") as Place | null;
       if (!place || Date.now() - place.time > PLACE_FOR_MS) return;
