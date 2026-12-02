@@ -207,7 +207,9 @@ describe.skipIf(!available)("thoughts", () => {
       "fd_tombstones",
     ];
     for (const table of tables) {
-      expect(await asUser(db, other, (q) => q(`select 1 from ${table}`)), table).toEqual([]);
+      // (The built-in deck of prompts belongs to no one and is read by everyone.)
+      const mine = table === "fd_prompts" ? `${table} where not is_builtin` : table;
+      expect(await asUser(db, other, (q) => q(`select 1 from ${mine}`)), table).toEqual([]);
     }
     // The owner sees their tokens, but never a token's hash; nor may they write the server's tables.
     expect(await asUser(db, owner, (q) => q("select name, hint from fd_api_tokens"))).toEqual([

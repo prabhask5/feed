@@ -7,6 +7,7 @@ import { localDate } from "@feed/shared/time";
 import {
   type Op,
   type PlaceRow,
+  type PromptRow,
   type Settings,
   type OpResult,
   type PullPage,
@@ -21,6 +22,13 @@ export class FakeServer {
   sketches = new Map<string, { id: string; data?: string; aspect: string }>();
   places = new Map<string, PlaceRow & { seq: number }>();
   settings: (Partial<Settings> & { seq: number }) | undefined;
+  /** The deck: a few built-in cards, and whatever the owner adds. */
+  prompts = new Map<string, PromptRow & { seq: number }>(
+    ["What can you hear right now?", "What was warm?"].map((text, i) => [
+      `00000000-0000-4000-8000-00000000000${i}`,
+      { id: `00000000-0000-4000-8000-00000000000${i}`, text, is_builtin: true, seq: 0 },
+    ]),
+  );
   revisions: { id: string; revision: number; body: string }[] = [];
   tombstones: { table: string; id: string; seq: number }[] = [];
   applied = new Set<string>();
@@ -99,6 +107,12 @@ export class FakeServer {
         if (row.place_id === op.id && (row.lat !== null || row.lng !== null))
           this.stamp({ ...row, lat: null, lng: null, accuracy_m: null });
       }
+      return;
+    }
+    if (op.kind === "prompt.create") {
+      if (!op.prompt.text.trim()) throw new Refusal("23514", "fd_prompts_text_chk");
+      if (!this.prompts.has(op.prompt.id))
+        this.prompts.set(op.prompt.id, { ...op.prompt, is_builtin: false, seq: ++this.seq });
       return;
     }
     if (op.kind === "settings.set") {
@@ -200,6 +214,9 @@ export class FakeServer {
           ...[...this.places.values()]
             .filter((p) => p.seq > since)
             .map((p) => ({ seq: p.seq, place: p })),
+          ...[...this.prompts.values()]
+            .filter((p) => p.seq > since)
+            .map((p) => ({ seq: p.seq, prompt: p })),
           ...(this.settings && this.settings.seq > since
             ? [{ seq: this.settings.seq, settings: this.settings }]
             : []),
@@ -214,10 +231,12 @@ export class FakeServer {
           tombstones: [],
           places: [],
           settings: [],
+          prompts: [],
         };
         for (const change of changed) {
           if ("thought" in change) page.thoughts!.push(wire(change.thought));
           else if ("place" in change) page.places!.push(change.place);
+          else if ("prompt" in change) page.prompts!.push(change.prompt);
           else if ("settings" in change) page.settings!.push(change.settings);
           else page.tombstones!.push(change.gone);
         }
@@ -262,6 +281,7 @@ export class FakeServer {
                 seq: this.seq,
                 sketches,
                 places: [...this.places.values()],
+                prompts: [...this.prompts.values()],
                 settings: this.settings ? [this.settings] : [],
               }),
         };

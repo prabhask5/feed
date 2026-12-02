@@ -13,9 +13,13 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   db = new pg.Client({ connectionString: stack().databaseUrl });
   await db.connect();
 });
-test.beforeEach(() =>
-  db.query("truncate fd_thoughts, fd_places, fd_settings, fd_tombstones, fd_applied_ops cascade"),
-);
+test.beforeEach(async () => {
+  await db.query(
+    "truncate fd_thoughts, fd_places, fd_settings, fd_tombstones, fd_applied_ops cascade",
+  );
+  // The owner's own cards go; the built-in deck stays.
+  await db.query("delete from fd_prompts where not is_builtin");
+});
 test.afterAll(() => db.end());
 
 const field = (page: Page) => page.getByLabel("what’s on your mind");
@@ -111,4 +115,97 @@ test("/new?text= opens the composer with the words in it, not yet stamped", asyn
   // With nothing handed over, /new is the journal.
   await page.goto("/new", { waitUntil: "domcontentloaded" });
   await expect(field(page)).toHaveValue("");
+});
+
+test("prompt cards: off until chosen; a tap draws another; a thought keeps its card; cards are added and retired", async ({
+  page,
+}) => {
+  await open(page);
+  // Off by default: the composer says what it always says.
+  await expect(page.locator(".composer .hint")).toHaveText("what’s on your mind");
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  const card = page.locator(".composer .card");
+  const shown = () => card.textContent();
+
+  await page.getByRole("button", { name: "settings" }).click();
+  await settings
+    .getByRole("group", { name: "How often a card is shown" })
+    .getByRole("button", { name: "always" })
+    .click();
+  await settings
+    .getByLabel("A card of your own")
+    .fill("What did the harbour look like this morning?");
+  await settings.getByRole("button", { name: "add it" }).click();
+  await expect(settings.locator("summary")).toHaveText("The deck: 201 cards, 0 retired");
+  await settings.getByRole("button", { name: "close" }).click();
+  await expect
+    .poll(async () => (await db.query("select prompts from fd_settings")).rows)
+    .toEqual([{ prompts: "always" }]);
+  await expect
+    .poll(async () => (await db.query("select text from fd_prompts where not is_builtin")).rows)
+    .toEqual([{ text: "What did the harbour look like this morning?" }]);
+
+  // A card is in the composer's hint, in the same room; the field is still named as it was.
+  await expect(card).toBeVisible();
+  const first = (await shown()) as string;
+  expect(
+    (await db.query("select count(*)::int as n from fd_prompts where text = $1", [first])).rows[0]
+      .n,
+  ).toBe(1);
+  await card.click();
+  await expect(card).not.toHaveText(first);
+  const second = (await shown()) as string;
+
+  // Written under a card, a thought keeps it, and shows it faintly.
+  await stamp(page, "Grey, and very still.");
+  await expect(thought(page, "Grey, and very still.").locator(".prompted")).toHaveText(second);
+  await expect
+    .poll(
+      async () =>
+        (
+          await db.query(
+            "select p.text from fd_thoughts t join fd_prompts p on p.id = t.prompt_id where t.body = 'Grey, and very still.'",
+          )
+        ).rows,
+    )
+    .toEqual([{ text: second }]);
+  // There is always another; and a thought can go without one.
+  await expect(card).toBeVisible();
+  await expect(card).not.toHaveText(second);
+  await page.getByRole("button", { name: "No card for this thought" }).click();
+  await expect(card).toHaveCount(0);
+  await stamp(page, "Nothing asked for this one.");
+  await expect
+    .poll(
+      async () =>
+        (
+          await db.query(
+            "select prompt_id from fd_thoughts where body = 'Nothing asked for this one.'",
+          )
+        ).rows,
+    )
+    .toEqual([{ prompt_id: null }]);
+  await expect(thought(page, "Nothing asked for this one.").locator(".prompted")).toHaveCount(0);
+
+  // The card now showing is retired: it is not shown again, here or after.
+  await expect(card).toBeVisible();
+  const unwanted = (await shown()) as string;
+  await page.getByRole("button", { name: "settings" }).click();
+  await settings.locator("summary").click();
+  await settings.getByRole("button", { name: `Retire: ${unwanted}` }).click();
+  await expect(settings.locator("summary")).toHaveText("The deck: 201 cards, 1 retired");
+  await settings.getByRole("button", { name: "close" }).click();
+  await expect(card).not.toHaveText(unwanted);
+  for (let i = 0; i < 12; i++) {
+    const before = (await shown()) as string;
+    await card.click();
+    await expect(card).not.toHaveText(before);
+    expect(await shown()).not.toBe(unwanted);
+  }
+  await expect
+    .poll(
+      async () =>
+        (await db.query("select cardinality(retired_prompts) as n from fd_settings")).rows,
+    )
+    .toEqual([{ n: 1 }]);
 });

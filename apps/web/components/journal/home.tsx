@@ -13,6 +13,7 @@ import { journal, kick, signOutDevice, startSync } from "@/lib/client/journal";
 import { atRest } from "@/lib/client/rest";
 import { knownPlaceNames, notePlace, placeNames } from "@/lib/client/place-names";
 import { writeSketch } from "@/lib/client/sketches";
+import type * as Prompts from "@/lib/client/prompts";
 import type * as Place from "@/lib/client/where";
 import { toThought } from "@/lib/journal/thought";
 import { When } from "./when";
@@ -124,6 +125,28 @@ export function Home() {
     // Once the sheet it was asked from has closed, the cursor is in the composer.
     requestAnimationFrame(() => document.getElementById("thought")?.focus());
   }, []);
+  /** The card from the prompt deck that the composer is showing (spec 13), and the deck it is drawn from. */
+  const [card, setCard] = useState<{ id: string; text: string }>();
+  const cards = useRef<{
+    mode: string;
+    all: { id: string; text: string; is_builtin: boolean }[];
+    draw?: (typeof Prompts)["draw"];
+  }>({ mode: "off", all: [] });
+  /** Reads the deck as it now is. `open`: the app has just been opened, which is when "sometimes" is decided. */
+  const dealt = useCallback(async (open: boolean) => {
+    const { deck, draw, SOMETIMES } = await import("@/lib/client/prompts");
+    const { mode, cards: all } = await deck();
+    cards.current = { mode, all, draw };
+    setCard((now) => {
+      if (mode === "off" || all.length === 0) return undefined;
+      // A card in hand stays, if it is still in the deck.
+      if (now && all.some((each) => each.id === now.id)) return now;
+      if (open && mode === "sometimes" && Math.random() >= SOMETIMES) return undefined;
+      return !open && mode === "sometimes" ? undefined : draw(all);
+    });
+  }, []);
+  useEffect(() => atRest(() => void dealt(true)), [dealt]);
+  const another = () => setCard((now) => cards.current.draw?.(cards.current.all, now?.id));
   /** The moment the next thought is stamped with, when it is not now. */
   const [when, setWhen] = useState<number>();
   const stamp = useCallback(
@@ -145,6 +168,8 @@ export function Home() {
           // A thought given another moment was not written here and now.
           where: here,
           reply_to: reply?.id,
+          // Written under the card that is showing, unless it is an answer to a thought.
+          prompt_id: reply ? undefined : card?.id,
         },
         { fromDraft: true },
       );
@@ -154,6 +179,12 @@ export function Home() {
         place.current.stampedWithout(row.id);
       setPlaceless(false);
       setReply(undefined);
+      // The next thought has another card, where there is always one.
+      setCard((now) =>
+        cards.current.mode === "always"
+          ? cards.current.draw?.(cards.current.all, now?.id)
+          : undefined,
+      );
       sketch.current = undefined;
       setSketched(false);
       setDrawing(false);
@@ -163,7 +194,7 @@ export function Home() {
       void navigator.storage?.persist?.().catch(() => false);
       kick();
     },
-    [when, placeless, reply],
+    [when, placeless, reply, card],
   );
 
   // A thought begun and not stamped is kept, and put back the next time the app is opened.
@@ -331,7 +362,7 @@ export function Home() {
         onChange={typed}
         wordless={sketched}
         hint={
-          reply && (
+          reply ? (
             <>
               <span className="answering-line">{`answering ${reply.line}`}</span>
               <button
@@ -343,6 +374,29 @@ export function Home() {
                 ×
               </button>
             </>
+          ) : (
+            card && (
+              <span className="card-hint">
+                {/* A new element for each card, so that it turns as it comes. */}
+                <button
+                  key={card.id}
+                  type="button"
+                  className="card"
+                  aria-label={`${card.text} Draw another card`}
+                  onClick={another}
+                >
+                  {card.text}
+                </button>
+                <button
+                  type="button"
+                  className="leave"
+                  aria-label="No card for this thought"
+                  onClick={() => setCard(undefined)}
+                >
+                  ×
+                </button>
+              </span>
+            )
           )
         }
         tools={
@@ -463,7 +517,13 @@ export function Home() {
       )}
       {settings && (
         <Suspense>
-          <Settings onClose={() => setSettings(false)} />
+          <Settings
+            onClose={() => {
+              setSettings(false);
+              // The deck may have been changed there.
+              void dealt(false);
+            }}
+          />
         </Suspense>
       )}
       {thrown && (

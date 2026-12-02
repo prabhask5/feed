@@ -69,19 +69,22 @@ test("thoughts are on the page of the day they were written, where they were wri
   page,
 }) => {
   await open(page);
-  // The pages near the window (only those are drawn):
-  expect((await pages(page)).slice(0, 3)).toEqual([
-    [
-      "Tuesday, the 10th of March",
+  // The pages near the window (only those are drawn). Asked until it is so: a day's thoughts
+  // are read from the device a moment after its heading is there.
+  await expect
+    .poll(async () => (await pages(page)).slice(0, 3))
+    .toEqual([
       [
-        "The newest of all. #walk",
-        "The same day, an hour before.",
-        "Morning in Tokyo, already the tenth.",
+        "Tuesday, the 10th of March",
+        [
+          "The newest of all. #walk",
+          "The same day, an hour before.",
+          "Morning in Tokyo, already the tenth.",
+        ],
       ],
-    ],
-    ["Monday, the 9th of March", ["Evening in New York, still the ninth."]],
-    ["Friday, the 20th of February", ["A day in February, before a long quiet."]],
-  ]);
+      ["Monday, the 9th of March", ["Evening in New York, still the ninth."]],
+      ["Friday, the 20th of February", ["A day in February, before a long quiet."]],
+    ]);
   // Between the days: the rule of a month, a long quiet marked, and the title page of a year.
   await expect(days(page).getByRole("listitem", { name: "February 2026" })).toBeVisible();
   await expect(days(page).locator(".gap").first()).toHaveText(/sixteen quiet days$/);

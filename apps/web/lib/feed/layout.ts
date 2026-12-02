@@ -73,6 +73,8 @@ export function thoughtHeight(thought: Thought, seed: number, pageWidth: number)
   return (
     text +
     (thought.replyTo ? SIZES.line : 0) +
+    // The card it was written under is a line too.
+    (thought.promptId ? SIZES.line : 0) +
     (thought.sketchId ? SIZES.sketch : 0) +
     (hasDoodle(seed) ? SIZES.doodleFoot : SIZES.foot) +
     SIZES.thoughtGap

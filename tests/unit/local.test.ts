@@ -766,6 +766,55 @@ describe("places", () => {
   });
 });
 
+describe("the prompt deck", () => {
+  it("comes with the first sync; the owner adds cards, retires any, and a thought keeps its card", async () => {
+    const server = new FakeServer();
+    const [phone, desk] = [await device(server), await device(server)];
+    expect(await phone.store.prompts()).toEqual([]);
+    await phone.sync.kick();
+    const deck = await phone.store.prompts();
+    expect(deck.map((card) => [card.text, card.is_builtin])).toEqual([
+      ["What can you hear right now?", true],
+      ["What was warm?", true],
+    ]);
+    const mine = await phone.store.createPrompt("  What did the harbour look like this morning?  ");
+    expect(mine).toMatchObject({
+      text: "What did the harbour look like this morning?",
+      is_builtin: false,
+    });
+    await expect(phone.store.createPrompt("   ")).rejects.toThrow("A card needs some words.");
+    const row = await phone.store.createThought({
+      body: "Grey, and very still.",
+      tz: "UTC",
+      prompt_id: mine.id,
+    });
+    await phone.store.setSettings({ prompts: "always", retired_prompts: [deck[0]!.id] });
+    expect(await phone.store.settings()).toMatchObject({
+      prompts: "always",
+      retired_prompts: [deck[0]!.id],
+    });
+    // The card is sent before the thought that was written under it.
+    expect((await phone.store.outbox(10)).map((entry) => entry.op.kind)).toEqual([
+      "prompt.create",
+      "thought.create",
+      "settings.set",
+    ]);
+    await phone.sync.kick();
+    expect(server.thoughts.get(row.id)?.prompt_id).toBe(mine.id);
+    await desk.sync.kick();
+    expect((await desk.store.prompts()).map((card) => card.text).sort()).toEqual([
+      "What can you hear right now?",
+      "What did the harbour look like this morning?",
+      "What was warm?",
+    ]);
+    expect(await desk.store.settings()).toMatchObject({
+      prompts: "always",
+      retired_prompts: [deck[0]!.id],
+    });
+    expect(DEFAULT_SETTINGS).toMatchObject({ prompts: "off", retired_prompts: [] });
+  });
+});
+
 describe("the oldest page", () => {
   it("is the date of the oldest thought that is not in the trash", async () => {
     const phone = await device(new FakeServer());
