@@ -221,7 +221,9 @@ test("what is written on one device appears on another that is open, when the ow
   await stamp(desk.page, `From the desk. ${mark}`);
   // The phone hears of it by itself, and moves nothing until it is asked to.
   const arrived = page.getByRole("button", { name: "1 change from another device: show" });
-  await expect(arrived).toBeVisible({ timeout: 20_000 });
+  // By the channel at once, or failing that by the pull the device makes every 15 seconds
+  // while it listens (QUIET_PULL_MS): the wait is that, and time to pull and to draw.
+  await expect(arrived).toBeVisible({ timeout: 40_000 });
   await expect(latest(page).getByText(`From the desk. ${mark}`)).toHaveCount(0);
   await arrived.click();
   await expect(latest(page).getByText(`From the desk. ${mark}`)).toBeVisible();
