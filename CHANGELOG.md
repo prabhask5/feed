@@ -45,3 +45,4 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - Feed opens and works with no network after one launch, and a new edition takes over the next time it is opened, never in the middle of a session.
 - Night: black paper, following the system setting.
 - An installable app: a drawn icon, launch images for iPhone and iPad, and a service worker, so Feed opens with no network after one visit.
+- The API says what an instance is (`GET /api/v1/instance`), signs in a program that keeps its own tokens (`kind: "client"`, `POST /auth/refresh`), keeps a copy of the journal in step (`POST /sync/push`, `GET /sync/pull`), and answers calls from any origin that carry a token.
