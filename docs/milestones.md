@@ -85,10 +85,10 @@ Specs: 08, 07 (on real data)
 
 Specs: 09
 
-- [ ] `packages/ink`: input with coalesced/predicted events, pressure, palm rejection, tools, inks, undo/redo, zoom
-- [ ] Encoding in a worker, storage, on-demand fetch and cache, SVG rendering in the feed, night re-colouring, replay
-- [ ] Latency and long-task budgets for drawing
-- [ ] Cleanup pass
+- [x] `packages/ink`: input with coalesced/predicted events, pressure, palm rejection, tools, inks, undo/redo, zoom (`tests/unit/ink.test.ts`, `tests/e2e/sketch.spec.ts`; the pen's tilt and the pencil's grain are not built)
+- [x] Encoding in a worker, storage, on-demand fetch and cache, SVG rendering in the feed, night re-colouring, replay (`tests/unit/ink.test.ts`, `tests/unit/local.test.ts` "a thought with a drawing", `tests/db/sync.test.ts` "sketches", `tests/e2e/sketch.spec.ts`; the 200 MB cap on kept sketches is not built)
+- [x] Latency and long-task budgets for drawing (`tests/perf/sketch.spec.ts`)
+- [x] Cleanup pass
 
 ## M7 — Place, weather and sky
 

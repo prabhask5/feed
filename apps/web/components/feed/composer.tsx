@@ -8,11 +8,14 @@ export function Composer({
   onStamp,
   tools,
   onChange,
+  wordless = false,
 }: {
   draft?: string;
   onStamp: (text: string) => void;
   /** What sits beside the Stamp button: the place, the moment, the way to a sketch. */
   tools?: ReactNode;
+  /** There is something to stamp besides words (a sketch): an empty field may be stamped. */
+  wordless?: boolean;
   /** Called with what is in the field whenever the owner changes it, and how tall the field then is. */
   onChange?: (text: string, height: number) => void;
 }) {
@@ -40,7 +43,7 @@ export function Composer({
   }, [text]);
 
   const stampIt = () => {
-    if (!text.trim()) return;
+    if (!text.trim() && !wordless) return;
     onStamp(text.trim());
     change("");
     field.current?.focus();

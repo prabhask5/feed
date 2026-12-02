@@ -54,9 +54,19 @@ export type Op = { op_id: string } & (
   | { kind: "thought.delete"; id: string }
   | { kind: "thought.restore"; id: string }
   | { kind: "thought.pin"; id: string; pinned: boolean }
+  /** A drawing, sent before the thought that carries it. */
+  | { kind: "sketch.create"; sketch: SketchRow }
   /** For good: out of the trash and off every device. */
   | { kind: "thought.purge"; id: string }
 );
+
+/** A drawing as it is kept: its strokes, encoded (spec 09), and the shape of its sheet. */
+export interface SketchRow {
+  id: string;
+  /** Left out when the device knows of the sketch and has not fetched its strokes yet. */
+  data?: string;
+  aspect: "square" | "landscape" | "portrait";
+}
 
 /** A version of a thought that an edit replaced, as the server keeps it. */
 export interface Revision {
@@ -96,7 +106,8 @@ export interface PullPage {
   seq?: number;
   more: boolean;
   thoughts?: ThoughtRow[];
-  sketches?: { id: string }[];
+  /** Sketches come without their strokes, which are fetched when a sketch is looked at. */
+  sketches?: SketchRow[];
   places?: { id: string }[];
   prompts?: { id: string }[];
   settings?: Record<string, unknown>[];

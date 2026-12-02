@@ -11,5 +11,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
+  },
+  "dependencies": {
+    "perfect-freehand": "^1.2.3"
   }
 }

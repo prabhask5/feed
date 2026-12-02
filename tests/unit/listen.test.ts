@@ -1,0 +1,101 @@
+// Listening to the server (spec 06): the channel says when to pull, and is not trusted to
+// say it every time.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { listen, QUIET_PULL_MS } from "@feed/local";
+
+/** A WebSocket that goes nowhere: the test plays the server. */
+class FakeSocket {
+  static made: FakeSocket[] = [];
+  readonly CONNECTING = 0;
+  readyState = 0;
+  sent: { topic: string; event: string }[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((message: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  readonly url: string;
+  constructor(url: string) {
+    this.url = url;
+    FakeSocket.made.push(this);
+  }
+  send(text: string): void {
+    this.sent.push(JSON.parse(text) as { topic: string; event: string });
+  }
+  close(): void {
+    this.readyState = 3;
+    this.onclose?.();
+  }
+  open(): void {
+    this.readyState = 1;
+    this.onopen?.();
+  }
+  says(event: string, payload: object = {}): void {
+    this.onmessage?.({ data: JSON.stringify({ event, payload }) });
+  }
+}
+const access = async () => ({
+  url: "http://supabase.example.com",
+  anonKey: "anon",
+  token: "token",
+  expiresAt: Date.now() / 1000 + 3600,
+});
+const start = async (heard: () => void) => {
+  const stop = listen(access, heard, FakeSocket as unknown as typeof WebSocket);
+  await vi.advanceTimersByTimeAsync(0);
+  return stop;
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  FakeSocket.made = [];
+});
+afterEach(() => vi.useRealTimers());
+
+describe("listening to the server", () => {
+  it("joins the channel, and a change or the subscription being in place means: pull", async () => {
+    const heard = vi.fn();
+    const stop = await start(heard);
+    const [socket] = FakeSocket.made as [FakeSocket];
+    expect(socket.url).toBe(
+      "ws://supabase.example.com/realtime/v1/websocket?apikey=anon&vsn=1.0.0",
+    );
+    socket.open();
+    expect(socket.sent.map((m) => [m.topic, m.event])).toEqual([["realtime:feed", "phx_join"]]);
+    socket.says("phx_reply", { status: "ok" });
+    expect(heard).not.toHaveBeenCalled();
+    socket.says("system", { status: "ok" });
+    socket.says("postgres_changes");
+    expect(heard).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("asks every so often whatever the channel says, and no longer once stopped", async () => {
+    const heard = vi.fn();
+    const stop = await start(heard);
+    (FakeSocket.made[0] as FakeSocket).open();
+    // A channel that is joined and silent: what changed meanwhile is still found.
+    await vi.advanceTimersByTimeAsync(QUIET_PULL_MS * 3);
+    expect(heard).toHaveBeenCalledTimes(3);
+    stop();
+    await vi.advanceTimersByTimeAsync(QUIET_PULL_MS * 3);
+    expect(heard).toHaveBeenCalledTimes(3);
+    expect(FakeSocket.made).toHaveLength(1);
+  });
+
+  it("starts again when the subscription could not be set up, or the channel is closed", async () => {
+    const stop = await start(() => {});
+    (FakeSocket.made[0] as FakeSocket).open();
+    (FakeSocket.made[0] as FakeSocket).says("system", { status: "error" });
+    expect((FakeSocket.made[0] as FakeSocket).readyState).toBe(3);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(FakeSocket.made).toHaveLength(2);
+    (FakeSocket.made[1] as FakeSocket).open();
+    (FakeSocket.made[1] as FakeSocket).says("phx_error");
+    // Each failure in a row waits twice as long as the one before.
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(FakeSocket.made).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(FakeSocket.made).toHaveLength(3);
+    stop();
+  });
+});

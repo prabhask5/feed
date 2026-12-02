@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Revision, ThoughtRow } from "@feed/local";
 import { diffWords } from "@feed/shared/diff";
+import { Drawn, Redrawn } from "@/components/feed/drawn";
 import { ThoughtEntry } from "@/components/feed/thought";
 import { journal, kick } from "@/lib/client/journal";
 import { revisionsOf } from "@/lib/client/revisions";
@@ -31,6 +32,11 @@ export function ThoughtSheet({
   const [editing, setEditing] = useState(false);
   const [when, setWhen] = useState<number>();
   const [said, setSaid] = useState("");
+  /** The owner has asked for less motion: the sketch is shown as it is, and not drawn again. */
+  const [still, setStill] = useState(true);
+  useEffect(() => setStill(matchMedia("(prefers-reduced-motion: reduce)").matches), []);
+  /** The sketch is being drawn again. */
+  const [replaying, setReplaying] = useState(false);
   const [versions, setVersions] = useState<{ revisions: Revision[]; complete: boolean }>();
   const field = useRef<HTMLTextAreaElement>(null);
 
@@ -130,7 +136,16 @@ export function ThoughtSheet({
       ) : (
         <>
           <ol className="page sheet-thought">
-            <ThoughtEntry thought={toThought(row)} />
+            <ThoughtEntry
+              thought={toThought(row)}
+              sketch={(sketchId) =>
+                replaying ? (
+                  <Redrawn id={sketchId} onEnd={() => setReplaying(false)} />
+                ) : (
+                  <Drawn id={sketchId} />
+                )
+              }
+            />
           </ol>
           {row.deleted_at && <p className="sheet-said">In the trash.</p>}
           {row.edit_conflict && (
@@ -202,6 +217,22 @@ export function ThoughtSheet({
                   {row.pinned ? "unpin" : "pin"}
                 </button>
               </>
+            )}
+            {row.sketch_id && !still && (
+              <button
+                type="button"
+                className="chip chip-steady"
+                aria-label={replaying ? "stop" : "watch it drawn"}
+                onClick={() => setReplaying((on) => !on)}
+              >
+                {/* Both wordings take their room, so the row does not move when one gives way to the other. */}
+                <span aria-hidden="true" data-shown={!replaying}>
+                  watch it drawn
+                </span>
+                <span aria-hidden="true" data-shown={replaying}>
+                  stop
+                </span>
+              </button>
             )}
             <button
               type="button"

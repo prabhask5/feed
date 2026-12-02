@@ -509,3 +509,87 @@ describe.skipIf(!available)("the trash", () => {
     });
   });
 });
+
+describe.skipIf(!available)("sketches", () => {
+  let db: pg.Client;
+  let owner: string;
+  beforeAll(async () => {
+    db = await open();
+    owner = await createUser(db);
+  });
+  afterAll(async () => {
+    await dropUser(db, owner);
+    await db.end();
+  });
+
+  it("a drawing is kept once, before its thought, pulled without its strokes, and goes when its thought is deleted for good", async () => {
+    const sketch = { id: randomUUID(), data: "1AAEAAAUyAQ", aspect: "portrait" };
+    const drawn = { op_id: randomUUID(), kind: "sketch.create", sketch };
+    const made = create({ sketch_id: sketch.id, body: "" });
+    expect(
+      (await asUser(db, owner, (q) => apply(q, [drawn, made, drawn]))).map((r) => r.status),
+    ).toEqual(["applied", "applied", "replayed"]);
+    // The same id under another operation's name, with other strokes: nothing is overwritten.
+    await asUser(db, owner, (q) =>
+      apply(q, [
+        { op_id: randomUUID(), kind: "sketch.create", sketch: { ...sketch, data: "1other" } },
+      ]),
+    );
+    expect(
+      await asUser(db, owner, (q) =>
+        q("select data, aspect from fd_sketches where id = $1", [sketch.id]),
+      ),
+    ).toEqual([{ data: "1AAEAAAUyAQ", aspect: "portrait" }]);
+    // A sketch alone is a thought: no words are needed.
+    expect(
+      await asUser(db, owner, (q) =>
+        q("select body, sketch_id from fd_thoughts where id = $1", [made.thought.id]),
+      ),
+    ).toEqual([{ body: "", sketch_id: sketch.id }]);
+    // A thought whose drawing never arrived is refused, not saved pointing at nothing.
+    const orphan = create({ sketch_id: randomUUID(), body: "" });
+    expect((await asUser(db, owner, (q) => apply(q, [orphan])))[0]).toMatchObject({
+      status: "refused",
+      code: "23503",
+    });
+
+    const page = (
+      await asUser(db, owner, (q) =>
+        q<{ page: { sketches: Record<string, unknown>[] } }>(
+          "select public.fd_pull(0, 100) as page",
+        ),
+      )
+    )[0]!.page;
+    expect(page.sketches.map((s) => [s.id, s.aspect, "data" in s])).toEqual([
+      [sketch.id, "portrait", false],
+    ]);
+
+    await asUser(db, owner, (q) =>
+      apply(q, [{ op_id: randomUUID(), kind: "thought.purge", id: made.thought.id }]),
+    );
+    expect(
+      await asUser(db, owner, (q) => q("select 1 from fd_sketches where id = $1", [sketch.id])),
+    ).toEqual([]);
+  });
+
+  it("the purge job takes the drawings of the thoughts it deletes", async () => {
+    const sketch = { id: randomUUID(), data: "1AAEAAAUyAQ", aspect: "square" };
+    const made = create({ sketch_id: sketch.id });
+    await asUser(db, owner, (q) =>
+      apply(q, [{ op_id: randomUUID(), kind: "sketch.create", sketch }, made]),
+    );
+    await db.query("update fd_thoughts set deleted_at = now() - interval '40 days' where id = $1", [
+      made.thought.id,
+    ]);
+    expect(
+      (await db.query("select public.fd_purge() as done")).rows[0].done.thoughts,
+    ).toBeGreaterThanOrEqual(1);
+    expect((await db.query("select 1 from fd_sketches where id = $1", [sketch.id])).rows).toEqual(
+      [],
+    );
+    expect((await db.query("select public.fd_purge() as done")).rows[0].done).toEqual({
+      thoughts: 0,
+      ops: 0,
+    });
+  });
+});

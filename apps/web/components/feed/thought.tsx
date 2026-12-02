@@ -132,13 +132,14 @@ const doodleOf = (seed: number) =>
  * Draws what a thought will need before it is on screen: its mark, its stamp, its doodle and
  * its sketch are made once and kept, so that a thought scrolling into view costs no drawing.
  */
-export function prepare(thought: Thought): void {
+export function prepare(thought: Thought, own = false): void {
   const seed = hash(thought.id);
   markOf(seed);
   pressOf(labelOf(thought), seed, "rectangle", 11);
   const doodle = doodleOf(seed);
   if (doodle) prepareDoodle(doodle, seed, LOOK.tool);
-  if (thought.sketchId) prepareSketch(thought.sketchId);
+  // (The journal's own sketches are read in a worker when they are drawn.)
+  if (thought.sketchId && !own) prepareSketch(thought.sketchId);
 }
 
 interface ThoughtProps {
@@ -150,6 +151,8 @@ interface ThoughtProps {
   find?: string;
   /** Given, the thought can be opened: it is a link to its own page, and this is called instead of leaving. */
   onOpen?: (id: string) => void;
+  /** Draws the thought's sketch. Left out, it is the demo's: composed by the toolkit from its id. */
+  sketch?: (id: string) => ReactNode;
   /** Says "ed." in the corner: the thought has been edited. */
   edited?: boolean;
   ref?: Ref<HTMLLIElement>;
@@ -162,6 +165,7 @@ export const ThoughtEntry = memo(function ThoughtEntry({
   fresh,
   find,
   onOpen,
+  sketch,
   edited,
   ref,
 }: ThoughtProps) {
@@ -192,7 +196,8 @@ export const ThoughtEntry = memo(function ThoughtEntry({
       )}
       {answering && <p className="answering">{answering}</p>}
       {thought.body && <Body text={thought.body} find={find} />}
-      {thought.sketchId && <SketchArt id={thought.sketchId} />}
+      {thought.sketchId &&
+        (sketch ? sketch(thought.sketchId) : <SketchArt id={thought.sketchId} />)}
       <div className="thought-foot">
         <StampMark text={labelOf(thought)} seed={seed} pressed={fresh} />
         {edited && <span className="ed">ed.</span>}

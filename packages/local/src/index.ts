@@ -11,9 +11,16 @@ export {
   type OutboxEntry,
   type PullPage,
   type Revision,
+  type SketchRow,
   type SyncStatus,
   type ThoughtChanges,
   type ThoughtRow,
   type Transport,
 } from "./types.ts";
-export { listen, supabaseTransport, type Access, type GetAccess } from "./supabase.ts";
+export {
+  listen,
+  QUIET_PULL_MS,
+  supabaseTransport,
+  type Access,
+  type GetAccess,
+} from "./supabase.ts";

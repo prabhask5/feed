@@ -16,6 +16,7 @@ import {
 export class FakeServer {
   seq = 0;
   thoughts = new Map<string, ThoughtRow>();
+  sketches = new Map<string, { id: string; data?: string; aspect: string }>();
   revisions: { id: string; revision: number; body: string }[] = [];
   tombstones: { table: string; id: string; seq: number }[] = [];
   applied = new Set<string>();
@@ -69,6 +70,10 @@ export class FakeServer {
         edit_conflict: false,
         seq: 0,
       });
+      return;
+    }
+    if (op.kind === "sketch.create") {
+      if (!this.sketches.has(op.sketch.id)) this.sketches.set(op.sketch.id, op.sketch);
       return;
     }
     if (op.kind === "thought.purge") {
@@ -168,6 +173,11 @@ export class FakeServer {
           if ("thought" in change) page.thoughts!.push(wire(change.thought));
           else page.tombstones!.push(change.gone);
         }
+        // As the real pull does: the sketches of those thoughts, without their strokes.
+        page.sketches = (page.thoughts ?? []).flatMap((t) => {
+          const sketch = t.sketch_id ? this.sketches.get(t.sketch_id) : undefined;
+          return sketch ? [{ id: sketch.id, aspect: sketch.aspect as "square" }] : [];
+        });
         return page;
       },
       pullInitial: async (before, limit) => {
@@ -190,7 +200,16 @@ export class FakeServer {
             )
           : newest;
         const thoughts = from.slice(0, limit).map(wire);
-        return { thoughts, more: thoughts.length === limit, ...(before ? {} : { seq: this.seq }) };
+        // The first page carries the small tables whole: among them the sketches, without their strokes.
+        const sketches = [...this.sketches.values()].map(({ id, aspect }) => ({
+          id,
+          aspect: aspect as "square",
+        }));
+        return {
+          thoughts,
+          more: thoughts.length === limit,
+          ...(before ? {} : { seq: this.seq, sketches }),
+        };
       },
     };
   }
