@@ -248,10 +248,18 @@ async function round(): Promise<void> {
   pending = undefined;
   if (!source || ids === undefined) return;
   const recount = async () => {
-    // Many thoughts, or nobody can say which: everything is counted and measured again.
+    // Many thoughts, or nobody can say which: everything is counted again. What was measured
+    // of a day is kept if the day has as many thoughts as it had: a first sync brings a
+    // lifetime in hundreds of pages, and measuring all of it afresh at each would leave the
+    // feed on rough heights for as long as the sync lasts and some seconds after. (A day whose
+    // thoughts changed and not their number is put right by the page, which measures what it draws.)
+    const before = counts;
     counts = await (source as Source).counts();
-    known = new Map();
-    idsOf.clear();
+    for (const day of [...known.keys()]) {
+      if (before.get(day) === counts.get(day)) continue;
+      known.delete(day);
+      idsOf.delete(day);
+    }
     return send(null);
   };
   if (ids === null || !source.byIds || !source.idsOf) return recount();
