@@ -650,6 +650,30 @@ export class Store {
     );
   }
 
+  /** Every thought that answers another, the trash left out. */
+  replies(): Promise<ThoughtRow[]> {
+    return transact(this.db, [S.thoughts], "readonly", async (stores) =>
+      (
+        (await request(
+          (stores[S.thoughts] as IDBObjectStore).index("reply_to").getAll(),
+        )) as ThoughtRow[]
+      ).filter((row) => !row.deleted_at),
+    );
+  }
+
+  /** How many thoughts were written at each of the owner's places, the trash included. */
+  placeCounts(): Promise<Map<string, number>> {
+    return transact(this.db, [S.thoughts, S.places], "readonly", async (stores) => {
+      const at = (stores[S.thoughts] as IDBObjectStore).index("place_id");
+      const counts = new Map<string, number>();
+      for (const place of (await request(
+        (stores[S.places] as IDBObjectStore).getAll(),
+      )) as PlaceRow[])
+        counts.set(place.id, await request(at.count(place.id)));
+      return counts;
+    });
+  }
+
   /** The thoughts written at a place. */
   atPlace(id: string): Promise<ThoughtRow[]> {
     return transact(

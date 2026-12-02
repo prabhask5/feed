@@ -6,6 +6,7 @@
 // change above the window is taken up by scrolling, so that nothing on screen moves.
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Thought } from "@feed/shared";
+import { atRest } from "@/lib/client/rest";
 import {
   type FeedSource,
   type FromWorker,
@@ -476,10 +477,9 @@ export function useFeed(
         worker.terminate();
       };
     };
-    if (document.readyState === "complete") start();
-    else addEventListener("load", start, { once: true });
+    const never = atRest(start);
     return () => {
-      removeEventListener("load", start);
+      never();
       stop();
     };
   }, [source, list, look, apply, take]);

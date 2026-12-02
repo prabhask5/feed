@@ -13,7 +13,8 @@ test.beforeAll(async ({ playwright }) => {
 });
 
 const field = (page: Page) => page.getByLabel("what’s on your mind");
-const latest = (page: Page) => page.locator(".days");
+// (A thought's own words, not their echo on a year's title page.)
+const latest = (page: Page) => page.locator(".days .thought .body");
 const mark = `o${Date.now().toString(36)}`;
 
 test("after one launch online, the journal opens, reads, writes and locks with the network off", async ({
@@ -63,6 +64,38 @@ test("after one launch online, the journal opens, reads, writes and locks with t
   await field(page).press("ControlOrMeta+Enter");
   await expect(latest(page).getByText(`Written with none. ${mark}`)).toBeVisible();
   await expect(page.locator(".sync-note")).toHaveText("1 thought waiting to be sent.");
+
+  // Search (spec 11): its index is made on the device, from the device, and asked there.
+  const search = await context.newPage();
+  await search.goto(`/search?q=${encodeURIComponent(`"with none" ${mark}`)}`);
+  await expect(search.locator(".histogram figcaption [role=status]")).toHaveText("1 thought found");
+  await expect(search.locator(".search .thought .body")).toHaveText(`Written with none. ${mark}`);
+  expect(await search.locator(".search mark.swiped").allTextContents()).toEqual([
+    "with none",
+    mark,
+  ]);
+  await search.close();
+  // And every doorway opens on what the device holds.
+  const explore = await context.newPage();
+  await explore.goto("/explore");
+  await expect(explore.locator(".doors li")).toHaveCount(8);
+  await explore.close();
+  for (const [door, title, sign] of [
+    ["today", "On this day", ".quiet"],
+    ["riffle", "Riffle", ".explore .thought"],
+    ["places", "Places", ".map-drawing .coast"],
+    ["clock", "The clock", ".hours .chip:not([disabled])"],
+    ["index", "The index", ".index-part"],
+    [`word&word=${mark}`, "Word lens", `[role=status]:has-text("is in 2 thoughts")`],
+    ["sketches", "Sketchbook", ".sheet-said, .contact-sheet"],
+    ["threads", "Threads", ".sheet-said, .thread"],
+  ] as const) {
+    const room = await context.newPage();
+    await room.goto(`/explore?door=${door}`);
+    await expect(room.getByRole("heading", { name: title }), door).toBeVisible();
+    await expect(room.locator(sign).first(), door).toBeVisible();
+    await room.close();
+  }
 
   // Locked at once, the app opens to its pad and the passcode is checked on the device.
   await page.evaluate(() =>

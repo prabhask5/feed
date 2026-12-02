@@ -1451,3 +1451,141 @@
 .sketchbook .search-back {
   margin: 0;
 }
+
+/* ── The doorways (spec 11) ──────────────────────────────────────────────── */
+.sketchbook .note-line {
+  position: relative;
+}
+/* Beside the note and over nothing: what appears here pushes nothing. */
+.sketchbook .ways {
+  position: absolute;
+  top: 0;
+  /* Clear of the ribbon, which hangs at the page's right edge. */
+  right: 3.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 44px;
+  margin: 0;
+  white-space: nowrap;
+}
+.sketchbook .past {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  margin: 0;
+  white-space: nowrap;
+}
+.sketchbook .doors {
+  margin: var(--line) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sketchbook .doors li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.9rem;
+  min-height: 54px;
+}
+.sketchbook .doors a {
+  font-family: var(--font-hand);
+  font-size: 1.6rem;
+  color: var(--ink);
+}
+.sketchbook .explore .quiet {
+  color: var(--graphite);
+  font-family: var(--font-hand);
+  font-size: 1.1rem;
+}
+.sketchbook .explore-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9rem;
+  min-height: 44px;
+}
+.sketchbook .explore-keys .chip {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.sketchbook .explore-keys.hours .chip {
+  min-width: 44px;
+  justify-content: center;
+}
+.sketchbook .place-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.sketchbook .place-pick[aria-pressed="true"] .margin-count {
+  text-decoration: underline;
+}
+.sketchbook .map-pin {
+  fill: none;
+  stroke: var(--accent);
+}
+.sketchbook .clock,
+.sketchbook .week {
+  margin: var(--line) 0;
+  color: var(--graphite);
+}
+.sketchbook .week figcaption {
+  display: flex;
+  justify-content: space-around;
+  width: 280px;
+  max-width: 100%;
+  font-family: var(--font-hand);
+}
+.sketchbook .index-part h2 {
+  font-size: 1.6rem;
+  line-height: 48px;
+}
+.sketchbook .index-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sketchbook .index-lines li {
+  padding: 0.35rem 0 0.35rem 1.25rem;
+  text-indent: -1.25rem;
+}
+.sketchbook .index-days {
+  color: var(--graphite);
+}
+.sketchbook .index-days button {
+  min-height: 27px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+.sketchbook .contact-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sketchbook .contact-sheet a {
+  display: block;
+}
+/* A thread: its thoughts down a string. */
+.sketchbook .thread {
+  margin: var(--line) 0 calc(var(--line) * 2);
+  padding-left: 0.9rem;
+  border-left: 2px dotted var(--graphite);
+}

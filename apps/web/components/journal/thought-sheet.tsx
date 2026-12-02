@@ -290,6 +290,11 @@ export function ThoughtSheet({
                 </button>
               </>
             )}
+            {!row.deleted_at && (
+              <a className="chip" href={`/explore?door=echoes&of=${id}`}>
+                echoes
+              </a>
+            )}
             {row.sketch_id && !still && (
               <button
                 type="button"

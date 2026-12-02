@@ -49,6 +49,23 @@ Drawn as a page of tabs or a little cabinet of drawers in the approved direction
 | **Constellation** | Thoughts as dots arranged by meaning (spec 14, when meaning is on)                                                                                                                                                                                                             |
 | **Echoes**        | For any thought: others with the same words, place, hour, or (with meaning on) the same idea, across the years                                                                                                                                                                 |
 
+### As built: the doorways
+
+`/explore` is one page; the address says which door is open (`/explore?door=clock`). It is reached from `explore` beside the note on the journal's page. The thoughts behind a door are read from the store; what is counted is counted by the search index in its worker (`when`: by hour, weekday and month; `contents`: every tag and place with its days).
+
+- **On this day**: today's date in each earlier year that has thoughts, the most recent year first. On the journal's page, when the note has nothing else to say, it is offered ("on this day, 2 years ago") with a `×` that puts it away for the day. It is looked for when the page is at rest and takes room that was already there.
+- **Riffle**: a day is drawn with a weight of its thoughts times its age in years (and one), then a thought of that day. Nothing records which thoughts have been looked at again, so "less-revisited" is not part of the weight. `riffle again`; `show me that day` opens the journal at that day; `shake to riffle` asks the phone for its motion from that button and riffles on a shake. A seed in the address (`&seed=7`) draws the same thought each time, which is how it is tested.
+- **Places**: the baked coastline and a pin for each of the owner's places that has coordinates, sized by its thoughts; `4×`, `16×` and `64× nearer` bring the map in about the place that is open (or the one with the most thoughts). A place's thoughts are listed in the order of time. Nothing is fetched to draw the map. A street-level drawing is not attempted: nearer is the same coastline, larger.
+- **The clock**: the dial of the hours every thought was written in; an hour's chip lists what was written in that hour (forty, and a way to all of them in search); and the week, a column for each day.
+- **The index**: every tag and every place by the alphabet. A name is a search for it; each day beside it (the first seven and the last) opens the journal at that day.
+- **Word lens**: a word's count, a pencil line of how often it came month by month, its first and last thoughts, and the month it came most with a few of that month's thoughts.
+- **Sketchbook**: every thought that has a drawing, as a contact sheet by year; a drawing opens its thought.
+- **Threads**: each chain of thoughts that answer earlier ones, from its first thought on, the longest chain first. (Answering a thought comes with spec 13; until then threads are what an import or the API has made.)
+- **Echoes**, from `echoes` on a thought's sheet: other thoughts with one of its three longest words, at its place, and in its hour.
+- **Constellation** comes with meaning (spec 14).
+- **Opening the journal at a day**: a doorway leaves the day in the session's storage (`fd-jump`) and opens the journal, which goes to that day's heading and brings its first thought to the top of the window until it stays there.
+- **Not built:** visual baselines of the doorways and of the real search screen (the journal's own screens have none yet; the design's screens do), drawn controls for five of the filters, and a map nearer than the coastline.
+
 ## Acceptance criteria
 
 - [x] Every query operator works and combines (unit tests over the seed, compared with a brute-force reference implementation on random queries: property test). (`tests/unit/search.test.ts` "the query language", "what answers a query", and "the index › answers every query as asking each thought does": 400 random queries of every kind over the small archive)
@@ -56,4 +73,4 @@ Drawn as a page of tabs or a little cabinet of drawers in the approved direction
 - [x] Search latency within budget on the 200,000 seed (performance test). (`tests/perf/search.spec.ts`: every keystroke of seven queries, there and back; the slowest 14 ms on a laptop)
 - [ ] Highlights mark the right spans, including phrases and folded diacritics (unit + visual baseline).
 - [ ] On this day, riffle (deterministic with a seeded random in tests), places map (no network requests beyond the app), clock, index, word lens, sketchbook and threads each render and navigate correctly on the seed (one e2e per doorway + visual baselines).
-- [ ] Everything here works with the network off (e2e suite run offline).
+- [x] Everything here works with the network off (e2e suite run offline). (`tests/offline/journal.spec.ts`: search and every doorway opened with no network, and nothing asked of one; `tests/e2e/search.spec.ts`)
