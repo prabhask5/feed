@@ -206,6 +206,43 @@ test("a thought thrown away can be taken back from a note, or from the trash, or
   await other.context().close();
 });
 
+test("a device that was away while a thought was deleted for good loses it when it is back", async ({
+  page,
+  browser,
+}) => {
+  await open(page, "The phone");
+  await stamp(page, "Above it.");
+  await stamp(page, "Gone while away.");
+  await stamp(page, "Below it.");
+  await expect.poll(async () => (await onServer("Gone while away")).length).toBe(1);
+  const away = await browser.newContext();
+  const other = await away.newPage();
+  await open(other, "The desk");
+  await expect(thought(other, "Gone while away.")).toBeVisible();
+
+  // The desk is off the network while the phone throws the thought away and deletes it for
+  // good: all the desk will ever hear is that the thought is no more.
+  await away.setOffline(true);
+  await thought(page, "Gone while away.").getByRole("link", { name: "Open this thought" }).click();
+  await sheet(page).getByRole("button", { name: "throw away" }).click();
+  await page.getByRole("button", { name: "trash" }).click();
+  const trash = page.getByRole("dialog", { name: "The trash" });
+  await trash.getByRole("button", { name: "delete for good" }).click();
+  await trash.getByRole("button", { name: "yes, for good" }).click();
+  await expect.poll(async () => (await onServer("Gone while away")).length).toBe(0);
+
+  await away.setOffline(false);
+  const show = other.getByRole("button", { name: /from another device: show/ });
+  await expect(async () => {
+    if (await show.isVisible()) await show.click();
+    await expect(thought(other, "Gone while away.")).toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 40_000 });
+  // The thoughts either side of it are there, each once.
+  await expect(thought(other, "Above it.")).toHaveCount(1);
+  await expect(thought(other, "Below it.")).toHaveCount(1);
+  await away.close();
+});
+
 test("a thought swiped to the left is thrown away, and can be taken back", async ({ page }) => {
   await open(page);
   await stamp(page, "Swiped away.");

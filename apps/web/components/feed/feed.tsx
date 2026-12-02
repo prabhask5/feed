@@ -113,10 +113,17 @@ export function Feed({
   const [, drawn] = useState(0);
   /** Days whose thoughts have changed since they were read: drawn as they were until read again. */
   const stale = useRef(new Set<number>());
+  /** Counts up each time days are marked stale, and when each day last was: a read begun before that is of the old thoughts. */
+  const marks = useRef({ count: 0, at: new Map<number, number>() });
+  const markStale = (day: number) => {
+    stale.current.add(day);
+    marks.current.at.set(day, marks.current.count);
+  };
   const feed = useFeed(from, list, {
     onChange: (changed) => {
       if (!journal) return;
-      for (const day of changed ?? days.current.keys()) stale.current.add(day);
+      marks.current.count++;
+      for (const day of changed ?? days.current.keys()) markStale(day);
       drawn((n) => n + 1);
     },
     // Whether the thoughts drawn for these days are still there, the same and in the same
@@ -160,7 +167,8 @@ export function Feed({
       stop = store.onPlaces(
         () =>
           void refreshPlaceNames().then(() => {
-            for (const day of days.current.keys()) stale.current.add(day);
+            marks.current.count++;
+            for (const day of days.current.keys()) markStale(day);
             setRenamed((n) => n + 1);
           }),
       );
@@ -249,12 +257,20 @@ export function Feed({
     }
     if (jobs.length === 0) return;
     for (const [day] of jobs) asked.current.add(day);
+    const began = marks.current.count;
+    let again = false;
     const store = await openJournal();
     const names = await placeNames();
     await Promise.all(
       jobs.map(async ([day, from, to]) => {
         const rowsOfDay = await store.slice(dateOfDay(day), from, to - from + 1);
         if (!asked.current.delete(day)) return;
+        // A day that changed while this was being read: what was read may be the thoughts as
+        // they were. It stays marked, and is read once more.
+        if ((marks.current.at.get(day) ?? 0) > began) {
+          again = true;
+          return;
+        }
         // Read afresh, a day starts afresh: what was drawn of it before may not be there now.
         const list = stale.current.delete(day) ? [] : (days.current.get(day) ?? []);
         rowsOfDay.forEach((row, i) => (list[from + i] = underSky(toThought(row, names))));
@@ -264,7 +280,12 @@ export function Feed({
     if (days.current.size > 400)
       for (const day of [...days.current.keys()].slice(0, 100)) days.current.delete(day);
     drawn((n) => n + 1);
+    if (again) void readAgain.current(wanted);
   }, []);
+  const readAgain = useRef(read);
+  useEffect(() => {
+    readAgain.current = read;
+  }, [read]);
   const thoughtsOf = (day: number): (Thought | undefined)[] | undefined => {
     let thoughts = days.current.get(day);
     if (!thoughts && source) {

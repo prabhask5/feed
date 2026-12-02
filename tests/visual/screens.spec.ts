@@ -113,6 +113,17 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     }
     await expect(sheet).toHaveAccessibleName("The sketch: 3 strokes");
   },
+  // The almanac as built, on the demo's ten years: the life, and a year's book.
+  life: async (page) => {
+    await page.goto("/design/life");
+    await expect(page.locator(".almanac[data-ready]")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "The first, and the latest" })).toBeVisible();
+    await expect(page.locator(".almanac .thought").first()).toBeVisible();
+  },
+  yearbook: async (page) => {
+    await page.goto("/design/yearbook");
+    await expect(page.getByRole("heading", { name: "Month by month" })).toBeVisible();
+  },
   specimen: async (page) => {
     await page.goto("/design");
     await page

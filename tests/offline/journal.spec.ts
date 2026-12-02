@@ -75,6 +75,12 @@ test("after one launch online, the journal opens, reads, writes and locks with t
     mark,
   ]);
   await search.close();
+  // The almanac (spec 12) is counted on the device.
+  const almanac = await context.newPage();
+  await almanac.goto("/almanac");
+  await expect(almanac.locator(".ledger div").first()).toContainText("thoughts");
+  await expect(almanac.getByRole("table", { name: "Thoughts in each year" })).toBeAttached();
+  await almanac.close();
   // And every doorway opens on what the device holds.
   const explore = await context.newPage();
   await explore.goto("/explore");
