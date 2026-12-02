@@ -279,6 +279,30 @@ export const importResponseSchema = z.object({
   problems: z.array(z.string()),
 });
 
+// ── meaning ────────────────────────────────────────────────────────────────
+export const meaningStatusSchema = z.object({
+  /** The owner's switch. */
+  on: z.boolean(),
+  /** Whether this server can read thoughts by meaning at all. */
+  available: z.boolean(),
+  reason: z.enum(["no-model", "no-pgvector"]).optional(),
+  model: z.string().optional(),
+  /** Thoughts with words, and how many of them the model has read. */
+  thoughts: z.number().int(),
+  embedded: z.number().int(),
+  /** Whether the model is in the server's memory now. Off, it never is. */
+  loaded: z.boolean(),
+});
+export type MeaningStatus = z.infer<typeof meaningStatusSchema>;
+/** Thoughts by nearness of meaning, nearest first: 0 is the same, 1 has nothing in common. */
+export const nearSchema = z.object({
+  near: z.array(z.object({ id: uuid, distance: z.number() })),
+});
+export const searchMeaningRequestSchema = z.object({
+  q: z.string().trim().min(1).max(2000),
+  k: z.number().int().min(1).max(100).default(30),
+});
+
 // ── push ───────────────────────────────────────────────────────────────────
 export const pushKeySchema = z.object({
   /** The server's VAPID public key, as `pushManager.subscribe` wants it. */
@@ -428,6 +452,36 @@ export const ROUTES: readonly Route[] = [
     summary: "Revoke an API token.",
     auth: "owner",
     response: okSchema,
+  },
+  {
+    method: "GET",
+    path: "/meaning",
+    summary: "Whether thoughts can be found by meaning here, and how far the reading has come.",
+    auth: "owner",
+    response: meaningStatusSchema,
+  },
+  {
+    method: "POST",
+    path: "/meaning/read",
+    summary: "Begin reading the thoughts not yet read, now, instead of within the minute.",
+    auth: "owner",
+    response: okSchema,
+  },
+  {
+    method: "GET",
+    path: "/thoughts/{id}/related",
+    summary: "The thoughts nearest in meaning to one thought, from other days.",
+    auth: "owner",
+    query: z.object({ k: z.coerce.number().int().min(1).max(50).default(8) }),
+    response: nearSchema,
+  },
+  {
+    method: "POST",
+    path: "/search/meaning",
+    summary: "The thoughts nearest in meaning to some words. The words are read on this server.",
+    auth: "owner",
+    request: searchMeaningRequestSchema,
+    response: nearSchema,
   },
   {
     method: "GET",

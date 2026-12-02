@@ -35,6 +35,14 @@ name = "unit"
 run = "pnpm test"
 covers = ["tests/unit/*.test.ts"]
 
+# The embedding model itself (spec 14): fetched and checked against its sums, then run.
+[[stage]]
+name = "model"
+before = ["pnpm install --frozen-lockfile", "pnpm model"]
+run = "pnpm test:model"
+upload = { name = "model-results", path = "tests/test-results", when = "always" }
+covers = ["tests/model/*.test.ts"]
+
 # Against the local Supabase-compatible stack (dev/supabase).
 [[stage]]
 name = "db"
@@ -70,6 +78,8 @@ before = [
   "tar -xzf build.tgz",
   # The journal is set up against the local Supabase-compatible stack.
   "pnpm stack:up",
+  # The server under test is as the full image is: it has the embedding model (spec 14).
+  "pnpm model",
   "pnpm exec playwright install --with-deps $(node scripts/playwright-browser.mjs {matrix.project})",
 ]
 run = "pnpm test:e2e --project={matrix.project}"

@@ -1,0 +1,224 @@
+// Meaning in the database (spec 14): what is waiting to be read, the nearest by meaning, and
+// who may see what. The vectors here are made by hand, so that "near" is known; the model
+// itself is tested in tests/model.
+import type pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { meaningDb } from "@web/lib/server/meaning/index.ts";
+import { readThoughts } from "@web/lib/server/meaning/job.ts";
+import { adminClient } from "@web/lib/server/supabase.ts";
+import { stack } from "../support/journal.ts";
+import { asUser, available, createUser, dropUser, insertThought, open } from "./support/helpers.ts";
+
+/** A vector of 384 that points mostly along one axis, and a little along another. */
+const along = (axis: number, lean = 0, by = 0): Float32Array => {
+  const v = new Float32Array(384);
+  v[axis] = 1;
+  if (by) v[lean] = by;
+  const norm = Math.hypot(1, by);
+  return v.map((x) => x / norm);
+};
+const text = (v: Float32Array) => `[${Array.from(v).join(",")}]`;
+
+describe.skipIf(!available)("meaning and the database", () => {
+  let db: pg.Client;
+  let owner: string;
+  let other: string;
+  const { url, serviceRoleKey } = stack();
+  const rows = meaningDb(adminClient({ supabaseUrl: url, supabaseServiceRoleKey: serviceRoleKey }));
+  const ids: Record<string, string> = {};
+
+  beforeAll(async () => {
+    db = await open();
+    await db.query("truncate fd_thoughts, fd_places, fd_settings cascade");
+    [owner, other] = [await createUser(db), await createUser(db)];
+    await asUser(db, owner, async (q) => {
+      const place = (
+        await q<{ id: string }>(
+          "insert into fd_places (id, name, lat, lng) values (gen_random_uuid(), 'The harbour', 1, 1) returning id",
+        )
+      )[0]!.id;
+      ids.sea = await insertThought(q, {
+        body: "The harbour was grey.",
+        written_at: "2026-01-01T10:00:00Z",
+        place_id: place,
+      });
+      ids.ferry = await insertThought(q, {
+        body: "The ferry was late.",
+        written_at: "2026-01-02T10:00:00Z",
+      });
+      ids.sameDay = await insertThought(q, {
+        body: "Gulls, the same day.",
+        written_at: "2026-01-01T11:00:00Z",
+      });
+      ids.bread = await insertThought(q, {
+        body: "The bread rose.",
+        written_at: "2026-01-03T10:00:00Z",
+      });
+      ids.trashed = await insertThought(q, {
+        body: "A boat, thrown away.",
+        written_at: "2026-01-04T10:00:00Z",
+      });
+      const sketch = (
+        await q<{ id: string }>(
+          "insert into fd_sketches (id, data, aspect) values (gen_random_uuid(), '1;', 'square') returning id",
+        )
+      )[0]!.id;
+      ids.sketch = await insertThought(q, {
+        body: "",
+        written_at: "2026-01-05T10:00:00Z",
+        sketch_id: sketch,
+      });
+    });
+    await asUser(db, other, async (q) => {
+      ids.theirs = await insertThought(q, {
+        body: "Somebody else's sea.",
+        written_at: "2026-01-06T10:00:00Z",
+      });
+    });
+  });
+  afterAll(async () => {
+    await db.query("truncate fd_thoughts, fd_places, fd_settings cascade");
+    await dropUser(db, owner);
+    await dropUser(db, other);
+    await db.end();
+  });
+
+  it("has pgvector, the table and its index (migration 0009)", async () => {
+    expect(
+      (await db.query("select extname from pg_extension where extname = 'vector'")).rows,
+    ).toHaveLength(1);
+    expect(
+      (await db.query("select indexdef from pg_indexes where indexname = 'fd_embeddings_near_idx'"))
+        .rows[0].indexdef,
+    ).toContain("hnsw");
+    expect(await rows.ready()).toBe(true);
+  });
+
+  it("is off until the owner says, and then reads every thought with words once, with its place", async () => {
+    const read: string[] = [];
+    const vectors: Record<string, Float32Array> = {
+      "The harbour was grey.\n(The harbour)": along(0),
+      "The ferry was late.": along(0, 1, 0.2),
+      "Gulls, the same day.": along(0, 1, 0.1),
+      "The bread rose.": along(5),
+      "A boat, thrown away.": along(0, 1, 0.05),
+      "Somebody else's sea.": along(0, 1, 0.01),
+    };
+    const model = {
+      name: "by-hand",
+      load: async () => ({
+        embed: async (texts: string[]) =>
+          texts.map((each) => {
+            read.push(each);
+            return vectors[each] ?? along(100);
+          }),
+      }),
+    };
+    const clock = { now: () => 0, wait: async () => {} };
+    expect(await readThoughts(rows, model, clock)).toBeNull();
+    expect(read).toEqual([]);
+    await asUser(db, owner, (q) =>
+      q("select public.fd_apply_ops($1::jsonb)", [
+        JSON.stringify([
+          { op_id: crypto.randomUUID(), kind: "settings.set", changes: { meaning: true } },
+        ]),
+      ]),
+    );
+    expect(await rows.on()).toBe(true);
+    expect(await readThoughts(rows, model, clock)).toMatchObject({ read: 6, more: false });
+    // Not the sketch with no words; the place is read with the thought written there.
+    expect(read.sort()).toEqual(Object.keys(vectors).sort());
+    expect(await readThoughts(rows, model, clock)).toMatchObject({ read: 0 });
+    expect(
+      (
+        await db.query(
+          "select model, revision, vector_dims(embedding) as dims from fd_embeddings where thought_id = $1",
+          [ids.sea],
+        )
+      ).rows,
+    ).toEqual([{ model: "by-hand", revision: 1, dims: 384 }]);
+  });
+
+  it("reads an edited thought again, and forgets a purged one", async () => {
+    await asUser(db, owner, (q) =>
+      q("select public.fd_apply_ops($1::jsonb)", [
+        JSON.stringify([
+          {
+            op_id: crypto.randomUUID(),
+            kind: "thought.edit",
+            id: ids.bread,
+            base_revision: 1,
+            changes: { body: "The bread rose, at last." },
+          },
+        ]),
+      ]),
+    );
+    const todo = await rows.waiting("by-hand", 10);
+    expect(todo.map((t) => [t.id, t.body, t.revision])).toEqual([
+      [ids.bread, "The bread rose, at last.", 2],
+    ]);
+    await rows.store([
+      {
+        thought_id: ids.bread!,
+        user_id: owner,
+        model: "by-hand",
+        revision: 2,
+        embedding: along(5),
+      },
+    ]);
+    expect(await rows.waiting("by-hand", 10)).toEqual([]);
+    // Another model has everything to read.
+    expect(await rows.waiting("another", 10)).toHaveLength(6);
+    // In the trash it is not work; gone for good, its embedding goes with it.
+    await db.query("update fd_thoughts set deleted_at = now() where id = $1", [ids.trashed]);
+    expect((await rows.waiting("another", 10)).map((t) => t.id)).not.toContain(ids.trashed);
+    await db.query("delete from fd_thoughts where id = $1", [ids.trashed]);
+    expect(
+      (await db.query("select 1 from fd_embeddings where thought_id = $1", [ids.trashed])).rows,
+    ).toEqual([]);
+  });
+
+  it("finds the nearest by meaning: from other days, the owner's own, nearest first", async () => {
+    await asUser(db, owner, async (q) => {
+      const near = await q<{ id: string; distance: number }>(
+        "select * from public.fd_related($1, 8)",
+        [ids.sea],
+      );
+      // Not itself, not the thought of its own day, not somebody else's; the ferry before the bread.
+      expect(near.map((row) => row.id)).toEqual([ids.ferry, ids.bread]);
+      expect(near[0]!.distance).toBeLessThan(0.05);
+      expect(near[1]!.distance).toBeCloseTo(1, 3);
+      expect(await q("select * from public.fd_related($1, 8)", [ids.sketch])).toEqual([]);
+      expect(await q("select * from public.fd_related($1, 8)", [ids.theirs])).toEqual([]);
+      const found = await q<{ id: string }>(
+        "select * from public.fd_search_meaning($1::vector, 2)",
+        [
+          // Mostly the bread, leaning a little towards the sea.
+          text(along(5, 0, 0.3)),
+        ],
+      );
+      expect(found.map((row) => row.id)).toEqual([ids.bread, ids.sea]);
+      expect(await q("select public.fd_meaning_status() as s")).toEqual([
+        { s: { thoughts: 4, embedded: 4 } },
+      ]);
+    });
+    // The owner reads their embeddings and writes none; the job's list is not theirs to ask for.
+    await expect(asUser(db, owner, (q) => q("delete from fd_embeddings"))).rejects.toThrow(
+      /permission denied/,
+    );
+    await expect(
+      asUser(db, owner, (q) => q("select * from public.fd_meaning_todo('x', 1)")),
+    ).rejects.toThrow(/permission denied/);
+    await asUser(db, other, async (q) => {
+      expect(await q("select thought_id from fd_embeddings")).toEqual([{ thought_id: ids.theirs }]);
+      expect(await q("select * from public.fd_related($1, 8)", [ids.sea])).toEqual([]);
+      expect(
+        (
+          await q<{ id: string }>("select * from public.fd_search_meaning($1::vector, 5)", [
+            text(along(0)),
+          ])
+        ).map((r) => r.id),
+      ).toEqual([ids.theirs]);
+    });
+  });
+});

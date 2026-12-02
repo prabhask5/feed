@@ -16,3 +16,7 @@ tests/**/.tmp
 .claude/settings.local.json
 apps/web/public/workers
 apps/web/public/sw.js
+
+# The embedding model is fetched by `pnpm model`; only its manifest is kept here.
+apps/web/model/*
+!apps/web/model/model.json

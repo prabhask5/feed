@@ -16,3 +16,6 @@ dev
 docs
 tests
 .claude
+# The embedding model is fetched in the image build, by its manifest.
+apps/web/model/*
+!apps/web/model/model.json

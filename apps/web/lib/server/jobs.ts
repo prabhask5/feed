@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { wallTime } from "@feed/shared/time";
 import { getConfig } from "./config";
+import { meaningDb, modelAtRest } from "./meaning";
+import { MEANING_DEFAULTS, readThoughts } from "./meaning/job";
 import { fillWeather, type Net, type RefineDb, refinePlaces, type WeatherDb } from "./outside";
 import { dataPath } from "./paths";
 import { nudge, type NudgeDb, type NudgeState, pushContact, vapidKeys } from "./push";
@@ -179,6 +181,42 @@ async function nudgeTick(): Promise<string | null> {
   return done ? `the day's nudge went to ${done.sent} device(s)` : null;
 }
 
+/**
+ * Meaning (spec 14): thoughts not yet read by the model are read, a run of under a minute at
+ * a time and at its share of the processor. Off, or in the lite image, it asks the database
+ * for the owner's switch and nothing else, and no model is loaded.
+ */
+let reading = false;
+export async function meaningTick(): Promise<string | null> {
+  if (reading) return null;
+  const config = getConfig();
+  if (!config.configured || !config.supabaseUrl || !config.supabaseServiceRoleKey) return null;
+  const model = modelAtRest();
+  if (!model) return null;
+  const db = meaningDb(
+    adminClient({
+      supabaseUrl: config.supabaseUrl,
+      supabaseServiceRoleKey: config.supabaseServiceRoleKey,
+    }),
+  );
+  if (!(await db.on()) || !(await db.ready())) return null;
+  reading = true;
+  try {
+    const share = Number(env("FEED_MEANING_CPU", "0.5"));
+    const done = await readThoughts(
+      { ...db, on: async () => true },
+      model,
+      { now: () => Date.now(), wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) },
+      { ...MEANING_DEFAULTS, cpu: share > 0 && share <= 1 ? share : 0.5 },
+    );
+    return done && done.read > 0
+      ? `${done.read} thought(s) read for meaning${done.more ? ", more waiting" : ""}`
+      : null;
+  } finally {
+    reading = false;
+  }
+}
+
 /** Starts the loop: a minute after the server, then every hour. Never throws. */
 export function startJobs(): void {
   const run = () => {
@@ -204,6 +242,13 @@ export function startJobs(): void {
       (done) => done && console.info(`[jobs] ${done}`),
       (err: unknown) =>
         console.warn("[jobs] the nudge did not run:", err instanceof Error ? err.message : err),
+    );
+  }, 60_000).unref();
+  setInterval(() => {
+    void meaningTick().then(
+      (done) => done && console.info(`[jobs] ${done}`),
+      (err: unknown) =>
+        console.warn("[jobs] meaning did not run:", err instanceof Error ? err.message : err),
     );
   }, 60_000).unref();
   setTimeout(run, 60_000).unref();

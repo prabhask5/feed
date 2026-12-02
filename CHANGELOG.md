@@ -20,6 +20,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - A lock on each device: after five minutes away Feed asks for the passcode again, checks it without the network, and can be opened with Face ID or Touch ID instead.
 - The journal can be written in. A thought is saved on the device the moment it is stamped, with or without a network, and reaches the server exactly once; other devices show it when asked.
 - The journal's page is the whole sketchbook: every day you have written, with its heading and moon, the months, the quiet gaps and each year's title page, the ruler, the calendar and the pinned strip, on your own thoughts.
+- Meaning, off until you switch it on in Settings: your server reads each thought with a small embedding model of its own (23 MB, in the full image), so that thoughts can be found by what they are about. So far the reading and the API; the screens come next. Nothing leaves the server.
 - A daily nudge, off until you ask for it in Settings: one notification a day at a moment of its own inside the hours and days you choose. It says "A blank page is waiting." and carries nothing of yours.
 - API tokens in Settings ("Other programs"), and how to make the iOS Shortcut that sends a thought with one: `docs/shortcut.md`.
 - Print a year as a book: A5 pages, the year in figures at the front, every thought in order, an index of tags and places at the back with page numbers. "print this year" on a year's book.
