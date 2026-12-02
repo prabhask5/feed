@@ -22,11 +22,20 @@ Where and under what sky a thought was written is part of its memory. Each is op
 - **Sun**: with coordinates, sunrise and sunset for that day and place (NOAA solar equations); a thought written after dark gets a tiny star on its stamp; the clock view (spec 11) shades night hours.
 - **Seasons** for the hemisphere of the place, used by the almanac (spec 12).
 
+## As built: the list of places and the sky's arithmetic
+
+- **The list** (`apps/web/public/geo/places.bin`, made by `pnpm places <folder of GeoNames files>` and committed): every place of `cities500`, 237,587 of them, with its name, its region (the first-order division's name, or the country's where there is none), its position to a 4,096th of a degree (27 m at most) and its population on a logarithmic scale. Places are sorted into one-degree cells with an index of where each cell begins. The file is that, gzipped: 2.37 MB against a budget of 2.5. Its layout is at the top of `packages/shared/src/geo.ts`, which reads it.
+- **A name** is `Town, Region` for the nearest place within 25 km (just `Town` when the two are the same word). Nearest means nearest: in a city it is often a neighbourhood ("Bushwick, New York"), which the owner can rename. With no place within 25 km it is `somewhere over Region`, by the nearest place within 250 km. With none within 250 km it is `at sea`, or `Antarctica` south of 60° S. The list knows towns and not coastlines, so the middle of an ice sheet is also "at sea".
+- **A lookup** reads the cells a circle of that size can reach, going round at the antimeridian and taking the whole row near a pole: 0.003 ms on average and about 1 ms at worst.
+- **The sun** (`packages/shared/src/sky.ts`): sunrise and sunset by the NOAA solar calculator's equations (the sun's upper edge on the horizon, 0.833° allowed for the air), within three minutes of published tables; "the sun did not set" and "did not rise" are answers of their own. A thought is _after dark_ when it was written before that day's sunrise or after its sunset at its place.
+- **Seasons** go by whole months (March to May is spring north of the equator) and are turned about south of it; with no place, the north's.
+- **The moon** is in `packages/paper/src/sky.ts` (`moonPhase`), as the day headings have drawn it since M2.
+
 ## Acceptance criteria
 
 - [ ] With place off, no geolocation call is made (e2e spy).
-- [ ] Offline geocoder: names for a fixture set of coordinates (cities, suburbs, rural, ocean, poles, antimeridian) match the expected names; lookup ≤ 2 ms after load (unit + benchmark); data file within budget.
+- [x] Offline geocoder: names for a fixture set of coordinates (cities, suburbs, rural, ocean, poles, antimeridian) match the expected names; lookup ≤ 2 ms after load (unit + benchmark); data file within budget. (`tests/unit/geo.test.ts`: sixteen spots, the antimeridian, the 25 km rule, every lookup of a sweep of the globe under 2 ms, and the file within `geocoderKb`; `pnpm budgets` reports the file too)
 - [ ] A late fix within 30 s is attached; after 30 s it is not (unit with fake clock).
 - [ ] Place reuse within 150 m; rename applies to all its thoughts (db + e2e).
 - [ ] Refinement and weather jobs respect rate limits and rounding, are idempotent, and send nothing when switched off (unit with fake HTTP server; network assertion).
-- [ ] Moon phase and sunrise/sunset match published tables for fixture dates and places (unit).
+- [x] Moon phase and sunrise/sunset match published tables for fixture dates and places (unit). (`tests/unit/sky.test.ts` (London, New York, Sydney and Quito at solstices and an equinox; Tromsø and McMurdo for the polar day and night), `tests/unit/paper.test.ts` (the moon))

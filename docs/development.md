@@ -17,30 +17,31 @@ The database tests and the e2e suite need the local stack: `pnpm stack:up` start
 
 ## Commands
 
-| Command                                           | What it does                                                                                                                  |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                                        | The app on :3000                                                                                                              |
-| `pnpm dev:seed`                                   | Writes an invented archive (`small`, `demo` or `large`) from the seed generator                                               |
-| `pnpm build`                                      | The production build (Next.js standalone)                                                                                     |
-| `pnpm budgets`                                    | The bundle budgets in `budgets.json`, after a build                                                                           |
-| `pnpm format` / `format:check`                    | Prettier: rewrite, or only check                                                                                              |
-| `pnpm lint` / `pnpm typecheck` / `pnpm knip`      | ESLint, types (apps, packages, tests, scripts), unused code and dependencies                                                  |
-| `pnpm hygiene`                                    | `scripts/check-hygiene.sh` (add `--release` for the end state)                                                                |
-| `pnpm links`                                      | The relative links in the Markdown files resolve                                                                              |
-| `pnpm test`                                       | Unit tests                                                                                                                    |
-| `pnpm stack:up` / `stack:down`                    | The local Supabase-compatible stack ([`dev/README.md`](../dev/README.md))                                                     |
-| `pnpm test:db`                                    | The SQL tests, against the stack                                                                                              |
-| `pnpm db:bundle`                                  | Re-embed `packages/db/migrations/*.sql` after adding a migration                                                              |
-| `pnpm test:build`                                 | Assertions over the build output (after `pnpm build`)                                                                         |
-| `pnpm test:e2e [--project=<name>]`                | Playwright against the standalone build (after `pnpm build`)                                                                  |
-| `pnpm test:perf` / `test:visual` / `test:offline` | The layers of `tests/layers.config.ts`, against the build                                                                     |
-| `pnpm perf`                                       | The performance harness, then its numbers as a table against `budgets.json`                                                   |
-| `pnpm test:image`                                 | Builds the full image and runs `tests/image/smoke.sh` (needs Docker)                                                          |
-| `pnpm bake` / `bake:check`                        | Regenerate the baked art after changing `packages/paper`; check it is current                                                 |
-| `pnpm fonts`                                      | Re-subset the self-hosted fonts to the characters Feed sets, and rewrite the reading face's character widths (`pnpm metrics`) |
-| `pnpm tokens`                                     | Regenerate the CSS variables from `packages/ui-tokens/tokens.json`                                                            |
-| `pnpm docs:config`                                | Regenerate `docs/configuration.md` from `packages/shared/src/configuration.ts`                                                |
-| `pnpm screenshots`                                | Screenshots of the design screens                                                                                             |
+| Command                                           | What it does                                                                                                                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                        | The app on :3000                                                                                                                                                        |
+| `pnpm dev:seed`                                   | Writes an invented archive (`small`, `demo` or `large`) from the seed generator                                                                                         |
+| `pnpm build`                                      | The production build (Next.js standalone)                                                                                                                               |
+| `pnpm budgets`                                    | The bundle budgets in `budgets.json`, after a build                                                                                                                     |
+| `pnpm format` / `format:check`                    | Prettier: rewrite, or only check                                                                                                                                        |
+| `pnpm lint` / `pnpm typecheck` / `pnpm knip`      | ESLint, types (apps, packages, tests, scripts), unused code and dependencies                                                                                            |
+| `pnpm hygiene`                                    | `scripts/check-hygiene.sh` (add `--release` for the end state)                                                                                                          |
+| `pnpm links`                                      | The relative links in the Markdown files resolve                                                                                                                        |
+| `pnpm test`                                       | Unit tests                                                                                                                                                              |
+| `pnpm stack:up` / `stack:down`                    | The local Supabase-compatible stack ([`dev/README.md`](../dev/README.md))                                                                                               |
+| `pnpm test:db`                                    | The SQL tests, against the stack                                                                                                                                        |
+| `pnpm db:bundle`                                  | Re-embed `packages/db/migrations/*.sql` after adding a migration                                                                                                        |
+| `pnpm test:build`                                 | Assertions over the build output (after `pnpm build`)                                                                                                                   |
+| `pnpm test:e2e [--project=<name>]`                | Playwright against the standalone build (after `pnpm build`)                                                                                                            |
+| `pnpm test:perf` / `test:visual` / `test:offline` | The layers of `tests/layers.config.ts`, against the build                                                                                                               |
+| `pnpm perf`                                       | The performance harness, then its numbers as a table against `budgets.json`                                                                                             |
+| `pnpm test:image`                                 | Builds the full image and runs `tests/image/smoke.sh` (needs Docker)                                                                                                    |
+| `pnpm bake` / `bake:check`                        | Regenerate the baked art after changing `packages/paper`; check it is current                                                                                           |
+| `pnpm fonts`                                      | Re-subset the self-hosted fonts to the characters Feed sets, and rewrite the reading face's character widths (`pnpm metrics`)                                           |
+| `pnpm places <folder>`                            | Remake the list of places the device names spots from (`apps/web/public/geo/places.bin`) out of GeoNames' `cities500.txt`, `admin1CodesASCII.txt` and `countryInfo.txt` |
+| `pnpm tokens`                                     | Regenerate the CSS variables from `packages/ui-tokens/tokens.json`                                                                                                      |
+| `pnpm docs:config`                                | Regenerate `docs/configuration.md` from `packages/shared/src/configuration.ts`                                                                                          |
+| `pnpm screenshots`                                | Screenshots of the design screens                                                                                                                                       |
 
 For the browser suites, install the browsers once: `pnpm exec playwright install chromium webkit firefox`.
 
