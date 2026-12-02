@@ -33,6 +33,15 @@ function theModel(): Promise<LoadedModel | null> {
   return mine.model;
 }
 
+/** Lets the model go now: meaning has been switched off, and off means none in memory. */
+function letGo(): void {
+  const mine = loaded;
+  if (!mine) return;
+  loaded = undefined;
+  clearTimeout(mine.timer);
+  void mine.model.then((model) => model?.close()).catch(() => undefined);
+}
+
 /** The model as the job knows it before it is in memory. Nothing in the lite image. */
 export function modelAtRest(): ModelAtRest | null {
   const manifest = modelAt();
@@ -49,7 +58,10 @@ export function meaningDb(db: Db): MeaningDb & { ready(): Promise<boolean> } {
     on: async () => {
       const { data, error } = await db.from("fd_settings").select("meaning").limit(1).maybeSingle();
       if (error) throw new Error(error.message);
-      return (data as { meaning: boolean } | null)?.meaning ?? false;
+      const on = (data as { meaning: boolean } | null)?.meaning ?? false;
+      // The job looks every minute: within one of being switched off, no model is in memory.
+      if (!on) letGo();
+      return on;
     },
     /** Whether the table of embeddings is there: pgvector may have been added since the migration ran. */
     ready: async () => {
@@ -234,6 +246,8 @@ export async function meaningStatus(caller: Caller): Promise<MeaningStatus> {
     .limit(1)
     .maybeSingle();
   const on = (settings as { meaning: boolean } | null)?.meaning ?? false;
+  // Switched off since it was last used: the model is not kept for its ten minutes.
+  if (!on) letGo();
   const loaded = modelInMemory();
   if (!manifest)
     return { on, available: false, reason: "no-model", thoughts: 0, embedded: 0, loaded };

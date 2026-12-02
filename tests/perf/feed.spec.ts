@@ -118,6 +118,8 @@ test("the first page of 200,000 thoughts is on screen at once, and the whole fee
 });
 
 test("a ten-second fling: frames, blank frames, long tasks and layout shift", async ({ page }) => {
+  // (The fling may be measured up to three times: `measureFling`.)
+  test.setTimeout(150_000);
   await page.goto(FEED);
   await expect(page.locator(".day").first()).toBeVisible();
   await page.waitForTimeout(1500);
@@ -131,6 +133,7 @@ test("a ten-second fling: frames, blank frames, long tasks and layout shift", as
     scrollLongestTaskMs: fling.longestTaskMs,
     scrollLayoutShift: fling.shift,
     scrollTravelledPx: fling.travelled,
+    scrollWithheld: fling.withheld,
   });
   // It really was a fling: about forty thousand pixels, a little less on a slow machine.
   expect(fling.travelled).toBeGreaterThan(30_000);
@@ -142,6 +145,9 @@ test("a ten-second fling: frames, blank frames, long tasks and layout shift", as
 });
 
 test("memory after scrolling through ten years", async ({ page }) => {
+  // Four hundred steps, each a round trip to the page: on a busy runner they have filled the
+  // usual thirty seconds by themselves. No time is measured here, only the heap.
+  test.setTimeout(120_000);
   await page.goto(FEED);
   await expect(page.locator(".day").first()).toBeVisible();
   await page.getByRole("slider", { name: "Move through time" }).focus();
