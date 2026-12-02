@@ -12,6 +12,7 @@ import { revisionsOf } from "@/lib/client/revisions";
 import { underSky } from "@/lib/journal/sky";
 import { toThought } from "@/lib/journal/thought";
 import { lineOf } from "@/lib/client/answers";
+import { echoesOf } from "@/lib/client/meaning";
 import { placeNames, refreshPlaceNames } from "@/lib/client/place-names";
 import { When } from "./when";
 
@@ -48,6 +49,27 @@ export function ThoughtSheet({
   const [renaming, setRenaming] = useState<string>();
   /** The thread it is in: the thought it answers, and those that answer it. */
   const [thread, setThread] = useState<{ earlier?: ThoughtRow; later: ThoughtRow[] }>();
+  /** Thoughts of other days that are near this one in meaning (spec 14), when meaning is on and the server answers. */
+  const [echoes, setEchoes] = useState<ThoughtRow[]>();
+  useEffect(() => {
+    let wanted = true;
+    setEchoes(undefined);
+    void (async () => {
+      const store = await journal();
+      if (!(await store.settings()).meaning) return;
+      const ids = await echoesOf(id);
+      if (!ids || ids.length === 0 || !wanted) return;
+      const rows = new Map((await store.many(ids)).map((each) => [each.id, each]));
+      const found = ids.flatMap((each) => {
+        const one = rows.get(each);
+        return one && !one.deleted_at ? [one] : [];
+      });
+      if (wanted) setEchoes(found);
+    })();
+    return () => {
+      wanted = false;
+    };
+  }, [id]);
   const [versions, setVersions] = useState<{ revisions: Revision[]; complete: boolean }>();
   const field = useRef<HTMLTextAreaElement>(null);
 
@@ -380,6 +402,16 @@ export function ThoughtSheet({
           <p className="sheet-said" role="status">
             {said}
           </p>
+          {/* Echoes come from the server, a moment after the sheet: below everything, so that nothing moves. */}
+          {echoes && echoes.length > 0 && (
+            <ul className="thread-line echoes" aria-label="Echoes">
+              {echoes.map((echo) => (
+                <li key={echo.id}>
+                  an echo: <a href={`/t/${echo.id}`}>{lineOf(echo)}</a>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
     </dialog>

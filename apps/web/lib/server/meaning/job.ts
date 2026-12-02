@@ -99,3 +99,109 @@ export async function readThoughts(
     }
   }
 }
+
+// ── the constellation ────────────────────────────────────────────────────────
+
+/** An embedding as the map job is handed it. */
+export interface Embedded {
+  id: string;
+  vector: Float32Array;
+}
+/** The atlas as it is kept: the sample's thoughts and where each is, with no vectors. */
+export interface KeptAtlas {
+  model: string;
+  /** How many thoughts had been read when it was laid out. */
+  thoughts: number;
+  fittedAt: string;
+  points: { id: string; x: number; y: number }[];
+}
+export interface MapDb {
+  /** The owner whose thoughts are read, when meaning is on. */
+  owner(): Promise<string | null>;
+  /** How many of the owner's thoughts have an embedding. */
+  embedded(owner: string): Promise<number>;
+  atlas(owner: string): Promise<KeptAtlas | null>;
+  keepAtlas(owner: string, atlas: Omit<KeptAtlas, "fittedAt">): Promise<KeptAtlas>;
+  sample(owner: string, limit: number): Promise<Embedded[]>;
+  vectors(ids: string[]): Promise<Embedded[]>;
+  /** Thoughts not on the sheet as it was laid out at `since`. */
+  unplaced(owner: string, since: string, limit: number): Promise<Embedded[]>;
+  put(rows: { id: string; x: number; y: number }[]): Promise<void>;
+}
+export interface Layout {
+  fit(sample: Embedded[]): Promise<{ id: string; x: number; y: number; vector: Float32Array }[]>;
+  place(
+    atlas: readonly { id: string; x: number; y: number; vector: Float32Array }[],
+    vector: Float32Array,
+  ): [number, number];
+  size: number;
+}
+
+/** The atlas in hand, with its vectors: read once and kept while it is the one in the database. */
+let inHand:
+  | { fittedAt: string; points: { id: string; x: number; y: number; vector: Float32Array }[] }
+  | undefined;
+/** Forgets the atlas in hand (for tests, which change the database under the job). */
+export const forgetAtlas = (): void => void (inHand = undefined);
+
+/**
+ * One run of the map: the sheet is laid out when there is none, or when twice as many
+ * thoughts have been read as when it last was; then thoughts not yet on it are put on it,
+ * with the same rests and the same time's worth as the reading. Says what it did.
+ */
+export async function mapThoughts(
+  db: MapDb,
+  layout: Layout,
+  model: string,
+  clock: MeaningClock,
+  options: MeaningOptions = MEANING_DEFAULTS,
+): Promise<{ fitted: boolean; placed: number; more: boolean } | null> {
+  const owner = await db.owner();
+  if (!owner) return null;
+  const embedded = await db.embedded(owner);
+  if (embedded === 0) return { fitted: false, placed: 0, more: false };
+  const began = clock.now();
+  let kept = await db.atlas(owner);
+  let fitted = false;
+  if (!kept || kept.model !== model || embedded >= kept.thoughts * 2) {
+    const sample = await db.sample(owner, layout.size);
+    const points = await layout.fit(sample);
+    kept = await db.keepAtlas(owner, {
+      model,
+      thoughts: embedded,
+      points: points.map(({ id, x, y }) => ({ id, x, y })),
+    });
+    inHand = { fittedAt: kept.fittedAt, points };
+    fitted = true;
+  }
+  if (inHand?.fittedAt !== kept.fittedAt) {
+    const where = new Map(kept.points.map((point) => [point.id, point]));
+    const vectors = await db.vectors(kept.points.map((point) => point.id));
+    inHand = {
+      fittedAt: kept.fittedAt,
+      // A thought of the sample that has since gone is no longer a landmark.
+      points: vectors.flatMap(({ id, vector }) => {
+        const at = where.get(id);
+        return at ? [{ id, x: at.x, y: at.y, vector }] : [];
+      }),
+    };
+  }
+  let placed = 0;
+  for (;;) {
+    const batch = await db.unplaced(owner, kept.fittedAt, 500);
+    if (batch.length === 0) return { fitted, placed, more: false };
+    const start = clock.now();
+    const atlas = inHand.points;
+    await db.put(
+      batch.map(({ id, vector }) => {
+        const [x, y] = layout.place(atlas, vector);
+        return { id, x, y };
+      }),
+    );
+    placed += batch.length;
+    const worked = clock.now() - start;
+    const rest = Math.round(worked * (1 / Math.min(1, Math.max(0.05, options.cpu)) - 1));
+    if (clock.now() - began + rest >= options.budgetMs) return { fitted, placed, more: true };
+    if (rest > 0) await clock.wait(rest);
+  }
+}

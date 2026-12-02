@@ -130,9 +130,9 @@ Specs: 13, 15
 Specs: 14
 
 - [x] Model chosen by benchmark and recorded; meaning job with CPU cap; pgvector migration when switched on (spec 14 "As built"; `tests/model/model.test.ts`, `tests/unit/meaning-job.test.ts`, `tests/db/meaning.test.ts`, `tests/e2e/meaning.spec.ts`)
-- [ ] Related thoughts, search by meaning, constellation with UMAP coordinates synced and an offline canvas at frame budget, themes over time
+- [x] Related thoughts, search by meaning, constellation with UMAP coordinates synced and an offline canvas at frame budget, themes over time (`tests/e2e/meaning.spec.ts`, `tests/perf/constellation.spec.ts`, `tests/unit/constellation.test.ts`, `tests/unit/meaning-map.test.ts`, `tests/db/meaning.test.ts`)
 - [x] `feed-lite` image without the model (`tests/image/smoke.sh`)
-- [ ] Cleanup pass
+- [x] Cleanup pass (`pnpm hygiene`, `pnpm knip`)
 
 ## M12 — Performance and polish on a real iPhone
 

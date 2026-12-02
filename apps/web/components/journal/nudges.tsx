@@ -6,18 +6,11 @@
 import { useEffect, useState } from "react";
 import type { Settings } from "@feed/local";
 import { journal, kick } from "@/lib/client/journal";
+import { asOwner } from "@/lib/client/owner";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const hour = (h: number) => `${((h + 11) % 12) + 1} ${h % 24 < 12 ? "am" : "pm"}`;
 type Window = Pick<Settings, "nudges" | "nudge_from" | "nudge_to" | "nudge_days">;
-
-/** The owner's session, for the few calls that are made as the owner. */
-async function bearer(): Promise<Record<string, string> | undefined> {
-  const session = await fetch("/api/v1/auth/session", { cache: "no-store" }).catch(() => undefined);
-  if (!session?.ok) return undefined;
-  const { access_token } = (await session.json()) as { access_token: string };
-  return { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" };
-}
 
 /** Subscribes this device to the server's pushes. Resolves with why not, or nothing. */
 async function subscribe(): Promise<string | undefined> {
@@ -25,12 +18,10 @@ async function subscribe(): Promise<string | undefined> {
     return "This browser has no notifications. On an iPhone, add Feed to the Home Screen and ask from there.";
   if ((await Notification.requestPermission()) !== "granted")
     return "Notifications are not allowed for Feed on this device.";
-  const headers = await bearer();
-  if (!headers) return "The server cannot be reached. Try again with a network.";
   try {
-    const { key } = (await (await fetch("/api/v1/push/key", { headers })).json()) as {
-      key: string;
-    };
+    const asked = await asOwner("/push/key");
+    if (!asked?.ok) return "The server cannot be reached. Try again with a network.";
+    const { key } = (await asked.json()) as { key: string };
     const registration = await navigator.serviceWorker.ready;
     const subscription =
       (await registration.pushManager.getSubscription()) ??
@@ -38,12 +29,11 @@ async function subscribe(): Promise<string | undefined> {
         userVisibleOnly: true,
         applicationServerKey: key,
       }));
-    const kept = await fetch("/api/v1/push/subscription", {
+    const kept = await asOwner("/push/subscription", {
       method: "POST",
-      headers,
-      body: JSON.stringify(subscription.toJSON()),
+      body: subscription.toJSON(),
     });
-    if (!kept.ok) return "The server could not keep this device's subscription.";
+    if (!kept?.ok) return "The server could not keep this device's subscription.";
   } catch {
     return "This device could not be subscribed.";
   }
@@ -55,13 +45,10 @@ async function unsubscribe(): Promise<void> {
     const registration = await navigator.serviceWorker?.getRegistration();
     const subscription = await registration?.pushManager?.getSubscription();
     if (!subscription) return;
-    const headers = await bearer();
-    if (headers)
-      await fetch("/api/v1/push/subscription", {
-        method: "DELETE",
-        headers,
-        body: JSON.stringify({ endpoint: subscription.endpoint }),
-      });
+    await asOwner("/push/subscription", {
+      method: "DELETE",
+      body: { endpoint: subscription.endpoint },
+    });
     await subscription.unsubscribe();
   } catch {
     // The setting is off either way: the server sends nothing.

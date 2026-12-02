@@ -93,6 +93,8 @@ export async function loadModel(
   const session = await ort.InferenceSession.create(at(dir, onnx.name), {
     intraOpNumThreads: threads,
     interOpNumThreads: 1,
+    // Errors only: on a server with no graphics card it otherwise warns that it found none.
+    logSeverityLevel: 3,
   });
   const typed = session.inputNames.includes("token_type_ids");
   return {

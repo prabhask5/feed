@@ -469,6 +469,13 @@ export const ROUTES: readonly Route[] = [
   },
   {
     method: "GET",
+    path: "/meaning/map",
+    summary:
+      "The constellation: every placed thought as 22 bytes (id, x, y, day), for a device to keep.",
+    auth: "owner",
+  },
+  {
+    method: "GET",
     path: "/thoughts/{id}/related",
     summary: "The thoughts nearest in meaning to one thought, from other days.",
     auth: "owner",

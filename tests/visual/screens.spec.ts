@@ -124,6 +124,14 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.goto("/design/yearbook");
     await expect(page.getByRole("heading", { name: "Month by month" })).toBeVisible();
   },
+  // The constellation as built, on the demo's thoughts: drawn in a worker, the same each time.
+  constellation: async (page) => {
+    await page.goto("/design/constellation");
+    await expect(page.locator(".constellation")).toHaveAttribute("data-state", "ready", {
+      timeout: 30_000,
+    });
+    await expect(page.locator(".constellation-sheet")).toHaveAttribute("data-drawn", /\d+/);
+  },
   specimen: async (page) => {
     await page.goto("/design");
     await page

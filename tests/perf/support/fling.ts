@@ -15,9 +15,50 @@ export interface Fling {
   /** What moved, as tag and class. */
   moved: string[];
   travelled: number;
+  /**
+   * How many times the measurement was taken again because the browser stopped giving the
+   * page frames (see `withheld`). Recorded, so that it is seen if it becomes usual.
+   */
+  withheld: number;
+}
+
+/**
+ * A gap between frames of a tenth of a second or more, in which the main thread ran no long task, is not a frame
+ * that took long to make: it is the browser giving the page no frames. With the frame rate
+ * uncapped (as these measures need, so that a frame's time is its cost) a page makes
+ * thousands of frames a second, and now and then a raster task waits on the graphics process
+ * for a second or more, using next to no processor (traced: 1,499 ms of waiting, 2.5 ms of
+ * work; CLAUDE.md §5). The page is idle throughout. Such a run is measured again. The gaps
+ * seen run from a fifth of a second to twenty seconds; a frame the feed itself made slow, by
+ * what it asks to be painted, would be slow on every run, and three runs in a row still fail.
+ */
+const WITHHELD_MS = 100;
+export function withheld(
+  frames: readonly { at: number; ms: number }[],
+  longTasks: readonly { at: number; ms: number }[],
+): number {
+  return frames.filter(
+    (frame) =>
+      frame.ms >= WITHHELD_MS &&
+      // No long task of the page's own inside the gap.
+      !longTasks.some((task) => task.at + task.ms > frame.at - frame.ms && task.at < frame.at),
+  ).length;
 }
 
 export async function measureFling(page: Page): Promise<Fling> {
+  // Up to three times: a run in which the browser withheld frames says nothing of the feed.
+  let again = 0;
+  for (;;) {
+    const fling = await measureOnce(page);
+    if (fling.withheld === 0 || again === 2)
+      return { ...fling, withheld: again + (fling.withheld ? 1 : 0) };
+    again++;
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(1500);
+  }
+}
+
+async function measureOnce(page: Page): Promise<Fling> {
   // A page at rest is still given a frame now and then, at the browser's own idle beat. Those
   // beats also fall between the frames of a fling, and are not frames that took long to make.
   const beat = await page.evaluate(
@@ -38,20 +79,23 @@ export async function measureFling(page: Page): Promise<Fling> {
     () =>
       new Promise<{
         intervals: number[];
+        frames: { at: number; ms: number }[];
         blank: number;
-        longTasks: number[];
+        longTasks: { at: number; ms: number }[];
         shift: number;
         travelled: number;
         moved: string[];
       }>((resolve) => {
         const intervals: number[] = [];
-        const longTasks: number[] = [];
+        const frames: { at: number; ms: number }[] = [];
+        const longTasks: { at: number; ms: number }[] = [];
         let shift = 0;
         const moved: string[] = [];
         const started = performance.now();
         let blank = 0;
         new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) longTasks.push(Math.round(entry.duration));
+          for (const entry of list.getEntries())
+            longTasks.push({ at: entry.startTime, ms: Math.round(entry.duration) });
         }).observe({ type: "longtask" });
         new PerformanceObserver((list) => {
           for (const entry of list.getEntries() as (PerformanceEntry & {
@@ -78,6 +122,7 @@ export async function measureFling(page: Page): Promise<Fling> {
         const from = scrollY;
         const step = (now: number) => {
           intervals.push(now - last);
+          frames.push({ at: now, ms: now - last });
           // A fling: 9,000 pixels a second at first, easing to 2,000.
           const speed = 2000 + 7000 * Math.max(0, 1 - (now - started) / 6000);
           scrollBy(0, (speed * (now - last)) / 1000);
@@ -97,6 +142,7 @@ export async function measureFling(page: Page): Promise<Fling> {
           else
             resolve({
               intervals: intervals.slice(1),
+              frames: frames.slice(1),
               blank,
               longTasks,
               shift,
@@ -108,6 +154,7 @@ export async function measureFling(page: Page): Promise<Fling> {
       }),
   );
   const made = fling.intervals.filter((ms) => Math.abs(ms - beat) > 2.5);
+  const longTaskMs = fling.longTasks.map((task) => task.ms);
   const sorted = [...made].sort((a, b) => a - b);
   return {
     idleBeatMs: Number(beat.toFixed(1)),
@@ -115,7 +162,8 @@ export async function measureFling(page: Page): Promise<Fling> {
     p95Ms: Number((sorted[Math.floor(sorted.length * 0.95)] as number).toFixed(1)),
     maxMs: Number((sorted.at(-1) as number).toFixed(1)),
     blank: fling.blank,
-    longestTaskMs: Math.max(0, ...fling.longTasks),
+    longestTaskMs: Math.max(0, ...longTaskMs),
+    withheld: withheld(fling.frames, fling.longTasks),
     shift: Number(fling.shift.toFixed(4)),
     moved: [...new Set(fling.moved)],
     travelled: Math.round(fling.travelled),

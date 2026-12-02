@@ -26,6 +26,8 @@ interface Measured {
   loaded: number;
   /** Each long task: when it started, and how long it ran, in milliseconds. */
   longTasks: { start: number; ms: number }[];
+  /** What each long frame was made of (Chromium's long animation frames), for saying why. */
+  frames: { start: number; ms: number; made: string }[];
   shift: number;
   /** The elements that moved, as tag and class. */
   moved: string[];
@@ -33,7 +35,7 @@ interface Measured {
 
 /** Runs in the page before any of its scripts. */
 function observe(): void {
-  const measured: Measured = { loaded: Infinity, longTasks: [], shift: 0, moved: [] };
+  const measured: Measured = { loaded: Infinity, longTasks: [], frames: [], shift: 0, moved: [] };
   // The event's own time stamp: it is on the entries' timeline even when a test fakes the clock.
   addEventListener("load", (event) => (measured.loaded = event.timeStamp), { once: true });
   (window as unknown as { __invariants: Measured }).__invariants = measured;
@@ -44,6 +46,36 @@ function observe(): void {
         measured.longTasks.push({ start: entry.startTime, ms: Math.round(entry.duration) });
       }
     }).observe({ type: "longtask", buffered: true });
+  }
+  if (supported.includes("long-animation-frame")) {
+    type Script = {
+      invoker: string;
+      sourceURL: string;
+      sourceFunctionName: string;
+      duration: number;
+    };
+    type Frame = PerformanceEntry & { scripts: Script[]; styleAndLayoutStart: number };
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as Frame[]) {
+        if (measured.frames.length >= 20) return;
+        // The scripts that ran in it, the longest first: who called, in which file, for how long.
+        const scripts = [...entry.scripts]
+          .sort((a, b) => b.duration - a.duration)
+          .slice(0, 3)
+          .map(
+            (script) =>
+              `${script.invoker.split("/").pop()}>${script.sourceURL.split("/").pop()}:${script.sourceFunctionName} ${Math.round(script.duration)}ms`,
+          );
+        const layout = entry.styleAndLayoutStart
+          ? Math.round(entry.startTime + entry.duration - entry.styleAndLayoutStart)
+          : 0;
+        measured.frames.push({
+          start: entry.startTime,
+          ms: Math.round(entry.duration),
+          made: `${scripts.join(", ") || "no script"}; style and layout ${layout}ms`,
+        });
+      }
+    }).observe({ type: "long-animation-frame", buffered: true });
   }
   if (supported.includes("layout-shift")) {
     // A shift is excused only by something the person did in the half second before it. The
@@ -135,13 +167,22 @@ export async function watch(page: Page): Promise<Watch> {
     /^Fetch API cannot load http:\/\/127\.0\.0\.1:\d+\/(rest|auth)\/v1\/\S+ due to access control checks\.$/.test(
       text,
     );
+  // Firefox's words for a file of the app's own (the page's icons, a script) that was being
+  // fetched through the service worker when the page moved on to another address. Seen only
+  // in tests that go from page to page quickly; the same worker is watched in the other two
+  // engines, which would say if it really failed.
+  const cutOff = (text: string) =>
+    /Failed to load ‘http:\/\/127\.0\.0\.1:\d+\/(icons|_next\/static)\/\S+’\. A ServiceWorker intercepted the request and encountered an unexpected error/.test(
+      text,
+    );
   page.on("console", (message) => {
     const text = message.text();
     if (
       message.type() !== "error" ||
       refusal(text, message.location().url) ||
       networkCut(text) ||
-      leftBehind(text)
+      leftBehind(text) ||
+      cutOff(text)
     )
       return;
     seen.push(`console: ${text}`);
@@ -165,8 +206,13 @@ export async function watch(page: Page): Promise<Watch> {
       for (const { ms, start } of measured?.longTasks ?? []) {
         // When it was, for whoever has to find out why: how long after the page had loaded.
         if (ms > budgets.frames.longTaskMs) {
+          // And what the frame it was in was made of, where the browser says.
+          const frame = measured?.frames.find(
+            (each) => each.start <= start + 1 && each.start + each.ms >= start + ms - 1,
+          );
           found.push(
-            `long-task: ${ms} ms, ${Math.round(start - (measured?.loaded ?? 0))} ms after load`,
+            `long-task: ${ms} ms, ${Math.round(start - (measured?.loaded ?? 0))} ms after load` +
+              (frame ? ` (${frame.made})` : ""),
           );
         }
       }

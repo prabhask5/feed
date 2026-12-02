@@ -14,6 +14,7 @@ const TABLES = [
   "fd_devices",
   // (With pgvector, which the local stack has: meaning, spec 14.)
   "fd_embeddings",
+  "fd_map_atlas",
   "fd_places",
   "fd_prompts",
   "fd_push_subscriptions",

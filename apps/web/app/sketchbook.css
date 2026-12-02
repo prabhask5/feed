@@ -1854,3 +1854,155 @@
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* ── Meaning (spec 14) ───────────────────────────────────────────────────── */
+.sketchbook .search .ideas-said {
+  flex: 1 1 12rem;
+  min-height: 1.4em;
+  font-size: 0.85em;
+  color: var(--graphite);
+}
+.sketchbook .constellation-said {
+  min-height: 1.5em;
+}
+/* The picture: a room of a fixed shape, in which only transforms move. */
+.sketchbook .constellation-sheet {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 70vh;
+  overflow: hidden;
+  border: 1px dashed var(--graphite);
+  border-radius: 6px;
+  touch-action: none;
+  cursor: grab;
+  contain: strict;
+}
+.sketchbook .constellation-sheet:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sketchbook .constellation-sheet canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+/* The circles and their words, a thousand units to the sheet's one, set on it by a transform. */
+.sketchbook .constellation-over {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+.sketchbook .constellation-over svg {
+  position: absolute;
+  top: -1100px;
+  left: -1100px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.7;
+}
+.sketchbook .constellation-over svg path {
+  vector-effect: non-scaling-stroke;
+}
+.sketchbook .constellation-over span {
+  position: absolute;
+  /* Kept the size of writing however near the sheet is. */
+  transform: translate(-50%, -100%) scale(var(--unscale, 1));
+  transform-origin: 50% 100%;
+  white-space: nowrap;
+  font: 1.05rem/1.2 var(--font-hand);
+  color: var(--ink);
+}
+.sketchbook .constellation-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+.sketchbook .constellation-time {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.sketchbook .constellation-time input {
+  width: 100%;
+}
+.sketchbook .constellation-years {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+  font-size: 0.85em;
+  color: var(--graphite);
+}
+.sketchbook .constellation-ramp {
+  flex: 1;
+  height: 0.4rem;
+  border-radius: 0.2rem;
+  background: linear-gradient(to right, var(--sketch-2), var(--sketch-4), var(--sketch-3));
+}
+.sketchbook .constellation-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* Themes over time: each gathering a band, in one of the five inks. */
+.sketchbook .themes .theme-band {
+  fill-opacity: 0.35;
+}
+.sketchbook .themes .theme-0 {
+  fill: var(--sketch-2);
+  stroke: var(--sketch-2);
+  background: var(--sketch-2);
+}
+.sketchbook .themes .theme-1 {
+  fill: var(--sketch-4);
+  stroke: var(--sketch-4);
+  background: var(--sketch-4);
+}
+.sketchbook .themes .theme-2 {
+  fill: var(--sketch-3);
+  stroke: var(--sketch-3);
+  background: var(--sketch-3);
+}
+.sketchbook .themes .theme-3 {
+  fill: var(--sketch-0);
+  stroke: var(--sketch-0);
+  background: var(--sketch-0);
+}
+.sketchbook .themes .theme-4 {
+  fill: var(--sketch-1);
+  stroke: var(--sketch-1);
+  background: var(--sketch-1);
+}
+.sketchbook .themes .theme-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.sketchbook .themes .theme-key {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.35em;
+  border-radius: 2px;
+  opacity: 0.6;
+}

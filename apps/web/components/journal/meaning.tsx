@@ -7,21 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MeaningStatus } from "@feed/shared/api";
 import { journal, kick } from "@/lib/client/journal";
-
-async function asOwner(path: string, method = "GET"): Promise<Response | undefined> {
-  try {
-    const session = await fetch("/api/v1/auth/session", { cache: "no-store" });
-    if (!session.ok) return undefined;
-    const { access_token } = (await session.json()) as { access_token: string };
-    return await fetch(`/api/v1${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${access_token}` },
-      cache: "no-store",
-    });
-  } catch {
-    return undefined;
-  }
-}
+import { asOwner } from "@/lib/client/owner";
 
 export function Meaning() {
   const [on, setOn] = useState<boolean>();
@@ -47,7 +33,7 @@ export function Meaning() {
       if (!now || !on || !now.available) return;
       // The switch may not have reached the server yet; and what is not read is read now.
       if (!now.on || now.embedded < now.thoughts) {
-        if (now.on) void asOwner("/meaning/read", "POST");
+        if (now.on) void asOwner("/meaning/read", { method: "POST" });
         timer = setTimeout(() => void ask(), 3000);
       }
     };

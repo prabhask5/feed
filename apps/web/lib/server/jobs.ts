@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { wallTime } from "@feed/shared/time";
 import { getConfig } from "./config";
-import { meaningDb, modelAtRest } from "./meaning";
-import { MEANING_DEFAULTS, readThoughts } from "./meaning/job";
+import { layout, mapDb, meaningDb, modelAtRest } from "./meaning";
+import { mapThoughts, MEANING_DEFAULTS, readThoughts } from "./meaning/job";
 import { fillWeather, type Net, type RefineDb, refinePlaces, type WeatherDb } from "./outside";
 import { dataPath } from "./paths";
 import { nudge, type NudgeDb, type NudgeState, pushContact, vapidKeys } from "./push";
@@ -193,12 +193,11 @@ export async function meaningTick(): Promise<string | null> {
   if (!config.configured || !config.supabaseUrl || !config.supabaseServiceRoleKey) return null;
   const model = modelAtRest();
   if (!model) return null;
-  const db = meaningDb(
-    adminClient({
-      supabaseUrl: config.supabaseUrl,
-      supabaseServiceRoleKey: config.supabaseServiceRoleKey,
-    }),
-  );
+  const admin = adminClient({
+    supabaseUrl: config.supabaseUrl,
+    supabaseServiceRoleKey: config.supabaseServiceRoleKey,
+  });
+  const db = meaningDb(admin);
   if (!(await db.on()) || !(await db.ready())) return null;
   reading = true;
   try {
@@ -209,9 +208,26 @@ export async function meaningTick(): Promise<string | null> {
       { now: () => Date.now(), wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) },
       { ...MEANING_DEFAULTS, cpu: share > 0 && share <= 1 ? share : 0.5 },
     );
-    return done && done.read > 0
-      ? `${done.read} thought(s) read for meaning${done.more ? ", more waiting" : ""}`
-      : null;
+    const clock = {
+      now: () => Date.now(),
+      wait: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+    };
+    // When the reading is done, the sheet: laid out if it must be, and what is new put on it.
+    const mapped =
+      done && !done.more
+        ? await mapThoughts(mapDb(admin), layout, model.name, clock, {
+            ...MEANING_DEFAULTS,
+            cpu: share > 0 && share <= 1 ? share : 0.5,
+          })
+        : null;
+    const said = [
+      done && done.read > 0
+        ? `${done.read} thought(s) read for meaning${done.more ? ", more waiting" : ""}`
+        : "",
+      mapped?.fitted ? "the constellation laid out" : "",
+      mapped && mapped.placed > 0 ? `${mapped.placed} thought(s) placed on it` : "",
+    ].filter(Boolean);
+    return said.length > 0 ? said.join("; ") : null;
   } finally {
     reading = false;
   }

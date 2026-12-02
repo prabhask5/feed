@@ -4,25 +4,7 @@
 // in with. A token is shown once, when it is made; after that only its first letters are.
 import { useEffect, useState } from "react";
 import type { ApiToken } from "@feed/shared/api";
-
-async function asOwner(
-  path: string,
-  init: { method?: string; body?: unknown } = {},
-): Promise<Response | undefined> {
-  try {
-    const session = await fetch("/api/v1/auth/session", { cache: "no-store" });
-    if (!session.ok) return undefined;
-    const { access_token } = (await session.json()) as { access_token: string };
-    return await fetch(`/api/v1${path}`, {
-      method: init.method ?? "GET",
-      headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      cache: "no-store",
-    });
-  } catch {
-    return undefined;
-  }
-}
+import { asOwner } from "@/lib/client/owner";
 
 export function Tokens() {
   const [tokens, setTokens] = useState<ApiToken[]>();

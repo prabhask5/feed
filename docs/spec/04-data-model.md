@@ -81,6 +81,13 @@ Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged b
 - Operations: `place.create` (once, by id), `place.rename` (the name becomes the owner's), `place.clear` (the place's coordinates and those of its thoughts), `thought.locate` (fills a thought that has no coordinates and no place), `thought.unlocate`, `settings.set`.
 - A place given to a thought that had none completes its stamp and writes no revision; changing a thought's place from one to another is an edit, as before.
 
+## Meaning (migrations 0009 and 0010, where the database has pgvector)
+
+- `fd_embeddings`: for each thought read by the model, the model's name, the thought's revision, its `vector(384)` (HNSW, cosine), and where it is on the constellation's sheet (`map_x`, `map_y`, `mapped_at`). The owner reads; only the server writes.
+- `fd_map_atlas`: one row for each owner, the sample of thoughts the sheet was laid out from and where each is.
+- For the owner: `fd_related`, `fd_search_meaning`, `fd_meaning_status`, `fd_map_page`, `fd_map_status`. For the server alone: `fd_meaning_todo`, `fd_map_sample`, `fd_map_vectors`, `fd_map_unplaced`, `fd_map_place`.
+- `fd_thoughts.map_x` and `map_y` are not used: a thought's place on the sheet is not a change to the thought.
+
 ## Nudges (migration 0008)
 
 - `fd_settings.nudge_from` and `nudge_to` (hours, `from < to`), `nudge_days` (`smallint[]`, 0 is Monday), `nudge_tz` (a known time zone). `settings.set` takes them.

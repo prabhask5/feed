@@ -16,6 +16,7 @@ import { ThoughtEntry } from "@/components/feed/thought";
 import { Doodle, Ink } from "@/components/paper/ink";
 import { journal } from "@/lib/client/journal";
 import { placeNames } from "@/lib/client/place-names";
+import { searchIdeas } from "@/lib/client/meaning";
 import { onSearchChanged, searchFor, type SearchResult, warmSearch } from "@/lib/client/search";
 import { underSky } from "@/lib/journal/sky";
 import { toThought } from "@/lib/journal/thought";
@@ -53,11 +54,18 @@ export function SearchScreen() {
     setQueryState(next);
   };
   const [order, setOrder] = useState<Order>("newest");
+  /** By words, on the device; or by ideas (spec 14), which the server answers when meaning is on. */
+  const [mode, setMode] = useState<"words" | "ideas">("words");
+  const [meaning, setMeaning] = useState(false);
+  /** Said when ideas were asked for and the server could not be: words answered instead. */
+  const [fell, setFell] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const [found, setFound] = useState<{
     result: SearchResult;
     thoughts: Thought[];
     query: string;
+    /** In the order of nearness in meaning, and not by year. */
+    nearest?: boolean;
   }>();
   /** Counts up when the journal changes under the search. */
   const [edition, setEdition] = useState(0);
@@ -69,6 +77,9 @@ export function SearchScreen() {
   useEffect(() => {
     setQuery(input.current?.value || (new URLSearchParams(location.search).get("q") ?? ""));
     void warmSearch().then(setIndex);
+    void journal()
+      .then((store) => store.settings())
+      .then((settings) => setMeaning(settings.meaning));
     return onSearchChanged(() => setEdition((n) => n + 1));
   }, []);
   useEffect(() => {
@@ -80,7 +91,21 @@ export function SearchScreen() {
     const text = query.trim();
     if (!text) return setFound(undefined);
     void (async () => {
-      const result = await searchFor(text, order, limit);
+      let result: SearchResult | undefined;
+      let nearest = false;
+      if (mode === "ideas") {
+        // The server reads the words: not at every keystroke, but when the typing rests.
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        if (mine !== asked.current) return;
+        const ids = await searchIdeas(text);
+        if (mine !== asked.current) return;
+        setFell(ids === undefined);
+        if (ids) {
+          result = { total: ids.length, ids, years: new Map() };
+          nearest = true;
+        }
+      }
+      result ??= await searchFor(text, order, limit);
       if (mine !== asked.current) return;
       const [rows, names] = await Promise.all([(await journal()).many(result.ids), placeNames()]);
       if (mine !== asked.current) return;
@@ -90,9 +115,15 @@ export function SearchScreen() {
         const row = byId.get(id);
         return row ? [underSky(toThought(row, names))] : [];
       });
-      setFound({ result, thoughts, query: text });
+      // By ideas, the years are counted from what came back.
+      if (result.years.size === 0)
+        for (const thought of thoughts) {
+          const year = Number(thought.localDate.slice(0, 4));
+          result.years.set(year, (result.years.get(year) ?? 0) + 1);
+        }
+      setFound({ result, thoughts, query: text, nearest });
     })();
-  }, [query, order, limit, edition]);
+  }, [query, order, limit, edition, mode]);
 
   const parsed = useMemo(() => parseQuery(found?.query ?? ""), [found?.query]);
   // The years from the first with an answer to this one, each with how many answered.
@@ -104,9 +135,10 @@ export function SearchScreen() {
   const counts = years.map((year) => found?.result.years.get(year) ?? 0);
   const chart = useMemo(() => bars(counts, { width: 330, height: 56, seed: 7 }), [counts.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // By words the answers are under their years; by ideas they are one list, nearest first.
   const groups = new Map<number, Thought[]>();
   for (const thought of found?.thoughts ?? []) {
-    const year = Number(thought.localDate.slice(0, 4));
+    const year = found?.nearest ? 0 : Number(thought.localDate.slice(0, 4));
     groups.set(year, [...(groups.get(year) ?? []), thought]);
   }
   const pieces = query.split(/\s+/);
@@ -139,6 +171,30 @@ export function SearchScreen() {
           }}
         />
       </div>
+      {meaning && (
+        <div className="search-chips" role="group" aria-label="Search by">
+          {(["words", "ideas"] as const).map((each) => (
+            <button
+              key={each}
+              type="button"
+              className="chip"
+              aria-pressed={mode === each}
+              onClick={() => {
+                setFell(false);
+                setMode(each);
+              }}
+            >
+              {each}
+            </button>
+          ))}
+          {/* Room is kept beside the two for what is said. */}
+          <span className="ideas-said" role="status">
+            {mode === "ideas" && fell
+              ? "Ideas need the server, which cannot be reached: these are by words."
+              : ""}
+          </span>
+        </div>
+      )}
       <div className="search-chips" role="group" aria-label="Filters">
         {FILTERS.map(([filter, label]) => (
           <button
@@ -189,7 +245,11 @@ export function SearchScreen() {
           <span>{years[0]}</span>
           {/* Added when the count is known: a placeholder that grew would move. */}
           {found && (
-            <span key={found.query} role="status">{`${count(found.result.total)} found`}</span>
+            <span key={`${found.query}|${found.nearest}`} role="status">
+              {found.nearest
+                ? `the ${found.thoughts.length} nearest`
+                : `${count(found.result.total)} found`}
+            </span>
           )}
           <span>{years.at(-1)}</span>
         </figcaption>
@@ -208,16 +268,27 @@ export function SearchScreen() {
         ))}
       </div>
       {[...groups].map(([year, thoughts]) => (
-        <section key={year} className="result-year" aria-label={String(year)}>
+        <section
+          key={year}
+          className="result-year"
+          aria-label={year ? String(year) : "Nearest in meaning"}
+        >
           <h2>
-            {year} <span className="margin-count">{count(found?.result.years.get(year) ?? 0)}</span>
+            {year ? (
+              <>
+                {year}{" "}
+                <span className="margin-count">{count(found?.result.years.get(year) ?? 0)}</span>
+              </>
+            ) : (
+              "nearest in meaning"
+            )}
           </h2>
           <ol className="page">
             {thoughts.map((thought) => (
               <ThoughtEntry
                 key={thought.id}
                 thought={thought}
-                marks={highlights(parsed, thought.body)}
+                marks={found?.nearest ? [] : highlights(parsed, thought.body)}
                 sketch={(id) => <Drawn id={id} />}
                 onOpen={(id) => location.assign(`/t/${id}`)}
               />
@@ -225,7 +296,7 @@ export function SearchScreen() {
           </ol>
         </section>
       ))}
-      {found && found.thoughts.length < found.result.total && (
+      {found && !found.nearest && found.thoughts.length < found.result.total && (
         <p>
           <button type="button" className="chip" onClick={() => setLimit((n) => n + PAGE)}>
             more
