@@ -1,9 +1,15 @@
 "use client";
 
+import { lazy, Suspense } from "react";
 import { Shell } from "@/components/ui/shell";
 import { type Screen } from "@/lib/look";
 import { DrawingSpecimen, PadSpecimen } from "./drawing";
 import { Lock, Places, Search, SketchPad, TypeSpecimen, YearBook } from "./screens";
+
+// The almanac is the journal's own, with its counting: only its two screens fetch it.
+const AlmanacSpecimen = lazy(() =>
+  import("./almanac").then((m) => ({ default: m.AlmanacSpecimen })),
+);
 
 /** One screen of the design, on the demo archive. */
 export function ScreenView({ screen }: { screen: Screen }) {
@@ -17,6 +23,11 @@ export function ScreenView({ screen }: { screen: Screen }) {
       {screen === "type" && <TypeSpecimen />}
       {screen === "drawing" && <DrawingSpecimen />}
       {screen === "pad" && <PadSpecimen />}
+      {(screen === "life" || screen === "yearbook") && (
+        <Suspense>
+          <AlmanacSpecimen book={screen === "yearbook"} />
+        </Suspense>
+      )}
     </Shell>
   );
 }

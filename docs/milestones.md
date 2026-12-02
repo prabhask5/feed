@@ -113,7 +113,7 @@ Specs: 11
 
 Specs: 12
 
-- [ ] Life page and year books with every statistic, drawn charts with accessible tables, incremental caching, parity with SQL
+- [x] Life page and year books with every statistic, drawn charts with accessible tables, incremental caching, parity with SQL (`tests/unit/almanac.test.ts`, `tests/unit/almanac-keeper.test.ts`, `tests/db/almanac.test.ts`, `tests/e2e/almanac.spec.ts`)
 - [ ] Visual baselines and budgets
 - [ ] Cleanup pass
 

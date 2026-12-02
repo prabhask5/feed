@@ -11,7 +11,7 @@ export function journal(): Promise<Store> {
 }
 
 /** Tells the sync worker there may be something to do. */
-export function kick(kind: "wrote" | "visible" | "hidden" | "online" = "wrote"): void {
+export function kick(kind: "wrote" | "visible" | "hidden" | "online" | "offline" = "wrote"): void {
   tabs?.postMessage({ kind });
 }
 
@@ -21,11 +21,14 @@ export function startSync(): () => void {
   const worker = new Worker("/workers/sync.js");
   const onVisibility = () => kick(document.visibilityState === "visible" ? "visible" : "hidden");
   const onOnline = () => kick("online");
+  const onOffline = () => kick("offline");
   document.addEventListener("visibilitychange", onVisibility);
   addEventListener("online", onOnline);
+  addEventListener("offline", onOffline);
   return () => {
     document.removeEventListener("visibilitychange", onVisibility);
     removeEventListener("online", onOnline);
+    removeEventListener("offline", onOffline);
     worker.terminate();
     tabs?.close();
     tabs = undefined;

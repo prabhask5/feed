@@ -184,11 +184,13 @@ async function measure(): Promise<void> {
       if (of.kinds[from + i] !== THOUGHT || known.has(day)) continue;
       [oldest, newest] = [Math.min(oldest, day), Math.max(newest, day)];
     }
-    if (newest >= oldest) {
-      const days = await source.thoughts(oldest, newest);
-      if (mine !== run) return;
-      learn(days);
-    }
+    // Nothing here was unmeasured: the rows went to the page with these heights already in
+    // them, and there is nothing to add. (When the feed is counted again and most days are
+    // as they were, that is nearly every stretch.)
+    if (newest < oldest) continue;
+    const days = await source.thoughts(oldest, newest);
+    if (mine !== run) return;
+    learn(days);
     for (let i = 0; i < heights.length; i++) {
       if (of.kinds[from + i] !== THOUGHT) continue;
       const height = known.get(of.values[from + i] as number)?.[of.counts[from + i] as number];
@@ -248,10 +250,18 @@ async function round(): Promise<void> {
   pending = undefined;
   if (!source || ids === undefined) return;
   const recount = async () => {
-    // Many thoughts, or nobody can say which: everything is counted and measured again.
+    // Many thoughts, or nobody can say which: everything is counted again. What was measured
+    // of a day is kept if the day has as many thoughts as it had: a first sync brings a
+    // lifetime in hundreds of pages, and measuring all of it afresh at each would leave the
+    // feed on rough heights for as long as the sync lasts and some seconds after. (A day whose
+    // thoughts changed and not their number is put right by the page, which measures what it draws.)
+    const before = counts;
     counts = await (source as Source).counts();
-    known = new Map();
-    idsOf.clear();
+    for (const day of [...known.keys()]) {
+      if (before.get(day) === counts.get(day)) continue;
+      known.delete(day);
+      idsOf.delete(day);
+    }
     return send(null);
   };
   if (ids === null || !source.byIds || !source.idsOf) return recount();

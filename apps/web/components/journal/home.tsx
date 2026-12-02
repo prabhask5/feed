@@ -364,12 +364,19 @@ export function Home() {
             {words}
           </p>
         )}
-        {/* Beside the note, in room of their own: the ways into the rest of the journal. */}
-        {/* Where the note is when it has nothing to say: an offer, in its own room. */}
-        {past && waiting === 0 && !words && (
+      </div>
+      {/* Under the note, on a line of their own (beside it they ran into what it says on a
+          phone): the ways into the rest of the journal, and what today's date once held. */}
+      <div className="ways-line">
+        {past && (
           <p className="past">
-            <a className="leave" href="/explore?door=today">
-              {`on this day, ${past === 1 ? "a year" : `${past} years`} ago`}
+            {/* Short, so that it and the ways beside it fit a phone; said in full to whoever asks. */}
+            <a
+              className="leave"
+              href="/explore?door=today"
+              aria-label={`on this day, ${past === 1 ? "a year" : `${past} years`} ago`}
+            >
+              on this day
             </a>
             <button type="button" className="leave" aria-label="Not today" onClick={notToday}>
               ×
@@ -382,6 +389,9 @@ export function Home() {
           </a>
           <a className="leave" href="/explore">
             explore
+          </a>
+          <a className="leave" href="/almanac">
+            almanac
           </a>
         </p>
       </div>

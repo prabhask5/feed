@@ -10,16 +10,21 @@ export function today(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** The thoughts of today's date in each earlier year that has any, the most recent year first. */
+/**
+ * The thoughts of today's date in each earlier year that has any, the most recent year first.
+ * Asked a year at a time, of that one day: the journal's page asks this while it is being
+ * used, and must not be made to read through every day of a lifetime to answer it.
+ */
 export async function onThisDay(date = today()): Promise<{ year: number; rows: ThoughtRow[] }[]> {
   const store = await journal();
-  const years = [...(await store.dayCounts()).keys()]
-    .filter((day) => day.slice(5) === date.slice(5) && day < date)
-    .map((day) => Number(day.slice(0, 4)))
-    .sort((a, b) => b - a);
-  return Promise.all(
-    years.map(async (year) => ({ year, rows: await store.day(`${year}${date.slice(4)}`) })),
-  );
+  const first = await store.firstDate();
+  if (!first) return [];
+  const found: { year: number; rows: ThoughtRow[] }[] = [];
+  for (let year = Number(date.slice(0, 4)) - 1; year >= Number(first.slice(0, 4)); year--) {
+    const rows = await store.day(`${year}${date.slice(4)}`);
+    if (rows.length > 0) found.push({ year, rows });
+  }
+  return found;
 }
 
 /**

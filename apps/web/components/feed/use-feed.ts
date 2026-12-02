@@ -317,7 +317,12 @@ export function useFeed(
       setWaiting(0);
       setRows(fresh);
       setPinned(data.pinned);
-      onChange.current?.(old ? (data.changed ?? []) : null);
+      // Everything was counted again (no days are named): if there are fewer thoughts than
+      // there were, one has gone for good somewhere and what was read of the days is stale.
+      // (A first sync counts again at every page, and only ever adds: nothing is read again.)
+      const fewer =
+        old !== undefined && data.changed === null && thoughtsIn(fresh) < thoughtsIn(old);
+      onChange.current?.(old && !fewer ? (data.changed ?? []) : null);
       look();
     },
     [look, mark, position],
@@ -601,6 +606,13 @@ function sameRow(
     return day + within;
   }
   return was.size === 0 ? 0 : undefined;
+}
+
+/** How many thoughts a set of rows has. */
+function thoughtsIn(rows: Rows): number {
+  let count = 0;
+  for (let i = 0; i < rows.kinds.length; i++) if (rows.kinds[i] === THOUGHT) count++;
+  return count;
 }
 
 /**

@@ -26,6 +26,8 @@ export const SCREENS = {
   lock: "Lock screen",
   drawing: "A drawing, as kept and drawn",
   pad: "The pad a sketch is drawn on",
+  life: "The almanac: a life",
+  yearbook: "The almanac: a year book, as built",
   type: "Type specimen",
 } as const;
 

@@ -29,13 +29,41 @@ async function access(fresh: boolean): Promise<Access | null> {
 
 async function lead(): Promise<void> {
   const store = await Store.open();
-  const sync = new Sync(store, supabaseTransport(access), { online: () => navigator.onLine });
+  // Whether there is a network. The worker's own `navigator.onLine` is believed when it says
+  // yes, and at once when it says no: nothing is sent into a network that has just gone. But
+  // it is not always kept up (in Firefox under Playwright it stays "no" after the network
+  // is back), so a page's word that the network has returned is believed too, when the page
+  // said so after this worker last saw the network for itself. A page's word that it has
+  // gone is believed until a page, or the worker, sees it again.
+  let [seenAt, pageOnlineAt, pageOffline] = [navigator.onLine ? Date.now() : 0, 0, false];
+  const look = () => {
+    if (navigator.onLine) seenAt = Date.now();
+  };
+  setInterval(look, 1000);
+  const isOnline = () => {
+    look();
+    if (pageOffline) return false;
+    return navigator.onLine || pageOnlineAt > seenAt;
+  };
+  const sync = new Sync(store, supabaseTransport(access), { online: isOnline });
   const kick = () => void sync.kick();
   // Any tab that wrote something, came back to the screen or found the network says so here.
   const tabs = new BroadcastChannel("feed-sync");
   let hearing: (() => void) | undefined;
   tabs.addEventListener("message", (event: MessageEvent<{ kind: string }>) => {
-    if (event.data.kind === "visible" && navigator.onLine) hearing ??= listen(access, kick);
+    if (event.data.kind === "online") {
+      // (If the worker sees the network too, its own sight is as new as this word, and is what counts.)
+      [pageOnlineAt, pageOffline] = [Date.now(), false];
+      look();
+    }
+    if (event.data.kind === "offline") {
+      pageOffline = true;
+      hearing?.();
+      hearing = undefined;
+      return;
+    }
+    if ((event.data.kind === "visible" || event.data.kind === "online") && isOnline())
+      hearing ??= listen(access, kick);
     if (event.data.kind === "hidden") {
       // The server is listened to only while the app is on screen.
       hearing?.();
@@ -52,6 +80,7 @@ async function lead(): Promise<void> {
   });
   // With no network nothing is tried, and the server is not listened for.
   self.addEventListener("online", () => {
+    pageOffline = false;
     hearing ??= listen(access, kick);
     kick();
   });
@@ -59,7 +88,7 @@ async function lead(): Promise<void> {
     hearing?.();
     hearing = undefined;
   });
-  if (navigator.onLine) hearing = listen(access, kick);
+  if (isOnline()) hearing = listen(access, kick);
   kick();
 }
 

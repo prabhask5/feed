@@ -156,7 +156,7 @@ export class SearchKeeper {
       places: Object.fromEntries(this.places),
     };
     entries.set("meta", kept);
-    await this.store.keep(entries, afresh);
+    await this.store.keep(entries, afresh ? ["words:", "chunk:", "meta"] : []);
   }
 
   /** When the thoughts that answer a query were written (for the clock and the word lens). */

@@ -1453,10 +1453,10 @@
 }
 
 /* ── The doorways (spec 11) ──────────────────────────────────────────────── */
-.sketchbook .note-line {
+.sketchbook .ways-line {
   position: relative;
+  height: 44px;
 }
-/* Beside the note and over nothing: what appears here pushes nothing. */
 .sketchbook .ways {
   position: absolute;
   top: 0;
@@ -1469,6 +1469,7 @@
   margin: 0;
   white-space: nowrap;
 }
+/* What today's date once held: offered at the line's other end, in room that is always there. */
 .sketchbook .past {
   position: absolute;
   top: 0;
@@ -1588,4 +1589,84 @@
   margin: var(--line) 0 calc(var(--line) * 2);
   padding-left: 0.9rem;
   border-left: 2px dotted var(--graphite);
+}
+
+/* ── The almanac (spec 12) ───────────────────────────────────────────────── */
+.sketchbook .almanac h2 {
+  margin: calc(var(--line) * 1.5) 0 var(--line);
+  font-size: 1.6rem;
+  line-height: 48px;
+}
+.sketchbook .almanac h3 {
+  margin: var(--line) 0 0;
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--graphite);
+}
+.sketchbook .almanac figure {
+  margin: 0;
+  color: var(--graphite);
+}
+.sketchbook .almanac figcaption {
+  display: flex;
+  justify-content: space-between;
+  max-width: 330px;
+  font-family: var(--font-hand);
+  font-size: 1.05rem;
+}
+.sketchbook .ledger {
+  margin: 0;
+}
+.sketchbook .ledger > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.2rem 0;
+  border-bottom: 1px dotted color-mix(in srgb, var(--graphite) 50%, transparent);
+}
+.sketchbook .ledger dt {
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  color: var(--graphite);
+}
+.sketchbook .ledger dd {
+  margin: 0;
+  text-align: right;
+}
+.sketchbook .life-calendar .weeks svg {
+  width: 100%;
+  max-width: 34rem;
+  height: auto;
+}
+.sketchbook .life-calendar .pressable {
+  cursor: pointer;
+}
+.sketchbook .rhythms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--line) 2rem;
+}
+.sketchbook .almanac-said {
+  margin: 0 0 var(--line);
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  color: var(--graphite);
+}
+.sketchbook .tag-years {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sketchbook .page-turns {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: calc(var(--line) * 2);
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+}
+.sketchbook .per-year .histogram-year {
+  display: block;
 }

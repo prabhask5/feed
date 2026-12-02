@@ -599,6 +599,21 @@ export class Store {
     );
   }
 
+  /** The date of the oldest page that has a thought, or nothing when there are none. */
+  firstDate(): Promise<string | undefined> {
+    return transact(
+      this.db,
+      [S.thoughts],
+      "readonly",
+      (stores) =>
+        new Promise<string | undefined>((resolve, reject) => {
+          const walk = (stores[S.thoughts] as IDBObjectStore).index("page_at").openKeyCursor();
+          walk.onerror = () => reject(walk.error);
+          walk.onsuccess = () => resolve((walk.result?.key as [string, string] | undefined)?.[0]);
+        }),
+    );
+  }
+
   /** The greatest `changed` number any thought here has; 0 when none has one. */
   lastChanged(): Promise<number> {
     return transact(
@@ -701,11 +716,15 @@ export class Store {
     );
   }
 
-  /** Keeps values under their keys, all or none. `clear`: everything kept before goes first. */
-  async keep(entries: Map<string, unknown>, clear = false): Promise<void> {
+  /**
+   * Keeps values under their keys, all or none. `clear`: everything kept before under keys
+   * that begin with one of these goes first. (Several things are kept here, each under its
+   * own beginnings; one being made afresh leaves the others alone.)
+   */
+  async keep(entries: Map<string, unknown>, clear: readonly string[] = []): Promise<void> {
     await transact(this.db, [S.search], "readwrite", async (stores) => {
       const search = stores[S.search] as IDBObjectStore;
-      if (clear) search.clear();
+      for (const prefix of clear) search.delete(IDBKeyRange.bound(prefix, `${prefix}\uffff`));
       for (const [key, value] of entries) search.put(value, key);
     });
   }

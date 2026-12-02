@@ -47,7 +47,7 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
   test.setTimeout(600_000);
   await signIn(page);
   await page.addInitScript(() => {
-    const seen = { first: 0, longest: 0 };
+    const seen = { first: 0, longest: 0, slow: [] as string[] };
     (window as unknown as { seen: typeof seen }).seen = seen;
     new MutationObserver((_, observer) => {
       if (document.querySelector(".days .thought")) {
@@ -57,6 +57,35 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
           for (const entry of list.getEntries())
             seen.longest = Math.max(seen.longest, entry.duration);
         }).observe({ type: "longtask" });
+        // What a long frame was made of, for whoever has to find out why: the scripts that
+        // ran in it, how long each took, and how much of the frame was style and layout.
+        if (PerformanceObserver.supportedEntryTypes.includes("long-animation-frame")) {
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as unknown as {
+              startTime: number;
+              duration: number;
+              styleAndLayoutStart: number;
+              scripts: {
+                invoker: string;
+                sourceURL: string;
+                sourceFunctionName: string;
+                duration: number;
+                forcedStyleAndLayoutDuration: number;
+              }[];
+            }[]) {
+              if (entry.duration < 50 || seen.slow.length >= 6) continue;
+              const scripts = entry.scripts
+                .map(
+                  (script) =>
+                    `${script.invoker}>${script.sourceURL.split("/").pop()}:${script.sourceFunctionName} ${Math.round(script.duration)}ms (layout ${Math.round(script.forcedStyleAndLayoutDuration)})`,
+                )
+                .join("; ");
+              seen.slow.push(
+                `${Math.round(entry.duration)}ms at ${Math.round(entry.startTime)}: ${scripts || "no script"}; style+layout ${Math.round(entry.startTime + entry.duration - entry.styleAndLayoutStart)}ms`,
+              );
+            }
+          }).observe({ type: "long-animation-frame" });
+        }
       }
     }).observe(document, { childList: true, subtree: true });
   });
@@ -89,10 +118,12 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
   await expect(page.locator(".sync-note")).toHaveAttribute("data-state", "ready");
   await expect(newest).toContainText("Thought 0, one of a great many.");
   await expect(page.getByLabel("what’s on your mind")).toBeFocused();
-  const longest = await page.evaluate(
-    () => (window as unknown as { seen: { longest: number } }).seen.longest,
+  const { longest, slow } = await page.evaluate(
+    () => (window as unknown as { seen: { longest: number; slow: string[] } }).seen,
   );
-  expect(longest).toBeLessThanOrEqual(budgets.frames.longTaskMs);
+  expect(longest, `long frames: ${slow.join(" | ")}`).toBeLessThanOrEqual(
+    budgets.frames.longTaskMs,
+  );
 
   // And the feed on those 200,000, read from the device a few rows at a time: a fling
   // through it is held to the same budgets as the demo's.

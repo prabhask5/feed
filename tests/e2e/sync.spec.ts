@@ -217,6 +217,10 @@ test("what is written on one device appears on another that is open, when the ow
   await expect(note(page)).toHaveText("");
   const desk = await secondDevice(page, "The desk");
   await expect(latest(desk.page).getByText(`Already here. ${mark}`)).toBeVisible();
+  // For a second and a half after the owner stamps a thought, what comes onto the page is
+  // taken to be their own and is shown at once. This is about what comes after that; a quick
+  // machine has the desk writing well within it.
+  await page.waitForTimeout(1600);
 
   await stamp(desk.page, `From the desk. ${mark}`);
   // The phone hears of it by itself, and moves nothing until it is asked to.
