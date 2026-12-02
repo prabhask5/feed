@@ -52,8 +52,9 @@ async function lead(): Promise<void> {
   let hearing: (() => void) | undefined;
   tabs.addEventListener("message", (event: MessageEvent<{ kind: string }>) => {
     if (event.data.kind === "online") {
+      // (If the worker sees the network too, its own sight is as new as this word, and is what counts.)
+      [pageOnlineAt, pageOffline] = [Date.now(), false];
       look();
-      [pageOnlineAt, pageOffline] = [Date.now() + 1, false];
     }
     if (event.data.kind === "offline") {
       pageOffline = true;

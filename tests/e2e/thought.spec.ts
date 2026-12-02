@@ -199,7 +199,8 @@ test("a thought thrown away can be taken back from a note, or from the trash, or
   // The other device loses it too, and has the one that was taken back.
   const show = other.getByRole("button", { name: /from another device: show/ });
   await expect(async () => {
-    if (await show.isVisible()) await show.click();
+    // (The note may go by itself between being seen and being pressed: the press is not waited on.)
+    if (await show.isVisible()) await show.click({ timeout: 1000 }).catch(() => {});
     await expect(thought(other, "Deleted for good.")).toHaveCount(0, { timeout: 1000 });
     await expect(thought(other, "Kept in the end.")).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 30_000 });
@@ -234,7 +235,8 @@ test("a device that was away while a thought was deleted for good loses it when 
   await away.setOffline(false);
   const show = other.getByRole("button", { name: /from another device: show/ });
   await expect(async () => {
-    if (await show.isVisible()) await show.click();
+    // (The note may go by itself between being seen and being pressed: the press is not waited on.)
+    if (await show.isVisible()) await show.click({ timeout: 1000 }).catch(() => {});
     await expect(thought(other, "Gone while away.")).toHaveCount(0, { timeout: 1000 });
   }).toPass({ timeout: 40_000 });
   // The thoughts either side of it are there, each once.
