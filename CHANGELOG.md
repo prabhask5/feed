@@ -20,6 +20,8 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - A lock on each device: after five minutes away Feed asks for the passcode again, checks it without the network, and can be opened with Face ID or Touch ID instead.
 - The journal can be written in. A thought is saved on the device the moment it is stamped, with or without a network, and reaches the server exactly once; other devices show it when asked.
 - The journal's page is the whole sketchbook: every day you have written, with its heading and moon, the months, the quiet gaps and each year's title page, the ruler, the calendar and the pinned strip, on your own thoughts.
+- A thought you began and did not stamp is still in the composer the next time you open Feed.
+- A thought can be given the moment it was really written, and goes on that day's page.
 - Feed opens and works with no network after one launch, and a new edition takes over the next time it is opened, never in the middle of a session.
 - Night: black paper, following the system setting.
 - An installable app: a drawn icon, launch images for iPhone and iPad, and a service worker, so Feed opens with no network after one visit.

@@ -9,11 +9,11 @@ From tapping the Home Screen icon (app not in memory, unlocked) to a focused tex
 ## The composer
 
 - A blank scrap at the top of today's page; the hint line in pencil ("what's on your mind" or a prompt, spec 13).
-- Plain text, multi-line, auto-growing. Line breaks kept. No formatting toolbar; `*emphasis*` and `#tags` are recognized and drawn (emphasis as a pencil underline, tags in red pencil), nothing else is markup.
+- Plain text, multi-line, auto-growing. Line breaks kept. No formatting toolbar; `*emphasis*` and `#tags` are recognized and drawn (emphasis as a pencil underline, tags in red pencil), nothing else is markup. Emphasis is one line's words between two stars with no space just inside them (`2 * 3 * 4` is arithmetic); a tag is what the whole journal calls a tag (spec 04: the `#` of a link is not one). Everything else, HTML included, is shown as the characters it is.
 - A pencil toggle switches the scrap to sketch mode (spec 09); a thought can have both text and a sketch.
 - **Stamp** button (and ⌘/Ctrl+Enter): saves. The stamp animation runs (spec 03), the thought joins today's page, the composer clears and keeps focus for the next thought.
-- **Draft** is saved to IndexedDB on every change (debounced 300 ms), so a half-written thought survives the app being killed; it is restored into the composer on the next launch.
-- A small "place" chip on the scrap shows the place that will be stamped (spec 10), tappable to change or remove it for this thought; a "time" chip allows backdating (date and time picker drawn as a desk calendar and clock).
+- **Draft** is saved to IndexedDB on every change (debounced 300 ms), so a half-written thought survives the app being killed; it is restored into the composer on the next launch. It is kept at once, without waiting for the pause, when the app is put away. The draft is the device's own and is sent nowhere. Stamping takes it away in the same transaction that saves the thought, so a thought is never both. **The room it needs**: the composer grows with its text, and a composer that grew after the page was painted would push the feed down, so the height the draft took is kept in `localStorage` and given to the composer by a script before the first paint; the text arrives into room that is already there. If the owner starts writing before the draft is back, what they write stays.
+- A small "place" chip on the scrap shows the place that will be stamped (spec 10), tappable to change or remove it for this thought; a "time" chip allows backdating (date and time picker drawn as a desk calendar and clock). Built so far: the time chip, which says "now" and opens a sheet with a day and a time (the browser's own fields, until the desk calendar and clock are drawn); a moment that has not come is refused; the chip then says the moment ("15 Jan 2026, 08:30") and goes back to "now" after the stamp. The place chip comes with places (spec 10).
 
 ## What gets stamped
 
@@ -35,10 +35,10 @@ From tapping the Home Screen icon (app not in memory, unlocked) to a focused tex
 
 ## Acceptance criteria
 
-- [ ] Time to cursor budgets met (cold and warm launch, performance tests on WebKit iPhone profile; real-device numbers recorded by hand in CLAUDE.md §5).
-- [ ] Stamp saves text, time zone, place and time; the composer is ready for the next thought within 100 ms (e2e with timing).
-- [ ] Draft survives a killed context and is restored (e2e).
-- [ ] Backdating moves the thought to the right page (e2e).
+- [x] Time to cursor budgets met (cold and warm launch, performance tests on WebKit iPhone profile; real-device numbers recorded by hand in CLAUDE.md §5). (`tests/perf/journal.spec.ts` on the journal's page with the lock, a draft and thoughts on the device, and `tests/perf/feed.spec.ts` on the demo: Chromium with the iPhone's screen and the processor slowed four times, the only engine that can slow it. The real-device numbers are the owner's to take)
+- [x] Stamp saves text, time zone, place and time; the composer is ready for the next thought within 100 ms (e2e with timing). (`tests/e2e/composer.spec.ts` "a stamp saves the words"; the place comes with spec 10)
+- [x] Draft survives a killed context and is restored (e2e). (`tests/e2e/composer.spec.ts` "a thought begun and not stamped"; `tests/unit/local.test.ts`)
+- [x] Backdating moves the thought to the right page (e2e). (`tests/e2e/composer.spec.ts` "a thought can be given the moment it was written")
 - [ ] Edit creates a revision and shows the mark; revision diff renders (e2e).
 - [ ] Delete, Undo, trash restore, delete forever, 30-day purge (e2e + db test of the purge job).
-- [ ] Emphasis and tags render; nothing else is interpreted as markup, including HTML (e2e with an XSS fixture).
+- [x] Emphasis and tags render; nothing else is interpreted as markup, including HTML (e2e with an XSS fixture). (`tests/e2e/composer.spec.ts` "emphasis and tags are drawn"; `tests/unit/parity.test.ts` "where the tags are")

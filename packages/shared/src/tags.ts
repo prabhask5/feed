@@ -22,3 +22,16 @@ export function tagsOf(body: string): string[] {
   }
   return tags;
 }
+
+/**
+ * Where the tags of a text are: the place of each `#tag`, from its `#` to its end. What
+ * draws a thought marks these, and nothing else that happens to have a `#` in it.
+ */
+export function tagSpans(body: string): [start: number, end: number][] {
+  const spans: [number, number][] = [];
+  for (const match of body.matchAll(TAG)) {
+    const end = match.index + match[0].length;
+    spans.push([end - (match[1] as string).length - 1, end]);
+  }
+  return spans;
+}

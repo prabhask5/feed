@@ -7,21 +7,42 @@ export function Composer({
   draft = "",
   onStamp,
   tools,
+  onChange,
 }: {
   draft?: string;
   onStamp: (text: string) => void;
   /** What sits beside the Stamp button: the place, the moment, the way to a sketch. */
   tools?: ReactNode;
+  /** Called with what is in the field whenever the owner changes it, and how tall the field then is. */
+  onChange?: (text: string, height: number) => void;
 }) {
   const [text, setText] = useState("");
-  // A draft is restored after the page is on screen: the shell the server sends holds no thought.
-  useEffect(() => setText(draft), [draft]);
+  const touched = useRef(false);
+  // A draft is restored after the page is on screen: the shell the server sends holds no
+  // thought. If the owner has begun to write in the meantime, what they wrote stays.
+  useEffect(() => {
+    if (!touched.current) setText(draft);
+  }, [draft]);
   const field = useRef<HTMLTextAreaElement>(null);
+  const grow = useRef<HTMLDivElement>(null);
+
+  const change = (next: string) => {
+    touched.current = true;
+    setText(next);
+  };
+  // Told once the field has been drawn with the new text, so that its height is the new one.
+  const told = useRef(onChange);
+  useEffect(() => {
+    told.current = onChange;
+  });
+  useEffect(() => {
+    if (touched.current) told.current?.(text, grow.current?.getBoundingClientRect().height ?? 0);
+  }, [text]);
 
   const stampIt = () => {
     if (!text.trim()) return;
     onStamp(text.trim());
-    setText("");
+    change("");
     field.current?.focus();
   };
 
@@ -37,7 +58,7 @@ export function Composer({
         what&rsquo;s on your mind
       </label>
       {/* The field grows with what is written: an unseen copy of the text gives it its height. */}
-      <div className="grow" data-text={text}>
+      <div className="grow" ref={grow} data-text={text}>
         <textarea
           id="thought"
           ref={field}
@@ -45,7 +66,7 @@ export function Composer({
           autoFocus
           rows={3}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => change(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) stampIt();
           }}

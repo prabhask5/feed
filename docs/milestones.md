@@ -76,7 +76,7 @@ Specs: 06, 16 (offline, updates, storage persistence)
 
 Specs: 08, 07 (on real data)
 
-- [ ] Composer: time to cursor budgets, drafts, tags and emphasis, stamp, backdating
+- [x] Composer: time to cursor budgets, drafts, tags and emphasis, stamp, backdating (`tests/e2e/composer.spec.ts`; `tests/perf/journal.spec.ts`)
 - [ ] Thought view, edit with revisions and diff, delete/Undo/trash/purge, swipe and long-press actions, pin
 - [ ] Feed on real synced data with every spec 07 criterion; scroll restoration
 - [ ] Cleanup pass

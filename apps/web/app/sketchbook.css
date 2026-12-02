@@ -149,7 +149,8 @@
 }
 .sketchbook .grow {
   display: grid;
-  min-height: calc(var(--line) * 3);
+  /* Three lines; or the height of the draft that is about to be put back (lib/client/draft.ts). */
+  min-height: max(calc(var(--line) * 3), var(--draft-height, 0px));
 }
 .sketchbook .grow::after {
   content: attr(data-text) " ";
@@ -1127,4 +1128,39 @@
 /* A thought that has not been read from the device yet: its room, and nothing in it. */
 .sketchbook .thought-waiting {
   list-style: none;
+}
+
+/* ── When a thought was written ──────────────────────────────────────────── */
+.sketchbook button.chip {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.sketchbook .when h2 {
+  margin: 0 0 1rem;
+  font: 400 1.7rem/1.2 var(--font-hand);
+}
+.sketchbook .when label {
+  display: block;
+  margin-bottom: 1rem;
+}
+.sketchbook .when label span {
+  display: block;
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  color: var(--graphite);
+}
+.sketchbook .when-said {
+  min-height: var(--line);
+  margin: 0 0 0.5rem;
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  color: var(--accent);
+}
+.sketchbook .when-keys {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 0;
 }
