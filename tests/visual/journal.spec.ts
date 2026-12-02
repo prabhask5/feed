@@ -148,7 +148,9 @@ const door =
 const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   // The journal itself, with a pinned thought, an answer and a sketch on its pages.
   journal: async (page) => {
-    await expect(page.locator(".days .thought").first()).toBeVisible();
+    // (The feed's worker starts when the page is at rest, which can be three seconds after it
+    // says it is ready: longer than an expectation waits by itself.)
+    await expect(page.locator(".days .thought").first()).toBeVisible({ timeout: 20_000 });
   },
   // A phrase, and a word written without its accent: both are marked where they are.
   "search-highlights": async (page) => {
@@ -208,6 +210,9 @@ for (const theme of ["day", "night"] as const) {
         await expect(page.locator(".sync-note")).toHaveAttribute("data-state", "ready", {
           timeout: 30_000,
         });
+        // Every one of these has the journal's page under it or before it: its thoughts are
+        // on it before anything else is asked.
+        await expect(page.locator(".days .thought").first()).toBeVisible({ timeout: 20_000 });
         await open(page);
         await page.addStyleTag({
           content: ".scrubber:not(:focus-visible) { visibility: hidden !important; }",

@@ -4,7 +4,15 @@
 // of each; only the rows near the window are in the DOM, inside a spacer as tall as the whole
 // feed. What the browser then measures of a rendered row replaces the worker's figure, and a
 // change above the window is taken up by scrolling, so that nothing on screen moves.
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  startTransition,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { type Thought } from "@feed/shared";
 import { atRest } from "@/lib/client/rest";
 import {
@@ -315,15 +323,25 @@ export function useFeed(
       s.measured = measured;
       s.held = undefined;
       setWaiting(0);
-      setRows(fresh);
-      setPinned(data.pinned);
+      // The very first rows are drawn as a transition: there is nothing on the page for them
+      // to disagree with, and React may then draw them a few milliseconds at a time. Drawn
+      // in one go they were a single task of fifty to seventy milliseconds on a slow machine,
+      // just after the page had loaded (CLAUDE.md §5).
+      const first = !old || old.kinds.length === 0;
+      const draw = () => {
+        setRows(fresh);
+        setPinned(data.pinned);
+        if (first) look();
+      };
+      if (first) startTransition(draw);
+      else draw();
       // Everything was counted again (no days are named): if there are fewer thoughts than
       // there were, one has gone for good somewhere and what was read of the days is stale.
       // (A first sync counts again at every page, and only ever adds: nothing is read again.)
       const fewer =
         old !== undefined && data.changed === null && thoughtsIn(fresh) < thoughtsIn(old);
       onChange.current?.(old && !fewer ? (data.changed ?? []) : null);
-      look();
+      if (!first) look();
     },
     [look, mark, position],
   );
