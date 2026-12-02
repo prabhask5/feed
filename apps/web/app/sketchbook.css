@@ -1406,3 +1406,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.sketchbook .weather-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-left: 0.5rem;
+  font-family: var(--font-hand);
+  font-size: 1rem;
+  color: var(--graphite);
+  vertical-align: middle;
+}

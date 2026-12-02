@@ -316,8 +316,7 @@ export function useFeed(
       setWaiting(0);
       setRows(fresh);
       setPinned(data.pinned);
-      // (Null from the worker is "any of them": everything was counted again.)
-      onChange.current?.(old && data.changed !== null ? (data.changed ?? []) : null);
+      onChange.current?.(old ? (data.changed ?? []) : null);
       look();
     },
     [look, mark, position],

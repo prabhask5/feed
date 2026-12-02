@@ -19,7 +19,7 @@ import { type FeedSource } from "@/lib/feed/protocol";
 import { DAY, GAP, MONTH, rowOfDay, THOUGHT, YEAR } from "@/lib/feed/rows";
 import { underSky } from "@/lib/journal/sky";
 import { toThought } from "@/lib/journal/thought";
-import { placeNames } from "@/lib/client/place-names";
+import { placeNames, refreshPlaceNames } from "@/lib/client/place-names";
 import { stampDate } from "@/lib/demo/words";
 import { Calendar } from "./calendar";
 import { Composer } from "./composer";
@@ -147,6 +147,31 @@ export function Feed({
       return true;
     },
   });
+  /** Counts up when a place is renamed or forgotten: the days in the window are read again. */
+  const [renamed, setRenamed] = useState(0);
+  // A place renamed or forgotten: no thought has changed and no row has moved, but the
+  // thoughts drawn are read again, with the names as they now are.
+  useEffect(() => {
+    if (!journal) return;
+    let stop: (() => void) | undefined;
+    let wanted = true;
+    void openJournal().then((store) => {
+      if (!wanted) return;
+      stop = store.onPlaces(
+        () =>
+          void refreshPlaceNames().then(() => {
+            for (const day of days.current.keys()) stale.current.add(day);
+            setRenamed((n) => n + 1);
+          }),
+      );
+    });
+    return () => {
+      wanted = false;
+      stop?.();
+    };
+    // Only whether this is the journal matters, and that does not change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [journal !== undefined]);
   const [mine, setMine] = useState<Thought[]>([]);
   const [turned, setTurned] = useState<number>();
 
@@ -272,7 +297,7 @@ export function Feed({
     void read(wanted);
     // `journal` is the same for as long as the page is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, first, last, read]);
+  }, [rows, first, last, read, renamed]);
 
   // What is about to scroll into view is drawn while the page is idle (spec 03).
   useEffect(() => {

@@ -1,3 +1,5 @@
+import type { WeatherKind } from "./weather.ts";
+
 /** Where a thought was written from. */
 export type ThoughtSource = "app" | "shortcut" | "api";
 
@@ -23,6 +25,8 @@ export interface Thought {
   source: ThoughtSource;
   /** Starts at 1 and grows by one with every edit. */
   revision: number;
+  /** The weather where and when it was written, once the server has filled it in (spec 10). */
+  weather?: { kind: WeatherKind; temp_c: number | null };
   /** Written before sunrise or after sunset where it was written, when that is known. */
   afterDark?: boolean;
   /** Edited on two devices that had not heard of each other; both versions are kept. */

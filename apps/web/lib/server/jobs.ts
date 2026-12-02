@@ -1,5 +1,6 @@
 import { getConfig } from "./config";
-import { adminClient } from "./supabase";
+import { fillWeather, type Net, type RefineDb, refinePlaces, type WeatherDb } from "./outside";
+import { adminClient, type Db } from "./supabase";
 
 /** How often the server's jobs run. Each does nothing when there is nothing to do. */
 const EVERY_MS = 3_600_000;
@@ -20,9 +21,92 @@ async function purge(): Promise<{ thoughts: number; ops: number } | null> {
   return data as { thoughts: number; ops: number };
 }
 
+const env = (name: string, otherwise: string) => process.env[name]?.trim() || otherwise;
+const net: Net = {
+  fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(15_000) }),
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  now: () => Date.now(),
+};
+
+/** The database as the outside jobs need it: the owner's switches, and the rows to fill. */
+export function outsideDb(db: Db): RefineDb & WeatherDb {
+  const must = <T>(answer: { data: T; error: { message: string } | null }): T => {
+    if (answer.error) throw new Error(answer.error.message);
+    return answer.data;
+  };
+  return {
+    settings: async () =>
+      must(await db.from("fd_settings").select("place_refine, weather").limit(1).maybeSingle()),
+    unrefined: async (limit) =>
+      must(
+        await db
+          .from("fd_places")
+          .select("id, lat, lng")
+          .eq("source", "device")
+          .not("lat", "is", null)
+          .not("lng", "is", null)
+          .order("created_at")
+          .limit(limit),
+      ) ?? [],
+    // Only a place the device named: the owner's own word for one is never replaced.
+    refine: async (id, name) =>
+      void must(
+        await db
+          .from("fd_places")
+          .update({ name, source: "server" })
+          .eq("id", id)
+          .eq("source", "device"),
+      ),
+    keep: async (id) =>
+      void must(
+        await db.from("fd_places").update({ source: "server" }).eq("id", id).eq("source", "device"),
+      ),
+    withoutWeather: async (limit) =>
+      must(
+        await db
+          .from("fd_thoughts")
+          .select("id, lat, lng, written_at")
+          .is("weather", null)
+          .is("deleted_at", null)
+          .not("lat", "is", null)
+          .not("lng", "is", null)
+          .order("written_at", { ascending: false })
+          .limit(limit),
+      ) ?? [],
+    setWeather: async (id, weather) =>
+      void must(await db.from("fd_thoughts").update({ weather }).eq("id", id)),
+  };
+}
+
+/**
+ * Place refinement and weather (spec 10): each asks an outside service, and only when the
+ * owner has switched it on. Off, nothing leaves the server.
+ */
+async function outside(): Promise<string | null> {
+  const config = getConfig();
+  if (!config.configured || !config.supabaseUrl || !config.supabaseServiceRoleKey) return null;
+  const db = outsideDb(
+    adminClient({
+      supabaseUrl: config.supabaseUrl,
+      supabaseServiceRoleKey: config.supabaseServiceRoleKey,
+    }),
+  );
+  const refined = await refinePlaces(db, net, {
+    url: env("FEED_GEOCODER_URL", "https://nominatim.openstreetmap.org"),
+    userAgent: env("FEED_GEOCODER_USER_AGENT", "Feed (self-hosted journal)"),
+  });
+  const weather = await fillWeather(db, net, {
+    forecastUrl: env("FEED_WEATHER_URL", "https://api.open-meteo.com/v1/forecast"),
+    archiveUrl: env("FEED_WEATHER_ARCHIVE_URL", "https://archive-api.open-meteo.com/v1/archive"),
+  });
+  return refined.refined + weather.filled > 0
+    ? `${refined.refined} place(s) refined, ${weather.filled} thought(s) given their weather`
+    : null;
+}
+
 /** Starts the loop: a minute after the server, then every hour. Never throws. */
 export function startJobs(): void {
-  const run = () =>
+  const run = () => {
     void purge().then(
       (done) => {
         if (done && done.thoughts > 0)
@@ -31,6 +115,15 @@ export function startJobs(): void {
       (err: unknown) =>
         console.warn("[jobs] the purge did not run:", err instanceof Error ? err.message : err),
     );
+    void outside().then(
+      (done) => done && console.info(`[jobs] ${done}`),
+      (err: unknown) =>
+        console.warn(
+          "[jobs] place and weather did not run:",
+          err instanceof Error ? err.message : err,
+        ),
+    );
+  };
   setTimeout(run, 60_000).unref();
   setInterval(run, EVERY_MS).unref();
 }

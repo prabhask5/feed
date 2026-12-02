@@ -11,7 +11,7 @@ import { journal, kick } from "@/lib/client/journal";
 import { revisionsOf } from "@/lib/client/revisions";
 import { underSky } from "@/lib/journal/sky";
 import { toThought } from "@/lib/journal/thought";
-import { placeNames } from "@/lib/client/place-names";
+import { placeNames, refreshPlaceNames } from "@/lib/client/place-names";
 import { When } from "./when";
 
 const TIMES = ["", "once", "twice", "three times", "four times", "five times"];
@@ -55,7 +55,9 @@ export function ThoughtSheet({
           setNames(new Map(places));
           setRow(found ?? null);
         });
-      stop = store.onChange(read);
+      const again = () => void refreshPlaceNames().then(read);
+      const stops = [store.onChange(read), store.onPlaces(again)];
+      stop = () => stops.forEach((end) => end());
       read();
     });
     return () => {

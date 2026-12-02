@@ -138,6 +138,7 @@ type Listener = (ids: string[] | null) => void;
 
 export class Store {
   private listeners = new Set<Listener>();
+  private placeListeners = new Set<() => void>();
   private channel: BroadcastChannel | null;
 
   readonly db: IDBDatabase;
@@ -147,8 +148,13 @@ export class Store {
     // Other tabs, and the sync worker, say when they have changed something.
     this.channel =
       typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(`${name}-store`);
-    this.channel?.addEventListener("message", (event: MessageEvent<string[] | null>) =>
-      this.emit(event.data, false),
+    this.channel?.addEventListener(
+      "message",
+      (event: MessageEvent<string[] | null | { places: true }>) => {
+        const said = event.data;
+        if (said && !Array.isArray(said)) this.emitPlaces(false);
+        else this.emit(said, false);
+      },
     );
   }
 
@@ -166,6 +172,20 @@ export class Store {
   onChange(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /**
+   * Calls back when a place is renamed or forgotten, here or in another tab: thoughts written
+   * there read differently, though none of them has changed.
+   */
+  onPlaces(listener: () => void): () => void {
+    this.placeListeners.add(listener);
+    return () => this.placeListeners.delete(listener);
+  }
+
+  private emitPlaces(tell = true): void {
+    for (const listener of this.placeListeners) listener();
+    if (tell) this.channel?.postMessage({ places: true });
   }
 
   private emit(ids: string[] | null, tell = true): void {
@@ -378,8 +398,7 @@ export class Store {
       places.put({ ...place, name: word, source: "owner" });
       queue({ op_id: uuidv7(), kind: "place.rename", id, name: word }, id);
     }, []);
-    // Every thought written there reads differently now.
-    this.emit(null);
+    this.emitPlaces();
   }
 
   /** Forgets where a place is, and where each thought there was written. The name stays. */
@@ -396,7 +415,7 @@ export class Store {
       }
       queue({ op_id: uuidv7(), kind: "place.clear", id }, id);
     }, []);
-    this.emit(null);
+    this.emitPlaces();
   }
 
   /** The settings as the device has them: the server's, or the defaults before a first sync. */
@@ -833,6 +852,7 @@ export class Store {
       S.held,
       S.meta,
     ];
+    let renamed = false;
     const changed = await transact(this.db, names, "readwrite", async (stores) => {
       const thoughts = stores[S.thoughts] as IDBObjectStore;
       const pending = (stores[S.outbox] as IDBObjectStore).index("target");
@@ -866,7 +886,7 @@ export class Store {
         const places = stores[S.places] as IDBObjectStore;
         const have = (await request(places.get(row.id))) as PlaceRow | undefined;
         // A place renamed elsewhere: every thought written there reads differently.
-        if (have && have.name !== row.name) bulk = true;
+        if (have && have.name !== row.name) renamed = true;
         places.put(row);
       }
       // A sketch comes without its strokes: the ones the device already has are kept.
@@ -892,6 +912,7 @@ export class Store {
       if (cursor.initial) meta.put(cursor.initial, "initial");
       return bulk || ids.length > 200 ? null : ids;
     });
+    if (renamed) this.emitPlaces();
     // A few thoughts are named; a page of a first sync is "many".
     if (changed === null || changed.length > 0) this.emit(changed);
     else if (cursor.initial?.done) this.emit([]);

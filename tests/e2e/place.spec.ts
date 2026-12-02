@@ -137,6 +137,23 @@ test("switched on, a thought is stamped with the nearest town; thoughts in the s
     .toBe((await places())[0].id);
   expect(await places()).toHaveLength(1);
 
+  // What the server may ask of others is off until switched on, each by itself.
+  expect((await db.query("select place_refine, weather from fd_settings")).rows).toEqual([
+    { place_refine: false, weather: false },
+  ]);
+  await page.getByRole("button", { name: "settings" }).click();
+  const weather = page.getByRole("switch", { name: "Weather" });
+  await expect(weather).toHaveAttribute("aria-checked", "false");
+  await weather.click();
+  await expect(weather).toHaveAttribute("aria-checked", "true");
+  await expect
+    .poll(async () => (await db.query("select place_refine, weather from fd_settings")).rows)
+    .toEqual([{ place_refine: false, weather: true }]);
+  await page
+    .getByRole("dialog", { name: "Settings" })
+    .getByRole("button", { name: "close" })
+    .click();
+
   // One thought can go without: the chip takes the place off it.
   await page.locator(".place-chip").click();
   await expect(page.locator(".place-chip")).toHaveText("no place");
@@ -222,8 +239,9 @@ test("a fix that comes just after the stamp completes it; a thought written afte
   );
   // A thought from a winter night in London, and one from that noon.
   await db.query(
-    `insert into fd_thoughts (id, user_id, body, written_at, tz, lat, lng)
-     select gen_random_uuid(), id, w.body, w.at, 'Europe/London', 51.5074, -0.1278 from auth.users,
+    `insert into fd_thoughts (id, user_id, body, written_at, tz, lat, lng, weather)
+     select gen_random_uuid(), id, w.body, w.at, 'Europe/London', 51.5074, -0.1278,
+            case when w.body = 'By lamplight.' then '{"kind": "snow", "temp_c": -2}'::jsonb end from auth.users,
        (values ('By lamplight.', timestamptz '2026-01-10 22:30+00'), ('At noon.', timestamptz '2026-01-10 12:00+00')) as w(body, at)
      where email = 'owner@feed.local'`,
   );
@@ -235,6 +253,11 @@ test("a fix that comes just after the stamp completes it; a thought written afte
   await expect(
     thought(page, "At noon.").getByRole("img", { name: "written after dark" }),
   ).toHaveCount(0);
+  // The weather the server filled in is drawn beside the stamp, with the temperature.
+  await expect(
+    thought(page, "By lamplight.").getByRole("img", { name: /^snow, -?\d+°$/ }),
+  ).toBeVisible();
+  await expect(thought(page, "At noon.").locator(".weather-mark")).toHaveCount(0);
 
   // No fix yet: the thought is stamped without a place, at once.
   await expect(page.locator(".place-chip")).toHaveCount(0);

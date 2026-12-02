@@ -689,18 +689,22 @@ describe("places", () => {
     await phone.store.createThought({ body: "Two.", tz: "UTC", where: north(brooklyn, 30) });
     await phone.sync.kick();
     await desk.sync.kick();
-    const heard: (string[] | null)[] = [];
-    phone.store.onChange((ids) => heard.push(ids));
+    let [heard, counted] = [0, 0];
+    phone.store.onPlaces(() => heard++);
+    desk.store.onPlaces(() => heard++);
+    phone.store.onChange((ids) => ids === null && counted++);
     await phone.store.renamePlace(one.place_id as string, "  Home ");
     expect(await phone.store.places()).toMatchObject([{ name: "Home", source: "owner" }]);
-    // Whoever draws thoughts is told that many of them read differently.
-    expect(heard).toContain(null);
+    // Whoever draws thoughts is told that some read differently; nobody is told to count them again.
+    expect([heard, counted]).toEqual([1, 0]);
     await expect(phone.store.renamePlace(one.place_id as string, "  ")).rejects.toThrow(
       "A place needs a name.",
     );
     await phone.sync.kick();
     await desk.sync.kick();
     expect(await desk.store.places()).toMatchObject([{ name: "Home", source: "owner" }]);
+    // The other device was told when the rename arrived.
+    expect([heard, counted]).toEqual([2, 0]);
     expect((await desk.store.all()).map((row) => row.place_id)).toEqual([
       one.place_id,
       one.place_id,

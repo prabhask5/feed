@@ -1,7 +1,17 @@
 // A thought on the page, and the things printed and drawn around it. What is drawn beside a
 // thought is chosen by the hash of its id, so it always looks the same.
 import { memo, type ReactNode, type Ref } from "react";
-import { brush, hash, line, moonPhase, ORNAMENTS, stamp, type StampShape } from "@feed/paper";
+import {
+  brush,
+  hash,
+  line,
+  moonPhase,
+  ORNAMENTS,
+  stamp,
+  type StampShape,
+  weather as weatherGlyph,
+} from "@feed/paper";
+import { temperature } from "@feed/shared/weather";
 import { type Thought } from "@feed/shared";
 import { tagSpans } from "@feed/shared/tags";
 import { Doodle, Ink, Moon, once, prepareDoodle } from "@/components/paper/ink";
@@ -110,6 +120,49 @@ export function StampMark({
   );
 }
 
+const WEATHER_WORDS = {
+  clear: "clear",
+  cloud: "cloudy",
+  rain: "rain",
+  snow: "snow",
+  storm: "a storm",
+  fog: "fog",
+  wind: "windy",
+};
+
+/** The weather beside a stamp: a small drawn glyph and the temperature. */
+function WeatherMark({
+  weather,
+  seed,
+}: {
+  weather: NonNullable<Thought["weather"]>;
+  seed: number;
+}) {
+  // The toolkit has no storm of its own yet: it is drawn as rain.
+  const glyph = weather.kind === "storm" ? "rain" : weather.kind;
+  const degrees =
+    weather.temp_c === null
+      ? ""
+      : temperature(
+          weather.temp_c,
+          typeof navigator === "undefined" ? "en-GB" : navigator.language,
+        );
+  return (
+    <span
+      className="weather-mark"
+      role="img"
+      aria-label={[WEATHER_WORDS[weather.kind], degrees].filter(Boolean).join(", ")}
+    >
+      <Ink box={[100, 100]} size={22} weight={4.5}>
+        <path
+          d={once(`weather|${glyph}|${seed % 3}`, () => weatherGlyph(glyph, seed % 3, "ink"))}
+        />
+      </Ink>
+      {degrees}
+    </span>
+  );
+}
+
 const labelOf = (thought: Thought) => {
   const time = clockTime(thought.writtenAt, thought.tz);
   return thought.place ? `${time} · ${thought.place.toUpperCase()}` : time;
@@ -200,6 +253,7 @@ export const ThoughtEntry = memo(function ThoughtEntry({
         (sketch ? sketch(thought.sketchId) : <SketchArt id={thought.sketchId} />)}
       <div className="thought-foot">
         <StampMark text={labelOf(thought)} seed={seed} pressed={fresh} />
+        {thought.weather && <WeatherMark weather={thought.weather} seed={seed} />}
         {thought.afterDark && (
           <span className="after-dark" role="img" aria-label="written after dark">
             <Doodle name="star-outline" seed={seed} tool="ink" size={16} weight={5} />
