@@ -161,6 +161,32 @@ describe("writing", () => {
     expect(await store.count()).toBe(7);
   });
 
+  it("keeps a thought that was begun and not stamped, on the device alone", async () => {
+    const server = new FakeServer();
+    const first = await device(server, { name: "drafted" });
+    expect(await first.store.draft()).toBe("");
+    await first.store.saveDraft("Half a thou");
+    await first.store.saveDraft("Half a thought, and then the app was closed");
+    expect(await first.store.outbox(10)).toEqual([]);
+    first.store.close();
+    const again = await device(server, { name: "drafted", factory: first.factory });
+    expect(await again.store.draft()).toBe("Half a thought, and then the app was closed");
+    // Stamped, it is a thought, and in the same breath no longer a draft.
+    await again.store.createThought(
+      { body: "Half a thought, finished.", tz: "UTC" },
+      { fromDraft: true },
+    );
+    expect(await again.store.draft()).toBe("");
+    await again.store.saveDraft("Another begun.");
+    await write(again.store, "Written some other way: the draft stays.");
+    expect(await again.store.draft()).toBe("Another begun.");
+    await again.store.saveDraft("");
+    expect(await again.store.draft()).toBe("");
+    await again.sync.kick();
+    // Only the two thoughts were sent: a draft is the device's own.
+    expect(server.received.map((op) => op.kind)).toEqual(["thought.create", "thought.create"]);
+  });
+
   it("tells whoever is listening which thoughts changed", async () => {
     const { store } = await device(new FakeServer());
     const heard: (string[] | null)[] = [];

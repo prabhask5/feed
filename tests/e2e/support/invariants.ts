@@ -116,9 +116,21 @@ export async function watch(page: Page): Promise<Watch> {
     /^Failed to load resource: (WebKit encountered an internal error|net::ERR_(INTERNET_DISCONNECTED|NETWORK_CHANGED|FAILED))/.test(
       text,
     );
+  // WebKit's words for a request to the Supabase that was still on its way when the page
+  // was reloaded or closed, and its worker with it. (A Supabase that really refused the
+  // app's origin would say the same, and the sync tests would then fail for want of data.)
+  const leftBehind = (text: string) =>
+    /^Fetch API cannot load http:\/\/127\.0\.0\.1:\d+\/(rest|auth)\/v1\/\S+ due to access control checks\.$/.test(
+      text,
+    );
   page.on("console", (message) => {
     const text = message.text();
-    if (message.type() !== "error" || refusal(text, message.location().url) || networkCut(text))
+    if (
+      message.type() !== "error" ||
+      refusal(text, message.location().url) ||
+      networkCut(text) ||
+      leftBehind(text)
+    )
       return;
     seen.push(`console: ${text}`);
   });

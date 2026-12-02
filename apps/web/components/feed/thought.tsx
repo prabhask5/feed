@@ -3,6 +3,7 @@
 import { memo, type ReactNode, type Ref } from "react";
 import { brush, hash, line, moonPhase, ORNAMENTS, stamp, type StampShape } from "@feed/paper";
 import { type Thought } from "@feed/shared";
+import { tagSpans } from "@feed/shared/tags";
 import { Doodle, Ink, Moon, once, prepareDoodle } from "@/components/paper/ink";
 import { cityOf, clockTime, count, dayTitle, MONTHS, stampDate } from "@/lib/demo/words";
 import { LOOK } from "@/lib/look";
@@ -16,28 +17,46 @@ const MARGIN = ORNAMENTS.filter(
 
 /** The text of a thought: `*emphasis*` gets a pencil underline, `#tags` the red pencil. */
 function Body({ text, find }: { text: string; find?: string }) {
-  const pattern = find
-    ? new RegExp(
-        `(\\*[^*\\n]+\\*|#[\\p{L}\\p{N}_]+|${find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`,
-        "giu",
-      )
-    : /(\*[^*\n]+\*|#[\p{L}\p{N}_]+)/gu;
-  const pieces: ReactNode[] = text.split(pattern).map((piece, i) => {
-    if (i % 2 === 0) return piece;
-    if (piece.startsWith("#")) {
-      return (
-        <span key={i} className="tag">
+  // What is marked, and where: tags by the rule the whole journal shares (a `#` in a link is
+  // not a tag), emphasis between two stars on one line, and the words that were searched for.
+  // Everything else is text, whatever it looks like.
+  const marks: [start: number, end: number, kind: "tag" | "em" | "found"][] = tagSpans(text).map(
+    ([start, end]) => [start, end, "tag"],
+  );
+  // (Stars with a space inside them are arithmetic, or a list, and stay as they are.)
+  for (const match of text.matchAll(/\*[^\s*](?:[^*\n]*[^\s*])?\*/g))
+    marks.push([match.index, match.index + match[0].length, "em"]);
+  if (find) {
+    const found = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+    for (const match of text.matchAll(found)) {
+      if (match[0]) marks.push([match.index, match.index + match[0].length, "found"]);
+    }
+  }
+  marks.sort((a, b) => a[0] - b[0]);
+  const pieces: ReactNode[] = [];
+  let at = 0;
+  for (const [start, end, kind] of marks) {
+    // A mark inside another (a tag between stars) is left to the one that came first.
+    if (start < at) continue;
+    if (start > at) pieces.push(text.slice(at, start));
+    const piece = text.slice(start, end);
+    if (kind === "tag") {
+      pieces.push(
+        <span key={start} className="tag">
           {piece}
-        </span>
+        </span>,
+      );
+    } else if (kind === "em") pieces.push(<em key={start}>{piece.slice(1, -1)}</em>);
+    else {
+      pieces.push(
+        <mark key={start} className="swiped">
+          {piece}
+        </mark>,
       );
     }
-    if (piece.startsWith("*")) return <em key={i}>{piece.slice(1, -1)}</em>;
-    return (
-      <mark key={i} className="swiped">
-        {piece}
-      </mark>
-    );
-  });
+    at = end;
+  }
+  if (at < text.length) pieces.push(text.slice(at));
   return <p className="body">{pieces}</p>;
 }
 

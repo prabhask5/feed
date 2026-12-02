@@ -142,8 +142,14 @@ export class Store {
     return result;
   }
 
-  /** Saves a new thought. Resolves when it is on the device for good. */
-  async createThought(input: NewThought): Promise<ThoughtRow> {
+  /**
+   * Saves a new thought. Resolves when it is on the device for good. `fromDraft`: it is what
+   * was in the composer, so the draft goes in the same breath: a thought is never both.
+   */
+  async createThought(
+    input: NewThought,
+    options: { fromDraft?: boolean } = {},
+  ): Promise<ThoughtRow> {
     const moment = input.writtenAt ?? Date.now();
     const now = new Date().toISOString();
     const row: ThoughtRow = {
@@ -190,6 +196,7 @@ export class Store {
     await this.write(
       async (stores, queue) => {
         (stores[S.thoughts] as IDBObjectStore).add(row);
+        if (options.fromDraft) (stores[S.meta] as IDBObjectStore).delete("draft");
         queue(
           {
             op_id: uuidv7(),
@@ -425,6 +432,26 @@ export class Store {
       return rows
         .filter((row): row is ThoughtRow => row !== undefined && row.pinned && !row.deleted_at)
         .sort(newestFirst);
+    });
+  }
+
+  /** What was in the composer when the app was last open: a thought begun and not yet stamped. */
+  draft(): Promise<string> {
+    return transact(
+      this.db,
+      [S.meta],
+      "readonly",
+      async (stores) =>
+        ((await request((stores[S.meta] as IDBObjectStore).get("draft"))) as string | undefined) ??
+        "",
+    );
+  }
+
+  /** Keeps the draft. It is the device's own: a half-written thought is not sent anywhere. */
+  async saveDraft(text: string): Promise<void> {
+    await transact(this.db, [S.meta], "readwrite", (stores) => {
+      if (text) (stores[S.meta] as IDBObjectStore).put(text, "draft");
+      else (stores[S.meta] as IDBObjectStore).delete("draft");
     });
   }
 
