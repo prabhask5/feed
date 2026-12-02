@@ -322,9 +322,20 @@ scope.onmessage = ({ data }) => {
     width = data.width;
     void (async () => {
       source = data.source.kind === "demo" ? demoSource(data.source) : await journalSource();
-      counts = await source.counts();
-      await send();
+      // Watched from before the journal is first read. Watched from after, whatever arrived
+      // in between was never drawn: a first sync that landed while the days were being
+      // counted left a feed with no thoughts on it, for good (it was the journal's baseline
+      // "not found" on hosted runners, and a second device that never showed a thought).
+      // What arrives meanwhile waits its turn, as it does during any other round.
       source.watch?.(changedThoughts);
+      refreshing = true;
+      try {
+        counts = await source.counts();
+        await send();
+      } finally {
+        refreshing = false;
+      }
+      if (pending !== undefined) void refresh();
     })();
   } else if (data.type === "width") {
     width = data.width;
