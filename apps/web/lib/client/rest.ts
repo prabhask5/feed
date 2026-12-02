@@ -4,7 +4,7 @@
 // under Playwright after a navigation from a busy page, CLAUDE.md §5) starts all the same.
 
 /** How long the page is given to load before what waits for it starts anyway. */
-export const PATIENCE_MS = 3000;
+const PATIENCE_MS = 3000;
 
 /** Runs `start` once, when the page has loaded or after `PATIENCE_MS`. Returns how to call it off. */
 export function atRest(start: () => void): () => void {
