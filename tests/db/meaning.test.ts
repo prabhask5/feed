@@ -238,8 +238,10 @@ describe.skipIf(!available)("the constellation and the database", () => {
   const ids: string[] = [];
   const clock = { now: () => 0, wait: async () => {} };
   // The sample is laid out in a row, in the order it came; a thought goes where the sample's nearest is.
+  // (A sample as large as the journal is at first, so that which thoughts fall into it, which
+  // goes by their ids, does not decide where any of them is put.)
   const pretend: Layout = {
-    size: 3,
+    size: 6,
     fit: async (sample) => sample.map((each, i) => ({ ...each, x: i / 10, y: -i / 10 })),
     place: (atlas, vector) => {
       let best = atlas[0]!;
@@ -323,13 +325,17 @@ describe.skipIf(!available)("the constellation and the database", () => {
     });
     const atlas = await rows.atlas(owner);
     expect(atlas).toMatchObject({ model: "by-hand", thoughts: 6 });
-    expect(atlas!.points.map((point) => point.id)).toEqual(sample);
+    // The atlas is the sample the job asked for: here, every thought, in the sample's own order.
+    const whole = (await rows.sample(owner, 6)).map((each) => each.id);
+    expect(whole.slice(0, 3)).toEqual(sample);
+    expect([...whole].sort()).toEqual([...ids].sort());
+    expect(atlas!.points.map((point) => point.id)).toEqual(whole);
     const page = await sheet();
     // Every thought, by id; where it is; and its day on its own calendar, counted from 1970.
     expect(page.map((row) => row[0])).toEqual([...ids].sort());
     const first = page.find((row) => row[0] === ids[0])!;
     expect(first[3]).toBe(Math.round((Date.UTC(2026, 1, 1) - Date.UTC(1970, 0, 1)) / 86_400_000));
-    expect(page.every((row) => row[1] >= 0 && row[1] <= 0.2 && row[2] <= 0)).toBe(true);
+    expect(page.every((row) => row[1] >= 0 && row[1] <= 0.5 && row[2] <= 0)).toBe(true);
     // Thoughts with the same vector are in the same place.
     const at = new Map(page.map((row) => [row[0], `${row[1]},${row[2]}`]));
     expect(at.get(ids[0]!)).toBe(at.get(ids[3]!));
