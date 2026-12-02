@@ -197,6 +197,100 @@ export const thoughtSchema = z.object({
 export type ApiThought = z.infer<typeof thoughtSchema>;
 export const THOUGHT_COLUMNS = Object.keys(thoughtSchema.shape).join(",");
 
+/** What `GET /thoughts` may be asked, in its query. */
+export const listThoughtsQuerySchema = z.object({
+  /** Only what changed after this moment, oldest change first, with what went since. */
+  updated_since: moment.optional(),
+  /** Words to be found in the text. */
+  q: z.string().min(1).max(200).optional(),
+  tag: z.string().min(1).max(64).optional(),
+  place_id: uuid.optional(),
+  /** The first and the last day wanted: a thought's day is the one where it was written. */
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+export type ListThoughtsQuery = z.infer<typeof listThoughtsQuerySchema>;
+export const thoughtsSchema = z.object({
+  thoughts: z.array(thoughtSchema),
+  /** With `updated_since`: thoughts thrown away or purged since then. */
+  deleted_ids: z.array(uuid),
+  /** There are more: ask again with a larger `offset`. */
+  more: z.boolean(),
+});
+
+export const editThoughtRequestSchema = z
+  .object({
+    body: z.string().max(20_000),
+    written_at: moment,
+    tz: z.string().min(1).max(64),
+    pinned: z.boolean(),
+  })
+  .partial()
+  .refine((changes) => Object.keys(changes).length > 0, "Send something to change.");
+export type EditThoughtRequest = z.infer<typeof editThoughtRequestSchema>;
+
+export const revisionsSchema = z.object({
+  revisions: z.array(
+    z.object({
+      revision: z.number().int(),
+      body: z.string(),
+      written_at: moment,
+      replaced_at: moment,
+    }),
+  ),
+});
+
+export const sketchSchema = z.object({
+  id: uuid,
+  aspect: z.enum(["square", "landscape", "portrait"]),
+  /** Its strokes, as Feed keeps them (spec 09). */
+  data: z.string(),
+});
+
+export const placeSchema = z.object({
+  id: uuid,
+  name: z.string(),
+  lat: z.number().nullable(),
+  lng: z.number().nullable(),
+  source: z.string(),
+});
+export const placesSchema = z.object({
+  places: z.array(placeSchema.extend({ thoughts: z.number().int() })),
+});
+export const renamePlaceRequestSchema = z.object({ name: z.string().trim().min(1).max(200) });
+
+export const importRequestSchema = z.object({
+  format: z.enum(["feed", "markdown", "csv", "dayone", "notes"]),
+  /** The file's text: `thoughts.jsonl` for `feed`. */
+  text: z.string(),
+  /** `sketches.jsonl` of a Feed export, for the sketches its thoughts carry. */
+  sketches: z.string().optional(),
+  /** The time zone of dates that name none. */
+  tz: z.string().min(1).max(64),
+  /** The day of text that names none. Left out: today. */
+  date: z.iso.date().optional(),
+});
+export type ImportRequest = z.infer<typeof importRequestSchema>;
+export const importResponseSchema = z.object({
+  added: z.number().int(),
+  already: z.number().int(),
+  problems: z.array(z.string()),
+});
+
+// ── push ───────────────────────────────────────────────────────────────────
+export const pushKeySchema = z.object({
+  /** The server's VAPID public key, as `pushManager.subscribe` wants it. */
+  key: z.string(),
+});
+/** A browser's push subscription, as `PushSubscription.toJSON()` gives it. */
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.url({ protocol: /^https$/ }).max(2000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+});
+export const pushUnsubscribeSchema = z.object({ endpoint: z.string().max(2000) });
+
 // ── the routes ─────────────────────────────────────────────────────────────
 export interface Route {
   method: "GET" | "POST" | "PATCH" | "DELETE";
@@ -209,6 +303,8 @@ export interface Route {
    */
   auth: "none" | "setup" | "cookie" | "owner";
   request?: z.ZodType;
+  /** What a GET may be asked in its query. */
+  query?: z.ZodObject;
   /** Left out when the answer is not JSON. */
   response?: z.ZodType;
   status?: 200 | 201;
@@ -334,6 +430,29 @@ export const ROUTES: readonly Route[] = [
     response: okSchema,
   },
   {
+    method: "GET",
+    path: "/push/key",
+    summary: "The key a browser subscribes to this server's pushes with.",
+    auth: "owner",
+    response: pushKeySchema,
+  },
+  {
+    method: "POST",
+    path: "/push/subscription",
+    summary: "Keep this browser's push subscription, for the day's nudge.",
+    auth: "owner",
+    request: pushSubscriptionSchema,
+    response: okSchema,
+  },
+  {
+    method: "DELETE",
+    path: "/push/subscription",
+    summary: "Forget a push subscription.",
+    auth: "owner",
+    request: pushUnsubscribeSchema,
+    response: okSchema,
+  },
+  {
     method: "POST",
     path: "/thoughts",
     summary: "Write a thought. Sending the same id again changes nothing.",
@@ -344,10 +463,77 @@ export const ROUTES: readonly Route[] = [
   },
   {
     method: "GET",
+    path: "/thoughts",
+    summary: "Thoughts, newest first; or, with updated_since, what changed and what went.",
+    auth: "owner",
+    query: listThoughtsQuerySchema,
+    response: thoughtsSchema,
+  },
+  {
+    method: "GET",
     path: "/thoughts/{id}",
     summary: "One thought.",
     auth: "owner",
     response: thoughtSchema,
+  },
+  {
+    method: "PATCH",
+    path: "/thoughts/{id}",
+    summary: "Change a thought, or pin it. The version before is kept.",
+    auth: "owner",
+    request: editThoughtRequestSchema,
+    response: thoughtSchema,
+  },
+  {
+    method: "DELETE",
+    path: "/thoughts/{id}",
+    summary: "Throw a thought away: into the trash, where it stays for thirty days.",
+    auth: "owner",
+    response: okSchema,
+  },
+  {
+    method: "GET",
+    path: "/thoughts/{id}/revisions",
+    summary: "The earlier versions of a thought, oldest first.",
+    auth: "owner",
+    response: revisionsSchema,
+  },
+  {
+    method: "GET",
+    path: "/sketches/{id}",
+    summary: "A sketch: its strokes, or with format=svg, a drawing.",
+    auth: "owner",
+    query: z.object({ format: z.enum(["json", "svg"]).optional() }),
+    response: sketchSchema,
+  },
+  {
+    method: "GET",
+    path: "/places",
+    summary: "Every place, with how many thoughts were written there.",
+    auth: "owner",
+    response: placesSchema,
+  },
+  {
+    method: "PATCH",
+    path: "/places/{id}",
+    summary: "Give a place the owner's own name.",
+    auth: "owner",
+    request: renamePlaceRequestSchema,
+    response: placeSchema,
+  },
+  {
+    method: "GET",
+    path: "/export",
+    summary: "The whole journal as one zip of plain files.",
+    auth: "owner",
+  },
+  {
+    method: "POST",
+    path: "/import",
+    summary: "Bring thoughts in from a file's text. The same file twice adds nothing.",
+    auth: "owner",
+    request: importRequestSchema,
+    response: importResponseSchema,
   },
 ];
 
@@ -362,12 +548,26 @@ export function openApiDocument(version: string): Record<string, unknown> {
     content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
   };
   for (const route of ROUTES) {
-    const parameters = [...route.path.matchAll(/\{(\w+)\}/g)].map((m) => ({
-      name: m[1],
-      in: "path",
-      required: true,
-      schema: { type: "string", format: "uuid" },
-    }));
+    const asked = route.query
+      ? (z.toJSONSchema(route.query, { io: "input" }) as {
+          properties?: Record<string, unknown>;
+          required?: string[];
+        })
+      : undefined;
+    const parameters = [
+      ...[...route.path.matchAll(/\{(\w+)\}/g)].map((m) => ({
+        name: m[1],
+        in: "path",
+        required: true,
+        schema: { type: "string", format: "uuid" },
+      })),
+      ...Object.entries(asked?.properties ?? {}).map(([name, schema]) => ({
+        name,
+        in: "query",
+        required: asked?.required?.includes(name) ?? false,
+        schema,
+      })),
+    ];
     (paths[route.path] ??= {})[route.method.toLowerCase()] = {
       summary: route.summary,
       ...(parameters.length ? { parameters } : {}),

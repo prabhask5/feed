@@ -26,6 +26,11 @@ export function JournalAlmanac() {
         <a className="chip" href="/">
           back to the journal
         </a>
+        {year && (
+          <a className="chip" href={`/almanac/${year}/print`}>
+            print this year
+          </a>
+        )}
       </p>
       <Almanac source={SOURCE} year={year ?? undefined} link={link} toDay={toDay} />
     </>

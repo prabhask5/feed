@@ -8,6 +8,8 @@ import type { PromptRow } from "@feed/local";
 import { journal, kick } from "@/lib/client/journal";
 import { allowedHere, switchPlaceOff, switchPlaceOn } from "@/lib/client/where";
 
+const Nudges = lazy(() => import("./nudges").then((m) => ({ default: m.Nudges })));
+const Tokens = lazy(() => import("./tokens").then((m) => ({ default: m.Tokens })));
 const Archive = lazy(() => import("./archive").then((m) => ({ default: m.Archive })));
 
 export function Settings({ onClose }: { onClose: () => void }) {
@@ -23,6 +25,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const [deck, setDeck] = useState<PromptRow[]>([]);
   const [retired, setRetired] = useState<string[]>([]);
   const [own, setOwn] = useState("");
+  const [deckOpen, setDeckOpen] = useState(false);
   const [said, setSaid] = useState("");
 
   useEffect(() => {
@@ -95,9 +98,11 @@ export function Settings({ onClose }: { onClose: () => void }) {
     kick();
   };
   // The owner's own cards first, then the deck's, each by the alphabet.
-  const cards = [...deck].sort(
-    (a, b) => Number(a.is_builtin) - Number(b.is_builtin) || a.text.localeCompare(b.text, "en"),
-  );
+  const cards = !deckOpen
+    ? []
+    : [...deck].sort(
+        (a, b) => Number(a.is_builtin) - Number(b.is_builtin) || a.text.localeCompare(b.text, "en"),
+      );
 
   return (
     <dialog
@@ -187,26 +192,31 @@ export function Settings({ onClose }: { onClose: () => void }) {
           add it
         </button>
       </div>
-      <details>
+      {/* The two hundred cards are drawn only when the list is opened. */}
+      <details onToggle={(event) => setDeckOpen(event.currentTarget.open)}>
         <summary>{`The deck: ${deck.length} cards, ${retired.filter((id) => deck.some((card) => card.id === id)).length} retired`}</summary>
-        <ul className="deck">
-          {cards.map((card) => (
-            <li key={card.id} data-retired={retired.includes(card.id)}>
-              <span>{card.text}</span>
-              <button
-                type="button"
-                className="chip"
-                aria-label={`${retired.includes(card.id) ? "Bring back" : "Retire"}: ${card.text}`}
-                onClick={() => retire(card.id)}
-              >
-                {retired.includes(card.id) ? "bring back" : "retire"}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {deckOpen && (
+          <ul className="deck">
+            {cards.map((card) => (
+              <li key={card.id} data-retired={retired.includes(card.id)}>
+                <span>{card.text}</span>
+                <button
+                  type="button"
+                  className="chip"
+                  aria-label={`${retired.includes(card.id) ? "Bring back" : "Retire"}: ${card.text}`}
+                  onClick={() => retire(card.id)}
+                >
+                  {retired.includes(card.id) ? "bring back" : "retire"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </details>
       <Suspense fallback={null}>
+        <Nudges />
         <Archive />
+        <Tokens />
       </Suspense>
       <p className="quiet">
         Place names are from <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.

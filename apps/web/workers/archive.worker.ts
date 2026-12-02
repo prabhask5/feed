@@ -28,7 +28,7 @@ import {
   readFeed,
   readMarkdown,
   readNote,
-  stableId,
+  prepare,
   summary,
 } from "@feed/shared/archive/import";
 import { unzip, zip, type ZipEntry } from "@feed/shared/archive/zip";
@@ -367,55 +367,18 @@ async function readFiles(ask: Extract<ArchiveAsk, { type: "read" }>): Promise<Pr
   };
 }
 
-const SOURCE = /^(app|shortcut|api|import:[a-z0-9-]{1,32})$/;
 async function bring(): Promise<void> {
   if (!read) throw new Error("There is nothing read to bring in.");
   const found = read;
   const store = await Store.open();
   try {
     const sketches = new Map(found.sketches.map((sketch) => [sketch.id, sketch]));
-    const incoming: Incoming["thoughts"] = [];
-    const prompts = new Map<string, { id: string; text: string }>();
-    for (const thought of found.thoughts) {
-      const from = thought.from;
-      if (from?.prompt_id && from.prompt && !from.prompt_builtin)
-        prompts.set(from.prompt_id, { id: from.prompt_id, text: from.prompt });
-      incoming.push({
-        id: thought.id ?? (await stableId(found.format, thought)),
-        body: thought.body,
-        written_at: new Date(thought.writtenAt).toISOString(),
-        tz: thought.tz,
-        place: thought.place,
-        lat: thought.lat,
-        lng: thought.lng,
-        accuracy_m: from?.accuracy_m,
-        reply_to: from?.reply_to,
-        prompt_id: from?.prompt_id,
-        sketch_id: from?.sketch_id,
-        pinned: from?.pinned,
-        source: from && SOURCE.test(from.source) ? from.source : `import:${found.format}`,
-      });
-    }
-    // In the order they were written, which puts a thought before its answers; an answer to
-    // a thought the file does not have answers nothing.
-    incoming.sort((a, b) =>
-      a.written_at < b.written_at ? -1 : a.written_at > b.written_at ? 1 : 0,
+    const ready = await prepare(
+      found,
+      async (ids) => new Set((await store.many(ids)).map((row) => row.id)),
     );
-    const ids = new Set(incoming.map((thought) => thought.id));
-    const placed = new Set<string>();
-    const ordered: Incoming["thoughts"] = [];
-    const later: Incoming["thoughts"] = [];
-    for (const thought of incoming) {
-      if (thought.reply_to && !ids.has(thought.reply_to) && !(await store.get(thought.reply_to)))
-        thought.reply_to = null;
-      if (thought.reply_to && ids.has(thought.reply_to) && !placed.has(thought.reply_to))
-        later.push(thought);
-      else {
-        ordered.push(thought);
-        placed.add(thought.id);
-      }
-    }
-    ordered.push(...later);
+    const prompts = new Map(ready.prompts.map((card) => [card.id, card]));
+    const ordered: Incoming["thoughts"] = ready.thoughts;
     let added = 0;
     for (let i = 0; i < ordered.length; i += 500) {
       const thoughts = ordered.slice(i, i + 500);

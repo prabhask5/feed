@@ -81,6 +81,10 @@ Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged b
 - Operations: `place.create` (once, by id), `place.rename` (the name becomes the owner's), `place.clear` (the place's coordinates and those of its thoughts), `thought.locate` (fills a thought that has no coordinates and no place), `thought.unlocate`, `settings.set`.
 - A place given to a thought that had none completes its stamp and writes no revision; changing a thought's place from one to another is an edit, as before.
 
+## Nudges (migration 0008)
+
+- `fd_settings.nudge_from` and `nudge_to` (hours, `from < to`), `nudge_days` (`smallint[]`, 0 is Monday), `nudge_tz` (a known time zone). `settings.set` takes them.
+
 ## The prompt deck (migration 0007)
 
 - `fd_settings.prompts` (`off`, `sometimes`, `always`) and `fd_settings.retired_prompts` (`uuid[]`).

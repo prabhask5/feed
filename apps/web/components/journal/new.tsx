@@ -7,8 +7,12 @@ import { useEffect } from "react";
 
 export function NewThought() {
   useEffect(() => {
-    const text = new URLSearchParams(location.search).get("text") ?? "";
-    location.replace(text ? `/?text=${encodeURIComponent(text)}` : "/");
+    const asked = new URLSearchParams(location.search);
+    const text = asked.get("text") ?? "";
+    // `card`: a nudge was tapped, and the blank page comes with a card from the deck.
+    location.replace(
+      text ? `/?text=${encodeURIComponent(text)}` : asked.has("card") ? "/?card=1" : "/",
+    );
   }, []);
   return null;
 }

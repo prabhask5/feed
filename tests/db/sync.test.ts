@@ -851,6 +851,50 @@ describe.skipIf(!available)("the prompt deck", () => {
     });
   });
 
+  it("the nudge's window, days and clock are settings, and only a window that is one is kept", async () => {
+    await asUser(db, owner, async (q) => {
+      await apply(q, [op("settings.set", { changes: { theme: "day" } })]);
+      const read = () =>
+        q("select nudges, nudge_from, nudge_to, nudge_days, nudge_tz from fd_settings");
+      // Off until asked for, nine to nine, every day.
+      expect(await read()).toEqual([
+        {
+          nudges: false,
+          nudge_from: 9,
+          nudge_to: 21,
+          nudge_days: [0, 1, 2, 3, 4, 5, 6],
+          nudge_tz: "UTC",
+        },
+      ]);
+      const set = async (changes: Record<string, unknown>) =>
+        (await apply(q, [op("settings.set", { changes })]))[0]!.status;
+      expect(
+        await set({
+          nudges: true,
+          nudge_from: 7,
+          nudge_to: 10,
+          nudge_days: [5, 0],
+          nudge_tz: "Asia/Tokyo",
+        }),
+      ).toBe("applied");
+      expect(await read()).toEqual([
+        { nudges: true, nudge_from: 7, nudge_to: 10, nudge_days: [0, 5], nudge_tz: "Asia/Tokyo" },
+      ]);
+      expect(await set({ nudge_days: [] })).toBe("applied");
+      for (const bad of [
+        { nudge_from: 10 },
+        { nudge_to: 25 },
+        { nudge_from: -1 },
+        { nudge_days: [7] },
+        { nudge_tz: "Mars/Olympus" },
+      ])
+        expect(await set(bad), JSON.stringify(bad)).toBe("refused");
+      expect(await read()).toEqual([
+        { nudges: true, nudge_from: 7, nudge_to: 10, nudge_days: [], nudge_tz: "Asia/Tokyo" },
+      ]);
+    });
+  });
+
   it("the owner adds a card of their own, keeps a thought's card, retires cards, and chooses how often", async () => {
     const mine = { id: randomUUID(), text: "What did the harbour look like this morning?" };
     const thought = create({ prompt_id: mine.id });

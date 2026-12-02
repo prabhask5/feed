@@ -813,6 +813,13 @@ describe("the prompt deck", () => {
       retired_prompts: [deck[0]!.id],
     });
     expect(DEFAULT_SETTINGS).toMatchObject({ prompts: "off", retired_prompts: [] });
+    // And the nudge (spec 13): off, nine to nine, every day.
+    expect(DEFAULT_SETTINGS).toMatchObject({
+      nudges: false,
+      nudge_from: 9,
+      nudge_to: 21,
+      nudge_days: [0, 1, 2, 3, 4, 5, 6],
+    });
   });
 });
 

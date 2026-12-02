@@ -14,6 +14,7 @@ import {
 import {
   csvRows,
   guessColumns,
+  prepare,
   readCsv,
   readDayOne,
   readFeed,
@@ -307,6 +308,74 @@ describe("what an import says before it brings anything in", () => {
     expect(await stableId("csv", { ...one, body: "Coffee, then sun." })).not.toBe(id);
     expect(await stableId("csv", { ...one, writtenAt: one.writtenAt + 60_000 })).not.toBe(id);
     expect(await stableId("markdown", one)).not.toBe(id);
+  });
+
+  it("is made ready: ids, sources, a thought before its answers, and an answer to nothing answering nothing", async () => {
+    const [A, B, C, GONE, HERE] = ["a", "b", "c", "gone", "here"].map(
+      (name) => `00000000-0000-7000-8000-${name.padStart(12, "0")}`,
+    );
+    const line = (over: Partial<ExportThought>) => JSON.stringify(thought(over));
+    const read = readFeed(
+      [
+        // An answer backdated to before what it answers, an answer to a thought the journal has, one to nothing.
+        line({
+          id: B,
+          body: "The answer.",
+          written_at: "2026-01-01T00:00:00.000Z",
+          reply_to: A,
+          source: "shortcut",
+        }),
+        line({
+          id: A,
+          body: "The question.",
+          written_at: "2026-01-02T00:00:00.000Z",
+          prompt_id: "p1",
+          prompt: "Mine?",
+          prompt_builtin: false,
+          pinned: true,
+        }),
+        line({
+          id: C,
+          body: "To one that is here.",
+          written_at: "2026-01-03T00:00:00.000Z",
+          reply_to: HERE,
+          source: "nonsense",
+        }),
+        line({
+          id: "d",
+          body: "To one that is gone.",
+          written_at: "2026-01-04T00:00:00.000Z",
+          reply_to: GONE,
+          prompt_id: "p2",
+          prompt: "Built in?",
+          prompt_builtin: true,
+        }),
+      ].join("\n"),
+    );
+    const asked: string[][] = [];
+    const ready = await prepare(read, async (ids) => {
+      asked.push(ids);
+      return new Set([HERE as string]);
+    });
+    expect(asked).toEqual([[HERE, GONE]]);
+    expect(ready.thoughts.map((each) => [each.id, each.reply_to, each.source])).toEqual([
+      [A, null, "app"],
+      [C, HERE, "import:feed"],
+      ["d", null, "app"],
+      [B, A, "shortcut"],
+    ]);
+    expect(ready.thoughts[0]).toMatchObject({ pinned: true, prompt_id: "p1" });
+    expect(ready.prompts).toEqual([{ id: "p1", text: "Mine?" }]);
+    const csv = await prepare(
+      readCsv("date,text\n2020-05-03,Third.\n2020-05-01,First.\n", { tz: "UTC" }),
+    );
+    expect(csv.thoughts.map((each) => [each.body, each.source])).toEqual([
+      ["First.", "import:csv"],
+      ["Third.", "import:csv"],
+    ]);
+    expect(csv.thoughts[0]!.id).toBe(
+      await stableId("csv", { body: "First.", writtenAt: Date.UTC(2020, 4, 1, 12) }),
+    );
   });
 
   it("counts, and says from when to when, with the first few", () => {
