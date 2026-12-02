@@ -28,8 +28,7 @@ services:
       FEED_WEATHER_URL: ${FEED_WEATHER_URL:-}
       FEED_WEATHER_ARCHIVE_URL: ${FEED_WEATHER_ARCHIVE_URL:-}
       FEED_PUSH_CONTACT: ${FEED_PUSH_CONTACT:-}
-      # (FEED_MODEL_DIR is not passed through: the full image sets it, and an empty value here
-      # would unset it.)
+      FEED_MODEL_DIR: ${FEED_MODEL_DIR:-}
       FEED_MEANING_CPU: ${FEED_MEANING_CPU:-}
       FEED_MEANING_THREADS: ${FEED_MEANING_THREADS:-}
 

@@ -97,7 +97,7 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
     description:
       "The folder that holds the embedding model meaning reads thoughts with (`model.json` and the files it names).",
     whenUnset:
-      "`model` beside the server, where the full image has it. The lite image has none, and meaning is then not available.",
+      "Where the full image has it (`/app/model`). The lite image has none, and meaning is then not available.",
   },
   {
     name: "FEED_MEANING_CPU",

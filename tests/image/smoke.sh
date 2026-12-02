@@ -72,7 +72,7 @@ get "$id-demo" /setup | grep -qi '^location: .*/demo' || fail "demo mode does no
 # network at all: the model asks nothing of anyone. The lite image has neither.
 case $image in
 *lite*)
-  [[ -z $(docker exec "$id" sh -c 'echo "${FEED_MODEL_DIR:-}"') ]] || fail "the lite image names a model"
+  docker exec "$id" sh -c '! test -e /app/model' || fail "the lite image has a model folder"
   [[ -z $(docker exec "$id" sh -c 'find /app \( -name "*.onnx" -o -name "libonnxruntime*" \) | head -1') ]] ||
     fail "the lite image holds the model or its runtime"
   ;;
@@ -82,7 +82,7 @@ case $image in
   # (The server finds the runtime under a name Next gives it; so does this.)
   read_one='const fs=require("fs"),kept="/app/apps/web/.next/node_modules/";
     const ort=require(kept+fs.readdirSync(kept).find((name)=>name.startsWith("onnxruntime-node")));
-    const dir=process.env.FEED_MODEL_DIR;
+    const dir="/app/model";
     ort.InferenceSession.create(dir+"/model_quantized.onnx").then(async (s)=>{
       const t=(v)=>new ort.Tensor("int64",BigInt64Array.from(v.map(BigInt)),[1,v.length]);
       const out=await s.run({input_ids:t([101,7592,102]),attention_mask:t([1,1,1]),token_type_ids:t([0,0,0])});
@@ -91,7 +91,7 @@ case $image in
   [[ $("${offline[@]}" "$image" node -e "$read_one") == "read 1x3x384" ]] ||
     fail "the full image cannot read a thought with its model, with no network"
   docker exec "$id" node -e '
-    const fs=require("fs"),crypto=require("crypto"),dir=process.env.FEED_MODEL_DIR;
+    const fs=require("fs"),crypto=require("crypto"),dir="/app/model";
     const m=JSON.parse(fs.readFileSync(dir+"/model.json","utf8"));
     for (const f of m.files) if (crypto.createHash("sha256").update(fs.readFileSync(dir+"/"+f.name)).digest("hex")!==f.sha256) process.exit(1)' ||
     fail "the model in the image is not the one its manifest names"

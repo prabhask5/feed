@@ -44,6 +44,31 @@ describe("the embedding model", () => {
     expect(modelAt(fromRoot("tests/fixtures"))).toBeNull();
   });
 
+  it("is found where FEED_MODEL_DIR says, or where the image says when that is empty, and nowhere otherwise", () => {
+    const before = [process.env.FEED_MODEL_DIR, process.env.FEED_IMAGE_MODEL_DIR];
+    const found = (own: string | undefined, image: string | undefined) => {
+      for (const [name, value] of [
+        ["FEED_MODEL_DIR", own],
+        ["FEED_IMAGE_MODEL_DIR", image],
+      ] as const) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+      return modelAt()?.name ?? null;
+    };
+    try {
+      expect(found(undefined, undefined)).toBeNull();
+      expect(found(DIR, undefined)).toBe("all-MiniLM-L6-v2-q8");
+      // A compose file passes the variable through empty when it is not set: the image's own stands.
+      expect(found("", DIR)).toBe("all-MiniLM-L6-v2-q8");
+      expect(found("  ", undefined)).toBeNull();
+      // The owner's choice comes first, even when there is nothing there.
+      expect(found(fromRoot("tests/fixtures"), DIR)).toBeNull();
+    } finally {
+      found(before[0], before[1]);
+    }
+  });
+
   it("gives each text a vector of length one, the same each time, whatever it is batched with", async () => {
     const [alone] = await model.embed(["The harbour was grey and very still this morning."]);
     const batch = await model.embed([
