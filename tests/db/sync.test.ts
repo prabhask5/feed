@@ -402,3 +402,110 @@ describe.skipIf(!available)("pulling", () => {
     await dropUser(db, fresh);
   });
 });
+
+describe.skipIf(!available)("the trash", () => {
+  let db: pg.Client;
+  let owner: string;
+  let other: string;
+  beforeAll(async () => {
+    db = await open();
+    owner = await createUser(db);
+    other = await createUser(db);
+  });
+  afterAll(async () => {
+    await dropUser(db, owner);
+    await dropUser(db, other);
+    await db.end();
+  });
+
+  it("thought.purge deletes for good, with its revisions, leaves a tombstone, and applies once", async () => {
+    const made = create();
+    const id = made.thought.id;
+    const edit = {
+      op_id: randomUUID(),
+      kind: "thought.edit",
+      id,
+      base_revision: 1,
+      changes: { body: "Edited." },
+    };
+    const purge = { op_id: randomUUID(), kind: "thought.purge", id };
+    expect(
+      (await asUser(db, owner, (q) => apply(q, [made, edit, purge]))).map((r) => r.status),
+    ).toEqual(["applied", "applied", "applied"]);
+    const left = await asUser(db, owner, async (q) => ({
+      thoughts: await q("select 1 from fd_thoughts where id = $1", [id]),
+      revisions: await q("select 1 from fd_thought_revisions where thought_id = $1", [id]),
+      tombstones: await q("select table_name from fd_tombstones where row_id = $1", [id]),
+    }));
+    expect(left).toEqual({
+      thoughts: [],
+      revisions: [],
+      tombstones: [{ table_name: "fd_thoughts" }],
+    });
+    // Sent again, and by a device that had not heard: gone is gone, and one tombstone is enough.
+    const again = await asUser(db, owner, (q) =>
+      apply(q, [purge, { op_id: randomUUID(), kind: "thought.purge", id }]),
+    );
+    expect(again.map((r) => r.status)).toEqual(["replayed", "applied"]);
+    expect(
+      await asUser(db, owner, (q) => q("select 1 from fd_tombstones where row_id = $1", [id])),
+    ).toHaveLength(1);
+    // Nobody purges another's thought.
+    const theirs = await asUser(db, other, (q) => insertThought(q, { body: "Theirs." }));
+    await asUser(db, owner, (q) =>
+      apply(q, [{ op_id: randomUUID(), kind: "thought.purge", id: theirs }]),
+    );
+    expect(
+      await asUser(db, other, (q) => q("select body from fd_thoughts where id = $1", [theirs])),
+    ).toEqual([{ body: "Theirs." }]);
+  });
+
+  it("the purge job empties the trash of what has been there thirty days, and run again finds nothing", async () => {
+    const [old, recent, kept] = await asUser(db, owner, async (q) => [
+      await insertThought(q, { body: "Thrown away long ago." }),
+      await insertThought(q, { body: "Thrown away last week." }),
+      await insertThought(q, { body: "Never thrown away, however old." }),
+    ]);
+    await db.query("update fd_thoughts set deleted_at = now() - interval '31 days' where id = $1", [
+      old,
+    ]);
+    await db.query("update fd_thoughts set deleted_at = now() - interval '7 days' where id = $1", [
+      recent,
+    ]);
+    await db.query(
+      "update fd_thoughts set created_at = now() - interval '10 years' where id = $1",
+      [kept],
+    );
+    const stale = randomUUID();
+    await db.query(
+      "insert into fd_applied_ops (op_id, user_id, applied_at) values ($1, $2, now() - interval '40 days')",
+      [stale, owner],
+    );
+
+    // Only the server may run it.
+    await expect(asUser(db, owner, (q) => q("select public.fd_purge()"))).rejects.toThrow(
+      /permission denied/,
+    );
+    const first = (await db.query("select public.fd_purge() as done")).rows[0].done;
+    expect(first.thoughts).toBeGreaterThanOrEqual(1);
+    expect(first.ops).toBeGreaterThanOrEqual(1);
+    const left = await asUser(db, owner, (q) =>
+      q("select id from fd_thoughts where id = any($1)", [[old, recent, kept]]),
+    );
+    expect(left.map((row) => row.id).sort()).toEqual([recent, kept].sort());
+    // What it took is told to the devices, like any other deletion.
+    expect(
+      await asUser(db, owner, (q) =>
+        q("select table_name from fd_tombstones where row_id = $1", [old]),
+      ),
+    ).toEqual([{ table_name: "fd_thoughts" }]);
+    expect((await db.query("select 1 from fd_applied_ops where op_id = $1", [stale])).rows).toEqual(
+      [],
+    );
+    // Idempotent: nothing is left for a second run.
+    expect((await db.query("select public.fd_purge() as done")).rows[0].done).toEqual({
+      thoughts: 0,
+      ops: 0,
+    });
+  });
+});

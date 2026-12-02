@@ -15,6 +15,13 @@ import { When } from "./when";
 // The feed is drawn with the art toolkit, which the cursor does not wait for: it is fetched
 // (from the device, once the app is installed) while the composer is already there.
 const Feed = lazy(() => import("@/components/feed/feed").then((m) => ({ default: m.Feed })));
+const ThoughtSheet = lazy(() =>
+  import("./thought-sheet").then((m) => ({ default: m.ThoughtSheet })),
+);
+const Trash = lazy(() => import("./trash").then((m) => ({ default: m.Trash })));
+
+/** The thought an address is of: `/t/<id>`. */
+const thoughtIn = (path: string) => /^\/t\/([0-9a-f-]{36})$/.exec(path)?.[1];
 
 /** What the page says about sync, in the owner's words. Empty when there is nothing to say. */
 function statusWords(status: SyncStatus | undefined): string {
@@ -134,16 +141,75 @@ export function Home() {
     if (leaving === "waiting" && status?.unsent === 0) void leave(true);
   }, [leaving, status]);
 
+  // A thought open on its own. Its address is `/t/<id>`, so that it can be come back to;
+  // the feed stays where it is underneath.
+  const [opened, setOpened] = useState<string>();
+  const pushed = useRef(false);
+  useEffect(() => {
+    const fromAddress = () => setOpened(thoughtIn(location.pathname));
+    fromAddress();
+    addEventListener("popstate", fromAddress);
+    return () => removeEventListener("popstate", fromAddress);
+  }, []);
+  const open = useCallback((id: string) => {
+    history.pushState(null, "", `/t/${id}`);
+    pushed.current = true;
+    setOpened(id);
+  }, []);
+  const close = useCallback(() => {
+    if (!thoughtIn(location.pathname)) return setOpened(undefined);
+    // Back to where the owner was; or, opened by its address, to the journal.
+    if (pushed.current) history.back();
+    else {
+      history.replaceState(null, "", "/");
+      setOpened(undefined);
+    }
+    pushed.current = false;
+  }, []);
+
+  // Thrown away, a thought can be taken back for six seconds from a note.
+  const [thrown, setThrown] = useState<{ id: string }>();
+  useEffect(() => {
+    if (!thrown) return;
+    const timer = setTimeout(() => setThrown(undefined), 6000);
+    return () => clearTimeout(timer);
+  }, [thrown]);
+  /** Counts up just before the owner changes a thought here, so that the feed shows the change as it comes. */
+  const [changing, setChanging] = useState(0);
+  const mine = useCallback(() => setChanging((n) => n + 1), []);
+  const throwAway = useCallback(
+    async (id: string) => {
+      mine();
+      await (await journal()).deleteThought(id);
+      setThrown({ id });
+      kick();
+    },
+    [mine],
+  );
+  const takeBack = async () => {
+    if (!thrown) return;
+    mine();
+    await (await journal()).restoreThought(thrown.id);
+    setThrown(undefined);
+    kick();
+  };
+  const [trash, setTrash] = useState(false);
+
   const words = statusWords(status);
   const signOut = (
-    <button
-      type="button"
-      className="leave"
-      onClick={() => void leave(false)}
-      disabled={leaving !== undefined}
-    >
-      sign out
-    </button>
+    <>
+      <button type="button" className="leave" onClick={() => setTrash(true)}>
+        trash
+      </button>
+      <button
+        type="button"
+        className="leave"
+        onClick={() => void leave(false)}
+        disabled={leaving !== undefined}
+      >
+        sign out
+      </button>
+    </>
   );
   return (
     <>
@@ -171,8 +237,41 @@ export function Home() {
         </p>
       )}
       <Suspense>
-        <Feed journal={{ fresh, onWaiting, tools: signOut }} />
+        <Feed
+          journal={{
+            fresh,
+            onWaiting,
+            tools: signOut,
+            changing,
+            onOpen: open,
+            onThrowAway: (id) => void throwAway(id),
+          }}
+        />
       </Suspense>
+      {opened && (
+        <Suspense>
+          <ThoughtSheet
+            key={opened}
+            id={opened}
+            onClose={close}
+            onChange={mine}
+            onDeleted={(row) => setThrown({ id: row.id })}
+          />
+        </Suspense>
+      )}
+      {trash && (
+        <Suspense>
+          <Trash onClose={() => setTrash(false)} onChange={mine} />
+        </Suspense>
+      )}
+      {thrown && (
+        <div className="sticky-note asking" role="status">
+          <p>Thrown away.</p>
+          <button type="button" onClick={() => void takeBack()}>
+            undo
+          </button>
+        </div>
+      )}
       {(leaving === "asked" || leaving === "waiting") && (
         <div className="sticky-note asking" role="alert">
           <p>

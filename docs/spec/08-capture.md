@@ -33,12 +33,22 @@ From tapping the Home Screen icon (app not in memory, unlocked) to a focused tex
 - **Delete** moves it to the trash with an Undo sticky note for 6 s. The trash (Settings) lists deleted thoughts with restore and delete-forever; it empties itself after 30 days.
 - Swipe actions in the feed: swipe left for delete, swipe right for reply. Long-press for the action menu.
 
+### As built
+
+- **A thought opens as a sheet over the feed**, and its address is `/t/:id` while it is open (the browser's Back closes it). The feed underneath is not touched, so it is where it was when the sheet closes. Opened by its address in a new window, it is the journal's page with that thought open on it; the service worker answers any `/t/:id` with the journal's page, so it opens with no network too. A tap and a long press both open the sheet, which is where the actions are.
+- **Edit** is in the sheet: the words, and the moment through the same chip as the composer's. Saving with nothing changed is not an edit. The feed marks an edited thought with a pencilled "ed." on the journal's page (the demo's drawing is as approved, without it).
+- **Revisions** are on the server. The device fetches a thought's earlier versions when they are looked at and keeps them (a version never changes); with no network it shows what it has kept and says there may be more. Each version is shown against the one that replaced it, word by word (`packages/shared/src/diff.ts`).
+- **Throwing away**: from the sheet, or by dragging the thought to the left with a finger (96 px or more; the drag moves it by `transform` only). A note offers to take it back for six seconds. Swipe right for a reply comes with replies (spec 13).
+- **The trash** is opened from the journal's page until Settings exists. Deleting for good takes saying so twice, and is an operation like any other (`thought.purge`): the thought and its revisions leave the server, and a tombstone takes it off every other device.
+- **The purge** is a function in Postgres (`fd_purge`), called by the server once an hour: thoughts thirty days in the trash are deleted for good, and applied operations older than that are forgotten.
+- **What the owner does is shown at once.** A change made on this page (throwing away, taking back, editing) is the owner's own, and the feed adopts the rows that follow without asking; a change from elsewhere that would move the page still waits (spec 07).
+
 ## Acceptance criteria
 
 - [x] Time to cursor budgets met (cold and warm launch, performance tests on WebKit iPhone profile; real-device numbers recorded by hand in CLAUDE.md §5). (`tests/perf/journal.spec.ts` on the journal's page with the lock, a draft and thoughts on the device, and `tests/perf/feed.spec.ts` on the demo: Chromium with the iPhone's screen and the processor slowed four times, the only engine that can slow it. The real-device numbers are the owner's to take)
 - [x] Stamp saves text, time zone, place and time; the composer is ready for the next thought within 100 ms (e2e with timing). (`tests/e2e/composer.spec.ts` "a stamp saves the words"; the place comes with spec 10)
 - [x] Draft survives a killed context and is restored (e2e). (`tests/e2e/composer.spec.ts` "a thought begun and not stamped"; `tests/unit/local.test.ts`)
 - [x] Backdating moves the thought to the right page (e2e). (`tests/e2e/composer.spec.ts` "a thought can be given the moment it was written")
-- [ ] Edit creates a revision and shows the mark; revision diff renders (e2e).
-- [ ] Delete, Undo, trash restore, delete forever, 30-day purge (e2e + db test of the purge job).
+- [x] Edit creates a revision and shows the mark; revision diff renders (e2e). (`tests/e2e/thought.spec.ts` "an edit keeps the version it replaces"; `tests/unit/diff.test.ts`)
+- [x] Delete, Undo, trash restore, delete forever, 30-day purge (e2e + db test of the purge job). (`tests/e2e/thought.spec.ts` "a thought thrown away" and "a thought swiped to the left"; `tests/db/sync.test.ts` "the trash"; `tests/unit/local.test.ts`)
 - [x] Emphasis and tags render; nothing else is interpreted as markup, including HTML (e2e with an XSS fixture). (`tests/e2e/composer.spec.ts` "emphasis and tags are drawn"; `tests/unit/parity.test.ts` "where the tags are")

@@ -54,7 +54,19 @@ export type Op = { op_id: string } & (
   | { kind: "thought.delete"; id: string }
   | { kind: "thought.restore"; id: string }
   | { kind: "thought.pin"; id: string; pinned: boolean }
+  /** For good: out of the trash and off every device. */
+  | { kind: "thought.purge"; id: string }
 );
+
+/** A version of a thought that an edit replaced, as the server keeps it. */
+export interface Revision {
+  thought_id: string;
+  revision: number;
+  body: string;
+  written_at: string;
+  /** When it was replaced. */
+  replaced_at: string;
+}
 
 /** An operation waiting to be sent, in the order it was made. */
 export interface OutboxEntry {

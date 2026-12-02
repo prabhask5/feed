@@ -18,12 +18,13 @@ IndexedDB through a thin typed wrapper (no heavy ORM; `idb` or hand-written). Ob
 Beside these, `dead` holds the operations the server refused (below) and `held` the server's newer version of a thought that still has an operation waiting. The verifier of the lock is not in `meta` but in `localStorage`, where it can be read before the first paint (spec 05). The wrapper is hand-written (`packages/local/src/idb.ts`): a transaction is a function, and the promise settles when the transaction has committed.
 
 - **Version 2** of the local store gives every thought a `page` (its `local_date` while it is not in the trash, nothing while it is) and an index on `[page, written_at]`: a page's thoughts in order without the trash, which the feed reads a few rows at a time and counts without reading. The list of pinned thoughts is kept in `meta`, since a boolean cannot be indexed.
+- **Version 3** adds `revisions`: the earlier versions of thoughts, kept once fetched (spec 08).
 - `navigator.storage.persist()` is requested after the first stamp (iOS Home Screen apps are generally persistent; the result is shown in Settings with what it means).
 - Schema upgrades are versioned migrations of the local store, tested from every earlier version.
 
 ## Writing
 
-`createThought`, `editThought`, `deleteThought`, `restoreThought`, `pinThought` each:
+`createThought`, `editThought`, `deleteThought`, `restoreThought`, `pinThought` and `purgeThought` (delete for good) each:
 
 1. Apply to `thoughts` and append the operation to `outbox` **in one IndexedDB transaction**. The call resolves when that transaction commits. That is the moment the thought is saved, and the UI says so only then.
 2. Notify the sync worker.

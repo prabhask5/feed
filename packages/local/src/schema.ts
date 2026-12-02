@@ -15,6 +15,7 @@ export const STORES = {
   held: "held",
   meta: "meta",
   search: "search",
+  revisions: "revisions",
 } as const;
 
 type Upgrade = (db: IDBDatabase, tx: IDBTransaction) => void;
@@ -57,6 +58,13 @@ export const UPGRADES: readonly Upgrade[] = [
       }
       cursor.continue();
     };
+  },
+  // 3: the earlier versions of thoughts, kept once they have been fetched to be looked at.
+  (db) => {
+    db.createObjectStore("revisions", { keyPath: ["thought_id", "revision"] }).createIndex(
+      "thought_id",
+      "thought_id",
+    );
   },
 ];
 

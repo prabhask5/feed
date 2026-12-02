@@ -1164,3 +1164,107 @@
   gap: 1.25rem;
   margin: 0;
 }
+
+/* ── A thought on its own, and the trash ─────────────────────────────────── */
+/* The way into a thought covers it. */
+.sketchbook .thought .open {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+.sketchbook .days .thought {
+  touch-action: pan-y;
+}
+.sketchbook .ed {
+  margin-left: 0.6rem;
+  font-family: var(--font-hand);
+  font-size: 1rem;
+  color: var(--graphite);
+}
+.sketchbook .thought-sheet,
+.sketchbook .trash {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+.sketchbook .sheet-thought {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-reading);
+}
+.sketchbook .sheet-said {
+  min-height: var(--line);
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--graphite);
+}
+.sketchbook .sheet-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.1rem;
+  margin: 0.25rem 0 0;
+}
+.sketchbook .sheet-label {
+  display: block;
+  font-size: 1.15rem;
+  color: var(--graphite);
+}
+.sketchbook .sheet-field {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.25rem 0;
+  padding: 0.35rem 0.1rem;
+  border: 0;
+  border-bottom: 1.5px solid var(--graphite);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--reading-size) / var(--line) var(--font-reading);
+  resize: vertical;
+}
+.sketchbook .sheet-field:focus-visible {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+.sketchbook .revisions,
+.sketchbook .trash-list {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.sketchbook .revisions li,
+.sketchbook .trash-list li {
+  padding: 0.5rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--graphite) 35%, transparent);
+}
+.sketchbook .revision-when {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--graphite);
+}
+.sketchbook .revision-diff,
+.sketchbook .trash-list li > p:first-child {
+  margin: 0;
+  white-space: pre-wrap;
+  font: var(--reading-size) / var(--line) var(--font-reading);
+  color: var(--ink);
+}
+/* What went, in pencil and struck through; what came, in ink. */
+.sketchbook .revision-diff del {
+  color: var(--graphite);
+}
+.sketchbook .revision-diff ins {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+.sketchbook .trash h2 {
+  margin: 0 0 0.25rem;
+  font: 400 1.7rem/1.2 var(--font-hand);
+}
+.sketchbook .chip.danger {
+  color: var(--accent);
+}

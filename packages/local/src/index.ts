@@ -10,6 +10,7 @@ export {
   type OpResult,
   type OutboxEntry,
   type PullPage,
+  type Revision,
   type SyncStatus,
   type ThoughtChanges,
   type ThoughtRow,

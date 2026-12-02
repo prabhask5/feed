@@ -71,6 +71,10 @@ export class FakeServer {
       });
       return;
     }
+    if (op.kind === "thought.purge") {
+      if (this.thoughts.has(op.id)) this.purge(op.id);
+      return;
+    }
     const row = this.thoughts.get(op.id);
     if (!row) throw new Refusal("P0002", "There is no such thought");
     if (op.kind === "thought.edit") {
