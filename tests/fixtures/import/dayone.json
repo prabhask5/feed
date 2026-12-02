@@ -1,0 +1,22 @@
+{
+  "metadata": { "version": "1.0" },
+  "entries": [
+    {
+      "uuid": "0123456789ABCDEF0123456789ABCDEF",
+      "creationDate": "2021-08-09T17:20:00Z",
+      "timeZone": "America\/New_York",
+      "text": "A walk\\. Then tea\\!",
+      "location": {
+        "placeName": "Prospect Park",
+        "localityName": "Brooklyn",
+        "latitude": 40.66,
+        "longitude": -73.97
+      }
+    },
+    {
+      "uuid": "FEDCBA9876543210FEDCBA9876543210",
+      "creationDate": "2021-08-10T09:00:00Z",
+      "text": "An entry with no place."
+    }
+  ]
+}

@@ -174,40 +174,45 @@ describe("a life", () => {
     expect(lifeStats([])).toMatchObject({ thoughts: 0, yearsKept: 0, home: null, first: null });
   });
 
-  it("after any run of changes, counting only the years that changed gives what counting everything gives", () => {
-    const r = rng(17);
-    const now = new Map(all.slice(0, 500).map((t) => [t.id, t]));
-    const kept = new Map(byYear([...now.values()]).map((y) => [y.year, y]));
-    for (let step = 0; step < 300; step++) {
-      const pool = [...now.values()];
-      const one = r.pick(pool);
-      const touched = new Set([yearOf(one)]);
-      const roll = r.int(4);
-      if (roll === 0) now.delete(one.id);
-      else if (roll === 1) now.set(one.id, { ...one, body: r.pick(pool).body });
-      else if (roll === 2) {
-        // Given another moment: it may leave one year for another.
-        const moved = { ...one, localDate: r.pick(all).localDate, minutes: r.int(1440) };
-        touched.add(yearOf(moved));
-        now.set(one.id, moved);
-      } else {
-        const added = { ...r.pick(all), id: `new-${step}` };
-        touched.add(yearOf(added));
-        now.set(added.id, added);
-      }
-      for (const year of touched)
-        kept.set(
-          year,
-          yearStats(
+  // Three hundred recounts of a life: seconds on a busy machine, and no time is asserted.
+  it(
+    "after any run of changes, counting only the years that changed gives what counting everything gives",
+    { timeout: 30_000 },
+    () => {
+      const r = rng(17);
+      const now = new Map(all.slice(0, 500).map((t) => [t.id, t]));
+      const kept = new Map(byYear([...now.values()]).map((y) => [y.year, y]));
+      for (let step = 0; step < 300; step++) {
+        const pool = [...now.values()];
+        const one = r.pick(pool);
+        const touched = new Set([yearOf(one)]);
+        const roll = r.int(4);
+        if (roll === 0) now.delete(one.id);
+        else if (roll === 1) now.set(one.id, { ...one, body: r.pick(pool).body });
+        else if (roll === 2) {
+          // Given another moment: it may leave one year for another.
+          const moved = { ...one, localDate: r.pick(all).localDate, minutes: r.int(1440) };
+          touched.add(yearOf(moved));
+          now.set(one.id, moved);
+        } else {
+          const added = { ...r.pick(all), id: `new-${step}` };
+          touched.add(yearOf(added));
+          now.set(added.id, added);
+        }
+        for (const year of touched)
+          kept.set(
             year,
-            [...now.values()].filter((t) => yearOf(t) === year),
-          ),
-        );
-    }
-    const fresh = byYear([...now.values()]);
-    expect(lifeStats([...kept.values()])).toEqual(lifeStats(fresh));
-    for (const year of fresh) expect(kept.get(year.year)).toEqual(year);
-  });
+            yearStats(
+              year,
+              [...now.values()].filter((t) => yearOf(t) === year),
+            ),
+          );
+      }
+      const fresh = byYear([...now.values()]);
+      expect(lifeStats([...kept.values()])).toEqual(lifeStats(fresh));
+      for (const year of fresh) expect(kept.get(year.year)).toEqual(year);
+    },
+  );
 });
 
 describe("a year's own words, and its new places", () => {

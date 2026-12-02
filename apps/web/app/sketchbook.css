@@ -1779,3 +1779,48 @@
   text-decoration: line-through;
   color: var(--graphite);
 }
+
+/* ── Export and import (spec 15) ─────────────────────────────────────────── */
+.sketchbook .settings .file-chip {
+  position: relative;
+  cursor: pointer;
+}
+.sketchbook .settings .file-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.sketchbook .settings .file-chip:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sketchbook .settings .archive-said {
+  min-height: 1.5em;
+}
+.sketchbook .settings .import-preview {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--graphite);
+  border-radius: 4px;
+}
+.sketchbook .settings .import-preview ul {
+  margin: 0.25rem 0;
+  padding-left: 1.1rem;
+}
+.sketchbook .settings .import-preview li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sketchbook .settings .import-preview .columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.sketchbook .settings .import-preview .columns label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85em;
+}

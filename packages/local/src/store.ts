@@ -24,13 +24,13 @@ import type {
   SketchRow,
 } from "./types.ts";
 
-const S = STORES;
+export const S = STORES;
 const WRITE = [S.thoughts, S.outbox, S.meta, S.sketches, S.places, S.settings, S.prompts];
 
 /** Thoughts written within this many metres of a place are written at that place (spec 10). */
 export const SAME_PLACE_M = 150;
 /** Coordinates are kept to five decimal places: about a metre. */
-const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
+export const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
 
 /**
  * The place a fix is at: one the device knows within 150 m, the nearest if there are several,
@@ -77,7 +77,7 @@ const newestFirst = (a: ThoughtRow, b: ThoughtRow) =>
   a.written_at === b.written_at ? (a.id < b.id ? 1 : -1) : a.written_at < b.written_at ? 1 : -1;
 
 /** Keeps the list of pinned thoughts in step with a row that was just written. Booleans are not keys, so there is no index of them. */
-async function notePinned(
+export async function notePinned(
   meta: IDBObjectStore,
   changes: { id: string; pinned: boolean }[],
 ): Promise<void> {
@@ -95,7 +95,7 @@ const iso = (value: string | null | undefined): string | null =>
   value ? new Date(value).toISOString() : null;
 
 /** Gives a thought its `page`: where it is in the feed, unless it is in the trash. */
-function paged(row: ThoughtRow, stamped = true): ThoughtRow {
+export function paged(row: ThoughtRow, stamped = true): ThoughtRow {
   if (row.deleted_at) delete row.page;
   else row.page = row.local_date;
   if (stamped) row.changed = stamp();
@@ -200,18 +200,21 @@ export class Store {
     return () => this.placeListeners.delete(listener);
   }
 
-  private emitPlaces(tell = true): void {
+  /** (For this package's own modules.) */
+  emitPlaces(tell = true): void {
     for (const listener of this.placeListeners) listener();
     if (tell) this.channel?.postMessage({ places: true });
   }
 
-  private emit(ids: string[] | null, tell = true): void {
+  /** (For this package's own modules.) */
+  emit(ids: string[] | null, tell = true): void {
     for (const listener of this.listeners) listener(ids);
     if (tell) this.channel?.postMessage(ids);
   }
 
   // ── writing ──────────────────────────────────────────────────────────────
-  private async write<T>(
+  /** One writing transaction, with its outbox. (For this package's own modules.) */
+  async write<T>(
     work: (stores: Stores, queue: (op: Op, target: string) => void) => Promise<T>,
     ids: string[],
   ): Promise<T> {
@@ -458,6 +461,16 @@ export class Store {
       );
     }, []);
     return prompt;
+  }
+
+  /** Every earlier version of every thought that this device has kept. */
+  allRevisions(): Promise<Revision[]> {
+    return transact(
+      this.db,
+      [S.revisions],
+      "readonly",
+      (stores) => request((stores[S.revisions] as IDBObjectStore).getAll()) as Promise<Revision[]>,
+    );
   }
 
   /** The settings as the device has them: the server's, or the defaults before a first sync. */

@@ -3,10 +3,12 @@
 // Settings (spec 10, so far): whether a thought is stamped with where it was written. Off
 // until the owner switches it on, here, from a button: the only moment the browser may ask
 // for its permission.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import type { PromptRow } from "@feed/local";
 import { journal, kick } from "@/lib/client/journal";
 import { allowedHere, switchPlaceOff, switchPlaceOn } from "@/lib/client/where";
+
+const Archive = lazy(() => import("./archive").then((m) => ({ default: m.Archive })));
 
 export function Settings({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -203,6 +205,9 @@ export function Settings({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
       </details>
+      <Suspense fallback={null}>
+        <Archive />
+      </Suspense>
       <p className="quiet">
         Place names are from <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.
       </p>

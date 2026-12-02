@@ -12,7 +12,7 @@ import { measureFling } from "./support/fling.ts";
 test.use({ baseURL: JOURNAL_URL });
 
 const budgets = JSON.parse(readFileSync(fromRoot("budgets.json"), "utf8")) as {
-  timing: { firstSyncTodayMs: number };
+  timing: { firstSyncTodayMs: number; exportMs: number };
   frames: { longTaskMs: number };
 };
 // 200,000, as the budget is written. A smaller number may be asked for on a machine short of disk.
@@ -142,6 +142,49 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
   expect(fling.p95Ms).toBeLessThanOrEqual(budgetsOfFeed.frames.scrollP95Ms);
   expect(fling.maxMs).toBeLessThanOrEqual(budgetsOfFeed.frames.scrollMaxMs);
 
+  // And all of them out again as one zip (spec 15): within its budget, in a worker, with the
+  // main thread left free.
+  const exported = await page.evaluate(
+    () =>
+      new Promise<{ thoughts: number; bytes: number; ms: number; longest: number }>(
+        (resolve, reject) => {
+          let longest = 0;
+          const watch = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) longest = Math.max(longest, entry.duration);
+          });
+          watch.observe({ type: "longtask" });
+          const worker = new Worker("/workers/archive.js");
+          worker.addEventListener(
+            "message",
+            (
+              event: MessageEvent<{
+                type: string;
+                file?: Blob;
+                thoughts?: number;
+                ms?: number;
+                message?: string;
+              }>,
+            ) => {
+              if (event.data.type === "failed") reject(new Error(event.data.message));
+              if (event.data.type !== "exported") return;
+              const { file, thoughts, ms } = event.data;
+              // A moment more, so that a task the answer itself caused is seen.
+              setTimeout(() => {
+                watch.disconnect();
+                worker.terminate();
+                resolve({ thoughts: thoughts ?? 0, bytes: file?.size ?? 0, ms: ms ?? 0, longest });
+              }, 200);
+            },
+          );
+          worker.postMessage({ type: "export" });
+        },
+      ),
+  );
+  expect(exported.thoughts).toBe(THOUGHTS);
+  expect(exported.bytes).toBeGreaterThan(THOUGHTS * 300);
+  expect(exported.ms).toBeLessThanOrEqual(budgets.timing.exportMs);
+  expect(exported.longest).toBeLessThanOrEqual(budgets.frames.longTaskMs);
+
   const file = fromRoot("tests/test-results/perf.json");
   mkdirSync(fromRoot("tests/test-results"), { recursive: true });
   const before = existsSync(file)
@@ -149,6 +192,6 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
     : {};
   writeFileSync(
     file,
-    `${JSON.stringify({ ...before, firstSyncTodayMs: Math.round(first), firstSyncAllSeconds: all, firstSyncLongestTaskMs: Math.round(longest), journalScrollP95Ms: fling.p95Ms, journalScrollMaxMs: fling.maxMs, journalBlankFrames: fling.blank, journalScrollLongestTaskMs: fling.longestTaskMs, journalScrollLayoutShift: fling.shift }, null, 2)}\n`,
+    `${JSON.stringify({ ...before, exportMs: Math.round(exported.ms), exportLongestTaskMs: Math.round(exported.longest), exportMegabytes: Math.round(exported.bytes / 1e5) / 10, firstSyncTodayMs: Math.round(first), firstSyncAllSeconds: all, firstSyncLongestTaskMs: Math.round(longest), journalScrollP95Ms: fling.p95Ms, journalScrollMaxMs: fling.maxMs, journalBlankFrames: fling.blank, journalScrollLongestTaskMs: fling.longestTaskMs, journalScrollLayoutShift: fling.shift }, null, 2)}\n`,
   );
 });
