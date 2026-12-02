@@ -46,6 +46,13 @@ Embeddings (spec 14) run inside the container and send nothing.
 - Signing out deletes the local store, the outbox (after offering to wait for unsent thoughts), the verifier and the caches.
 - Devices are listed in Settings with last seen time; any can be revoked; "Sign out everywhere" re-keys.
 
+## As built: this device and the passcode, in Settings
+
+- **The theme** (`fd_settings.theme`: as the system, day, night) is chosen in Settings. It is set on the page at once, and kept on the device (`localStorage`, `fd-theme`) where a script in the page's head reads it before the first paint, so that a page opened at night is never day for a frame. Chosen on another device, it is this device's the next time Settings is opened here.
+- **How soon the app locks** (`lock_after_s`: at once, a minute, five minutes, an hour, never) is chosen in Settings; the device's own lock takes it at once, and other devices when their Settings is next opened. Settings says there that the lock is a privacy screen and not encryption.
+- **Changing the passcode** asks for the passcode now, the new one, and the new one again. On success this device's own verifier is made anew from the new passcode, so its lock works with no network; every other device learns it from the server at its next unlock.
+- **Signed-in devices** are listed with when each was last seen; any but this one can be signed out there, and "sign out everywhere" (asked twice) ends every session and takes the journal off this device as signing out does. Signing one device out needs the Postgres connection string, as before; without it Settings says so.
+
 ## Acceptance criteria
 
 - [x] Passcode sign-in, wrong-passcode lockout and its persistence across restart, `RESET_PASSCODE` (e2e + unit). (`tests/e2e/auth.spec.ts`, `tests/e2e/restart.spec.ts`, `tests/e2e/setup.spec.ts`; `tests/unit/server.test.ts`)

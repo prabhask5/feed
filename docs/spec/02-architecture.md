@@ -48,5 +48,5 @@ The wizard has three steps. **Connect**: the Supabase URL and its two keys are c
 
 - [x] Every page is a static shell: a test builds the app and asserts no page's HTML contains thought text from the seed. (`tests/build/static-shell.test.ts`)
 - [x] A long-task observer in the e2e suite fails any test in which the main thread runs a task over 50 ms once the page has loaded: during scroll, typing, search or navigation (spec 17). (`tests/e2e/support/invariants.ts`; `tests/e2e/invariants.spec.ts` "a long task fails")
-- [ ] Each server job is idempotent: running it twice over the same state changes nothing the second time (db tests per job).
+- [x] Each server job is idempotent: running it twice over the same state changes nothing the second time (db tests per job). (migrations: `tests/db/migrations.test.ts` "running them again changes nothing"; the purge: `tests/db/sync.test.ts` (a second run finds nothing); place and weather: `tests/db/jobs.test.ts` "…once"; the nudge: `tests/db/jobs.test.ts`, `tests/unit/nudge.test.ts`; meaning and the constellation: `tests/db/meaning.test.ts`, `tests/unit/meaning-job.test.ts`)
 - [x] `docs/configuration.md` matches the configuration source (unit test). (`tests/unit/configuration.test.ts`)

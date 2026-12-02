@@ -11,6 +11,7 @@ import { allowedHere, switchPlaceOff, switchPlaceOn } from "@/lib/client/where";
 const Nudges = lazy(() => import("./nudges").then((m) => ({ default: m.Nudges })));
 const Tokens = lazy(() => import("./tokens").then((m) => ({ default: m.Tokens })));
 const Meaning = lazy(() => import("./meaning").then((m) => ({ default: m.Meaning })));
+const Security = lazy(() => import("./security").then((m) => ({ default: m.Security })));
 const Archive = lazy(() => import("./archive").then((m) => ({ default: m.Archive })));
 
 export function Settings({ onClose }: { onClose: () => void }) {
@@ -215,6 +216,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
         )}
       </details>
       <Suspense fallback={null}>
+        <Security />
         <Nudges />
         <Meaning />
         <Archive />

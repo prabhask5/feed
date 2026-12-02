@@ -29,6 +29,7 @@
     "test:perf": "playwright test --config tests/layers.config.ts --project perf",
     "test:sync": "playwright test --config tests/layers.config.ts --project sync",
     "test:offline": "playwright test --config tests/layers.config.ts --project offline",
+    "test:soak": "playwright test --config tests/layers.config.ts --project soak",
     "test:image": "bash tests/image/smoke.sh",
     "bake": "node scripts/bake.ts",
     "bake:check": "node scripts/bake.ts --check",

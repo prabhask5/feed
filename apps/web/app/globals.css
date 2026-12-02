@@ -27,6 +27,13 @@ html {
   background: var(--desk);
 }
 
+/* The safe areas of the screen (spec 16), in one place: under the status bar and the island,
+   and above the home indicator. Paper runs under them; what is written and pressed keeps clear. */
+:root {
+  --inset-top: env(safe-area-inset-top, 0px);
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 body {
   margin: 0;
   background: var(--desk);
@@ -37,7 +44,7 @@ body {
 /* A plain page of words on paper: the placeholder home. */
 .plain {
   min-height: 100dvh;
-  padding: calc(env(safe-area-inset-top) + 3rem) 1.5rem calc(env(safe-area-inset-bottom) + 4rem);
+  padding: calc(var(--inset-top) + 3rem) 1.5rem calc(var(--inset-bottom) + 4rem);
 }
 .plain > * {
   max-width: 34rem;
@@ -63,7 +70,7 @@ body {
   position: fixed;
   z-index: 20;
   right: 1rem;
-  bottom: calc(env(safe-area-inset-bottom) + 5rem);
+  bottom: calc(var(--inset-bottom) + 5rem);
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -76,7 +83,7 @@ body {
 }
 /* A question, by the thing that was pressed and clear of the notes at the foot of the page. */
 .sticky-note.asking {
-  top: calc(env(safe-area-inset-top) + 3.5rem);
+  top: calc(var(--inset-top) + 3.5rem);
   bottom: auto;
   flex-wrap: wrap;
   rotate: 1deg;
@@ -109,7 +116,7 @@ body {
   min-height: 100dvh;
   max-width: 46rem;
   margin-inline: auto;
-  padding: calc(env(safe-area-inset-top) + 1rem) 1.5rem calc(env(safe-area-inset-bottom) + 2rem);
+  padding: calc(var(--inset-top) + 1rem) 1.5rem calc(var(--inset-bottom) + 2rem);
 }
 html[data-lock] .cover,
 html[data-cover] .cover {

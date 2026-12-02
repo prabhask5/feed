@@ -59,6 +59,12 @@ export default defineConfig({
         launchOptions: { args: ["--disable-frame-rate-limit", "--disable-gpu-vsync"] },
       },
     },
+    // Twenty minutes of use in one page, and the heap weighed each minute (spec 17).
+    {
+      name: "soak",
+      testDir: path.join(here, "soak"),
+      use: { ...devices["iPhone 15 Pro"], browserName: "chromium", defaultBrowserType: "chromium" },
+    },
     // The journal with the network off, on the phone it is made for.
     { name: "offline", testDir: path.join(here, "offline"), use: { ...devices["iPhone 15 Pro"] } },
   ],
