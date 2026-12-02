@@ -1,8 +1,8 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
-// Projects are discovered by glob: a test file added under tests/unit, tests/build or
-// tests/db runs with no further configuration. Run one with `--project` (root package.json).
+// Projects are discovered by glob: a test file added under tests/unit, tests/build,
+// tests/model or tests/db runs with no further configuration. Run one with `--project` (root package.json).
 export default defineConfig({
   root: import.meta.dirname,
   resolve: { alias: { "@web": path.resolve(import.meta.dirname, "../apps/web") } },
@@ -18,6 +18,16 @@ export default defineConfig({
         // Assertions over the output of `pnpm build`.
         extends: true,
         test: { name: "build", include: ["build/**/*.test.ts"], environment: "node" },
+      },
+      {
+        // The embedding model itself (spec 14). Needs its files: `pnpm model`.
+        extends: true,
+        test: {
+          name: "model",
+          include: ["model/**/*.test.ts"],
+          environment: "node",
+          testTimeout: 60_000,
+        },
       },
       {
         extends: true,

@@ -92,6 +92,24 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
     whenUnset:
       "The address the owner switched nudges on at. Nothing is sent to any push service while nudges are off.",
   },
+  {
+    name: "FEED_MODEL_DIR",
+    description:
+      "The folder that holds the embedding model meaning reads thoughts with (`model.json` and the files it names).",
+    whenUnset:
+      "`model` beside the server, where the full image has it. The lite image has none, and meaning is then not available.",
+  },
+  {
+    name: "FEED_MEANING_CPU",
+    description:
+      "The share of the time the meaning job may spend working, from above 0 to 1. After each batch it rests for the remainder, so that reading a large archive does not slow the app.",
+    whenUnset: "`0.5`: as long resting as working.",
+  },
+  {
+    name: "FEED_MEANING_THREADS",
+    description: "How many threads the embedding model may use.",
+    whenUnset: "Half the processors, and never fewer than one.",
+  },
 ];
 
 /** The text of docs/configuration.md. */

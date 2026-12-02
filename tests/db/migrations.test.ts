@@ -12,6 +12,8 @@ const TABLES = [
   "fd_applied_ops",
   "fd_auth_events",
   "fd_devices",
+  // (With pgvector, which the local stack has: meaning, spec 14.)
+  "fd_embeddings",
   "fd_places",
   "fd_prompts",
   "fd_push_subscriptions",

@@ -3,4 +3,6 @@ packages:
   - packages/*
 allowBuilds:
   esbuild: true
+  # Its install script only fetches GPU libraries, which Feed does not use.
+  onnxruntime-node: false
   sharp: true

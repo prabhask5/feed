@@ -23,6 +23,7 @@
     "test": "vitest run --config tests/vitest.config.ts --project unit",
     "test:build": "vitest run --config tests/vitest.config.ts --project build",
     "test:db": "vitest run --config tests/vitest.config.ts --project db",
+    "test:model": "vitest run --config tests/vitest.config.ts --project model",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
     "test:visual": "playwright test --config tests/layers.config.ts --project visual-phone --project visual-desktop",
     "test:perf": "playwright test --config tests/layers.config.ts --project perf",
@@ -39,7 +40,9 @@
     "perf": "rm -f tests/test-results/perf.json && pnpm test:perf; pnpm test:sync; node scripts/perf-table.mjs",
     "stack:up": "docker compose -f dev/supabase/docker-compose.yml up -d --wait",
     "stack:down": "docker compose -f dev/supabase/docker-compose.yml down -v",
-    "db:bundle": "pnpm --filter @feed/db bundle"
+    "db:bundle": "pnpm --filter @feed/db bundle",
+    "model": "node scripts/fetch-model.ts",
+    "model:bench": "node scripts/meaning-bench.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

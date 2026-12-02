@@ -1,0 +1,31 @@
+{
+  "name": "all-MiniLM-L6-v2-q8",
+  "about": "The sentence-embedding model meaning reads thoughts with (spec 14): all-MiniLM-L6-v2, quantized to 8 bits, as ONNX. Chosen by scripts/meaning-bench.ts. The files are not kept in this repository: `pnpm model` fetches them and checks them against the sums below.",
+  "license": "Apache-2.0",
+  "source": "https://huggingface.co/Xenova/all-MiniLM-L6-v2",
+  "revision": "751bff37182d3f1213fa05d7196b954e230abad9",
+  "dimensions": 384,
+  "pool": "mean",
+  "prefix": "",
+  "maxTokens": 256,
+  "files": [
+    {
+      "name": "model_quantized.onnx",
+      "path": "onnx/model_quantized.onnx",
+      "bytes": 22972370,
+      "sha256": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1"
+    },
+    {
+      "name": "tokenizer.json",
+      "path": "tokenizer.json",
+      "bytes": 711661,
+      "sha256": "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0"
+    },
+    {
+      "name": "tokenizer_config.json",
+      "path": "tokenizer_config.json",
+      "bytes": 366,
+      "sha256": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"
+    }
+  ]
+}

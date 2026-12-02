@@ -1,0 +1,650 @@
+{
+  "about": "Invented thoughts, each labelled with what it is about, for choosing an embedding model (spec 14). Thoughts of one theme share an idea and few words.",
+  "thoughts": [
+    {
+      "theme": "sea",
+      "lang": "en",
+      "text": "The harbour was grey and very still this morning."
+    },
+    {
+      "theme": "sea",
+      "lang": "en",
+      "text": "Watched the ferry come in late; nobody on the quay minded."
+    },
+    {
+      "theme": "sea",
+      "lang": "en",
+      "text": "Salt on my lips after the swim, cold enough to make me shout."
+    },
+    {
+      "theme": "sea",
+      "lang": "en",
+      "text": "Gulls arguing over a crab at low tide."
+    },
+    {
+      "theme": "sea",
+      "lang": "en",
+      "text": "The fishing boats went out before it was light."
+    },
+    {
+      "theme": "sea",
+      "lang": "en",
+      "text": "Waves kept me awake, in a good way."
+    },
+    {
+      "theme": "sea",
+      "lang": "en",
+      "text": "Found a piece of green glass worn smooth by the surf."
+    },
+    {
+      "theme": "sea",
+      "lang": "en",
+      "text": "The lighthouse beam swept across the bedroom ceiling."
+    },
+    {
+      "theme": "sea",
+      "lang": "en",
+      "text": "Seaweed smell all the way up the hill from the beach."
+    },
+    {
+      "theme": "sea",
+      "lang": "en",
+      "text": "A seal looked at me for a long time from the water."
+    },
+    {
+      "theme": "sleep",
+      "lang": "en",
+      "text": "Awake at four again, mind going in circles."
+    },
+    {
+      "theme": "sleep",
+      "lang": "en",
+      "text": "Slept nine hours and woke up feeling like a different person."
+    },
+    {
+      "theme": "sleep",
+      "lang": "en",
+      "text": "That dream about the old house again, the stairs going nowhere."
+    },
+    {
+      "theme": "sleep",
+      "lang": "en",
+      "text": "Too much coffee yesterday; lay there counting the hours left."
+    },
+    {
+      "theme": "sleep",
+      "lang": "en",
+      "text": "A nap on the sofa that turned into the whole afternoon."
+    },
+    {
+      "theme": "sleep",
+      "lang": "en",
+      "text": "Woke before the alarm and just listened to the dark."
+    },
+    {
+      "theme": "sleep",
+      "lang": "en",
+      "text": "Insomnia makes the next day feel like wading."
+    },
+    {
+      "theme": "sleep",
+      "lang": "en",
+      "text": "Dreamt I could play the piano perfectly."
+    },
+    {
+      "theme": "sleep",
+      "lang": "en",
+      "text": "Finally a proper night's rest after the week of bad ones."
+    },
+    {
+      "theme": "sleep",
+      "lang": "en",
+      "text": "Dozed off on the train and missed my stop."
+    },
+    {
+      "theme": "cooking",
+      "lang": "en",
+      "text": "Burnt the onions, started over, and it was worth it."
+    },
+    {
+      "theme": "cooking",
+      "lang": "en",
+      "text": "The bread finally rose properly: third attempt."
+    },
+    {
+      "theme": "cooking",
+      "lang": "en",
+      "text": "Grandmother's soup, from memory; nearly right."
+    },
+    {
+      "theme": "cooking",
+      "lang": "en",
+      "text": "Tomatoes from the market that actually taste of something."
+    },
+    {
+      "theme": "cooking",
+      "lang": "en",
+      "text": "Made too much rice again. Fried rice tomorrow."
+    },
+    {
+      "theme": "cooking",
+      "lang": "en",
+      "text": "The kitchen smelled of garlic and butter all evening."
+    },
+    {
+      "theme": "cooking",
+      "lang": "en",
+      "text": "Tried the lemon cake recipe; forgot the sugar. Interesting."
+    },
+    {
+      "theme": "cooking",
+      "lang": "en",
+      "text": "Chopping vegetables is the calmest part of my day."
+    },
+    {
+      "theme": "cooking",
+      "lang": "en",
+      "text": "A pot of beans on the stove for four hours."
+    },
+    {
+      "theme": "cooking",
+      "lang": "en",
+      "text": "Roast chicken on Sunday, the way dad did it."
+    },
+    {
+      "theme": "work",
+      "lang": "en",
+      "text": "The deadline moved up a week and nobody told me."
+    },
+    {
+      "theme": "work",
+      "lang": "en",
+      "text": "Three meetings that could have been one email."
+    },
+    {
+      "theme": "work",
+      "lang": "en",
+      "text": "Finally shipped the thing I have been stuck on since March."
+    },
+    {
+      "theme": "work",
+      "lang": "en",
+      "text": "My manager said well done today. It matters more than it should."
+    },
+    {
+      "theme": "work",
+      "lang": "en",
+      "text": "Stared at the same spreadsheet for two hours."
+    },
+    {
+      "theme": "work",
+      "lang": "en",
+      "text": "Thinking of asking for a raise. Rehearsing in the shower."
+    },
+    {
+      "theme": "work",
+      "lang": "en",
+      "text": "The new colleague asks good questions."
+    },
+    {
+      "theme": "work",
+      "lang": "en",
+      "text": "Worked late again; the office is nicer when it is empty."
+    },
+    {
+      "theme": "work",
+      "lang": "en",
+      "text": "Got the promotion. Did not feel how I expected."
+    },
+    {
+      "theme": "work",
+      "lang": "en",
+      "text": "Monday inbox: one hundred and forty unread."
+    },
+    {
+      "theme": "garden",
+      "lang": "en",
+      "text": "The first tomatoes are flowering."
+    },
+    {
+      "theme": "garden",
+      "lang": "en",
+      "text": "Slugs ate every single lettuce overnight."
+    },
+    {
+      "theme": "garden",
+      "lang": "en",
+      "text": "Planted bulbs in the cold; an act of faith."
+    },
+    {
+      "theme": "garden",
+      "lang": "en",
+      "text": "The apple tree is covered in blossom this week."
+    },
+    {
+      "theme": "garden",
+      "lang": "en",
+      "text": "Weeding for an hour, hands in the soil, head empty."
+    },
+    {
+      "theme": "garden",
+      "lang": "en",
+      "text": "A robin follows me while I dig."
+    },
+    {
+      "theme": "garden",
+      "lang": "en",
+      "text": "Watered everything at dusk; the smell of wet earth."
+    },
+    {
+      "theme": "garden",
+      "lang": "en",
+      "text": "The sunflowers are taller than me now."
+    },
+    {
+      "theme": "garden",
+      "lang": "en",
+      "text": "Pruned the roses too hard, I think."
+    },
+    {
+      "theme": "garden",
+      "lang": "en",
+      "text": "Compost is finally turning into something."
+    },
+    {
+      "theme": "money",
+      "lang": "en",
+      "text": "Rent is going up again in the spring."
+    },
+    {
+      "theme": "money",
+      "lang": "en",
+      "text": "Checked the bank balance and wished I had not."
+    },
+    {
+      "theme": "money",
+      "lang": "en",
+      "text": "Paid off the last of the loan today."
+    },
+    {
+      "theme": "money",
+      "lang": "en",
+      "text": "Bought the expensive coat. Guilt, then warmth."
+    },
+    {
+      "theme": "money",
+      "lang": "en",
+      "text": "Trying to save a little each month; failing politely."
+    },
+    {
+      "theme": "money",
+      "lang": "en",
+      "text": "The boiler repair cost more than the holiday."
+    },
+    {
+      "theme": "money",
+      "lang": "en",
+      "text": "Did the taxes a whole week early for once."
+    },
+    {
+      "theme": "money",
+      "lang": "en",
+      "text": "Lent a friend some cash; hope that was wise."
+    },
+    {
+      "theme": "money",
+      "lang": "en",
+      "text": "Wondering if I can afford to go part time."
+    },
+    {
+      "theme": "money",
+      "lang": "en",
+      "text": "Found twenty pounds in a winter jacket."
+    },
+    {
+      "theme": "music",
+      "lang": "en",
+      "text": "That song came on in the shop and I was sixteen again."
+    },
+    {
+      "theme": "music",
+      "lang": "en",
+      "text": "Practised scales for half an hour; fingers remember."
+    },
+    {
+      "theme": "music",
+      "lang": "en",
+      "text": "The concert last night: the quiet bit before the encore."
+    },
+    {
+      "theme": "music",
+      "lang": "en",
+      "text": "Bought a second-hand guitar I do not need."
+    },
+    {
+      "theme": "music",
+      "lang": "en",
+      "text": "Humming the same four bars all day."
+    },
+    {
+      "theme": "music",
+      "lang": "en",
+      "text": "The choir was flat and joyful."
+    },
+    {
+      "theme": "music",
+      "lang": "en",
+      "text": "Listened to the whole album lying on the floor."
+    },
+    {
+      "theme": "music",
+      "lang": "en",
+      "text": "Next door is learning the trumpet. Slowly."
+    },
+    {
+      "theme": "music",
+      "lang": "en",
+      "text": "A busker playing cello in the underpass."
+    },
+    {
+      "theme": "music",
+      "lang": "en",
+      "text": "Made a playlist for the drive north."
+    },
+    {
+      "theme": "family",
+      "lang": "en",
+      "text": "Mum sounded tired on the phone."
+    },
+    {
+      "theme": "family",
+      "lang": "en",
+      "text": "My brother and I have not spoken since the wedding."
+    },
+    {
+      "theme": "family",
+      "lang": "en",
+      "text": "Dad's handwriting on an old envelope undid me."
+    },
+    {
+      "theme": "family",
+      "lang": "en",
+      "text": "The baby laughed at me for the first time."
+    },
+    {
+      "theme": "family",
+      "lang": "en",
+      "text": "Sunday lunch at my aunt's: the same arguments, fondly."
+    },
+    {
+      "theme": "family",
+      "lang": "en",
+      "text": "Looking more like my mother every year."
+    },
+    {
+      "theme": "family",
+      "lang": "en",
+      "text": "Helped my sister paint the nursery yellow."
+    },
+    {
+      "theme": "family",
+      "lang": "en",
+      "text": "Grandad told the story about the war again; I recorded it this time."
+    },
+    {
+      "theme": "family",
+      "lang": "en",
+      "text": "The kids fell asleep in the car, finally."
+    },
+    {
+      "theme": "family",
+      "lang": "en",
+      "text": "Visiting home, sleeping in my childhood bed."
+    },
+    {
+      "theme": "reading",
+      "lang": "en",
+      "text": "Stayed up to finish the novel; cried at the last page."
+    },
+    {
+      "theme": "reading",
+      "lang": "en",
+      "text": "Three chapters in and I still do not like anyone in it."
+    },
+    {
+      "theme": "reading",
+      "lang": "en",
+      "text": "Found a first edition in the charity shop for a pound."
+    },
+    {
+      "theme": "reading",
+      "lang": "en",
+      "text": "Reading poems aloud to nobody."
+    },
+    {
+      "theme": "reading",
+      "lang": "en",
+      "text": "The library smells exactly as it did when I was eight."
+    },
+    {
+      "theme": "reading",
+      "lang": "en",
+      "text": "Underlined half of this essay."
+    },
+    {
+      "theme": "reading",
+      "lang": "en",
+      "text": "Gave up on the big Russian one again."
+    },
+    {
+      "theme": "reading",
+      "lang": "en",
+      "text": "A bookmark from years ago fell out, a train ticket."
+    },
+    {
+      "theme": "reading",
+      "lang": "en",
+      "text": "Reread the book that made me want to write."
+    },
+    {
+      "theme": "reading",
+      "lang": "en",
+      "text": "Audiobook on the bus; missed the stop listening."
+    },
+    {
+      "theme": "pets",
+      "lang": "en",
+      "text": "The cat brought in a mouse and looked proud."
+    },
+    {
+      "theme": "pets",
+      "lang": "en",
+      "text": "Took the dog to the vet; he trembled the whole way."
+    },
+    {
+      "theme": "pets",
+      "lang": "en",
+      "text": "She sleeps on my feet every night now."
+    },
+    {
+      "theme": "pets",
+      "lang": "en",
+      "text": "The puppy chewed through another shoe."
+    },
+    {
+      "theme": "pets",
+      "lang": "en",
+      "text": "Old Bess can barely manage the stairs these days."
+    },
+    {
+      "theme": "pets",
+      "lang": "en",
+      "text": "A stray tabby has adopted our doorstep."
+    },
+    {
+      "theme": "pets",
+      "lang": "en",
+      "text": "Taught him to sit. Mostly he taught me patience."
+    },
+    {
+      "theme": "pets",
+      "lang": "en",
+      "text": "The hamster escaped again; found her in a slipper."
+    },
+    {
+      "theme": "pets",
+      "lang": "en",
+      "text": "Purring is the best sound in the house."
+    },
+    {
+      "theme": "pets",
+      "lang": "en",
+      "text": "Walked the dog twice because he asked so nicely."
+    },
+    {
+      "theme": "trains",
+      "lang": "en",
+      "text": "Signal failure at the junction; an hour on the platform."
+    },
+    {
+      "theme": "trains",
+      "lang": "en",
+      "text": "The 7:42 was cancelled, so I stood all the way on the next."
+    },
+    {
+      "theme": "trains",
+      "lang": "en",
+      "text": "A window seat and three hours of fields going by."
+    },
+    {
+      "theme": "trains",
+      "lang": "en",
+      "text": "Missed the connection by one minute."
+    },
+    {
+      "theme": "trains",
+      "lang": "en",
+      "text": "The sleeper carriage rocked me like a cradle."
+    },
+    {
+      "theme": "trains",
+      "lang": "en",
+      "text": "Commuters all staring at phones, me included."
+    },
+    {
+      "theme": "trains",
+      "lang": "en",
+      "text": "The guard announced the delay like an apology to a friend."
+    },
+    {
+      "theme": "trains",
+      "lang": "en",
+      "text": "Bought a season ticket; it cost a small fortune."
+    },
+    {
+      "theme": "trains",
+      "lang": "en",
+      "text": "Station café tea in a paper cup at six in the morning."
+    },
+    {
+      "theme": "trains",
+      "lang": "en",
+      "text": "Fell into conversation with a stranger between two stops."
+    },
+    {
+      "theme": "health",
+      "lang": "en",
+      "text": "The doctor says it is only a virus. Rest and fluids."
+    },
+    {
+      "theme": "health",
+      "lang": "en",
+      "text": "Three days of fever and the world has gone soft."
+    },
+    {
+      "theme": "health",
+      "lang": "en",
+      "text": "Physio for the knee again; it clicks when I climb."
+    },
+    {
+      "theme": "health",
+      "lang": "en",
+      "text": "Finally booked the dentist I have been avoiding."
+    },
+    {
+      "theme": "health",
+      "lang": "en",
+      "text": "Headache behind the eyes since lunch."
+    },
+    {
+      "theme": "health",
+      "lang": "en",
+      "text": "Blood test results came back fine. Relief."
+    },
+    {
+      "theme": "health",
+      "lang": "en",
+      "text": "My back went putting on a sock, of all things."
+    },
+    {
+      "theme": "health",
+      "lang": "en",
+      "text": "Started the antibiotics; stomach not pleased."
+    },
+    {
+      "theme": "health",
+      "lang": "en",
+      "text": "First run since the injury: slow, careful, glad."
+    },
+    {
+      "theme": "health",
+      "lang": "en",
+      "text": "Hay fever season. Sneezed eleven times in a row."
+    },
+    {
+      "theme": "sea",
+      "lang": "other",
+      "text": "El mar estaba tranquilo y gris al amanecer."
+    },
+    {
+      "theme": "sea",
+      "lang": "other",
+      "text": "La mer était froide mais j'ai nagé quand même."
+    },
+    {
+      "theme": "sea",
+      "lang": "other",
+      "text": "港は朝から霧に包まれていた。"
+    },
+    {
+      "theme": "cooking",
+      "lang": "other",
+      "text": "Hice sopa con la receta de mi abuela."
+    },
+    {
+      "theme": "cooking",
+      "lang": "other",
+      "text": "J'ai raté le gâteau mais la cuisine sentait bon."
+    },
+    {
+      "theme": "cooking",
+      "lang": "other",
+      "text": "今夜はカレーを作った。少し辛すぎた。"
+    },
+    {
+      "theme": "sleep",
+      "lang": "other",
+      "text": "No pude dormir hasta las cuatro de la mañana."
+    },
+    {
+      "theme": "sleep",
+      "lang": "other",
+      "text": "J'ai rêvé de la vieille maison cette nuit."
+    },
+    {
+      "theme": "sleep",
+      "lang": "other",
+      "text": "昨夜はよく眠れなかった。"
+    }
+  ]
+}
