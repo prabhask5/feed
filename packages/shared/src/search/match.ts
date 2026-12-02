@@ -40,9 +40,13 @@ export function oneAway(a: string, b: string): boolean {
 /** A typed word of five letters or more also finds a word one letter away from it. */
 export const TYPO_FROM = 5;
 
-/** Whether a word of a thought answers a typed word. */
-export const wordMatches = (token: string, word: string) =>
-  token.startsWith(word) || (word.length >= TYPO_FROM && oneAway(token, word));
+/**
+ * Whether a word of a thought answers a typed word. `loose`: a word one letter away also
+ * answers. That is for finding; what is excluded is excluded by its beginning only, so that
+ * `-train` does not take away every thought of rain.
+ */
+export const wordMatches = (token: string, word: string, loose = true) =>
+  token.startsWith(word) || (loose && word.length >= TYPO_FROM && oneAway(token, word));
 
 /** Where `words` stand side by side in `list`; with `open`, the last only has to begin a word. */
 function runs(list: string[], words: string[], open: boolean): number[] {
@@ -66,11 +70,13 @@ function wordsOf(doc: SearchDoc): { body: string[]; place: string[] } {
   return words;
 }
 
-function holds(term: Term, doc: SearchDoc): boolean {
+function holds(term: Term, doc: SearchDoc, loose: boolean): boolean {
   switch (term.kind) {
     case "word":
       // Anywhere a word can be: what was written, and where.
-      return [...wordsOf(doc).body, ...wordsOf(doc).place].some((t) => wordMatches(t, term.word));
+      return [...wordsOf(doc).body, ...wordsOf(doc).place].some((t) =>
+        wordMatches(t, term.word, loose),
+      );
     case "phrase":
       return runs(wordsOf(doc).body, term.words, false).length > 0;
     case "tag":
@@ -99,7 +105,7 @@ function holds(term: Term, doc: SearchDoc): boolean {
 }
 
 export const matches = (query: Query, doc: SearchDoc): boolean =>
-  query.clauses.every((clause) => holds(clause.term, doc) !== clause.not);
+  query.clauses.every((clause) => holds(clause.term, doc, !clause.not) !== clause.not);
 
 /**
  * Where in a thought's words the query is answered: the stretches to draw the marker over,

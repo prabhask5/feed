@@ -26,7 +26,16 @@ const MARGIN = ORNAMENTS.filter(
 );
 
 /** The text of a thought: `*emphasis*` gets a pencil underline, `#tags` the red pencil. */
-function Body({ text, find }: { text: string; find?: string }) {
+function Body({
+  text,
+  find,
+  found,
+}: {
+  text: string;
+  find?: string;
+  /** The stretches of the text that answered a search (spec 11). */
+  found?: readonly (readonly [start: number, end: number])[];
+}) {
   // What is marked, and where: tags by the rule the whole journal shares (a `#` in a link is
   // not a tag), emphasis between two stars on one line, and the words that were searched for.
   // Everything else is text, whatever it looks like.
@@ -42,7 +51,9 @@ function Body({ text, find }: { text: string; find?: string }) {
       if (match[0]) marks.push([match.index, match.index + match[0].length, "found"]);
     }
   }
-  marks.sort((a, b) => a[0] - b[0]);
+  // What a search found comes first where it overlaps a tag or an emphasis: it is what was asked for.
+  for (const [start, end] of found ?? []) marks.push([start, end, "found"]);
+  marks.sort((a, b) => a[0] - b[0] || Number(b[2] === "found") - Number(a[2] === "found"));
   const pieces: ReactNode[] = [];
   let at = 0;
   for (const [start, end, kind] of marks) {
@@ -202,6 +213,8 @@ interface ThoughtProps {
   /** Just stamped: the stamp presses in. */
   fresh?: boolean;
   find?: string;
+  /** The stretches of the words that answered a search, to be swiped with the marker. */
+  marks?: readonly (readonly [number, number])[];
   /** Given, the thought can be opened: it is a link to its own page, and this is called instead of leaving. */
   onOpen?: (id: string) => void;
   /** Draws the thought's sketch. Left out, it is the demo's: composed by the toolkit from its id. */
@@ -217,6 +230,7 @@ export const ThoughtEntry = memo(function ThoughtEntry({
   answering,
   fresh,
   find,
+  marks,
   onOpen,
   sketch,
   edited,
@@ -248,7 +262,7 @@ export const ThoughtEntry = memo(function ThoughtEntry({
         />
       )}
       {answering && <p className="answering">{answering}</p>}
-      {thought.body && <Body text={thought.body} find={find} />}
+      {thought.body && <Body text={thought.body} find={find} found={marks} />}
       {thought.sketchId &&
         (sketch ? sketch(thought.sketchId) : <SketchArt id={thought.sketchId} />)}
       <div className="thought-foot">

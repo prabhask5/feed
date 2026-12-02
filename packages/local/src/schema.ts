@@ -66,6 +66,12 @@ export const UPGRADES: readonly Upgrade[] = [
       "thought_id",
     );
   },
+  // 4: when each thought was last written on this device, so that what is made from the
+  // thoughts (the search index) can ask for those that have changed since it last looked.
+  // Thoughts from before this have no such moment; whoever asks reads them all once.
+  (_db, tx) => {
+    tx.objectStore(STORES.thoughts).createIndex("changed", "changed");
+  },
 ];
 
 export const DB_VERSION = UPGRADES.length;

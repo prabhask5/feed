@@ -34,6 +34,11 @@ export interface ThoughtRow {
    * trash, and nothing while it is. It is what the feed reads a page by.
    */
   page?: string;
+  /**
+   * The device's own: a number that grows each time the row is written here, whatever
+   * wrote it. It is not a time, though it starts from one.
+   */
+  changed?: number;
 }
 
 /** What may be changed about a thought after it is written. */

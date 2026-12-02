@@ -97,7 +97,19 @@ const iso = (value: string | null | undefined): string | null =>
 function paged(row: ThoughtRow): ThoughtRow {
   if (row.deleted_at) delete row.page;
   else row.page = row.local_date;
+  row.changed = stamp();
   return row;
+}
+
+let lastStamp = 0;
+/**
+ * A number for a row that is being written: greater than any given before here. It starts
+ * from the clock (in microseconds), so that the tabs and workers of one device agree, and
+ * never goes back when the clock does.
+ */
+function stamp(): number {
+  lastStamp = Math.max(lastStamp + 1, Date.now() * 1000);
+  return lastStamp;
 }
 
 /** Every thought of the pages from `from` to `to`, as a range of the `page_at` index. */
@@ -359,7 +371,7 @@ export class Store {
           accuracy_m: where.accuracy_m ?? null,
           place_id,
         };
-        thoughts.put(located);
+        thoughts.put(paged(located));
         const { lat, lng, accuracy_m } = located;
         queue({ op_id: uuidv7(), kind: "thought.locate", id, lat, lng, accuracy_m, place_id }, id);
         return located;
@@ -411,7 +423,7 @@ export class Store {
       const thoughts = stores[S.thoughts] as IDBObjectStore;
       for (const row of (await request(thoughts.index("place_id").getAll(id))) as ThoughtRow[]) {
         if (row.lat !== null || row.lng !== null)
-          thoughts.put({ ...row, lat: null, lng: null, accuracy_m: null });
+          thoughts.put(paged({ ...row, lat: null, lng: null, accuracy_m: null }));
       }
       queue({ op_id: uuidv7(), kind: "place.clear", id }, id);
     }, []);
@@ -562,6 +574,111 @@ export class Store {
         ids.map((id) => request(thoughts.get(id)) as Promise<ThoughtRow | undefined>),
       );
       return rows.filter((row): row is ThoughtRow => row !== undefined);
+    });
+  }
+
+  /**
+   * The thoughts written on this device since `after` (a `changed` number), in the order
+   * they were written, the trash included: at most `limit` of them.
+   */
+  changedSince(after: number, limit: number): Promise<ThoughtRow[]> {
+    return transact(
+      this.db,
+      [S.thoughts],
+      "readonly",
+      (stores) =>
+        request(
+          (stores[S.thoughts] as IDBObjectStore)
+            .index("changed")
+            .getAll(IDBKeyRange.lowerBound(after, true), limit),
+        ) as Promise<ThoughtRow[]>,
+    );
+  }
+
+  /** The greatest `changed` number any thought here has; 0 when none has one. */
+  lastChanged(): Promise<number> {
+    return transact(
+      this.db,
+      [S.thoughts],
+      "readonly",
+      (stores) =>
+        new Promise<number>((resolve, reject) => {
+          const walk = (stores[S.thoughts] as IDBObjectStore)
+            .index("changed")
+            .openKeyCursor(null, "prev");
+          walk.onerror = () => reject(walk.error);
+          walk.onsuccess = () => resolve((walk.result?.key as number | undefined) ?? 0);
+        }),
+    );
+  }
+
+  /** Every thought that is not in the trash, a page of them at a time, oldest page first: `after` is the last one had. */
+  livePage(after: ThoughtRow | undefined, limit: number): Promise<ThoughtRow[]> {
+    const from = after
+      ? IDBKeyRange.lowerBound([after.local_date, after.written_at], false)
+      : undefined;
+    return transact(this.db, [S.thoughts], "readonly", async (stores) => {
+      const rows = (await request(
+        (stores[S.thoughts] as IDBObjectStore).index("page_at").getAll(from, limit + 50),
+      )) as ThoughtRow[];
+      if (!after) return rows.slice(0, limit);
+      // Thoughts of the same moment as the last one had may come again: begin after it.
+      const at = rows.findIndex((row) => row.id === after.id);
+      return rows.slice(at + 1, at + 1 + limit);
+    });
+  }
+
+  /** How many thoughts are not in the trash, and (when asked) which. */
+  liveCount(): Promise<number> {
+    return transact(this.db, [S.thoughts], "readonly", (stores) =>
+      request((stores[S.thoughts] as IDBObjectStore).index("page_at").count()),
+    );
+  }
+  liveIds(): Promise<string[]> {
+    return transact(
+      this.db,
+      [S.thoughts],
+      "readonly",
+      (stores) =>
+        request((stores[S.thoughts] as IDBObjectStore).index("page_at").getAllKeys()) as Promise<
+          string[]
+        >,
+    );
+  }
+
+  /** The thoughts written at a place. */
+  atPlace(id: string): Promise<ThoughtRow[]> {
+    return transact(
+      this.db,
+      [S.thoughts],
+      "readonly",
+      (stores) =>
+        request((stores[S.thoughts] as IDBObjectStore).index("place_id").getAll(id)) as Promise<
+          ThoughtRow[]
+        >,
+    );
+  }
+
+  // ── what is made from the thoughts and kept beside them (the search index) ──
+  /** Everything kept under keys that begin with `prefix`, in the order of their keys. */
+  kept<T>(prefix: string): Promise<T[]> {
+    return transact(
+      this.db,
+      [S.search],
+      "readonly",
+      (stores) =>
+        request(
+          (stores[S.search] as IDBObjectStore).getAll(IDBKeyRange.bound(prefix, `${prefix}\uffff`)),
+        ) as Promise<T[]>,
+    );
+  }
+
+  /** Keeps values under their keys, all or none. `clear`: everything kept before goes first. */
+  async keep(entries: Map<string, unknown>, clear = false): Promise<void> {
+    await transact(this.db, [S.search], "readwrite", async (stores) => {
+      const search = stores[S.search] as IDBObjectStore;
+      if (clear) search.clear();
+      for (const [key, value] of entries) search.put(value, key);
     });
   }
 
@@ -799,7 +916,7 @@ export class Store {
               held.delete(entry.target);
               // After a refusal the device's version is not the server's, and never will be by itself.
               if (result.status === "refused" && entry.op.kind !== "thought.create") {
-                (stores[S.thoughts] as IDBObjectStore).put(waiting);
+                (stores[S.thoughts] as IDBObjectStore).put(paged(waiting));
                 ids.add(entry.target);
               }
             }

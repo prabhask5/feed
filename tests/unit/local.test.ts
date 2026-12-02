@@ -925,7 +925,15 @@ describe("the local store's versions", () => {
       }),
     );
     expect(made).toEqual({
-      indexes: ["deleted_at", "local_date", "page_at", "place_id", "reply_to", "written_at"],
+      indexes: [
+        "changed",
+        "deleted_at",
+        "local_date",
+        "page_at",
+        "place_id",
+        "reply_to",
+        "written_at",
+      ],
       key: "n",
       auto: true,
       none: 0,

@@ -258,6 +258,9 @@ export function Home() {
   const words = statusWords(status);
   const signOut = (
     <>
+      <a className="leave" href="/search">
+        search
+      </a>
       <button type="button" className="leave" onClick={() => setSettings(true)}>
         settings
       </button>

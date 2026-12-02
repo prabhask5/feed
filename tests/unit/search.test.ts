@@ -188,6 +188,8 @@ describe("what answers a query", () => {
       true,
     );
     expect(found("rain -walked")).toBe(false);
+    // What is excluded is excluded by its beginning, not by being a letter away.
+    expect([found("-train"), found("train"), found("-rai")]).toEqual([true, true, false]);
     expect(found("rain snow")).toBe(false);
     expect(found("-snow")).toBe(true);
     expect(found("")).toBe(true);

@@ -3,6 +3,7 @@ import { afterDark } from "../sky.ts";
 import { tagsOf } from "../tags.ts";
 import type { Thought } from "../thought.ts";
 import { localHour } from "../time.ts";
+import { fold } from "./fold.ts";
 import type { SearchDoc } from "./match.ts";
 
 export function searchDoc(thought: Thought): SearchDoc {
@@ -10,7 +11,7 @@ export function searchDoc(thought: Thought): SearchDoc {
     id: thought.id,
     body: thought.body,
     place: thought.place,
-    tags: tagsOf(thought.body),
+    tags: tagsOf(thought.body).map(fold),
     localDate: thought.localDate,
     hour: localHour(thought.writtenAt, thought.tz),
     writtenAt: thought.writtenAt,

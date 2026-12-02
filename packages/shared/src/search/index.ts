@@ -98,6 +98,10 @@ export class SearchIndex {
   has(id: string): boolean {
     return this.byId.has(id);
   }
+  /** The thoughts in the index. */
+  ids(): string[] {
+    return [...this.byId.keys()];
+  }
 
   private number(word: string): number {
     let n = this.numbers.get(word);
@@ -179,7 +183,7 @@ export class SearchIndex {
 
   // ── asking ───────────────────────────────────────────────────────────────
   /** The entries a word answers for: 1 where a word of the thought, or of its place, does. */
-  private wordMask(word: string, score?: Float32Array): Uint8Array {
+  private wordMask(word: string, loose: boolean, score?: Float32Array): Uint8Array {
     const mask = new Uint8Array(this.entries.length);
     for (let n = 0; n < this.vocabulary.length; n++) {
       const known = this.vocabulary[n] as string;
@@ -187,6 +191,7 @@ export class SearchIndex {
       if (
         !points &&
         !(
+          loose &&
           word.length >= TYPO_FROM &&
           Math.abs(known.length - word.length) <= 1 &&
           oneAway(known, word)
@@ -202,7 +207,8 @@ export class SearchIndex {
     }
     const there = this.placeWords.map((words) =>
       words.some(
-        (known) => known.startsWith(word) || (word.length >= TYPO_FROM && oneAway(known, word)),
+        (known) =>
+          known.startsWith(word) || (loose && word.length >= TYPO_FROM && oneAway(known, word)),
       ),
     );
     if (there.some(Boolean)) {
@@ -245,7 +251,7 @@ export class SearchIndex {
     const points = clause.not ? undefined : score;
     switch (term.kind) {
       case "word": {
-        const mask = this.wordMask(term.word, points);
+        const mask = this.wordMask(term.word, !clause.not, points);
         return (_entry, at) => mask[at] === 1;
       }
       case "phrase": {
