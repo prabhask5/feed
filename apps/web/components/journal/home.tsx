@@ -1,17 +1,18 @@
 "use client";
 
-// The journal's first page: the composer, and the newest thoughts on this device. Every
-// thought here was read from the device's own store; the network is somebody else's business.
+// The journal's first page: the composer, and under it the feed. Every thought here was read
+// from the device's own store; the network is somebody else's business.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import type { SyncStatus, ThoughtRow } from "@feed/local";
+import type { SyncStatus } from "@feed/local";
+import type { Thought } from "@feed/shared";
 import { Composer } from "@/components/feed/composer";
+import type { JournalFeed } from "@/components/feed/feed";
 import { journal, kick, signOutDevice, startSync } from "@/lib/client/journal";
+import { toThought } from "@/lib/journal/thought";
 
-const SHOWN = 24;
-
-// The thoughts are drawn with the art toolkit, which the cursor does not wait for: the list
-// is fetched (from the device, once the app is installed) while the composer is already there.
-const Latest = lazy(() => import("./latest").then((m) => ({ default: m.Latest })));
+// The feed is drawn with the art toolkit, which the cursor does not wait for: it is fetched
+// (from the device, once the app is installed) while the composer is already there.
+const Feed = lazy(() => import("@/components/feed/feed").then((m) => ({ default: m.Feed })));
 
 /** What the page says about sync, in the owner's words. Empty when there is nothing to say. */
 function statusWords(status: SyncStatus | undefined): string {
@@ -26,15 +27,16 @@ function statusWords(status: SyncStatus | undefined): string {
 }
 
 export function Home() {
-  const [rows, setRows] = useState<ThoughtRow[]>([]);
-  const [fresh, setFresh] = useState<string>();
+  const [fresh, setFresh] = useState<Thought>();
   const [status, setStatus] = useState<SyncStatus>();
   const [leaving, setLeaving] = useState<"asked" | "waiting" | "going">();
-  /** How many changes from elsewhere are waiting to be shown, and the rows that would show them. */
+  /** How many days have changes from elsewhere waiting to be shown, and the way to show them. */
   const [waiting, setWaiting] = useState(0);
-  const arrived = useRef<ThoughtRow[]>([]);
-  /** The thoughts written on this page, which are shown as they are written. */
-  const mine = useRef(new Set<string>());
+  const show = useRef(() => {});
+  const onWaiting = useCallback<JournalFeed["onWaiting"]>((count, how) => {
+    show.current = how;
+    setWaiting(count);
+  }, []);
 
   useEffect(() => {
     let wanted = true;
@@ -42,28 +44,7 @@ export function Home() {
     let stopSync: (() => void) | undefined;
     void journal().then((store) => {
       if (!wanted) return;
-      const read = () =>
-        void Promise.all([store.latest(SHOWN), store.status()]).then(([latest, now]) => {
-          if (!wanted) return;
-          setStatus(now);
-          arrived.current = latest;
-          // Nothing moves after it is painted: what came from another device waits in a
-          // note until the owner asks for it. What the owner has just done is shown at once.
-          setRows((shown) => {
-            // What is older than everything on the page goes in beneath it, and moves nothing.
-            const oldest = shown.at(-1)?.written_at ?? "";
-            const fromElsewhere = latest.filter(
-              (row) =>
-                row.written_at > oldest &&
-                !mine.current.has(row.id) &&
-                !shown.some((old) => old.id === row.id),
-            );
-            if (shown.length === 0 || (fromElsewhere.length === 0 && sameWords(shown, latest)))
-              return latest;
-            setWaiting(fromElsewhere.length || 1);
-            return shown;
-          });
-        });
+      const read = () => void store.status().then((now) => wanted && setStatus(now));
       stop = store.onChange(read);
       read();
     });
@@ -88,10 +69,9 @@ export function Home() {
       body,
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
-    mine.current.add(row.id);
+    setFresh(toThought(row));
     // From the first thought on, the device is asked to keep the journal for good (spec 16).
     void navigator.storage?.persist?.().catch(() => false);
-    setFresh(row.id);
     kick();
   }, []);
 
@@ -107,28 +87,24 @@ export function Home() {
     if (leaving === "waiting" && status?.unsent === 0) void leave(true);
   }, [leaving, status]);
 
-  const show = () => {
-    setRows(arrived.current);
-    setWaiting(0);
-  };
   const words = statusWords(status);
+  const signOut = (
+    <button
+      type="button"
+      className="leave"
+      onClick={() => void leave(false)}
+      disabled={leaving !== undefined}
+    >
+      sign out
+    </button>
+  );
   return (
     <>
       <h1 className="visually-hidden">Feed</h1>
-      <div className="markers">
-        <button
-          type="button"
-          className="leave"
-          onClick={() => void leave(false)}
-          disabled={leaving !== undefined}
-        >
-          sign out
-        </button>
-      </div>
       <Composer onStamp={(body) => void stamp(body)} />
       {waiting > 0 ? (
         <p key="arrived" className="sync-note">
-          <button type="button" onClick={show}>
+          <button type="button" onClick={() => show.current()}>
             {waiting === 1 ? "1 change" : `${waiting} changes`} from another device: show
           </button>
         </p>
@@ -143,7 +119,7 @@ export function Home() {
         </p>
       )}
       <Suspense>
-        <Latest rows={rows} fresh={fresh} />
+        <Feed journal={{ fresh, onWaiting, tools: signOut }} />
       </Suspense>
       {(leaving === "asked" || leaving === "waiting") && (
         <div className="sticky-note asking" role="alert">
@@ -168,19 +144,4 @@ export function Home() {
       )}
     </>
   );
-}
-
-/** Every thought on the page still says what it said: showing the newest would move nothing but by what the owner just wrote. */
-function sameWords(shown: ThoughtRow[], latest: ThoughtRow[]): boolean {
-  const now = new Map(latest.map((row) => [row.id, row]));
-  return shown.every((row) => {
-    const next = now.get(row.id);
-    // Gone from the newest few because newer ones came in above it is not a change to it.
-    return (
-      !next ||
-      (next.body === row.body &&
-        next.edit_conflict === row.edit_conflict &&
-        next.written_at === row.written_at)
-    );
-  });
 }

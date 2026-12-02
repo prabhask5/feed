@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { fromRoot } from "../support/paths.ts";
+import { measureFling } from "./support/fling.ts";
 
 const budgets = JSON.parse(readFileSync(fromRoot("budgets.json"), "utf8")) as {
   timing: { timeToCursorColdMs: number; timeToCursorWarmMs: number };
@@ -120,80 +121,16 @@ test("a ten-second fling: frames, blank frames, long tasks and layout shift", as
   await page.goto(FEED);
   await expect(page.locator(".day").first()).toBeVisible();
   await page.waitForTimeout(1500);
-  // A page at rest is still given a frame now and then, at the browser's own idle beat. Those
-  // beats also fall between the frames of a fling, and are not frames that took long to make.
-  const beat = await page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        const gaps: number[] = [];
-        let last = performance.now();
-        const step = (now: number) => {
-          gaps.push(now - last);
-          last = now;
-          if (gaps.length < 40) requestAnimationFrame(step);
-          else resolve(gaps.sort((a, b) => a - b)[20] as number);
-        };
-        requestAnimationFrame(step);
-      }),
-  );
-  const fling = await page.evaluate(
-    () =>
-      new Promise<{
-        intervals: number[];
-        blank: number;
-        longTasks: number[];
-        shift: number;
-        travelled: number;
-      }>((resolve) => {
-        const intervals: number[] = [];
-        const longTasks: number[] = [];
-        let shift = 0;
-        let blank = 0;
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) longTasks.push(Math.round(entry.duration));
-        }).observe({ type: "longtask" });
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[])
-            shift += entry.value;
-        }).observe({ type: "layout-shift" });
-        const started = performance.now();
-        let last = started;
-        const from = scrollY;
-        const step = (now: number) => {
-          intervals.push(now - last);
-          // A fling: 9,000 pixels a second at first, easing to 2,000.
-          const speed = 2000 + 7000 * Math.max(0, 1 - (now - started) / 6000);
-          scrollBy(0, (speed * (now - last)) / 1000);
-          last = now;
-          // Blank: paper in the window where the feed should be.
-          const feed = document.querySelector(".days")?.getBoundingClientRect();
-          const shown = document.querySelector(".days-window")?.getBoundingClientRect();
-          if (!feed || !shown || shown.top > Math.max(0, feed.top) || shown.bottom < innerHeight)
-            blank++;
-          if (now - started < 10_000) requestAnimationFrame(step);
-          else
-            resolve({
-              intervals: intervals.slice(1),
-              blank,
-              longTasks,
-              shift,
-              travelled: scrollY - from,
-            });
-        };
-        requestAnimationFrame(step);
-      }),
-  );
-  const made = fling.intervals.filter((ms) => Math.abs(ms - beat) > 2.5);
-  const sorted = [...made].sort((a, b) => a - b);
-  results.idleBeatMs = Number(beat.toFixed(1));
+  const fling = await measureFling(page);
   Object.assign(results, {
-    scrollFrames: sorted.length,
-    scrollP95Ms: Number((sorted[Math.floor(sorted.length * 0.95)] as number).toFixed(1)),
-    scrollMaxMs: Number((sorted.at(-1) as number).toFixed(1)),
+    idleBeatMs: fling.idleBeatMs,
+    scrollFrames: fling.frames,
+    scrollP95Ms: fling.p95Ms,
+    scrollMaxMs: fling.maxMs,
     blankFrames: fling.blank,
-    scrollLongestTaskMs: Math.max(0, ...fling.longTasks),
-    scrollLayoutShift: Number(fling.shift.toFixed(4)),
-    scrollTravelledPx: Math.round(fling.travelled),
+    scrollLongestTaskMs: fling.longestTaskMs,
+    scrollLayoutShift: fling.shift,
+    scrollTravelledPx: fling.travelled,
   });
   // It really was a fling: about forty thousand pixels, a little less on a slow machine.
   expect(fling.travelled).toBeGreaterThan(30_000);

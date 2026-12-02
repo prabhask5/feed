@@ -23,4 +23,6 @@ export interface Thought {
   source: ThoughtSource;
   /** Starts at 1 and grows by one with every edit. */
   revision: number;
+  /** Edited on two devices that had not heard of each other; both versions are kept. */
+  editConflict?: boolean;
 }

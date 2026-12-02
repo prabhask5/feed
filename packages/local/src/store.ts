@@ -17,7 +17,7 @@ import type {
 } from "./types.ts";
 
 const S = STORES;
-const WRITE = [S.thoughts, S.outbox];
+const WRITE = [S.thoughts, S.outbox, S.meta];
 
 /** A UUIDv7: 48 bits of the moment, then random. Made on the device, so a thought has its id before it has a server. */
 export function uuidv7(moment = Date.now()): string {
@@ -29,19 +29,48 @@ export function uuidv7(moment = Date.now()): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+/** Newest first; thoughts of the same moment by id, so that every device agrees. */
+const newestFirst = (a: ThoughtRow, b: ThoughtRow) =>
+  a.written_at === b.written_at ? (a.id < b.id ? 1 : -1) : a.written_at < b.written_at ? 1 : -1;
+
+/** Keeps the list of pinned thoughts in step with a row that was just written. Booleans are not keys, so there is no index of them. */
+async function notePinned(
+  meta: IDBObjectStore,
+  changes: { id: string; pinned: boolean }[],
+): Promise<void> {
+  if (changes.length === 0) return;
+  const before = ((await request(meta.get("pinned"))) as string[] | undefined) ?? [];
+  const now = new Set(before);
+  for (const { id, pinned } of changes) {
+    if (pinned) now.add(id);
+    else now.delete(id);
+  }
+  if (now.size !== before.length || before.some((id) => !now.has(id))) meta.put([...now], "pinned");
+}
+
 const iso = (value: string | null | undefined): string | null =>
   value ? new Date(value).toISOString() : null;
 
+/** Gives a thought its `page`: where it is in the feed, unless it is in the trash. */
+function paged(row: ThoughtRow): ThoughtRow {
+  if (row.deleted_at) delete row.page;
+  else row.page = row.local_date;
+  return row;
+}
+
+/** Every thought of the pages from `from` to `to`, as a range of the `page_at` index. */
+const pages = (from: string, to: string) => IDBKeyRange.bound([from, ""], [to, "\uffff"]);
+
 /** A thought as the server sent it, with its moments written the way the device sorts them. */
 function fromServer(row: ThoughtRow): ThoughtRow {
-  return {
+  return paged({
     ...row,
     written_at: iso(row.written_at) as string,
     created_at: iso(row.created_at) as string,
     updated_at: iso(row.updated_at) as string,
     deleted_at: iso(row.deleted_at),
     seq: Number(row.seq),
-  };
+  });
 }
 
 export interface NewThought {
@@ -143,6 +172,7 @@ export class Store {
       edit_conflict: false,
       seq: 0,
     };
+    paged(row);
     const {
       id,
       body,
@@ -192,18 +222,26 @@ export class Store {
     next: (row: ThoughtRow) => ThoughtRow,
     op: (row: ThoughtRow) => Omit<Op, "op_id">,
   ): Promise<ThoughtRow> {
+    let moved = false;
     return this.write(
       async (stores, queue) => {
         const thoughts = stores[S.thoughts] as IDBObjectStore;
         const row = (await request(thoughts.get(id))) as ThoughtRow | undefined;
         if (!row) throw new Error("There is no such thought on this device.");
-        const changed = { ...next(row), updated_at: new Date().toISOString() };
+        const changed = paged({ ...next(row), updated_at: new Date().toISOString() });
         thoughts.put(changed);
+        moved = changed.local_date !== row.local_date;
+        if (changed.pinned !== row.pinned)
+          await notePinned(stores[S.meta] as IDBObjectStore, [changed]);
         queue({ op_id: uuidv7(), ...op(row) } as Op, id);
         return changed;
       },
       [id],
-    );
+    ).then((row) => {
+      // A thought that changed pages changed two pages: whoever counts them counts again.
+      if (moved) this.emit(null);
+      return row;
+    });
   }
 
   /** Changes a thought. The edit says which version it was made on, so the server keeps every version. */
@@ -276,6 +314,117 @@ export class Store {
         },
       );
       return found;
+    });
+  }
+
+  /** The thoughts of the pages from `from` to `to` (dates, inclusive) that are not in the trash, newest first. */
+  between(from: string, to: string): Promise<ThoughtRow[]> {
+    return transact(this.db, [S.thoughts], "readonly", async (stores) => {
+      const index = (stores[S.thoughts] as IDBObjectStore).index("page_at");
+      return ((await request(index.getAll(pages(from, to)))) as ThoughtRow[]).sort(newestFirst);
+    });
+  }
+
+  /**
+   * Some of one page's thoughts, newest first: `count` of them from the `from`th. A page is
+   * read by the piece, so that one with thousands of thoughts costs no more than one with three.
+   */
+  slice(date: string, from: number, count: number): Promise<ThoughtRow[]> {
+    return transact(this.db, [S.thoughts], "readonly", (stores) => {
+      const index = (stores[S.thoughts] as IDBObjectStore).index("page_at");
+      return new Promise<ThoughtRow[]>((resolve, reject) => {
+        const found: ThoughtRow[] = [];
+        let skipped = from === 0;
+        // Backwards through the page: the newest first, and of one moment the later id first.
+        const req = index.openCursor(pages(date, date), "prev");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (!cursor) return resolve(found);
+          if (!skipped) {
+            skipped = true;
+            return cursor.advance(from);
+          }
+          found.push(cursor.value as ThoughtRow);
+          if (found.length === count) return resolve(found);
+          cursor.continue();
+        };
+      });
+    });
+  }
+
+  /** The ids of one page's thoughts, newest first: which thoughts, and in what order, without reading them. */
+  idsOf(date: string): Promise<string[]> {
+    return transact(this.db, [S.thoughts], "readonly", async (stores) => {
+      const index = (stores[S.thoughts] as IDBObjectStore).index("page_at");
+      return ((await request(index.getAllKeys(pages(date, date)))) as string[]).reverse();
+    });
+  }
+
+  /** Some thoughts by their ids; one that is not on the device is left out. */
+  many(ids: string[]): Promise<ThoughtRow[]> {
+    return transact(this.db, [S.thoughts], "readonly", async (stores) => {
+      const thoughts = stores[S.thoughts] as IDBObjectStore;
+      const rows = await Promise.all(
+        ids.map((id) => request(thoughts.get(id)) as Promise<ThoughtRow | undefined>),
+      );
+      return rows.filter((row): row is ThoughtRow => row !== undefined);
+    });
+  }
+
+  /** The thoughts of one page, newest first. */
+  day(date: string): Promise<ThoughtRow[]> {
+    return this.between(date, date);
+  }
+
+  /**
+   * How many thoughts each page has, the trash left out: every date that has any, with its
+   * count. One step of a cursor per page, not per thought, so a lifetime is counted in a moment.
+   */
+  dayCounts(): Promise<Map<string, number>> {
+    return transact(this.db, [S.thoughts], "readonly", async (stores) => {
+      const thoughts = stores[S.thoughts] as IDBObjectStore;
+      const index = thoughts.index("local_date");
+      const dates: string[] = [];
+      await new Promise<void>((resolve, reject) => {
+        const req = index.openKeyCursor(null, "nextunique");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          if (!req.result) return resolve();
+          dates.push(req.result.key as string);
+          req.result.continue();
+        };
+      });
+      const counts = new Map<string, number>();
+      const live = thoughts.index("page_at");
+      await Promise.all(
+        dates.map(async (date) => {
+          // A page with nothing but the trash on it is not a page of the feed.
+          const n = await request(live.count(pages(date, date)));
+          if (n > 0) counts.set(date, n);
+        }),
+      );
+      return counts;
+    });
+  }
+
+  /** The pinned thoughts that are not in the trash, newest first. */
+  pinned(): Promise<ThoughtRow[]> {
+    return transact(this.db, [S.thoughts, S.meta], "readonly", async (stores) => {
+      const ids =
+        ((await request((stores[S.meta] as IDBObjectStore).get("pinned"))) as
+          string[] | undefined) ?? [];
+      const rows = await Promise.all(
+        ids.map(
+          (id) =>
+            request((stores[S.thoughts] as IDBObjectStore).get(id)) as Promise<
+              ThoughtRow | undefined
+            >,
+        ),
+      );
+      return rows
+        .filter((row): row is ThoughtRow => row !== undefined && row.pinned && !row.deleted_at)
+        .sort(newestFirst);
     });
   }
 
@@ -442,20 +591,29 @@ export class Store {
     const changed = await transact(this.db, names, "readwrite", async (stores) => {
       const thoughts = stores[S.thoughts] as IDBObjectStore;
       const pending = (stores[S.outbox] as IDBObjectStore).index("target");
-      let count = 0;
+      const ids: string[] = [];
+      // A thought that is gone cannot be asked which page it was on: everything is counted again.
+      let bulk = false;
+      const pins: { id: string; pinned: boolean }[] = [];
       for (const sent of page.thoughts ?? []) {
         const row = fromServer(sent);
         if ((await request(pending.count(row.id))) > 0) (stores[S.held] as IDBObjectStore).put(row);
         else {
           thoughts.put(row);
-          count++;
+          pins.push(row);
+          ids.push(row.id);
         }
       }
+      await notePinned(
+        stores[S.meta] as IDBObjectStore,
+        pins.filter((row) => row.pinned),
+      );
+      const unpinned = pins.filter((row) => !row.pinned);
       for (const gone of page.tombstones ?? []) {
         const store = gone.table.replace(/^fd_/, "");
         if (store in stores && store !== S.outbox) {
           (stores[store] as IDBObjectStore).delete(gone.id);
-          count++;
+          bulk = true;
         }
       }
       for (const mirror of [S.sketches, S.places, S.prompts] as const) {
@@ -464,11 +622,23 @@ export class Store {
       for (const row of page.settings ?? [])
         (stores[S.settings] as IDBObjectStore).put({ ...row, key: "settings" });
       const meta = stores[S.meta] as IDBObjectStore;
+      const listed = ((await request(meta.get("pinned"))) as string[] | undefined) ?? [];
+      const gone = new Set([
+        ...unpinned.map((row) => row.id),
+        ...(page.tombstones ?? []).map((t) => t.id),
+      ]);
+      if (listed.some((id) => gone.has(id)))
+        meta.put(
+          listed.filter((id) => !gone.has(id)),
+          "pinned",
+        );
       if (cursor.seq !== undefined) meta.put(cursor.seq, "seq");
       if (cursor.initial) meta.put(cursor.initial, "initial");
-      return count;
+      return bulk || ids.length > 200 ? null : ids;
     });
-    if (changed > 0 || cursor.initial?.done) this.emit(null);
+    // A few thoughts are named; a page of a first sync is "many".
+    if (changed === null || changed.length > 0) this.emit(changed);
+    else if (cursor.initial?.done) this.emit([]);
   }
 
   /** Empties the device: at sign-out, once nothing is left to send or the owner has said to go on. */

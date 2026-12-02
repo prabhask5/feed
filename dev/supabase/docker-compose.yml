@@ -17,7 +17,7 @@ services:
       -c output_plugin_libraries=pgoutput,test_decoding,wal2json
     environment:
       POSTGRES_PASSWORD: postgres
-    ports: ["54422:5432"]
+    ports: ["24422:5432"]
     volumes:
       - ./init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
     healthcheck:
@@ -35,7 +35,7 @@ services:
     environment:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: 9999
-      API_EXTERNAL_URL: http://127.0.0.1:54421/auth/v1
+      API_EXTERNAL_URL: http://127.0.0.1:24421/auth/v1
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:postgres@db:5432/postgres
       GOTRUE_SITE_URL: http://127.0.0.1:3100
@@ -101,7 +101,7 @@ services:
       rest: { condition: service_started }
       realtime: { condition: service_started }
       meta: { condition: service_started }
-    ports: ["54421:8000"]
+    ports: ["24421:8000"]
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     healthcheck:

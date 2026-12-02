@@ -83,5 +83,5 @@ test("a layout shift fails", async ({ page, invariants, browserName }) => {
   test.skip(browserName !== "chromium", "reason: only Chromium has the Layout Instability API");
   const problems = await problemsOn(page, invariants, "layout-shift");
   expect(problems).toHaveLength(1);
-  expect(problems[0]).toMatch(/^layout-shift: 0\.\d+$/);
+  expect(problems[0]).toMatch(/^layout-shift: 0\.\d+ \(\S.*\)$/);
 });

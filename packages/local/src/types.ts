@@ -29,6 +29,11 @@ export interface ThoughtRow {
   edit_conflict: boolean;
   /** The server's seq of this version. 0 until the server has it. */
   seq: number;
+  /**
+   * The device's own: the page the thought is on (its `local_date`) while it is not in the
+   * trash, and nothing while it is. It is what the feed reads a page by.
+   */
+  page?: string;
 }
 
 /** What may be changed about a thought after it is written. */

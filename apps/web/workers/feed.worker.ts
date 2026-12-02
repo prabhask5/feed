@@ -1,58 +1,270 @@
 // The feed's worker: builds the rows of the whole archive and works out the height of every
-// day, off the main thread. It answers at once with the rows and rough heights, then sends
-// true heights newest first, so the top of the feed is exact before anyone can scroll.
+// thought, off the main thread. It answers at once with the rows and rough heights, then
+// sends true heights newest first, so the top of the feed is exact before anyone can scroll.
+// The thoughts are the demo's invented ones or the device's own; the journal's change, and
+// the rows are then built and sent again.
+import { Store } from "@feed/local";
 import { hash } from "@feed/paper/geometry";
-import { archive, archiveStart, dayCount, generateDay, type ArchiveSpec } from "@feed/shared/seed";
+import { type Thought } from "@feed/shared";
+import { archive, archiveStart, dayCount, generateDay } from "@feed/shared/seed";
 import { dateOfDay, dayNumber } from "@feed/shared/time";
 import { thoughtHeight } from "../lib/feed/layout.ts";
-import { type FromWorker, type ToWorker, type YearFacts } from "../lib/feed/protocol.ts";
+import {
+  type FeedSource,
+  type FromWorker,
+  type ToWorker,
+  type YearFacts,
+} from "../lib/feed/protocol.ts";
 import { buildRows, THOUGHT, type Rows } from "../lib/feed/rows.ts";
+import { toThought } from "../lib/journal/thought.ts";
 
 const scope = self as unknown as {
   onmessage: (event: MessageEvent<ToWorker>) => void;
   postMessage(message: FromWorker, transfer?: Transferable[]): void;
 };
 
-let spec: ArchiveSpec | undefined;
+/** Where thoughts come from. Days are numbered as `dayNumber` numbers them. */
+interface Source {
+  /** How many thoughts each day has, for the days that have any. */
+  counts(): Promise<Map<number, number>>;
+  /** The thoughts of the days from `from` to `to`, each day's newest first. */
+  thoughts(from: number, to: number): Promise<Map<number, Thought[]>>;
+  pinned(): Promise<Thought[]>;
+  /** Calls back when thoughts change: with the ones that did, or null for "many". */
+  watch?(changed: (ids: string[] | null) => void): void;
+  /** Some thoughts, as they now are; one that is gone is left out. */
+  byIds?(ids: string[]): Promise<Thought[]>;
+  /** The ids of a day's thoughts, newest first. */
+  idsOf?(day: number): Promise<string[]>;
+}
+
+function demoSource(name: Extract<FeedSource, { kind: "demo" }>): Source {
+  const spec = archive(name.archive, name.end);
+  const [start, end] = [dayNumber(archiveStart(spec)), dayNumber(spec.end)];
+  return {
+    async counts() {
+      const counts = new Map<number, number>();
+      for (let day = start; day <= end; day++) {
+        const n = dayCount(spec, dateOfDay(day));
+        if (n > 0) counts.set(day, n);
+      }
+      return counts;
+    },
+    async thoughts(from, to) {
+      const days = new Map<number, Thought[]>();
+      for (let day = Math.max(from, start); day <= Math.min(to, end); day++) {
+        days.set(day, generateDay(spec, dateOfDay(day)).reverse());
+      }
+      return days;
+    },
+    // The newest pinned thoughts, looked for in the last two years: as far back as a pin
+    // is likely to matter on the first screen.
+    async pinned() {
+      const pinned: Thought[] = [];
+      for (let day = end; day > end - 730 && day >= start && pinned.length < 3; day--) {
+        pinned.push(...generateDay(spec, dateOfDay(day)).filter((t) => t.pinned));
+      }
+      return pinned.slice(0, 3);
+    },
+  };
+}
+
+async function journalSource(): Promise<Source> {
+  const store = await Store.open();
+  return {
+    async counts() {
+      const counts = new Map<number, number>();
+      for (const [date, n] of await store.dayCounts()) counts.set(dayNumber(date), n);
+      return counts;
+    },
+    async thoughts(from, to) {
+      const days = new Map<number, Thought[]>();
+      for (const row of await store.between(dateOfDay(from), dateOfDay(to))) {
+        const day = dayNumber(row.local_date);
+        let list = days.get(day);
+        if (!list) days.set(day, (list = []));
+        list.push(toThought(row));
+      }
+      return days;
+    },
+    pinned: async () => (await store.pinned()).slice(0, 3).map(toThought),
+    watch: (changed) => void store.onChange(changed),
+    byIds: async (ids) => (await store.many(ids)).map(toThought),
+    idsOf: (day) => store.idsOf(dateOfDay(day)),
+  };
+}
+
+let source: Source | undefined;
 let rows: Rows | undefined;
+let counts = new Map<number, number>();
+let width = 0;
+/** Counts up with every set of rows sent, so that heights for an older set are not used. */
+let edition = 0;
 /** Counts up with every request for heights, so that an older run stops. */
 let run = 0;
+/** Each day's heights as last worked out, for this width: a day that has not changed is not measured again. */
+let known = new Map<number, Float32Array>();
+/**
+ * For a day that has changed while the feed was open, which thought each of those heights
+ * is of: when it changes again, only the thoughts that are new or different are read. A day
+ * may hold thousands, and reading them all would keep the next thought from being saved.
+ */
+const idsOf = new Map<number, string[]>();
 
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve));
 const cityOf = (place: string) => place.split(", ").at(-1) ?? place;
 
-async function measure(width: number): Promise<void> {
-  if (!spec || !rows) return;
+/** Builds the rows from the counts, with every height that is already known in place. */
+function build(): Rows {
+  const days = [...counts.keys()];
+  const made = days.length
+    ? buildRows(Math.min(...days), Math.max(...days), (day) => counts.get(day) ?? 0)
+    : buildRows(0, -1, () => 0);
+  for (let i = 0; i < made.kinds.length; i++) {
+    if (made.kinds[i] !== THOUGHT) continue;
+    const heights = known.get(made.values[i] as number);
+    const height = heights?.[made.counts[i] as number];
+    if (height) made.heights[i] = height;
+  }
+  return made;
+}
+
+async function measure(): Promise<void> {
+  if (!source || !rows) return;
   const mine = ++run;
-  const CHUNK = 1500;
-  for (let from = 0; from < rows.kinds.length; from += CHUNK) {
-    const heights = rows.heights.slice(from, from + CHUNK);
-    let day = -1;
-    let thoughts: ReturnType<typeof generateDay> = [];
+  const [of, at] = [rows, edition];
+  // The journal's days are read from the device, which answers one reader at a time: a
+  // smaller piece here lets the page's own reads, of what is about to be on screen, in between.
+  const CHUNK = source.idsOf ? 500 : 1500;
+  for (let from = 0; from < of.kinds.length; from += CHUNK) {
+    const heights = of.heights.slice(from, from + CHUNK);
+    // The days this stretch of rows covers that have not been measured yet, read in one go.
+    let [oldest, newest] = [Infinity, -Infinity];
     for (let i = 0; i < heights.length; i++) {
-      if (rows.kinds[from + i] !== THOUGHT) continue;
-      if (rows.values[from + i] !== day) {
-        day = rows.values[from + i] as number;
-        // Newest first, as the rows are.
-        thoughts = generateDay(spec, dateOfDay(day)).reverse();
-      }
-      const thought = thoughts[rows.counts[from + i] as number];
-      if (thought) heights[i] = thoughtHeight(thought, hash(thought.id), width);
+      const day = of.values[from + i] as number;
+      if (of.kinds[from + i] !== THOUGHT || known.has(day)) continue;
+      [oldest, newest] = [Math.min(oldest, day), Math.max(newest, day)];
     }
-    scope.postMessage({ type: "heights", from, heights, width }, [heights.buffer]);
+    if (newest >= oldest) {
+      const days = await source.thoughts(oldest, newest);
+      if (mine !== run) return;
+      for (const [day, thoughts] of days) {
+        if (known.has(day)) continue;
+        known.set(
+          day,
+          Float32Array.from(thoughts, (t) => thoughtHeight(t, hash(t.id), width)),
+        );
+        // Which thought each height is of, so that a change to the day reads only what is new.
+        if (source.idsOf) {
+          idsOf.set(
+            day,
+            thoughts.map((t) => t.id),
+          );
+        }
+      }
+    }
+    for (let i = 0; i < heights.length; i++) {
+      if (of.kinds[from + i] !== THOUGHT) continue;
+      const height = known.get(of.values[from + i] as number)?.[of.counts[from + i] as number];
+      if (height) heights[i] = height;
+    }
+    scope.postMessage({ type: "heights", from, heights, width, edition: at }, [heights.buffer]);
     await pause();
     if (mine !== run) return;
   }
 }
 
-function yearFacts(year: number): YearFacts {
+/** Sends the rows as they now are. `changed`: the days whose thoughts are not what they were. */
+async function send(changed?: number[] | null): Promise<void> {
+  if (!source) return;
+  const pinned = await source.pinned();
+  rows = build();
+  edition++;
+  scope.postMessage({
+    type: "rows",
+    rows: { ...rows, heights: rows.heights.slice() },
+    pinned,
+    changed,
+    edition,
+  });
+  void measure();
+}
+
+// The journal changed. Many changes come close together (a first sync brings hundreds of
+// pages): they are taken up at most a few times a second.
+let pending: Set<string> | null | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+function changedThoughts(ids: string[] | null): void {
+  if (ids === null) pending = null;
+  else if (pending !== null) for (const id of ids) (pending ??= new Set()).add(id);
+  // A thought or two (the owner has just written) is taken up at once.
+  // And so are the first thoughts of all: a journal that was empty a moment ago is a first
+  // sync arriving, and its first page is what the owner is waiting for.
+  timer ??= setTimeout(() => void refresh(), ids === null && counts.size > 0 ? 120 : 0);
+}
+
+let refreshing = false;
+async function refresh(): Promise<void> {
+  timer = undefined;
+  // One at a time: what changes while the rows are being made is taken up in the next round.
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    while (pending !== undefined) await round();
+  } finally {
+    refreshing = false;
+  }
+}
+
+async function round(): Promise<void> {
+  const ids = pending;
+  pending = undefined;
+  if (!source || ids === undefined) return;
+  const recount = async () => {
+    // Many thoughts, or nobody can say which: everything is counted and measured again.
+    counts = await (source as Source).counts();
+    known = new Map();
+    idsOf.clear();
+    return send(null);
+  };
+  if (ids === null || !source.byIds || !source.idsOf) return recount();
+  // A few thoughts. Only their days are looked at, and of those days only what is new.
+  const changed = await source.byIds([...ids]);
+  const days = new Set(changed.map((t) => dayNumber(t.localDate)));
+  // A thought that is gone, or in the trash now, left a day: which one, only a recount can say.
+  if (changed.length < ids.size) return recount();
+  if (days.size === 0) return;
+  const fresh = new Map(changed.map((t) => [t.id, t]));
+  for (const day of days) {
+    const order = await source.idsOf(day);
+    if (order.length === 0) counts.delete(day);
+    else counts.set(day, order.length);
+    const [before, heights] = [idsOf.get(day), known.get(day)];
+    const was = new Map<string, number>();
+    if (before && heights) before.forEach((id, i) => was.set(id, heights[i] as number));
+    // Thoughts not measured before, and not among those just read, are read now.
+    const unread = order.filter((id) => !was.has(id) && !fresh.has(id));
+    for (const t of unread.length ? await source.byIds(unread) : []) fresh.set(t.id, t);
+    known.set(
+      day,
+      Float32Array.from(order, (id) => {
+        const t = fresh.get(id);
+        return t ? thoughtHeight(t, hash(t.id), width) : (was.get(id) ?? 0);
+      }),
+    );
+    idsOf.set(day, order);
+  }
+  await send([...days]);
+}
+
+async function yearFacts(year: number): Promise<YearFacts> {
   const facts: YearFacts = { year, thoughts: 0, places: [] };
-  if (!spec) return facts;
+  if (!source) return facts;
   const places = new Map<string, number>();
-  const from = Math.max(dayNumber(`${year}-01-01`), dayNumber(archiveStart(spec)));
-  const to = Math.min(dayNumber(`${year}-12-31`), dayNumber(spec.end));
-  for (let day = from; day <= to; day++) {
-    const thoughts = generateDay(spec, dateOfDay(day));
+  const days = await source.thoughts(dayNumber(`${year}-01-01`), dayNumber(`${year}-12-31`));
+  // Oldest day first, and within a day the oldest thought first: the year from its start.
+  for (const day of [...days.keys()].sort((a, b) => a - b)) {
+    const thoughts = (days.get(day) as Thought[]).toReversed();
     if (thoughts.length === 0) continue;
     facts.thoughts += thoughts.length;
     facts.first ??= thoughts.find((t) => t.body);
@@ -70,26 +282,19 @@ function yearFacts(year: number): YearFacts {
 
 scope.onmessage = ({ data }) => {
   if (data.type === "open") {
-    spec = archive(data.archive, data.end);
-    const start = dayNumber(archiveStart(spec));
-    const end = dayNumber(spec.end);
-    const made = spec;
-    rows = buildRows(start, end, (day) => dayCount(made, dateOfDay(day)));
-    // The newest pinned thoughts: the strip clipped above today. Looked for in the last two
-    // years, which is as far back as a pin is likely to matter on the first screen.
-    const pinned = [];
-    for (let day = end; day > end - 730 && day >= start && pinned.length < 3; day--) {
-      pinned.push(...generateDay(made, dateOfDay(day)).filter((t) => t.pinned));
-    }
-    scope.postMessage({
-      type: "rows",
-      rows: { ...rows, heights: rows.heights.slice() },
-      pinned: pinned.slice(0, 3),
-    });
-    void measure(data.width);
+    width = data.width;
+    void (async () => {
+      source = data.source.kind === "demo" ? demoSource(data.source) : await journalSource();
+      counts = await source.counts();
+      await send();
+      source.watch?.(changedThoughts);
+    })();
   } else if (data.type === "width") {
-    void measure(data.width);
+    width = data.width;
+    known = new Map();
+    idsOf.clear();
+    void measure();
   } else {
-    scope.postMessage({ type: "year", facts: yearFacts(data.year) });
+    void yearFacts(data.year).then((facts) => scope.postMessage({ type: "year", facts }));
   }
 };

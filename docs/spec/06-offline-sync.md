@@ -17,6 +17,7 @@ IndexedDB through a thin typed wrapper (no heavy ORM; `idb` or hand-written). Ob
 
 Beside these, `dead` holds the operations the server refused (below) and `held` the server's newer version of a thought that still has an operation waiting. The verifier of the lock is not in `meta` but in `localStorage`, where it can be read before the first paint (spec 05). The wrapper is hand-written (`packages/local/src/idb.ts`): a transaction is a function, and the promise settles when the transaction has committed.
 
+- **Version 2** of the local store gives every thought a `page` (its `local_date` while it is not in the trash, nothing while it is) and an index on `[page, written_at]`: a page's thoughts in order without the trash, which the feed reads a few rows at a time and counts without reading. The list of pinned thoughts is kept in `meta`, since a boolean cannot be indexed.
 - `navigator.storage.persist()` is requested after the first stamp (iOS Home Screen apps are generally persistent; the result is shown in Settings with what it means).
 - Schema upgrades are versioned migrations of the local store, tested from every earlier version.
 
@@ -55,7 +56,7 @@ Thoughts are mostly append-only; conflicts are rare and must still be lossless.
 - Rows that have a pending outbox operation ignore incoming changes until the operation is acknowledged. The server's version is held meanwhile. When the operation is applied, the version that results arrives by the pull; when it is refused, the held version is what the device then shows (the owner's words are in the dead letter).
 - The first page of `fd_pull_initial` also carries the small tables whole and the server's `seq` as it stood; when the last page is in, the pull by `seq` starts from there, so what changed while the device was unpacking is not missed. The first sync includes the trash. An interrupted first sync goes on from the page it had reached.
 - The device talks to Supabase itself (PostgREST RPCs with the owner's access token, which the sync worker gets from `GET /api/v1/auth/session`); thoughts do not pass through Feed's own server.
-- **What arrives while the owner is looking** is not put on the page by itself, because that would move what is being read: a pencil note says "2 changes from another device: show", and they are shown when asked for. What is older than everything on the page goes in beneath it, and what the owner has just written is shown at once.
+- **What arrives while the owner is looking** goes onto the page at once when that moves nothing on screen (the feed holds the row at the top of the window where it is), and otherwise waits behind a pencil note, "2 changes from another device: show" (spec 07). What the owner has just written is shown at once.
 - **Realtime**: one channel for `fd_thoughts` (and settings) while the app is visible; an event triggers a pull rather than being applied directly (keeps one code path). The listener is a small Phoenix-channel client of Feed's own (`packages/local/src/supabase.ts`), not a library. It also pulls once when the subscription is confirmed, which takes a few seconds in which a change may have gone by, and it stops while there is no network.
 - Sketch stroke data is not in the pull; it is fetched by id when a sketch scrolls near the viewport, then kept.
 

@@ -27,11 +27,13 @@ interface Measured {
   /** Each long task: when it started, and how long it ran, in milliseconds. */
   longTasks: { start: number; ms: number }[];
   shift: number;
+  /** The elements that moved, as tag and class. */
+  moved: string[];
 }
 
 /** Runs in the page before any of its scripts. */
 function observe(): void {
-  const measured: Measured = { loaded: Infinity, longTasks: [], shift: 0 };
+  const measured: Measured = { loaded: Infinity, longTasks: [], shift: 0, moved: [] };
   // The event's own time stamp: it is on the entries' timeline even when a test fakes the clock.
   addEventListener("load", (event) => (measured.loaded = event.timeStamp), { once: true });
   (window as unknown as { __invariants: Measured }).__invariants = measured;
@@ -56,7 +58,15 @@ function observe(): void {
     }
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[]) {
-        if (entry.startTime - lastInput > 500) measured.shift += entry.value;
+        if (entry.startTime - lastInput <= 500) continue;
+        measured.shift += entry.value;
+        // What moved, for whoever has to find out why.
+        const sources = (entry as unknown as { sources?: { node?: Node | null }[] }).sources ?? [];
+        for (const { node } of sources) {
+          const el = node instanceof Element ? node : node?.parentElement;
+          if (el && measured.moved.length < 6)
+            measured.moved.push(`${el.tagName.toLowerCase()}.${el.className}`.slice(0, 60));
+        }
       }
     }).observe({ type: "layout-shift", buffered: true });
   }
@@ -132,7 +142,9 @@ export async function watch(page: Page): Promise<Watch> {
         if (ms > budgets.frames.longTaskMs) found.push(`long-task: ${ms} ms`);
       }
       if ((measured?.shift ?? 0) > budgets.layout.cls) {
-        found.push(`layout-shift: ${measured?.shift.toFixed(4)}`);
+        found.push(
+          `layout-shift: ${measured?.shift.toFixed(4)} (${[...new Set(measured?.moved)].join(", ")})`,
+        );
       }
       const axe = await new AxeBuilder({ page }).analyze();
       for (const violation of axe.violations) {

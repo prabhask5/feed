@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
 import { JOURNAL_URL } from "../playwright.config.ts";
 import { ensureSetup, signIn, stack } from "../support/journal.ts";
 import { fromRoot } from "../support/paths.ts";
+import { measureFling } from "./support/fling.ts";
 
 test.use({ baseURL: JOURNAL_URL });
 
@@ -14,7 +15,8 @@ const budgets = JSON.parse(readFileSync(fromRoot("budgets.json"), "utf8")) as {
   timing: { firstSyncTodayMs: number };
   frames: { longTaskMs: number };
 };
-const THOUGHTS = 200_000;
+// 200,000, as the budget is written. A smaller number may be asked for on a machine short of disk.
+const THOUGHTS = Number(process.env.FEED_SEED_THOUGHTS ?? 200_000);
 let db: pg.Client;
 
 test.beforeAll(async ({ playwright }) => {
@@ -39,7 +41,7 @@ test.afterAll(async () => {
   await db.end();
 });
 
-test("a first sync of 200,000 thoughts: today is on the page within its budget, and the rest streams in behind it", async ({
+test("a first sync of 200,000 thoughts: today is on the page within its budget, the rest streams in behind it, and the feed on them all is smooth", async ({
   page,
 }) => {
   test.setTimeout(600_000);
@@ -48,7 +50,7 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
     const seen = { first: 0, longest: 0 };
     (window as unknown as { seen: typeof seen }).seen = seen;
     new MutationObserver((_, observer) => {
-      if (document.querySelector(".latest .thought")) {
+      if (document.querySelector(".days .thought")) {
         seen.first = performance.now();
         observer.disconnect();
         new PerformanceObserver((list) => {
@@ -59,7 +61,7 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
     }).observe(document, { childList: true, subtree: true });
   });
   await page.goto("/");
-  const newest = page.locator(".latest .thought").first();
+  const newest = page.locator(".days .thought").first();
   await expect(newest).toContainText("Thought 0, one of a great many.");
   const first = await page.evaluate(
     () => (window as unknown as { seen: { first: number } }).seen.first,
@@ -92,6 +94,23 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
   );
   expect(longest).toBeLessThanOrEqual(budgets.frames.longTaskMs);
 
+  // And the feed on those 200,000, read from the device a few rows at a time: a fling
+  // through it is held to the same budgets as the demo's.
+  const budgetsOfFeed = budgets as unknown as {
+    frames: { scrollP95Ms: number; scrollMaxMs: number; blankFrames: number; longTaskMs: number };
+    layout: { cls: number };
+  };
+  await page.waitForTimeout(1500);
+  const fling = await measureFling(page);
+  expect(fling.travelled).toBeGreaterThan(30_000);
+  expect(fling.blank).toBeLessThanOrEqual(budgetsOfFeed.frames.blankFrames);
+  expect(fling.longestTaskMs).toBeLessThanOrEqual(budgetsOfFeed.frames.longTaskMs);
+  expect(fling.shift, `moved: ${fling.moved.join(", ")}`).toBeLessThanOrEqual(
+    budgetsOfFeed.layout.cls,
+  );
+  expect(fling.p95Ms).toBeLessThanOrEqual(budgetsOfFeed.frames.scrollP95Ms);
+  expect(fling.maxMs).toBeLessThanOrEqual(budgetsOfFeed.frames.scrollMaxMs);
+
   const file = fromRoot("tests/test-results/perf.json");
   mkdirSync(fromRoot("tests/test-results"), { recursive: true });
   const before = existsSync(file)
@@ -99,6 +118,6 @@ test("a first sync of 200,000 thoughts: today is on the page within its budget, 
     : {};
   writeFileSync(
     file,
-    `${JSON.stringify({ ...before, firstSyncTodayMs: Math.round(first), firstSyncAllSeconds: all, firstSyncLongestTaskMs: Math.round(longest) }, null, 2)}\n`,
+    `${JSON.stringify({ ...before, firstSyncTodayMs: Math.round(first), firstSyncAllSeconds: all, firstSyncLongestTaskMs: Math.round(longest), journalScrollP95Ms: fling.p95Ms, journalScrollMaxMs: fling.maxMs, journalBlankFrames: fling.blank, journalScrollLongestTaskMs: fling.longestTaskMs, journalScrollLayoutShift: fling.shift }, null, 2)}\n`,
   );
 });

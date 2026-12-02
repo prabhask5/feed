@@ -13,7 +13,7 @@ git config core.hooksPath .githooks   # format, lint, typecheck and hygiene befo
 pnpm dev                              # http://localhost:3000; the feed at /demo, the design at /design
 ```
 
-The database tests and the e2e suite need the local stack: `pnpm stack:up` starts a small Supabase-compatible stack from `dev/supabase` (Postgres on 54422, the gateway on 54421), and `pnpm stack:down` stops it and deletes its data.
+The database tests and the e2e suite need the local stack: `pnpm stack:up` starts a small Supabase-compatible stack from `dev/supabase` (Postgres on 24422, the gateway on 24421), and `pnpm stack:down` stops it and deletes its data.
 
 ## Commands
 
