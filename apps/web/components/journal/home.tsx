@@ -10,7 +10,9 @@ import { Composer } from "@/components/feed/composer";
 import type { JournalFeed } from "@/components/feed/feed";
 import { noteDraftHeight, releaseDraftRoom } from "@/lib/client/draft";
 import { journal, kick, signOutDevice, startSync } from "@/lib/client/journal";
+import { knownPlaceNames, notePlace, placeNames } from "@/lib/client/place-names";
 import { writeSketch } from "@/lib/client/sketches";
+import type * as Place from "@/lib/client/where";
 import { toThought } from "@/lib/journal/thought";
 import { When } from "./when";
 
@@ -21,6 +23,7 @@ const ThoughtSheet = lazy(() =>
   import("./thought-sheet").then((m) => ({ default: m.ThoughtSheet })),
 );
 const Trash = lazy(() => import("./trash").then((m) => ({ default: m.Trash })));
+const Settings = lazy(() => import("./settings").then((m) => ({ default: m.Settings })));
 const SketchPad = lazy(() => import("./sketch-pad").then((m) => ({ default: m.SketchPad })));
 
 /** The thought an address is of: `/t/<id>`. */
@@ -84,6 +87,33 @@ export function Home() {
     sketch.current = made;
     setSketched(made !== undefined);
   }, []);
+  /** Where the next thought will be stamped, when place is on and the device knows. */
+  const [where, setWhere] = useState<string>();
+  /** The owner has taken the place off the thought being written. */
+  const [placeless, setPlaceless] = useState(false);
+  /** The device's sense of place: fetched when the page is at rest, not on the way to the cursor. */
+  const place = useRef<typeof Place>(undefined);
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let wanted = true;
+    const start = async () => {
+      const where = await import("@/lib/client/where");
+      if (!wanted) return;
+      place.current = where;
+      const read = () => setWhere(where.whereNow()?.name);
+      stop = where.onWhere(read);
+      // Asked only if place is on and this device may ask.
+      await where.seek();
+      read();
+    };
+    if (document.readyState === "complete") void start();
+    else addEventListener("load", () => void start(), { once: true });
+    void placeNames();
+    return () => {
+      wanted = false;
+      stop?.();
+    };
+  }, []);
   /** The moment the next thought is stamped with, when it is not now. */
   const [when, setWhen] = useState<number>();
   const stamp = useCallback(
@@ -95,25 +125,33 @@ export function Home() {
       pending.current = { text: "" };
       // A sketch is written down off the main thread, and saved with the thought that carries it.
       const drawn = sketch.current;
+      const here = placeless || when !== undefined ? undefined : place.current?.whereNow();
       const row = await store.createThought(
         {
           body,
           tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
           writtenAt: when,
           sketch: drawn && { data: await writeSketch(drawn), aspect: drawn.aspect },
+          // A thought given another moment was not written here and now.
+          where: here,
         },
         { fromDraft: true },
       );
+      if (here && row.place_id) notePlace(row.place_id, here.name);
+      // No fix yet: one that comes within thirty seconds completes the stamp.
+      else if (!placeless && when === undefined && place.current?.allowedHere())
+        place.current.stampedWithout(row.id);
+      setPlaceless(false);
       sketch.current = undefined;
       setSketched(false);
       setDrawing(false);
-      setFresh(toThought(row));
+      setFresh(toThought(row, knownPlaceNames()));
       setWhen(undefined);
       // From the first thought on, the device is asked to keep the journal for good (spec 16).
       void navigator.storage?.persist?.().catch(() => false);
       kick();
     },
-    [when],
+    [when, placeless],
   );
 
   // A thought begun and not stamped is kept, and put back the next time the app is opened.
@@ -215,10 +253,14 @@ export function Home() {
     kick();
   };
   const [trash, setTrash] = useState(false);
+  const [settings, setSettings] = useState(false);
 
   const words = statusWords(status);
   const signOut = (
     <>
+      <button type="button" className="leave" onClick={() => setSettings(true)}>
+        settings
+      </button>
       <button type="button" className="leave" onClick={() => setTrash(true)}>
         trash
       </button>
@@ -251,6 +293,23 @@ export function Home() {
             >
               sketch
             </button>
+            {/* The place that will be stamped; pressed, this thought goes without one. */}
+            {where && when === undefined && (
+              <button
+                key={`${where}|${placeless}`}
+                type="button"
+                className="chip place-chip"
+                aria-pressed={!placeless}
+                aria-label={
+                  placeless
+                    ? `No place on this thought. Stamp it at ${where}`
+                    : `At ${where}. Leave the place off this thought`
+                }
+                onClick={() => setPlaceless((off) => !off)}
+              >
+                {placeless ? "no place" : where}
+              </button>
+            )}
           </>
         }
       />
@@ -301,6 +360,11 @@ export function Home() {
       {trash && (
         <Suspense>
           <Trash onClose={() => setTrash(false)} onChange={mine} />
+        </Suspense>
+      )}
+      {settings && (
+        <Suspense>
+          <Settings onClose={() => setSettings(false)} />
         </Suspense>
       )}
       {thrown && (

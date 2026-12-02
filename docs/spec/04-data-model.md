@@ -76,6 +76,11 @@ Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged b
 - `sketch.create` is an operation of `fd_apply_ops`: it keeps a drawing once, by id. A thought that points at a drawing that never arrived is refused (the foreign key), not saved pointing at nothing.
 - A sketch belongs to one thought: `thought.purge` and the purge job delete it with its thought.
 
+## Places and settings (migration 0005)
+
+- Operations: `place.create` (once, by id), `place.rename` (the name becomes the owner's), `place.clear` (the place's coordinates and those of its thoughts), `thought.locate` (fills a thought that has no coordinates and no place), `thought.unlocate`, `settings.set`.
+- A place given to a thought that had none completes its stamp and writes no revision; changing a thought's place from one to another is an edit, as before.
+
 ## Acceptance criteria
 
 - [x] Migrations create every table, index, trigger and policy above; re-running them changes nothing (db test). (`tests/db/migrations.test.ts`)

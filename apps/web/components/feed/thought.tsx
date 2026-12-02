@@ -200,6 +200,11 @@ export const ThoughtEntry = memo(function ThoughtEntry({
         (sketch ? sketch(thought.sketchId) : <SketchArt id={thought.sketchId} />)}
       <div className="thought-foot">
         <StampMark text={labelOf(thought)} seed={seed} pressed={fresh} />
+        {thought.afterDark && (
+          <span className="after-dark" role="img" aria-label="written after dark">
+            <Doodle name="star-outline" seed={seed} tool="ink" size={16} weight={5} />
+          </span>
+        )}
         {edited && <span className="ed">ed.</span>}
         {doodle && (
           <span className="margin-doodle" style={{ color: `var(--pencil-${seed % LOOK.pencils})` }}>

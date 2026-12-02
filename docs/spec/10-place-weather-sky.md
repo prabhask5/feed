@@ -31,11 +31,25 @@ Where and under what sky a thought was written is part of its memory. Each is op
 - **Seasons** go by whole months (March to May is spring north of the equator) and are turned about south of it; with no place, the north's.
 - **The moon** is in `packages/paper/src/sky.ts` (`moonPhase`), as the day headings have drawn it since M2.
 
+## As built: place on the device
+
+- **The switch** is in Settings (a sheet from the foot of the journal's page, until Settings is a screen of its own): `Stamp where I am`, off by default. Switching it on is the one moment the browser may ask for its permission. It does two things: it sets `place` in the owner's settings, which sync, and it marks _this device_ as allowed to ask (`fd-place-here` in its own storage). A device where the owner has not pressed the switch never asks, whatever the settings say, and Settings says so there ("On, on your other devices").
+- **A fix** is asked for when the journal's page has loaded, if place is on and the device is allowed: `getCurrentPosition`, low accuracy, a fix up to ten minutes old accepted, five seconds allowed. A fix of the last five minutes is not asked for again. The code that does this is fetched after the page has loaded.
+- **Its name** comes from the list of places, read in a worker (`workers/places.worker.ts`), which fetches the list from this server the first time and unpacks it; the service worker keeps the list in a cache of its own (`fd-geo-1`) that outlives new builds of the app.
+- **The chip** beside the Stamp shows the place that will be stamped. Pressed, the thought being written goes without one ("no place"); the next thought has it again. A thought given another moment (the `now` chip) is not stamped with where the device is now.
+- **At the stamp**, the thought is given the coordinates (to five decimal places) and a place: the nearest of the owner's places within 150 m that still has coordinates, or a new one with the name from the list. The place is made in the same transaction and sent before the thought (`place.create`).
+- **A late fix.** A thought stamped while there was no fix asks for one; a fix in hand within 30 seconds of the stamp completes the thought (`thought.locate`). The server fills only a thought that has no coordinates and no place, and a place given to a thought that had none does not count as an edit: no revision, no "ed." mark. (`packages/shared/src/fix.ts`; migration 0005.)
+- **Renaming** is in the thought's sheet: `rename this place` gives the place the owner's word (`place.rename`, source `owner`), which is then on the stamp of every thought written there, on every device. Thoughts point at the place; none of them is edited.
+- **Forgetting where**: `forget where this was` clears one thought's coordinates (`thought.unlocate`); `forget where this place is` clears the place's and those of every thought there (`place.clear`). The name stays on the stamps. A place without coordinates collects no new thoughts.
+- **After dark.** A thought with coordinates that was written before sunrise or after sunset there has a small star beside its stamp.
+- **Settings sync** by an operation, `settings.set`, which changes only what it names and makes the row the first time.
+- **Not built yet:** changing a thought's place to another by hand, and choosing among nearby places on the chip.
+
 ## Acceptance criteria
 
-- [ ] With place off, no geolocation call is made (e2e spy).
+- [x] With place off, no geolocation call is made (e2e spy). (`tests/e2e/place.spec.ts` "with place off, the device is never asked where it is": every call of `getCurrentPosition` and `watchPosition` counted, with the setting off, and with it on from another device)
 - [x] Offline geocoder: names for a fixture set of coordinates (cities, suburbs, rural, ocean, poles, antimeridian) match the expected names; lookup ≤ 2 ms after load (unit + benchmark); data file within budget. (`tests/unit/geo.test.ts`: sixteen spots, the antimeridian, the 25 km rule, every lookup of a sweep of the globe under 2 ms, and the file within `geocoderKb`; `pnpm budgets` reports the file too)
-- [ ] A late fix within 30 s is attached; after 30 s it is not (unit with fake clock).
-- [ ] Place reuse within 150 m; rename applies to all its thoughts (db + e2e).
+- [x] A late fix within 30 s is attached; after 30 s it is not (unit with fake clock). (`tests/unit/fix.test.ts`; `tests/e2e/place.spec.ts` "a fix that comes just after the stamp completes it"; `tests/unit/local.test.ts` and `tests/db/sync.test.ts` for its not being an edit)
+- [x] Place reuse within 150 m; rename applies to all its thoughts (db + e2e). (`tests/unit/local.test.ts` "places", `tests/db/sync.test.ts` "places and settings", `tests/e2e/place.spec.ts`)
 - [ ] Refinement and weather jobs respect rate limits and rounding, are idempotent, and send nothing when switched off (unit with fake HTTP server; network assertion).
 - [x] Moon phase and sunrise/sunset match published tables for fixture dates and places (unit). (`tests/unit/sky.test.ts` (London, New York, Sydney and Quito at solstices and an equinox; Tromsø and McMurdo for the polar day and night), `tests/unit/paper.test.ts` (the moon))

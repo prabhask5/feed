@@ -2,7 +2,8 @@
 import type { ThoughtRow } from "@feed/local";
 import type { Thought } from "@feed/shared";
 
-export function toThought(row: ThoughtRow): Thought {
+/** `names`: the owner's places by id. Left out where the place is not drawn (measuring). */
+export function toThought(row: ThoughtRow, names?: ReadonlyMap<string, string>): Thought {
   return {
     id: row.id,
     body: row.body,
@@ -11,7 +12,7 @@ export function toThought(row: ThoughtRow): Thought {
     localDate: row.local_date,
     lat: row.lat,
     lng: row.lng,
-    place: null,
+    place: (row.place_id && names?.get(row.place_id)) || null,
     sketchId: row.sketch_id,
     replyTo: row.reply_to,
     pinned: row.pinned,

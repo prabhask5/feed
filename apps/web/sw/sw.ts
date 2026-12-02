@@ -11,6 +11,8 @@ declare const __FILES__: string[];
 declare const __LATER__: string[];
 
 const CACHE = `feed-${__BUILD__}`;
+/** The list of places (spec 10). The number goes up when `pnpm places` has made a new list. */
+const GEO_CACHE = "fd-geo-1";
 
 worker.addEventListener("install", (event) => {
   event.waitUntil(
@@ -57,9 +59,14 @@ worker.addEventListener("fetch", (event) => {
       const cache = await caches.open(CACHE);
       // A thought's own address is the journal's page, which opens the thought: one shell for all.
       const shell = /^\/t\/[^/]+$/.test(url.pathname) ? "/" : url.pathname;
-      const kept = await cache.match(request.mode === "navigate" ? shell : request, {
-        ignoreSearch: request.mode === "navigate",
-      });
+      // The list of places is large and changes rarely: it is kept in a cache of its own,
+      // which outlives a new build of the app.
+      const geo = url.pathname.startsWith("/geo/") ? await caches.open(GEO_CACHE) : undefined;
+      const kept =
+        (await geo?.match(request)) ??
+        (await cache.match(request.mode === "navigate" ? shell : request, {
+          ignoreSearch: request.mode === "navigate",
+        }));
       if (kept) return kept;
       let response: Response;
       try {
@@ -71,6 +78,7 @@ worker.addEventListener("fetch", (event) => {
       // Art asked for before it was fetched in the background is kept as it arrives.
       if (response.ok && url.pathname.startsWith("/art/"))
         void cache.put(request, response.clone());
+      if (response.ok && geo) void geo.put(request, response.clone());
       return response;
     })(),
   );

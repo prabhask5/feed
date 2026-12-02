@@ -17,7 +17,9 @@ import { findThought, today } from "@/lib/demo/archive";
 import { thoughtHeight } from "@/lib/feed/layout";
 import { type FeedSource } from "@/lib/feed/protocol";
 import { DAY, GAP, MONTH, rowOfDay, THOUGHT, YEAR } from "@/lib/feed/rows";
+import { underSky } from "@/lib/journal/sky";
 import { toThought } from "@/lib/journal/thought";
+import { placeNames } from "@/lib/client/place-names";
 import { stampDate } from "@/lib/demo/words";
 import { Calendar } from "./calendar";
 import { Composer } from "./composer";
@@ -127,8 +129,9 @@ export function Feed({
         const places = Object.keys(shown).map(Number);
         if (places.length === 0) continue;
         const from = Math.min(...places);
+        const names = await placeNames();
         const now = (await store.slice(dateOfDay(day), from, Math.max(...places) - from + 1)).map(
-          toThought,
+          (row) => underSky(toThought(row, names)),
         );
         for (const at of places) {
           const [was, is] = [shown[at] as Thought, now[at - from]];
@@ -161,7 +164,7 @@ export function Feed({
     const before = days.current.get(day) ?? [];
     if (before[0]?.id === stamped.id) return;
     // At the top of its day; each thought drawn there is one place further down.
-    const shifted: (Thought | undefined)[] = [stamped];
+    const shifted: (Thought | undefined)[] = [underSky(stamped)];
     before.forEach((thought, at) => (shifted[at + 1] = thought));
     days.current.set(day, shifted);
     // Its row is made here and now; the worker's rows, when they come, will say the same.
@@ -222,13 +225,14 @@ export function Feed({
     if (jobs.length === 0) return;
     for (const [day] of jobs) asked.current.add(day);
     const store = await openJournal();
+    const names = await placeNames();
     await Promise.all(
       jobs.map(async ([day, from, to]) => {
         const rowsOfDay = await store.slice(dateOfDay(day), from, to - from + 1);
         if (!asked.current.delete(day)) return;
         // Read afresh, a day starts afresh: what was drawn of it before may not be there now.
         const list = stale.current.delete(day) ? [] : (days.current.get(day) ?? []);
-        rowsOfDay.forEach((row, i) => (list[from + i] = toThought(row)));
+        rowsOfDay.forEach((row, i) => (list[from + i] = underSky(toThought(row, names))));
         days.current.set(day, list);
       }),
     );

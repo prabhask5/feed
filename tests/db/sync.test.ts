@@ -593,3 +593,210 @@ describe.skipIf(!available)("sketches", () => {
     });
   });
 });
+
+describe.skipIf(!available)("places and settings", () => {
+  let db: pg.Client;
+  let owner: string;
+  let other: string;
+  beforeAll(async () => {
+    db = await open();
+    owner = await createUser(db);
+    other = await createUser(db);
+  });
+  afterAll(async () => {
+    await dropUser(db, owner);
+    await dropUser(db, other);
+    await db.end();
+  });
+  const op = (kind: string, rest: Record<string, unknown>) => ({
+    op_id: randomUUID(),
+    kind,
+    ...rest,
+  });
+  const place = (over: Record<string, unknown> = {}) => ({
+    id: randomUUID(),
+    name: "Bushwick, New York",
+    lat: 40.6782,
+    lng: -73.9442,
+    ...over,
+  });
+
+  it("a place is made once, and a rename is the owner's word on every thought written there", async () => {
+    const home = place();
+    const [one, two] = [
+      create({ place_id: home.id, lat: 40.6782, lng: -73.9442 }),
+      create({ place_id: home.id }),
+    ];
+    await asUser(db, owner, async (q) => {
+      const made = op("place.create", { place: home });
+      expect((await apply(q, [made, one, two])).map((r) => r.status)).toEqual([
+        "applied",
+        "applied",
+        "applied",
+      ]);
+      // The same place again, even under another name, is the place it was.
+      expect(
+        (await apply(q, [made, op("place.create", { place: { ...home, name: "Elsewhere" } })])).map(
+          (r) => r.status,
+        ),
+      ).toEqual(["replayed", "applied"]);
+      expect(await q("select name, source from fd_places where id = $1", [home.id])).toEqual([
+        { name: "Bushwick, New York", source: "device" },
+      ]);
+
+      expect((await apply(q, [op("place.rename", { id: home.id, name: "Home" })]))[0]!.status).toBe(
+        "applied",
+      );
+      expect(
+        await q(
+          "select p.name, p.source, t.revision from fd_thoughts t join fd_places p on p.id = t.place_id where t.id = any($1::uuid[])",
+          [[one.thought.id, two.thought.id]],
+        ),
+      ).toEqual([
+        { name: "Home", source: "owner", revision: 1 },
+        { name: "Home", source: "owner", revision: 1 },
+      ]);
+      // A device that pulls is given the place as it now is.
+      const page = (
+        await q<{ page: { places: { id: string; name: string }[] } }>(
+          "select public.fd_pull(0, 500) as page",
+        )
+      )[0]!.page;
+      expect(page.places.filter((p) => p.id === home.id).map((p) => p.name)).toEqual(["Home"]);
+      // A name must be a name, and a place must exist.
+      const refused = await apply(q, [
+        op("place.rename", { id: home.id, name: "  " }),
+        op("place.rename", { id: randomUUID(), name: "Nowhere" }),
+        op("place.create", { place: { name: "No id" } }),
+      ]);
+      expect(refused.map((r) => r.status)).toEqual(["refused", "refused", "refused"]);
+    });
+    // Somebody else's place cannot be renamed.
+    await asUser(db, other, async (q) => {
+      expect(
+        (await apply(q, [op("place.rename", { id: home.id, name: "Mine now" })]))[0]!.status,
+      ).toBe("refused");
+    });
+  });
+
+  it("clearing a place forgets where it is, and where its thoughts were written, and keeps the name", async () => {
+    const cafe = place({ name: "The café on 5th" });
+    const there = create({ place_id: cafe.id, lat: 40.6782, lng: -73.9442, accuracy_m: 12 });
+    const elsewhere = create({ lat: 51.5074, lng: -0.1278 });
+    await asUser(db, owner, async (q) => {
+      await apply(q, [op("place.create", { place: cafe }), there, elsewhere]);
+      expect((await apply(q, [op("place.clear", { id: cafe.id })]))[0]!.status).toBe("applied");
+      expect(await q("select name, lat, lng from fd_places where id = $1", [cafe.id])).toEqual([
+        { name: "The café on 5th", lat: null, lng: null },
+      ]);
+      expect(
+        await q("select lat, lng, accuracy_m, place_id, revision from fd_thoughts where id = $1", [
+          there.thought.id,
+        ]),
+      ).toEqual([{ lat: null, lng: null, accuracy_m: null, place_id: cafe.id, revision: 1 }]);
+      expect(
+        await q("select lat, lng from fd_thoughts where id = $1", [elsewhere.thought.id]),
+      ).toEqual([{ lat: 51.5074, lng: -0.1278 }]);
+      // One thought's coordinates alone.
+      await apply(q, [op("thought.unlocate", { id: elsewhere.thought.id })]);
+      expect(
+        await q("select lat, lng, revision from fd_thoughts where id = $1", [elsewhere.thought.id]),
+      ).toEqual([{ lat: null, lng: null, revision: 1 }]);
+    });
+  });
+
+  it("a fix that comes after the stamp completes the thought, and is not an edit; a later change of place is", async () => {
+    const [first, second] = [
+      place(),
+      place({ name: "London, England", lat: 51.5074, lng: -0.1278 }),
+    ];
+    const thought = create();
+    await asUser(db, owner, async (q) => {
+      await apply(q, [
+        op("place.create", { place: first }),
+        op("place.create", { place: second }),
+        thought,
+      ]);
+      const fix = op("thought.locate", {
+        id: thought.thought.id,
+        lat: 40.6782,
+        lng: -73.9442,
+        accuracy_m: 30,
+        place_id: first.id,
+      });
+      expect((await apply(q, [fix]))[0]!.status).toBe("applied");
+      const located = await q(
+        "select lat, lng, accuracy_m, place_id, revision from fd_thoughts where id = $1",
+        [thought.thought.id],
+      );
+      expect(located).toEqual([
+        { lat: 40.6782, lng: -73.9442, accuracy_m: 30, place_id: first.id, revision: 1 },
+      ]);
+      expect(
+        await q("select count(*)::int as n from fd_thought_revisions where thought_id = $1", [
+          thought.thought.id,
+        ]),
+      ).toEqual([{ n: 0 }]);
+      // A second fix does not move a thought that already says where it was written.
+      await apply(q, [
+        op("thought.locate", {
+          id: thought.thought.id,
+          lat: 51.5074,
+          lng: -0.1278,
+          accuracy_m: 5,
+          place_id: second.id,
+        }),
+      ]);
+      expect(
+        await q("select lat, lng, accuracy_m, place_id, revision from fd_thoughts where id = $1", [
+          thought.thought.id,
+        ]),
+      ).toEqual(located);
+      // The owner changing the place is an edit: the version before is kept.
+      await apply(q, [
+        op("thought.edit", {
+          id: thought.thought.id,
+          base_revision: 1,
+          changes: { place_id: second.id },
+        }),
+      ]);
+      expect(
+        await q("select place_id, revision from fd_thoughts where id = $1", [thought.thought.id]),
+      ).toEqual([{ place_id: second.id, revision: 2 }]);
+      expect(
+        await q("select place_id from fd_thought_revisions where thought_id = $1", [
+          thought.thought.id,
+        ]),
+      ).toEqual([{ place_id: first.id }]);
+    });
+  });
+
+  it("settings are one row, made when first changed; only what is named changes", async () => {
+    await asUser(db, owner, async (q) => {
+      expect(await q("select count(*)::int as n from fd_settings")).toEqual([{ n: 0 }]);
+      expect((await apply(q, [op("settings.set", { changes: { place: true } })]))[0]!.status).toBe(
+        "applied",
+      );
+      expect(await q("select place, weather, theme, lock_after_s from fd_settings")).toEqual([
+        { place: true, weather: false, theme: "system", lock_after_s: 300 },
+      ]);
+      await apply(q, [op("settings.set", { changes: { theme: "night", lock_after_s: null } })]);
+      expect(await q("select place, theme, lock_after_s from fd_settings")).toEqual([
+        { place: true, theme: "night", lock_after_s: null },
+      ]);
+      expect(
+        (await apply(q, [op("settings.set", { changes: { theme: "purple" } })]))[0]!.status,
+      ).toBe("refused");
+      const page = (
+        await q<{ page: { settings: { place: boolean }[] } }>(
+          "select public.fd_pull(0, 500) as page",
+        )
+      )[0]!.page;
+      expect(page.settings.map((s) => s.place)).toEqual([true]);
+    });
+    // Each owner has their own.
+    await asUser(db, other, async (q) => {
+      expect(await q("select count(*)::int as n from fd_settings")).toEqual([{ n: 0 }]);
+    });
+  });
+});

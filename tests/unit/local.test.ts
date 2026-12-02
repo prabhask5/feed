@@ -4,6 +4,8 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  DEFAULT_SETTINGS,
+  SAME_PLACE_M,
   backoffMs,
   DB_VERSION,
   type Op,
@@ -573,6 +575,207 @@ describe("a thought with a drawing", () => {
     await phone.sync.kick();
     await desk.sync.kick();
     expect((await desk.store.sketch(row.sketch_id as string))?.data).toBe("1AAEAAAUyAQ");
+  });
+});
+
+describe("places", () => {
+  const brooklyn = {
+    lat: 40.678234567,
+    lng: -73.944212345,
+    accuracy_m: 20,
+    name: "Bushwick, New York",
+  };
+  /** A spot `metres` north of another. */
+  const north = <T extends { lat: number }>(of: T, metres: number): T => ({
+    ...of,
+    lat: of.lat + metres / 111_195,
+  });
+
+  it("a thought written somewhere is given a place, made before it; thoughts within 150 m share it", async () => {
+    const server = new FakeServer();
+    const phone = await device(server);
+    const first = await phone.store.createThought({ body: "Here.", tz: "UTC", where: brooklyn });
+    // Coordinates are kept to about a metre.
+    expect([first.lat, first.lng, first.accuracy_m]).toEqual([40.67823, -73.94421, 20]);
+    const [place] = await phone.store.places();
+    expect(place).toMatchObject({
+      id: first.place_id,
+      name: "Bushwick, New York",
+      lat: 40.67823,
+      lng: -73.94421,
+      source: "device",
+    });
+    expect((await phone.store.outbox(10)).map((entry) => [entry.op.kind, entry.target])).toEqual([
+      ["place.create", first.id],
+      ["thought.create", first.id],
+    ]);
+
+    // 140 m away is the same place, whatever the device would have called the spot; 160 m away is another.
+    const near = await phone.store.createThought({
+      body: "Still here.",
+      tz: "UTC",
+      where: { ...north(brooklyn, 140), name: "Elsewhere" },
+    });
+    const far = await phone.store.createThought({
+      body: "Up the road.",
+      tz: "UTC",
+      where: { ...north(brooklyn, 160), name: "Up the road" },
+    });
+    expect(near.place_id).toBe(first.place_id);
+    expect(far.place_id).not.toBe(first.place_id);
+    expect(SAME_PLACE_M).toBe(150);
+    // Between two places, the nearer one.
+    const between = await phone.store.createThought({
+      body: "Between.",
+      tz: "UTC",
+      where: { ...north(brooklyn, 100), name: "x" },
+    });
+    expect(between.place_id).toBe(far.place_id);
+    expect(await phone.store.places()).toHaveLength(2);
+
+    await phone.sync.kick();
+    expect([...server.places.values()].map((p) => p.name).sort()).toEqual([
+      "Bushwick, New York",
+      "Up the road",
+    ]);
+    expect(server.thoughts.get(near.id)).toMatchObject({ place_id: first.place_id, lat: near.lat });
+    // Another device has the places, and so the names on the stamps.
+    const desk = await device(server);
+    await desk.sync.kick();
+    expect((await desk.store.places()).map((p) => p.name).sort()).toEqual([
+      "Bushwick, New York",
+      "Up the road",
+    ]);
+  });
+
+  it("a thought with no fix has no place, and says nothing", async () => {
+    const phone = await device(new FakeServer());
+    const row = await write(phone.store, "Nowhere in particular.");
+    expect([row.lat, row.lng, row.place_id]).toEqual([null, null, null]);
+    expect(await phone.store.places()).toEqual([]);
+  });
+
+  it("a fix that comes after the stamp completes the thought: not an edit, and only once", async () => {
+    const server = new FakeServer();
+    const phone = await device(server);
+    const row = await write(phone.store, "Stamped before the fix.");
+    await phone.sync.kick();
+    const located = await phone.store.locateThought(row.id, brooklyn);
+    expect(located).toMatchObject({ lat: 40.67823, lng: -73.94421, accuracy_m: 20, revision: 1 });
+    expect(located?.place_id).toBeTruthy();
+    // A second fix does not move it.
+    const again = await phone.store.locateThought(row.id, {
+      ...north(brooklyn, 5000),
+      name: "Far away",
+    });
+    expect(again).toEqual(located);
+    expect(await phone.store.places()).toHaveLength(1);
+    await phone.sync.kick();
+    expect(server.thoughts.get(row.id)).toMatchObject({
+      lat: 40.67823,
+      place_id: located?.place_id,
+      revision: 1,
+    });
+    expect(server.revisions).toEqual([]);
+    expect(
+      await phone.store.locateThought("00000000-0000-7000-8000-000000000000", brooklyn),
+    ).toBeUndefined();
+  });
+
+  it("a rename is the owner's word on every thought there, on every device", async () => {
+    const server = new FakeServer();
+    const [phone, desk] = [await device(server), await device(server)];
+    const one = await phone.store.createThought({ body: "One.", tz: "UTC", where: brooklyn });
+    await phone.store.createThought({ body: "Two.", tz: "UTC", where: north(brooklyn, 30) });
+    await phone.sync.kick();
+    await desk.sync.kick();
+    const heard: (string[] | null)[] = [];
+    phone.store.onChange((ids) => heard.push(ids));
+    await phone.store.renamePlace(one.place_id as string, "  Home ");
+    expect(await phone.store.places()).toMatchObject([{ name: "Home", source: "owner" }]);
+    // Whoever draws thoughts is told that many of them read differently.
+    expect(heard).toContain(null);
+    await expect(phone.store.renamePlace(one.place_id as string, "  ")).rejects.toThrow(
+      "A place needs a name.",
+    );
+    await phone.sync.kick();
+    await desk.sync.kick();
+    expect(await desk.store.places()).toMatchObject([{ name: "Home", source: "owner" }]);
+    expect((await desk.store.all()).map((row) => row.place_id)).toEqual([
+      one.place_id,
+      one.place_id,
+    ]);
+  });
+
+  it("coordinates can be forgotten for a thought, or for a place and every thought there; the name stays", async () => {
+    const server = new FakeServer();
+    const phone = await device(server);
+    const one = await phone.store.createThought({ body: "One.", tz: "UTC", where: brooklyn });
+    const two = await phone.store.createThought({
+      body: "Two.",
+      tz: "UTC",
+      where: north(brooklyn, 30),
+    });
+    const other = await phone.store.createThought({
+      body: "Other.",
+      tz: "UTC",
+      where: { lat: 51.5074, lng: -0.1278, name: "London, England" },
+    });
+    await phone.store.unlocateThought(other.id);
+    expect(await phone.store.get(other.id)).toMatchObject({
+      lat: null,
+      lng: null,
+      place_id: other.place_id,
+      revision: 1,
+    });
+    await phone.store.clearPlace(one.place_id as string);
+    expect((await phone.store.places()).find((p) => p.id === one.place_id)).toMatchObject({
+      name: "Bushwick, New York",
+      lat: null,
+      lng: null,
+    });
+    for (const id of [one.id, two.id]) {
+      expect(await phone.store.get(id)).toMatchObject({
+        lat: null,
+        lng: null,
+        accuracy_m: null,
+        place_id: one.place_id,
+      });
+    }
+    await phone.sync.kick();
+    expect([one.id, two.id, other.id].map((id) => server.thoughts.get(id)?.lat)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(server.places.get(one.place_id as string)).toMatchObject({
+      name: "Bushwick, New York",
+      lat: null,
+    });
+    // A place with no coordinates collects nothing new: the next thought there makes a place.
+    const next = await phone.store.createThought({
+      body: "Back again.",
+      tz: "UTC",
+      where: brooklyn,
+    });
+    expect(next.place_id).not.toBe(one.place_id);
+  });
+});
+
+describe("settings", () => {
+  it("are the defaults until changed, are changed at once on the device, and reach every device", async () => {
+    const server = new FakeServer();
+    const [phone, desk] = [await device(server), await device(server)];
+    expect(await phone.store.settings()).toEqual(DEFAULT_SETTINGS);
+    expect(DEFAULT_SETTINGS.place).toBe(false);
+    await phone.store.setSettings({ place: true });
+    expect((await phone.store.settings()).place).toBe(true);
+    expect((await phone.store.outbox(10)).map((entry) => entry.op)).toMatchObject([
+      { kind: "settings.set", changes: { place: true } },
+    ]);
+    await phone.sync.kick();
+    await desk.sync.kick();
+    expect(await desk.store.settings()).toEqual({ ...DEFAULT_SETTINGS, place: true });
   });
 });
 

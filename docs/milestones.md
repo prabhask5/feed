@@ -94,7 +94,7 @@ Specs: 09
 
 Specs: 10
 
-- [ ] Location switch and fix handling (late fixes), offline geocoder data build and lookup, place reuse and rename, coordinate clearing
+- [x] Location switch and fix handling (late fixes), offline geocoder data build and lookup, place reuse and rename, coordinate clearing (`tests/e2e/place.spec.ts`, `tests/unit/fix.test.ts`, `tests/unit/geo.test.ts`, `tests/unit/local.test.ts` "places", `tests/db/sync.test.ts` "places and settings")
 - [ ] Server place refinement and weather jobs (off by default), with fakes in tests
 - [ ] Moon, sun and seasons; stamps and day headers show them
 - [ ] iOS geolocation behaviour verified on a device (Owner action) and recorded in CLAUDE.md §5
