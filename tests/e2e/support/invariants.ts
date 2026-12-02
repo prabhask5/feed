@@ -150,8 +150,13 @@ export async function watch(page: Page): Promise<Watch> {
         const { __invariants: all } = window as unknown as { __invariants?: Measured };
         return all && { ...all, longTasks: all.longTasks.filter((t) => t.start >= all.loaded) };
       });
-      for (const { ms } of measured?.longTasks ?? []) {
-        if (ms > budgets.frames.longTaskMs) found.push(`long-task: ${ms} ms`);
+      for (const { ms, start } of measured?.longTasks ?? []) {
+        // When it was, for whoever has to find out why: how long after the page had loaded.
+        if (ms > budgets.frames.longTaskMs) {
+          found.push(
+            `long-task: ${ms} ms, ${Math.round(start - (measured?.loaded ?? 0))} ms after load`,
+          );
+        }
       }
       if ((measured?.shift ?? 0) > budgets.layout.cls) {
         found.push(

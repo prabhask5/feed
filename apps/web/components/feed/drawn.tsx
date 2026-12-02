@@ -2,9 +2,9 @@
 
 // A sketch as it is shown (spec 09): the outlines of its strokes as SVG, each in one of the
 // five inks, which have a night value of their own. Never a live canvas.
-import { memo, useEffect, useState } from "react";
-import type { Drawing } from "@feed/ink";
-import { drawingOf } from "@/lib/client/sketches";
+import { memo, useEffect, useRef, useState } from "react";
+import { type Drawing, replay, SHEET, type Stroke, strokePath, TOOL_LOOK } from "@feed/ink";
+import { drawingOf, sketchOf } from "@/lib/client/sketches";
 
 /** A drawing on its sheet. The box it sits in gives it its height; its shape gives it its width. */
 export const DrawingArt = memo(function DrawingArt({
@@ -52,6 +52,60 @@ export function Drawn({ id }: { id: string }) {
       ) : drawing === null ? (
         <span className="sketch-away">a sketch, not on this device yet</span>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * A sketch being drawn again (spec 09), at the pace it was drawn, or faster when that took
+ * more than eight seconds. It runs once, when asked for, and can be stopped; with reduced
+ * motion it is not offered.
+ */
+export function Redrawn({ id, onEnd }: { id: string; onEnd: () => void }) {
+  const [drawing, setDrawing] = useState<Drawing>();
+  const ended = useRef(onEnd);
+  useEffect(() => {
+    ended.current = onEnd;
+  });
+  useEffect(() => {
+    let frame = 0;
+    let wanted = true;
+    void sketchOf(id).then((sketch) => {
+      if (!wanted) return;
+      if (!sketch) return ended.current();
+      const again = replay(sketch);
+      const [width, height] = SHEET[sketch.aspect];
+      // A stroke that is finished is outlined once; only the one in hand is outlined each frame.
+      const finished = new WeakMap<Stroke, string>();
+      const started = performance.now();
+      const step = (now: number) => {
+        const elapsed = now - started;
+        setDrawing({
+          aspect: sketch.aspect,
+          width,
+          height,
+          paths: again.at(elapsed).map((stroke) => {
+            let d = finished.get(stroke);
+            if (d === undefined) {
+              d = strokePath(stroke);
+              if (sketch.strokes.includes(stroke)) finished.set(stroke, d);
+            }
+            return { d, ink: stroke.ink, opacity: TOOL_LOOK[stroke.tool].opacity };
+          }),
+        });
+        if (elapsed < again.duration) frame = requestAnimationFrame(step);
+        else ended.current();
+      };
+      frame = requestAnimationFrame(step);
+    });
+    return () => {
+      wanted = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [id]);
+  return (
+    <div className="sketch-art sketch-drawn">
+      {drawing && <DrawingArt drawing={drawing} label="The sketch, being drawn again" />}
     </div>
   );
 }

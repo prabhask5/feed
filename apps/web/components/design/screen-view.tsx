@@ -2,7 +2,7 @@
 
 import { Shell } from "@/components/ui/shell";
 import { type Screen } from "@/lib/look";
-import { DrawingSpecimen } from "./drawing";
+import { DrawingSpecimen, PadSpecimen } from "./drawing";
 import { Lock, Places, Search, SketchPad, TypeSpecimen, YearBook } from "./screens";
 
 /** One screen of the design, on the demo archive. */
@@ -16,6 +16,7 @@ export function ScreenView({ screen }: { screen: Screen }) {
       {screen === "lock" && <Lock />}
       {screen === "type" && <TypeSpecimen />}
       {screen === "drawing" && <DrawingSpecimen />}
+      {screen === "pad" && <PadSpecimen />}
     </Shell>
   );
 }

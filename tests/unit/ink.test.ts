@@ -15,6 +15,13 @@ import {
   TOOLS,
   UnknownSketchVersion,
   VERSION,
+  eraseArea,
+  eraseStrokes,
+  History,
+  InputFilter,
+  pressureOf,
+  replay,
+  REPLAY_CAP_MS,
 } from "@feed/ink";
 import { rng } from "@feed/shared/rng";
 
@@ -187,5 +194,144 @@ describe("the shape of a stroke", () => {
       sketch.strokes.filter((s) => s.points.length > 0).map((s) => s.ink),
     );
     expect(new Set(drawn.paths.map((p) => p.opacity)).size).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("what the pad makes of a pointer", () => {
+  it("a finger draws until a pen has been seen; then it is a palm, and the pen draws", () => {
+    const filter = new InputFilter();
+    expect(filter.draws("touch")).toBe(true);
+    // Two fingers move the sheet; they never draw.
+    expect(filter.draws("touch", 2)).toBe(false);
+    expect(filter.draws("mouse")).toBe(true);
+    expect(filter.penSeen).toBe(false);
+    expect(filter.draws("pen")).toBe(true);
+    expect(filter.penSeen).toBe(true);
+    expect(filter.draws("touch")).toBe(false);
+    expect(filter.draws("touch", 2)).toBe(false);
+    expect(filter.draws("pen")).toBe(true);
+    expect(filter.draws("mouse")).toBe(true);
+    // Another session starts afresh.
+    expect(new InputFilter().draws("touch")).toBe(true);
+  });
+
+  it("a pen says how hard it presses; a finger presses lighter the faster it moves", () => {
+    expect(pressureOf("pen", 0.37, 5)).toBe(0.37);
+    expect(pressureOf("pen", 1.4, 0)).toBe(1);
+    const [slow, quick, fast] = [
+      pressureOf("touch", 0.5, 0),
+      pressureOf("touch", 0.5, 1.5),
+      pressureOf("touch", 0.5, 30),
+    ];
+    expect(slow).toBeGreaterThan(quick);
+    expect(quick).toBeGreaterThan(fast);
+    expect(slow).toBeLessThanOrEqual(1);
+    expect(fast).toBeGreaterThan(0);
+    // A pen that reports nothing (some styluses) is treated as a finger is.
+    expect(pressureOf("pen", 0, 0)).toBe(slow);
+    expect(pressureOf("mouse", 0.5, 0)).toBe(slow);
+  });
+});
+
+describe("undo, redo and the eraser", () => {
+  const dash = (x: number, y = 500): Stroke => ({
+    tool: "pen",
+    ink: 1,
+    size: 10,
+    points: Array.from({ length: 11 }, (_, i) => quantize(x + i * 10, y, 0.5, i * 8)),
+  });
+
+  it("goes back a stroke at a time and forward again, until something new is drawn", () => {
+    const history = new History();
+    expect([history.canUndo, history.canRedo]).toEqual([false, false]);
+    const [a, b, c] = [dash(0), dash(200), dash(400)];
+    history.add(a);
+    history.add(b);
+    expect(history.strokes).toEqual([a, b]);
+    expect(history.undo()).toEqual([a]);
+    expect(history.undo()).toEqual([]);
+    expect(history.undo()).toEqual([]);
+    expect(history.redo()).toEqual([a]);
+    expect([history.canUndo, history.canRedo]).toEqual([true, true]);
+    // Drawing after going back leaves nothing to go forward to.
+    history.add(c);
+    expect(history.strokes).toEqual([a, c]);
+    expect(history.canRedo).toBe(false);
+    expect(history.redo()).toEqual([a, c]);
+    // Rubbing out is a step like any other.
+    history.commit(eraseStrokes(history.strokes, 450, 500, 5));
+    expect(history.strokes).toEqual([a]);
+    expect(history.undo()).toEqual([a, c]);
+  });
+
+  it("the stroke eraser takes whole strokes it touches; the area eraser takes what is under it", () => {
+    const strokes = [dash(0), dash(200), dash(0, 700)];
+    // Nothing under it: the very same list, so nothing is committed.
+    expect(eraseStrokes(strokes, 900, 900, 20)).toBe(strokes);
+    expect(eraseArea(strokes, 900, 900, 20)).toBe(strokes);
+    expect(eraseStrokes(strokes, 250, 500, 10)).toEqual([strokes[0], strokes[2]]);
+    // Near enough counts: the stroke has a width of its own.
+    expect(eraseStrokes(strokes, 50, 512, 8)).toEqual([strokes[1], strokes[2]]);
+
+    const rubbed = eraseArea(strokes, 250, 500, 12);
+    expect(rubbed).toHaveLength(4);
+    const [left, right] = [rubbed[1] as Stroke, rubbed[2] as Stroke];
+    expect(left.points.at(-1)![0]).toBeLessThan(250 - 12);
+    expect(right.points[0]![0]).toBeGreaterThan(250 + 12);
+    expect(left.points.length + right.points.length).toBeLessThan(11);
+    expect([left.tool, left.ink, left.size]).toEqual(["pen", 1, 10]);
+    // Rubbed out at its end, a stroke is one shorter stroke; rubbed out whole, it is gone.
+    expect(eraseArea([dash(0)], 100, 500, 12)).toHaveLength(1);
+    expect(eraseArea([dash(0)], 50, 500, 200)).toEqual([]);
+  });
+});
+
+describe("watching a sketch being drawn again", () => {
+  const sketch: Sketch = {
+    aspect: "square",
+    strokes: [
+      {
+        tool: "pen",
+        ink: 1,
+        size: 8,
+        points: [0, 100, 200, 300].map((t) => quantize(t, 100, 0.5, t)),
+      },
+      {
+        tool: "pen",
+        ink: 2,
+        size: 8,
+        points: [1000, 1100, 1200].map((t) => quantize(t / 2, 300, 0.5, t)),
+      },
+    ],
+  };
+
+  it("is at the pace it was drawn, a point at a time, pauses and all", () => {
+    const again = replay(sketch);
+    expect([again.duration, again.speed]).toEqual([1200, 1]);
+    expect(again.at(0).map((s) => s.points.length)).toEqual([1]);
+    expect(again.at(150).map((s) => s.points.length)).toEqual([2]);
+    // Between the strokes the pen is in the air.
+    expect(again.at(700).map((s) => s.points.length)).toEqual([4]);
+    expect(again.at(1100).map((s) => s.points.length)).toEqual([4, 2]);
+    expect(again.at(1200)).toEqual(sketch.strokes);
+    expect(again.at(99_999)).toEqual(sketch.strokes);
+    // A finished stroke is the stroke itself, not a copy: it need not be outlined again.
+    expect(again.at(700)[0]).toBe(sketch.strokes[0]);
+  });
+
+  it("takes eight seconds at most, however long the drawing took", () => {
+    const slow: Sketch = {
+      aspect: "square",
+      strokes: sketch.strokes.map((s) => ({
+        ...s,
+        points: s.points.map(([x, y, p, t]) => quantize(x, y, p, t * 100)),
+      })),
+    };
+    const again = replay(slow);
+    expect(again.duration).toBe(REPLAY_CAP_MS);
+    expect(again.speed).toBe(15);
+    expect(again.at(4000).map((s) => s.points.length)).toEqual([4]);
+    expect(again.at(REPLAY_CAP_MS)).toEqual(slow.strokes);
+    expect(replay({ aspect: "square", strokes: [] })).toMatchObject({ duration: 0, speed: 1 });
   });
 });

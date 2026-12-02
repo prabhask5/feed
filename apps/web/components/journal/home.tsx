@@ -4,11 +4,13 @@
 // from the device's own store; the network is somebody else's business.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { SyncStatus } from "@feed/local";
+import type { Sketch } from "@feed/ink";
 import type { Thought } from "@feed/shared";
 import { Composer } from "@/components/feed/composer";
 import type { JournalFeed } from "@/components/feed/feed";
 import { noteDraftHeight, releaseDraftRoom } from "@/lib/client/draft";
 import { journal, kick, signOutDevice, startSync } from "@/lib/client/journal";
+import { writeSketch } from "@/lib/client/sketches";
 import { toThought } from "@/lib/journal/thought";
 import { When } from "./when";
 
@@ -19,6 +21,7 @@ const ThoughtSheet = lazy(() =>
   import("./thought-sheet").then((m) => ({ default: m.ThoughtSheet })),
 );
 const Trash = lazy(() => import("./trash").then((m) => ({ default: m.Trash })));
+const SketchPad = lazy(() => import("./sketch-pad").then((m) => ({ default: m.SketchPad })));
 
 /** The thought an address is of: `/t/<id>`. */
 const thoughtIn = (path: string) => /^\/t\/([0-9a-f-]{36})$/.exec(path)?.[1];
@@ -73,6 +76,14 @@ export function Home() {
 
   /** What is in the composer and not yet kept as the draft, and the timer that will keep it. */
   const pending = useRef<{ text: string; timer?: ReturnType<typeof setTimeout> }>({ text: "" });
+  /** The pad is open; what has been drawn on it; and whether anything has. */
+  const [drawing, setDrawing] = useState(false);
+  const sketch = useRef<Sketch>(undefined);
+  const [sketched, setSketched] = useState(false);
+  const drew = useCallback((made: Sketch | undefined) => {
+    sketch.current = made;
+    setSketched(made !== undefined);
+  }, []);
   /** The moment the next thought is stamped with, when it is not now. */
   const [when, setWhen] = useState<number>();
   const stamp = useCallback(
@@ -82,10 +93,20 @@ export function Home() {
       // Nothing typed before the stamp is left waiting to be kept as a draft.
       clearTimeout(pending.current.timer);
       pending.current = { text: "" };
+      // A sketch is written down off the main thread, and saved with the thought that carries it.
+      const drawn = sketch.current;
       const row = await store.createThought(
-        { body, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, writtenAt: when },
+        {
+          body,
+          tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          writtenAt: when,
+          sketch: drawn && { data: await writeSketch(drawn), aspect: drawn.aspect },
+        },
         { fromDraft: true },
       );
+      sketch.current = undefined;
+      setSketched(false);
+      setDrawing(false);
       setFresh(toThought(row));
       setWhen(undefined);
       // From the first thought on, the device is asked to keep the journal for good (spec 16).
@@ -218,8 +239,26 @@ export function Home() {
         draft={draft}
         onStamp={(body) => void stamp(body)}
         onChange={typed}
-        tools={<When moment={when} onChange={setWhen} />}
+        wordless={sketched}
+        tools={
+          <>
+            <When moment={when} onChange={setWhen} />
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={drawing}
+              onClick={() => setDrawing((open) => !open)}
+            >
+              sketch
+            </button>
+          </>
+        }
       />
+      {drawing && (
+        <Suspense>
+          <SketchPad onChange={drew} />
+        </Suspense>
+      )}
       {waiting > 0 ? (
         <p key="arrived" className="sync-note">
           <button type="button" onClick={() => show.current()}>

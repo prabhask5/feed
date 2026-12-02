@@ -6,6 +6,7 @@
 import { useMemo } from "react";
 import { decodeSketch, drawing, encodeSketch, quantize, type Sketch } from "@feed/ink";
 import { DrawingArt } from "@/components/feed/drawn";
+import { SketchPad } from "@/components/journal/sketch-pad";
 import { DESIGN_SKETCH } from "@/lib/design/drawing";
 
 const TOOLS = ["pencil", "pen", "marker"] as const;
@@ -52,6 +53,18 @@ export function DrawingSpecimen() {
       <div className="sketch-large">
         <DrawingArt drawing={swatches} label="Pencil, pen and marker in the five inks" />
       </div>
+    </div>
+  );
+}
+
+const nobody = () => {};
+
+/** The pad itself, as it is under the composer: to be drawn on, and measured (spec 17). */
+export function PadSpecimen() {
+  return (
+    <div className="sketchpad">
+      <h1 className="screen-title">The pad</h1>
+      <SketchPad onChange={nobody} />
     </div>
   );
 }

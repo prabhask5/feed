@@ -129,6 +129,45 @@ function build(): Rows {
   return made;
 }
 
+/** Works out the heights of days just read, for those not yet known. */
+function learn(days: Map<number, Thought[]>): void {
+  for (const [day, thoughts] of days) {
+    if (known.has(day)) continue;
+    known.set(
+      day,
+      Float32Array.from(thoughts, (t) => thoughtHeight(t, hash(t.id), width)),
+    );
+    // Which thought each height is of, so that a change to the day reads only what is new.
+    if (source?.idsOf) {
+      idsOf.set(
+        day,
+        thoughts.map((t) => t.id),
+      );
+    }
+  }
+}
+
+/** How many of the newest thoughts are measured before any rows are sent. */
+const HEAD = 80;
+
+/**
+ * The newest days, measured before the rows go to the page: what the feed first paints is
+ * then at its true height. A row painted at a rough height and corrected a moment later
+ * moves everything under it (a layout shift on the first screen).
+ */
+async function head(): Promise<void> {
+  if (!source) return;
+  const days = [...counts.keys()].sort((a, b) => b - a);
+  let [oldest, wanted, seen] = [Infinity, false, 0];
+  for (const day of days) {
+    oldest = day;
+    wanted ||= !known.has(day);
+    seen += counts.get(day) ?? 0;
+    if (seen >= HEAD) break;
+  }
+  if (wanted) learn(await source.thoughts(oldest, days[0] as number));
+}
+
 async function measure(): Promise<void> {
   if (!source || !rows) return;
   const mine = ++run;
@@ -148,20 +187,7 @@ async function measure(): Promise<void> {
     if (newest >= oldest) {
       const days = await source.thoughts(oldest, newest);
       if (mine !== run) return;
-      for (const [day, thoughts] of days) {
-        if (known.has(day)) continue;
-        known.set(
-          day,
-          Float32Array.from(thoughts, (t) => thoughtHeight(t, hash(t.id), width)),
-        );
-        // Which thought each height is of, so that a change to the day reads only what is new.
-        if (source.idsOf) {
-          idsOf.set(
-            day,
-            thoughts.map((t) => t.id),
-          );
-        }
-      }
+      learn(days);
     }
     for (let i = 0; i < heights.length; i++) {
       if (of.kinds[from + i] !== THOUGHT) continue;
@@ -178,6 +204,7 @@ async function measure(): Promise<void> {
 async function send(changed?: number[] | null): Promise<void> {
   if (!source) return;
   const pinned = await source.pinned();
+  await head();
   rows = build();
   edition++;
   scope.postMessage({

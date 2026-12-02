@@ -79,6 +79,40 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
       page.getByRole("img", { name: "Pencil, pen and marker in the five inks" }),
     ).toBeVisible();
   },
+  // The real pad, with a line of each tool drawn on it by a pointer.
+  pad: async (page) => {
+    await page.goto("/design/pad");
+    const sheet = page.getByRole("img", { name: /^The sketch: / });
+    const tools = page.getByRole("toolbar", { name: "Drawing tools" });
+    const rows: [string, string, number][] = [
+      ["Graphite pencil", "graphite", 0.25],
+      ["Ink pen", "ink blue", 0.5],
+      ["Marker", "ochre", 0.75],
+    ];
+    for (const [tool, ink, y] of rows) {
+      await tools.getByRole("button", { name: tool }).click();
+      await tools.getByRole("button", { name: ink, exact: true }).click();
+      await sheet.evaluate((canvas, fy) => {
+        const box = canvas.getBoundingClientRect();
+        const at = (type: string, fx: number, dy: number, pressure: number) =>
+          canvas.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              pointerId: 1,
+              pointerType: "pen",
+              pressure,
+              clientX: box.left + fx * box.width,
+              clientY: box.top + (fy + dy) * box.height,
+            }),
+          );
+        at("pointerdown", 0.12, 0, 0.2);
+        for (let i = 1; i <= 40; i++)
+          at("pointermove", 0.12 + i * 0.019, Math.sin(i / 5) * 0.05, 0.2 + i * 0.018);
+        at("pointerup", 0.88, 0, 0);
+      }, y);
+    }
+    await expect(sheet).toHaveAccessibleName("The sketch: 3 strokes");
+  },
   specimen: async (page) => {
     await page.goto("/design");
     await page

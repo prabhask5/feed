@@ -1,28 +1,35 @@
-// A sketch ready to be drawn (spec 09): its strokes from the device, or from the server the
-// first time it is looked at on a device that did not draw it, read in a worker, and kept for
-// as long as the page is open.
-import type { Drawing } from "@feed/ink";
+// The page's side of the drawing engine (spec 09). A sketch's strokes come from the device,
+// or from the server the first time it is looked at on a device that did not draw it; they
+// are read and written in a worker, and what is read is kept for as long as the page is open.
+import type { Drawing, Sketch } from "@feed/ink";
 import { journal } from "./journal";
 
-let worker: Worker | undefined;
-const waiting = new Map<string, (drawing: Drawing | null) => void>();
-const drawn = new Map<string, Promise<Drawing | null>>();
+type Answer = { id: string; drawing?: Drawing | null; sketch?: Sketch | null; data?: string };
 
-function read(id: string, data: string): Promise<Drawing | null> {
+let worker: Worker | undefined;
+let asked = 0;
+const waiting = new Map<string, (answer: Answer) => void>();
+
+function ask(message: Record<string, unknown>): Promise<Answer> {
   if (!worker) {
     worker = new Worker("/workers/ink.js");
-    worker.addEventListener(
-      "message",
-      (event: MessageEvent<{ id: string; drawing: Drawing | null }>) => {
-        waiting.get(event.data.id)?.(event.data.drawing);
-        waiting.delete(event.data.id);
-      },
-    );
+    worker.addEventListener("message", (event: MessageEvent<Answer>) => {
+      waiting.get(event.data.id)?.(event.data);
+      waiting.delete(event.data.id);
+    });
   }
+  const id = String(++asked);
   return new Promise((resolve) => {
     waiting.set(id, resolve);
-    (worker as Worker).postMessage({ id, data });
+    (worker as Worker).postMessage({ ...message, id });
   });
+}
+
+/** A sketch written down, as it is kept and sent. */
+export async function writeSketch(sketch: Sketch): Promise<string> {
+  const { data } = await ask({ kind: "write", sketch });
+  if (!data) throw new Error("The sketch could not be written down.");
+  return data;
 }
 
 /** The strokes of a sketch this device does not have: asked of the server once, and kept. */
@@ -56,14 +63,18 @@ async function fetchStrokes(id: string): Promise<string | undefined> {
   }
 }
 
+const strokesOf = async (id: string) =>
+  (await (await journal()).sketch(id))?.data ?? (await fetchStrokes(id));
+
+const drawn = new Map<string, Promise<Drawing | null>>();
+
 /** The drawing of a sketch, or null when it cannot be had (no network yet, or not readable). */
 export function drawingOf(id: string): Promise<Drawing | null> {
   let made = drawn.get(id);
   if (!made) {
     made = (async () => {
-      const kept = await (await journal()).sketch(id);
-      const data = kept?.data ?? (await fetchStrokes(id));
-      return data ? read(id, data) : null;
+      const data = await strokesOf(id);
+      return data ? ((await ask({ kind: "draw", data })).drawing ?? null) : null;
     })();
     drawn.set(id, made);
     // One that could not be had is asked for again the next time it is wanted.
@@ -71,4 +82,10 @@ export function drawingOf(id: string): Promise<Drawing | null> {
     if (drawn.size > 300) drawn.delete(drawn.keys().next().value as string);
   }
   return made;
+}
+
+/** A sketch as its strokes, to be watched being drawn again. */
+export async function sketchOf(id: string): Promise<Sketch | null> {
+  const data = await strokesOf(id);
+  return data ? ((await ask({ kind: "strokes", data })).sketch ?? null) : null;
 }

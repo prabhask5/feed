@@ -20,3 +20,7 @@ export {
   TOOL_LOOK,
   type Drawing,
 } from "./outline.ts";
+export { InputFilter, pressureOf, type PointerKind } from "./input.ts";
+export { History } from "./history.ts";
+export { eraseArea, eraseStrokes } from "./erase.ts";
+export { replay, REPLAY_CAP_MS, type Replay } from "./replay.ts";
