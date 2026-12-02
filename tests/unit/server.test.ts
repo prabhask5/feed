@@ -268,7 +268,7 @@ describe("a Supabase address", () => {
       "https://db.example.com",
     );
     expect(normalizeSupabaseUrl("db.example.com/auth/v1")).toBe("https://db.example.com");
-    expect(normalizeSupabaseUrl("http://127.0.0.1:54421")).toBe("http://127.0.0.1:54421");
+    expect(normalizeSupabaseUrl("http://127.0.0.1:24421")).toBe("http://127.0.0.1:24421");
     expect(normalizeSupabaseUrl("ftp://db.example.com")).toBeNull();
     expect(normalizeSupabaseUrl("not an address")).toBeNull();
   });

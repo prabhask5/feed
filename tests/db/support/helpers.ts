@@ -7,7 +7,7 @@ import pg from "pg";
  * skipped locally and fail in CI.
  */
 export const DATABASE_URL =
-  process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:54422/postgres";
+  process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:24422/postgres";
 
 async function probe(): Promise<boolean> {
   const client = new pg.Client({ connectionString: DATABASE_URL, connectionTimeoutMillis: 2000 });
