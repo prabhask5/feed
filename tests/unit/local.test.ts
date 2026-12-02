@@ -212,7 +212,9 @@ describe("sending", () => {
     // In batches of a hundred, in the order they were made.
     expect(server.calls.apply).toBe(3);
     expect(
-      server.received.map((op) => (op.kind === "thought.create" ? op.thought.id : op.id)),
+      server.received.map((op) =>
+        op.kind === "thought.create" ? op.thought.id : "id" in op ? op.id : "",
+      ),
     ).toEqual([...ids(rows), rows[0]!.id]);
     // The device now has the server's versions, seq and all.
     expect(await rowsOf(store)).toEqual(onServer(server));
@@ -522,6 +524,56 @@ describe("pulling", () => {
       signedOut: false,
     });
   }, 60_000);
+});
+
+describe("a thought with a drawing", () => {
+  it("keeps the drawing with the thought, sends it first, and another device learns of it without its strokes", async () => {
+    const server = new FakeServer();
+    const phone = await device(server);
+    const desk = await device(server);
+    const row = await phone.store.createThought({
+      body: "The cat, asleep.",
+      tz: "UTC",
+      sketch: { data: "1AAEAAAUyAQ", aspect: "landscape" },
+    });
+    expect(row.sketch_id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await phone.store.sketch(row.sketch_id as string)).toEqual({
+      id: row.sketch_id,
+      data: "1AAEAAAUyAQ",
+      aspect: "landscape",
+    });
+    // Two operations for one thought, the drawing before the thought that points at it.
+    expect((await phone.store.outbox(10)).map((entry) => [entry.op.kind, entry.target])).toEqual([
+      ["sketch.create", row.id],
+      ["thought.create", row.id],
+    ]);
+    await phone.sync.kick();
+    expect(server.sketches.get(row.sketch_id as string)).toMatchObject({
+      data: "1AAEAAAUyAQ",
+      aspect: "landscape",
+    });
+    expect(server.thoughts.get(row.id)?.sketch_id).toBe(row.sketch_id);
+    // The phone still has its strokes after the server's version of the row has come back.
+    expect((await phone.store.sketch(row.sketch_id as string))?.data).toBe("1AAEAAAUyAQ");
+
+    await desk.sync.kick();
+    expect((await desk.store.get(row.id))?.sketch_id).toBe(row.sketch_id);
+    expect(await desk.store.sketch(row.sketch_id as string)).toEqual({
+      id: row.sketch_id,
+      aspect: "landscape",
+    });
+    // Fetched when it is looked at, and kept.
+    await desk.store.saveSketch({
+      id: row.sketch_id as string,
+      data: "1AAEAAAUyAQ",
+      aspect: "landscape",
+    });
+    await write(desk.store, "Another thought, and another pull.");
+    await desk.sync.kick();
+    await phone.sync.kick();
+    await desk.sync.kick();
+    expect((await desk.store.sketch(row.sketch_id as string))?.data).toBe("1AAEAAAUyAQ");
+  });
 });
 
 describe("the trash, and earlier versions", () => {

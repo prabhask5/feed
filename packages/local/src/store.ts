@@ -15,10 +15,11 @@ import type {
   SyncStatus,
   ThoughtChanges,
   ThoughtRow,
+  SketchRow,
 } from "./types.ts";
 
 const S = STORES;
-const WRITE = [S.thoughts, S.outbox, S.meta];
+const WRITE = [S.thoughts, S.outbox, S.meta, S.sketches];
 
 /** A UUIDv7: 48 bits of the moment, then random. Made on the device, so a thought has its id before it has a server. */
 export function uuidv7(moment = Date.now()): string {
@@ -84,6 +85,8 @@ export interface NewThought {
   accuracy_m?: number | null;
   place_id?: string | null;
   sketch_id?: string | null;
+  /** A drawing made with the thought: its strokes, encoded, and the shape of its sheet. */
+  sketch?: Omit<SketchRow, "id"> & { data: string };
   reply_to?: string | null;
   prompt_id?: string | null;
   source?: string;
@@ -153,10 +156,14 @@ export class Store {
   ): Promise<ThoughtRow> {
     const moment = input.writtenAt ?? Date.now();
     const now = new Date().toISOString();
+    const drawn: (SketchRow & { data: string }) | undefined = input.sketch && {
+      id: uuidv7(moment),
+      ...input.sketch,
+    };
     const row: ThoughtRow = {
       id: uuidv7(moment),
       body: input.body,
-      sketch_id: input.sketch_id ?? null,
+      sketch_id: drawn?.id ?? input.sketch_id ?? null,
       written_at: new Date(moment).toISOString(),
       tz: input.tz,
       local_date: localDate(moment, input.tz),
@@ -196,6 +203,11 @@ export class Store {
     } = row;
     await this.write(
       async (stores, queue) => {
+        // The drawing first, on the device and on its way: the thought points at it.
+        if (drawn) {
+          (stores[S.sketches] as IDBObjectStore).put(drawn);
+          queue({ op_id: uuidv7(), kind: "sketch.create", sketch: drawn }, row.id);
+        }
         (stores[S.thoughts] as IDBObjectStore).add(row);
         if (options.fromDraft) (stores[S.meta] as IDBObjectStore).delete("draft");
         queue(
@@ -471,6 +483,27 @@ export class Store {
     });
   }
 
+  /** A drawing, as far as the device has it: with its strokes, or only the shape of its sheet. */
+  sketch(id: string): Promise<SketchRow | undefined> {
+    return transact(
+      this.db,
+      [S.sketches],
+      "readonly",
+      (stores) =>
+        request((stores[S.sketches] as IDBObjectStore).get(id)) as Promise<SketchRow | undefined>,
+    );
+  }
+
+  /** Keeps a drawing's strokes, as fetched from the server. A drawing never changes. */
+  async saveSketch(sketch: SketchRow): Promise<void> {
+    await transact(
+      this.db,
+      [S.sketches],
+      "readwrite",
+      (stores) => void (stores[S.sketches] as IDBObjectStore).put(sketch),
+    );
+  }
+
   /** What is in the trash, the last thrown away first. */
   trash(): Promise<ThoughtRow[]> {
     return transact(this.db, [S.thoughts], "readonly", async (stores) => {
@@ -689,8 +722,14 @@ export class Store {
           bulk = true;
         }
       }
-      for (const mirror of [S.sketches, S.places, S.prompts] as const) {
+      for (const mirror of [S.places, S.prompts] as const) {
         for (const row of page[mirror] ?? []) (stores[mirror] as IDBObjectStore).put(row);
+      }
+      // A sketch comes without its strokes: the ones the device already has are kept.
+      for (const row of page.sketches ?? []) {
+        const sketches = stores[S.sketches] as IDBObjectStore;
+        const have = (await request(sketches.get(row.id))) as SketchRow | undefined;
+        sketches.put({ ...have, ...row });
       }
       for (const row of page.settings ?? [])
         (stores[S.settings] as IDBObjectStore).put({ ...row, key: "settings" });

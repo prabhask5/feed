@@ -11,6 +11,7 @@ export {
   type OutboxEntry,
   type PullPage,
   type Revision,
+  type SketchRow,
   type SyncStatus,
   type ThoughtChanges,
   type ThoughtRow,
