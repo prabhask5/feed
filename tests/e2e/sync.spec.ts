@@ -288,6 +288,8 @@ test("a thought the server refuses is kept on the device and in the dead letters
   await stamp(page, `${mark} ${"long ".repeat(4100)}`);
   await stamp(page, `After it. ${mark}`);
   await expect(note(page)).toHaveText("1 thought could not be sent, and is kept here.");
+  // The note speaks as soon as one is refused; the thought after it may still be on its way.
+  await expect.poll(async () => (await onDevice(page, mark)).outbox).toBe(0);
   const held = await onDevice(page, mark);
   expect(held.thoughts).toHaveLength(2);
   expect(held).toMatchObject({ outbox: 0, dead: 1 });

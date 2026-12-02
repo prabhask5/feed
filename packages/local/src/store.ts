@@ -98,7 +98,6 @@ function paged(row: ThoughtRow, stamped = true): ThoughtRow {
   if (row.deleted_at) delete row.page;
   else row.page = row.local_date;
   if (stamped) row.changed = stamp();
-  else delete row.changed;
   return row;
 }
 
@@ -155,6 +154,7 @@ type Listener = (ids: string[] | null) => void;
 export class Store {
   private listeners = new Set<Listener>();
   private placeListeners = new Set<() => void>();
+  private emptyAtFirstSync: boolean | undefined;
   private channel: BroadcastChannel | null;
 
   readonly db: IDBDatabase;
@@ -981,12 +981,18 @@ export class Store {
       // A thought that is gone cannot be asked which page it was on: everything is counted again.
       let bulk = false;
       const pins: { id: string; pinned: boolean }[] = [];
+      // Whether this device had no thoughts when its first sync began: asked once, at its first page.
+      if (cursor.initial !== undefined && this.emptyAtFirstSync === undefined)
+        this.emptyAtFirstSync = (await request(thoughts.count())) === 0;
+      const wasEmpty = this.emptyAtFirstSync === true;
       for (const sent of page.thoughts ?? []) {
         // The pages of a first sync are not numbered as written: there are a lifetime of them,
         // and whoever keeps something made from the thoughts finds what it lacks by counting.
-        // (A thought the device already has is numbered all the same: what was known of it may be stale.)
+        // (A thought the device already had is numbered all the same: what was known of it
+        // may be stale. On a device that had none when its first sync began, none is looked for.)
         const fresh =
-          cursor.initial !== undefined && (await request(thoughts.getKey(sent.id))) === undefined;
+          cursor.initial !== undefined &&
+          (wasEmpty || (await request(thoughts.getKey(sent.id))) === undefined);
         const row = fromServer(sent, !fresh);
         if ((await request(pending.count(row.id))) > 0) (stores[S.held] as IDBObjectStore).put(row);
         else {
