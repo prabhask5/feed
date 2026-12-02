@@ -77,9 +77,9 @@ Specs: 06, 16 (offline, updates, storage persistence)
 Specs: 08, 07 (on real data)
 
 - [x] Composer: time to cursor budgets, drafts, tags and emphasis, stamp, backdating (`tests/e2e/composer.spec.ts`; `tests/perf/journal.spec.ts`)
-- [ ] Thought view, edit with revisions and diff, delete/Undo/trash/purge, swipe and long-press actions, pin
-- [ ] Feed on real synced data with every spec 07 criterion; scroll restoration
-- [ ] Cleanup pass
+- [x] Thought view, edit with revisions and diff, delete/Undo/trash/purge, swipe and long-press actions, pin (`tests/e2e/thought.spec.ts`; `tests/db/sync.test.ts`; `tests/unit/diff.test.ts`. Swipe right for reply comes with replies; a long press opens the same sheet as a tap)
+- [x] Feed on real synced data with every spec 07 criterion; scroll restoration (`tests/e2e/journal.spec.ts`; `tests/perf/sync.spec.ts`; `tests/e2e/thought.spec.ts`)
+- [x] Cleanup pass (`scripts/check-hygiene.sh`, knip)
 
 ## M6 — Sketching
 

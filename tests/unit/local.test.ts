@@ -524,6 +524,64 @@ describe("pulling", () => {
   }, 60_000);
 });
 
+describe("the trash, and earlier versions", () => {
+  it("a thought thrown away is in the trash until it is restored, or deleted for good everywhere", async () => {
+    const server = new FakeServer();
+    const phone = await device(server);
+    const desk = await device(server);
+    const one = await write(phone.store, "Thrown away and taken back.");
+    const two = await write(phone.store, "Thrown away for good.");
+    await phone.store.pinThought(two.id, true);
+    await phone.sync.kick();
+    await desk.sync.kick();
+
+    await phone.store.deleteThought(one.id);
+    await phone.store.deleteThought(two.id);
+    expect((await phone.store.trash()).map((row) => row.body)).toEqual([
+      "Thrown away for good.",
+      "Thrown away and taken back.",
+    ]);
+    expect(await phone.store.latest(10)).toEqual([]);
+    await phone.store.restoreThought(one.id);
+    await phone.store.purgeThought(two.id);
+    expect((await phone.store.trash()).map((row) => row.id)).toEqual([]);
+    expect(await phone.store.get(two.id)).toBeUndefined();
+    expect(await phone.store.pinned()).toEqual([]);
+
+    await phone.sync.kick();
+    await desk.sync.kick();
+    expect([...server.thoughts.keys()]).toEqual([one.id]);
+    expect(ids(await desk.store.all())).toEqual([one.id]);
+    expect(await desk.store.pinned()).toEqual([]);
+    // Purged twice, from a device that had not heard, it is still just gone.
+    await desk.store.purgeThought(two.id);
+    await desk.sync.kick();
+    expect(await desk.store.deadLetters()).toEqual([]);
+  });
+
+  it("keeps the earlier versions of a thought once they have been fetched", async () => {
+    const { store } = await device(new FakeServer());
+    const id = uuidv7();
+    expect(await store.revisions(id)).toEqual([]);
+    const version = (revision: number, body: string) => ({
+      thought_id: id,
+      revision,
+      body,
+      written_at: "2026-05-03T14:50:00.000Z",
+      replaced_at: `2026-05-0${3 + revision}T00:00:00.000Z`,
+    });
+    await store.saveRevisions([version(2, "Second words."), version(1, "First words.")]);
+    await store.saveRevisions([
+      version(1, "First words."),
+      { ...version(1, "Another thought's."), thought_id: uuidv7() },
+    ]);
+    expect((await store.revisions(id)).map((r) => [r.revision, r.body])).toEqual([
+      [1, "First words."],
+      [2, "Second words."],
+    ]);
+  });
+});
+
 describe("the local store's versions", () => {
   it("a store of every earlier version is upgraded with every thought and unsent operation in it", async () => {
     // From nothing: the first version makes every store.
@@ -551,6 +609,8 @@ describe("the local store's versions", () => {
           pinned: false,
           tags: [],
           deleted_at: deleted,
+          // As a store of that version held it: from the second on, a thought has its page.
+          ...(version >= 2 && !deleted ? { page: "2026-01-01" } : {}),
         });
         stores[STORES.thoughts]!.put(thought(1, null));
         stores[STORES.thoughts]!.put(thought(2, null));

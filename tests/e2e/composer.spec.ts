@@ -16,6 +16,9 @@ test.beforeAll(async ({ playwright, baseURL }) => {
 });
 test.afterAll(() => db.end());
 
+// In Playwright's WebKit a page navigated again while it is still busy can stay short of its
+// `load` for ever (CLAUDE.md §5). What these tests wait for is on the page, not the event.
+const RELOAD = { waitUntil: "domcontentloaded" } as const;
 const field = (page: Page) => page.getByLabel("what’s on your mind");
 const days = (page: Page) => page.locator(".days");
 const onServer = async (words: string) =>
@@ -122,7 +125,7 @@ test("a thought begun and not stamped is there when the app is opened again, in 
 
   // The app is opened again. The field has its room before the draft is back in it: where
   // the feed starts is where it started.
-  await page.reload();
+  await page.reload(RELOAD);
   const top = () =>
     page.locator(".sync-note").evaluate((el) => Math.round(el.getBoundingClientRect().top));
   const first = await top();
@@ -169,7 +172,7 @@ test("a thought begun and not stamped is there when the app is opened again, in 
   await expect(field(third)).toHaveValue("");
   await expect(days(third).locator(".thought").first()).toContainText("A thought half written,");
   await third.close();
-  await page.reload();
+  await page.reload(RELOAD);
   await expect(field(page)).toBeFocused();
   await expect(days(page).locator(".thought").first()).toBeVisible();
   await expect(field(page)).toHaveValue("");
@@ -245,7 +248,7 @@ test("emphasis and tags are drawn; nothing else in a thought is markup", async (
   // The same after it has been to the server and back.
   await expect.poll(async () => (await onServer("bold")).length).toBe(1);
   expect((await onServer("bold"))[0].tags).toEqual(["tag", "another_one"]);
-  await page.reload();
+  await page.reload(RELOAD);
   await expect(
     days(page).locator(".thought", { hasText: "bold" }).locator(".body .tag"),
   ).toHaveText(["#tag", "#Another_one"]);

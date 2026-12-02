@@ -1,4 +1,5 @@
 import { applyPasscodeReset, getConfig } from "./config";
+import { startJobs } from "./jobs";
 import { migrate } from "./setup";
 
 declare global {
@@ -23,6 +24,7 @@ export async function boot(): Promise<void> {
   }
   // Beside the server starting, not before it: a slow database must not hold up the health check.
   void migrateOnBoot();
+  startJobs();
 }
 
 /** Waits between attempts while the database cannot be reached: it may still be starting. */

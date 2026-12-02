@@ -148,6 +148,10 @@ interface ThoughtProps {
   /** Just stamped: the stamp presses in. */
   fresh?: boolean;
   find?: string;
+  /** Given, the thought can be opened: it is a link to its own page, and this is called instead of leaving. */
+  onOpen?: (id: string) => void;
+  /** Says "ed." in the corner: the thought has been edited. */
+  edited?: boolean;
   ref?: Ref<HTMLLIElement>;
 }
 
@@ -157,6 +161,8 @@ export const ThoughtEntry = memo(function ThoughtEntry({
   answering,
   fresh,
   find,
+  onOpen,
+  edited,
   ref,
 }: ThoughtProps) {
   const seed = hash(thought.id);
@@ -171,11 +177,25 @@ export const ThoughtEntry = memo(function ThoughtEntry({
       <Ink box={[10, 44]} size={10} className="mark">
         <path className="filled" d={markOf(seed)} />
       </Ink>
+      {onOpen && (
+        <a
+          className="open"
+          href={`/t/${thought.id}`}
+          aria-label="Open this thought"
+          onClick={(event) => {
+            // A click that asks for a new tab or window is the browser's.
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+            event.preventDefault();
+            onOpen(thought.id);
+          }}
+        />
+      )}
       {answering && <p className="answering">{answering}</p>}
       {thought.body && <Body text={thought.body} find={find} />}
       {thought.sketchId && <SketchArt id={thought.sketchId} />}
       <div className="thought-foot">
         <StampMark text={labelOf(thought)} seed={seed} pressed={fresh} />
+        {edited && <span className="ed">ed.</span>}
         {doodle && (
           <span className="margin-doodle" style={{ color: `var(--pencil-${seed % LOOK.pencils})` }}>
             <Doodle

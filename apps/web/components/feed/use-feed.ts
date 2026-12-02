@@ -49,6 +49,11 @@ export interface FeedList {
   waiting: number;
   show: () => void;
   /**
+   * Says that the owner is changing a thought on this page (throwing it away, editing it,
+   * taking it back): the rows that follow are theirs, and are shown as they come.
+   */
+  own: () => void;
+  /**
    * Puts the row of a thought just written here at the top of its day, at once, when the
    * day is already in the feed. (A first thought of a day waits the moment the worker takes,
    * and is then shown as it comes.)
@@ -357,6 +362,9 @@ export function useFeed(
     const held = state.current.held;
     if (held) adopt(held);
   }, [adopt]);
+  const own = useCallback(() => {
+    state.current.ownUntil = Date.now() + 1500;
+  }, []);
   const wroteHere = useCallback(
     (day: number, height: number) => {
       const s = state.current;
@@ -566,6 +574,7 @@ export function useFeed(
     yearFacts,
     waiting,
     show,
+    own,
     wroteHere,
   };
 }

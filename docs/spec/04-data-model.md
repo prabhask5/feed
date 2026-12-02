@@ -66,6 +66,11 @@ Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged b
 - `fd_thoughts.edit_conflict` is set when an edit arrives that was made on a version since replaced.
 - The time zone of a thought is checked by trying it (`fd_known_tz`): it must be a zone's name, not an offset or a rule written out. The first migration looked it up in `pg_timezone_names`, which cost about 40 ms a thought.
 
+## The trash (migration 0003)
+
+- `thought.purge` is an operation of `fd_apply_ops`: it deletes the thought for good, its revisions with it, and leaves a tombstone. A thought that is already gone is not refused.
+- `fd_purge(days)` empties the trash of what has been in it for that long (thirty days) and forgets older applied operations. Only the service role may call it; the server does, hourly.
+
 ## Acceptance criteria
 
 - [x] Migrations create every table, index, trigger and policy above; re-running them changes nothing (db test). (`tests/db/migrations.test.ts`)

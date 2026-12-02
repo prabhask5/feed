@@ -55,7 +55,9 @@ worker.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const kept = await cache.match(request.mode === "navigate" ? url.pathname : request, {
+      // A thought's own address is the journal's page, which opens the thought: one shell for all.
+      const shell = /^\/t\/[^/]+$/.test(url.pathname) ? "/" : url.pathname;
+      const kept = await cache.match(request.mode === "navigate" ? shell : request, {
         ignoreSearch: request.mode === "navigate",
       });
       if (kept) return kept;

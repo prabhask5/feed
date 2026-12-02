@@ -29,6 +29,7 @@ import { useNight } from "./use-night";
 import { YearTitle } from "./year-title";
 
 const NONE: Thought[] = [];
+const preventDefault = (event: Event) => event.preventDefault();
 
 const firstWords = (text: string) => {
   const line = text.split("\n")[0] ?? "";
@@ -43,6 +44,23 @@ export interface JournalFeed {
   onWaiting: (count: number, show: () => void) => void;
   /** What hangs beside the ribbon. */
   tools?: ReactNode;
+  /** Counts up each time the owner changes a thought on this page, just before the change is made. */
+  changing: number;
+  /** A thought was tapped: it is opened on its own. */
+  onOpen: (id: string) => void;
+  /** A thought was swiped away to the left. */
+  onThrowAway: (id: string) => void;
+}
+
+/** Where the feed was, so that an app opened again within the hour is where it was left. */
+const PLACE_KEY = "fd-place";
+const PLACE_FOR_MS = 3_600_000;
+interface Place {
+  /** The thought at the top of the window, its day, and how far from the top of the window it was. */
+  id: string;
+  day: number;
+  top: number;
+  time: number;
 }
 
 /**
@@ -126,7 +144,11 @@ export function Feed({
   const [mine, setMine] = useState<Thought[]>([]);
   const [turned, setTurned] = useState<number>();
 
-  const { waiting, show } = feed;
+  const { waiting, show, own } = feed;
+  const changing = journal?.changing;
+  useEffect(() => {
+    if (changing) own();
+  }, [changing, own]);
   // What the owner has just stamped is on its page at once, without the page being read again.
   const stamped = journal?.fresh;
   const { wroteHere } = feed;
@@ -262,6 +284,121 @@ export function Feed({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, source, first, last, journal]);
 
+  // Where the journal's feed is, noted a moment after it stops moving: the thought at the
+  // top of the window, and where in the window it is.
+  const position = feed.position;
+  useEffect(() => {
+    if (!journal || !rows) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const note = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        try {
+          if (position() <= 0) return localStorage.removeItem(PLACE_KEY);
+          const top = [
+            ...(list.current?.querySelectorAll<HTMLElement>("li.thought[data-thought]") ?? []),
+          ].find((row) => row.getBoundingClientRect().bottom > 0);
+          if (!top) return;
+          const place: Place = {
+            id: top.dataset.thought as string,
+            day: dayNumber(top.dataset.day as string),
+            top: Math.round(top.getBoundingClientRect().top),
+            time: Date.now(),
+          };
+          localStorage.setItem(PLACE_KEY, JSON.stringify(place));
+        } catch {
+          // Storage that cannot be written: the feed opens at today, as it would anyway.
+        }
+      }, 250);
+    };
+    addEventListener("scroll", note, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      removeEventListener("scroll", note);
+    };
+    // `journal` is the same for as long as the page is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, position]);
+  // And put back there, once, when the rows first arrive: the feed jumps to the thought's
+  // day, and when the thought itself has been drawn it is put where it was in the window.
+  const restored = useRef(false);
+  const jumpTo = feed.jumpTo;
+  useEffect(() => {
+    if (!journal || !rows || rows.kinds.length === 0 || restored.current) return;
+    restored.current = true;
+    let frame = 0;
+    try {
+      const place = JSON.parse(localStorage.getItem(PLACE_KEY) ?? "null") as Place | null;
+      if (!place || Date.now() - place.time > PLACE_FOR_MS) return;
+      const heading = rowOfDay(rows, place.day);
+      if (heading < 0 || rows.values[heading] !== place.day) return;
+      jumpTo(heading);
+      let tries = 0;
+      let settled = 0;
+      const settle = () => {
+        const row = list.current?.querySelector<HTMLElement>(
+          `li.thought[data-thought="${place.id}"]`,
+        );
+        const off = row ? Math.round(row.getBoundingClientRect().top) - place.top : undefined;
+        if (off !== undefined && Math.abs(off) > 1) scrollBy(0, off);
+        // Twice in the same place, it has arrived; a thought that is gone is not waited for long.
+        settled = off !== undefined && Math.abs(off) <= 1 ? settled + 1 : 0;
+        if (settled < 2 && ++tries < 90) frame = requestAnimationFrame(settle);
+      };
+      frame = requestAnimationFrame(settle);
+    } catch {
+      // What was kept cannot be read: the feed opens at today.
+    }
+    return () => cancelAnimationFrame(frame);
+    // As above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, jumpTo]);
+
+  // A thought dragged to the left with a finger is thrown away (and can be taken back). The
+  // drag moves the thought by `transform` only, written straight to it.
+  const drag = useRef<{
+    id: string;
+    row: HTMLElement;
+    x: number;
+    y: number;
+    by: number;
+    live: boolean;
+  }>(undefined);
+  const dragStart = (event: React.PointerEvent) => {
+    if (!journal || event.pointerType === "mouse") return;
+    const row = (event.target as HTMLElement).closest<HTMLElement>("li.thought[data-thought]");
+    if (row)
+      drag.current = {
+        id: row.dataset.thought as string,
+        row,
+        x: event.clientX,
+        y: event.clientY,
+        by: 0,
+        live: false,
+      };
+  };
+  const dragMove = (event: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const [dx, dy] = [event.clientX - d.x, event.clientY - d.y];
+    // Sideways, and clearly so: up and down is the feed's own.
+    if (!d.live && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) d.live = true;
+    if (!d.live) return;
+    d.by = Math.min(0, dx);
+    d.row.style.transform = `translateX(${d.by}px)`;
+  };
+  const dragEnd = () => {
+    const d = drag.current;
+    drag.current = undefined;
+    if (!d) return;
+    d.row.style.transform = "";
+    if (!d.live) return;
+    // The finger coming up after a drag is not a tap on the thought.
+    addEventListener("click", preventDefault, { capture: true, once: true });
+    setTimeout(() => removeEventListener("click", preventDefault, { capture: true }), 0);
+    if (d.by < -96) journal?.onThrowAway(d.id);
+  };
+
   return (
     <>
       {!journal && <h1 className="visually-hidden">Feed</h1>}
@@ -306,7 +443,15 @@ export function Feed({
             </button>
           ))}
       </section>
-      <div ref={list} className="days" style={{ height: feed.height }}>
+      <div
+        ref={list}
+        className="days"
+        style={{ height: feed.height }}
+        onPointerDown={dragStart}
+        onPointerMove={dragMove}
+        onPointerUp={dragEnd}
+        onPointerCancel={dragEnd}
+      >
         {rows && (source || journal) && last >= first && (
           <ol className="days-window" style={{ transform: `translateY(${feed.top}px)` }}>
             {Array.from({ length: last - first + 1 }, (_, k) => {
@@ -341,6 +486,8 @@ export function Feed({
                     ref={feed.measure(i)}
                     thought={thought}
                     fresh={thought.id === journal?.fresh?.id}
+                    onOpen={journal?.onOpen}
+                    edited={journal !== undefined && thought.revision > 1}
                     answering={
                       thought.editConflict
                         ? "edited on two devices: both versions are kept"

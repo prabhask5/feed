@@ -1,0 +1,249 @@
+"use client";
+
+// A thought on its own (spec 08): at full size, with what can be done with it: edit, pin,
+// copy, throw away; and the versions it had before it was edited.
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Revision, ThoughtRow } from "@feed/local";
+import { diffWords } from "@feed/shared/diff";
+import { ThoughtEntry } from "@/components/feed/thought";
+import { journal, kick } from "@/lib/client/journal";
+import { revisionsOf } from "@/lib/client/revisions";
+import { toThought } from "@/lib/journal/thought";
+import { When } from "./when";
+
+const TIMES = ["", "once", "twice", "three times", "four times", "five times"];
+const edits = (n: number) => TIMES[n] ?? `${n} times`;
+
+export function ThoughtSheet({
+  id,
+  onClose,
+  onDeleted,
+  onChange,
+}: {
+  id: string;
+  onClose: () => void;
+  onDeleted: (row: ThoughtRow) => void;
+  /** Called just before the thought is changed here. */
+  onChange: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [row, setRow] = useState<ThoughtRow | null>();
+  const [editing, setEditing] = useState(false);
+  const [when, setWhen] = useState<number>();
+  const [said, setSaid] = useState("");
+  const [versions, setVersions] = useState<{ revisions: Revision[]; complete: boolean }>();
+  const field = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    let wanted = true;
+    let stop: (() => void) | undefined;
+    void journal().then((store) => {
+      const read = () => void store.get(id).then((found) => wanted && setRow(found ?? null));
+      stop = store.onChange(read);
+      read();
+    });
+    return () => {
+      wanted = false;
+      stop?.();
+    };
+  }, [id]);
+  // Shown once there is something to show: the sheet is not in the page before the thought is read.
+  const read = row !== undefined;
+  useEffect(() => {
+    const sheet = dialog.current;
+    if (read && sheet && !sheet.open) sheet.showModal();
+  }, [read]);
+
+  const act = useCallback(
+    async (what: (store: Awaited<ReturnType<typeof journal>>) => Promise<unknown>) => {
+      onChange();
+      await what(await journal());
+      kick();
+    },
+    [onChange],
+  );
+  const save = async () => {
+    const body = field.current?.value.trim() ?? "";
+    if (!body && !row?.sketch_id) return setSaid("A thought needs some words.");
+    const changes = {
+      ...(body !== row?.body ? { body } : {}),
+      // The moment changes only when the owner has said another.
+      ...(when !== undefined ? { written_at: new Date(when).toISOString() } : {}),
+    };
+    if (Object.keys(changes).length > 0) await act((store) => store.editThought(id, changes));
+    setEditing(false);
+    setWhen(undefined);
+    setSaid("");
+    setVersions(undefined);
+  };
+
+  if (row === undefined) return null;
+  const close = (
+    <button type="button" className="chip" onClick={onClose}>
+      close
+    </button>
+  );
+  return (
+    <dialog
+      ref={dialog}
+      className="sheet stock stock-plain thought-sheet"
+      aria-label="A thought"
+      onClose={onClose}
+      onCancel={onClose}
+    >
+      {row === null ? (
+        <>
+          <p className="sheet-said">
+            This thought is not on this device. It may have been deleted for good.
+          </p>
+          <p className="sheet-keys">{close}</p>
+        </>
+      ) : editing ? (
+        <>
+          <label className="sheet-label" htmlFor="edit-thought">
+            the words
+          </label>
+          <textarea
+            id="edit-thought"
+            ref={field}
+            className="sheet-field"
+            defaultValue={row.body}
+            rows={6}
+            autoFocus
+          />
+          <p className="sheet-said" role="alert">
+            {said}
+          </p>
+          <p className="sheet-keys">
+            <When
+              moment={when ?? Date.parse(row.written_at)}
+              onChange={(moment) => setWhen(moment)}
+            />
+            <button type="button" className="chip" onClick={() => setEditing(false)}>
+              cancel
+            </button>
+            <button type="button" className="stamp-button" onClick={() => void save()}>
+              Save
+            </button>
+          </p>
+        </>
+      ) : (
+        <>
+          <ol className="page sheet-thought">
+            <ThoughtEntry thought={toThought(row)} />
+          </ol>
+          {row.deleted_at && <p className="sheet-said">In the trash.</p>}
+          {row.edit_conflict && (
+            <p className="sheet-said">Edited on two devices; both versions are kept.</p>
+          )}
+          {row.revision > 1 && (
+            <p className="sheet-said">
+              <button
+                type="button"
+                className="chip"
+                aria-expanded={versions !== undefined}
+                onClick={() =>
+                  versions ? setVersions(undefined) : void revisionsOf(id).then(setVersions)
+                }
+              >
+                edited {edits(row.revision - 1)}
+              </button>
+            </p>
+          )}
+          {versions && (
+            <ol className="revisions" aria-label="Earlier versions">
+              {versions.revisions.map((revision, i) => {
+                // Each version beside the one that replaced it: what went, and what came.
+                const next = versions.revisions[i + 1]?.body ?? row.body;
+                return (
+                  <li key={revision.revision}>
+                    <p className="revision-when">
+                      until{" "}
+                      {new Date(revision.replaced_at).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })}
+                    </p>
+                    <p className="revision-diff">
+                      {diffWords(revision.body, next).map((piece, k) =>
+                        piece.kind === "gone" ? (
+                          <del key={k}>{piece.text}</del>
+                        ) : piece.kind === "new" ? (
+                          <ins key={k}>{piece.text}</ins>
+                        ) : (
+                          piece.text
+                        ),
+                      )}
+                    </p>
+                  </li>
+                );
+              })}
+              {!versions.complete && (
+                <li className="sheet-said">
+                  {versions.revisions.length === 0
+                    ? "The earlier versions are on the server, and will be here when there is a network."
+                    : "There may be more on the server."}
+                </li>
+              )}
+            </ol>
+          )}
+          <p className="sheet-keys">
+            {!row.deleted_at && (
+              <>
+                <button type="button" className="chip" onClick={() => setEditing(true)}>
+                  edit
+                </button>
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => void act((store) => store.pinThought(id, !row.pinned))}
+                >
+                  {row.pinned ? "unpin" : "pin"}
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="chip"
+              onClick={() =>
+                void navigator.clipboard?.writeText(row.body).then(
+                  () => setSaid("copied"),
+                  () => setSaid("could not be copied"),
+                )
+              }
+            >
+              copy
+            </button>
+            {row.deleted_at ? (
+              <button
+                type="button"
+                className="chip"
+                onClick={() => void act((store) => store.restoreThought(id))}
+              >
+                take out of the trash
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="chip"
+                onClick={() =>
+                  void act((store) => store.deleteThought(id)).then(() => {
+                    onDeleted(row);
+                    onClose();
+                  })
+                }
+              >
+                throw away
+              </button>
+            )}
+            {close}
+          </p>
+          <p className="sheet-said" role="status">
+            {said}
+          </p>
+        </>
+      )}
+    </dialog>
+  );
+}

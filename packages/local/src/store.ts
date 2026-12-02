@@ -7,6 +7,7 @@ import { openDatabase, request, type Stores, transact, walk } from "./idb.ts";
 import { DB_NAME, DB_VERSION, STORES, upgrade } from "./schema.ts";
 import type {
   DeadLetter,
+  Revision,
   Op,
   OpResult,
   OutboxEntry,
@@ -278,6 +279,21 @@ export class Store {
     );
   }
 
+  /**
+   * Deletes a thought for good: off this device now, and off the server and every other
+   * device when the operation has been sent. There is no way back from this one.
+   */
+  async purgeThought(id: string): Promise<void> {
+    await this.write(
+      async (stores, queue) => {
+        (stores[S.thoughts] as IDBObjectStore).delete(id);
+        await notePinned(stores[S.meta] as IDBObjectStore, [{ id, pinned: false }]);
+        queue({ op_id: uuidv7(), kind: "thought.purge", id }, id);
+      },
+      [id],
+    );
+  }
+
   restoreThought(id: string): Promise<ThoughtRow> {
     return this.change(
       id,
@@ -452,6 +468,36 @@ export class Store {
     await transact(this.db, [S.meta], "readwrite", (stores) => {
       if (text) (stores[S.meta] as IDBObjectStore).put(text, "draft");
       else (stores[S.meta] as IDBObjectStore).delete("draft");
+    });
+  }
+
+  /** What is in the trash, the last thrown away first. */
+  trash(): Promise<ThoughtRow[]> {
+    return transact(this.db, [S.thoughts], "readonly", async (stores) => {
+      const rows = (await request(
+        (stores[S.thoughts] as IDBObjectStore).index("deleted_at").getAll(),
+      )) as ThoughtRow[];
+      return rows.reverse();
+    });
+  }
+
+  /** The earlier versions of a thought that this device has fetched, oldest first. */
+  revisions(id: string): Promise<Revision[]> {
+    return transact(
+      this.db,
+      [S.revisions],
+      "readonly",
+      (stores) =>
+        request((stores[S.revisions] as IDBObjectStore).index("thought_id").getAll(id)) as Promise<
+          Revision[]
+        >,
+    );
+  }
+
+  /** Keeps a thought's earlier versions, as fetched from the server. They never change. */
+  async saveRevisions(revisions: Revision[]): Promise<void> {
+    await transact(this.db, [S.revisions], "readwrite", (stores) => {
+      for (const revision of revisions) (stores[S.revisions] as IDBObjectStore).put(revision);
     });
   }
 
