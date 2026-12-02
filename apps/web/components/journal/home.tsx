@@ -484,13 +484,14 @@ export function Home() {
             almanac
           </a>
         </p>
+        {/* And what is the owner's own: on the same line where there is room, under it on a phone. */}
+        <p className="ways own">{signOut}</p>
       </div>
       <Suspense>
         <Feed
           journal={{
             fresh,
             onWaiting,
-            tools: signOut,
             changing,
             onOpen: open,
             onThrowAway: (id) => void throwAway(id),

@@ -71,8 +71,15 @@ test("thoughts are on the page of the day they were written, where they were wri
   await open(page);
   // The pages near the window (only those are drawn). Asked until it is so: a day's thoughts
   // are read from the device a moment after its heading is there.
+  // (On a phone the third of these days begins below what is drawn at first, now that the
+  // links above the feed take two lines there: it is scrolled to, as a thumb would, and back.)
   await expect
-    .poll(async () => (await pages(page)).slice(0, 3))
+    .poll(async () => {
+      const seen = (await pages(page)).slice(0, 3);
+      if (seen.length < 3 || seen.some(([, thoughts]) => thoughts.length === 0))
+        await page.evaluate(() => scrollBy(0, 120));
+      return seen;
+    })
     .toEqual([
       [
         "Tuesday, the 10th of March",
@@ -85,6 +92,7 @@ test("thoughts are on the page of the day they were written, where they were wri
       ["Monday, the 9th of March", ["Evening in New York, still the ninth."]],
       ["Friday, the 20th of February", ["A day in February, before a long quiet."]],
     ]);
+  await page.evaluate(() => scrollTo(0, 0));
   // Between the days: the rule of a month, a long quiet marked, and the title page of a year.
   await expect(days(page).getByRole("listitem", { name: "February 2026" })).toBeVisible();
   await expect(days(page).locator(".gap").first()).toHaveText(/sixteen quiet days$/);

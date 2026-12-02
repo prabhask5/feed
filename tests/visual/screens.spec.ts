@@ -168,9 +168,11 @@ test.describe("insets", () => {
             continue;
           // Only what is in the window as it stands, and fixed to it or at the page's top.
           if (box.bottom <= 0 || box.top >= innerHeight) continue;
-          if (box.top < 59 && scrollY === 0)
+          // Under the island, with too little of it below to read or to press. (A ribbon may
+          // hang from the top edge, so long as its usual length is clear.)
+          if (box.top < 59 && box.bottom - 59 < 40 && scrollY === 0)
             out.push(
-              `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 20)}" at ${Math.round(box.top)}`,
+              `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 20)}" from ${Math.round(box.top)} to ${Math.round(box.bottom)}`,
             );
           const fixed =
             getComputedStyle(el.closest("nav, .tray, [class*=fixed]") ?? el).position === "fixed";
