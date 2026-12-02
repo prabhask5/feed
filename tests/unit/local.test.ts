@@ -766,6 +766,18 @@ describe("places", () => {
   });
 });
 
+describe("the oldest page", () => {
+  it("is the date of the oldest thought that is not in the trash", async () => {
+    const phone = await device(new FakeServer());
+    expect(await phone.store.firstDate()).toBeUndefined();
+    const old = await write(phone.store, "The oldest.", Date.parse("2019-03-14T12:00:00Z"));
+    await write(phone.store, "Later.", Date.parse("2021-06-01T12:00:00Z"));
+    expect(await phone.store.firstDate()).toBe("2019-03-14");
+    await phone.store.deleteThought(old.id);
+    expect(await phone.store.firstDate()).toBe("2021-06-01");
+  });
+});
+
 describe("settings", () => {
   it("are the defaults until changed, are changed at once on the device, and reach every device", async () => {
     const server = new FakeServer();

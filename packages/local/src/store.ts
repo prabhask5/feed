@@ -599,6 +599,21 @@ export class Store {
     );
   }
 
+  /** The date of the oldest page that has a thought, or nothing when there are none. */
+  firstDate(): Promise<string | undefined> {
+    return transact(
+      this.db,
+      [S.thoughts],
+      "readonly",
+      (stores) =>
+        new Promise<string | undefined>((resolve, reject) => {
+          const walk = (stores[S.thoughts] as IDBObjectStore).index("page_at").openKeyCursor();
+          walk.onerror = () => reject(walk.error);
+          walk.onsuccess = () => resolve((walk.result?.key as [string, string] | undefined)?.[0]);
+        }),
+    );
+  }
+
   /** The greatest `changed` number any thought here has; 0 when none has one. */
   lastChanged(): Promise<number> {
     return transact(
