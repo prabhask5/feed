@@ -25,6 +25,8 @@ You tap the icon on your phone, and before your thumb leaves the glass there is 
 
 Navigation is a desk metaphor rather than a tab bar: on the phone, a slim tool tray at the bottom (pencil = compose, magnifier = search, compass = explore, almanac = book, gear = settings) drawn as hand-drawn objects; on a wide screen, the sketchbook lies open on a desk, with the same tools beside it. The design milestone decides the exact form (spec 03).
 
+As built, three of these are not addresses of their own. **Settings** is a sheet over the journal (the gear's place is taken by "settings" beside the composer), as is the trash. **The lock** is a cover drawn over whatever page is open, not `/lock`. **Explore**'s doorways are `/explore?door=<name>` and a year's book is `/almanac?year=<year>`, so that each is one static page kept for when there is no network; a year to print is `/almanac/<year>/print`. On the journal's own pages the way from one screen to another is a line of written links (search, explore, almanac, settings, trash) and "back to the journal"; the drawn tool tray is on the demo and the design pages, and putting it on the journal is part of the polish pass with the owner.
+
 ## Words
 
 - A **thought**: one entry; text, a sketch, or both.
@@ -36,5 +38,5 @@ Copy voice: warm, quiet, first-person-friendly, sentence case, no exclamation ma
 
 ## Acceptance criteria
 
-- [ ] Every screen in the table exists, is reachable from the navigation, and has an end-to-end test of its main path (named in the section that owns it).
-- [ ] The copy rules are checked by a lint over the message catalogue (no `!`, no banned words).
+- [x] Every screen in the table exists, is reachable from the navigation, and has an end-to-end test of its main path (named in the section that owns it). (feed, compose and `/new`: `tests/e2e/journal.spec.ts`, `composer.spec.ts`, `sparks.spec.ts`; thought: `thought.spec.ts`; search: `search.spec.ts`; explore: `explore.spec.ts`, `meaning.spec.ts`; almanac: `almanac.spec.ts`, `print.spec.ts`; settings: `settings.spec.ts`, `place.spec.ts`, `archive.spec.ts`, `nudge.spec.ts`, `shortcut.spec.ts`; lock: `lock.spec.ts`; setup: `setup.spec.ts`; demo: `feed.spec.ts`, `demo-only.spec.ts`. The ways between them: `tests/offline/journal.spec.ts` opens each from the journal)
+- [x] The copy rules are checked by a lint over the message catalogue (no `!`, no banned words). (`tests/unit/copy.test.ts`. There is no message catalogue: the lint reads every component and page and checks every piece of text that can be shown, the prompt deck and the nudge)

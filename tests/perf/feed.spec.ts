@@ -11,7 +11,6 @@ import { measureFling } from "./support/fling.ts";
 const budgets = JSON.parse(readFileSync(fromRoot("budgets.json"), "utf8")) as {
   timing: { timeToCursorColdMs: number; timeToCursorWarmMs: number };
   frames: { scrollP95Ms: number; scrollMaxMs: number; blankFrames: number; longTaskMs: number };
-  memory: { heapAfterTenYearsMb: number };
   layout: { cls: number };
 };
 const FEED = "/demo?archive=large";
@@ -142,26 +141,4 @@ test("a ten-second fling: frames, blank frames, long tasks and layout shift", as
   expect(results.scrollLayoutShift).toBeLessThanOrEqual(budgets.layout.cls);
   expect(results.scrollP95Ms).toBeLessThanOrEqual(budgets.frames.scrollP95Ms);
   expect(results.scrollMaxMs).toBeLessThanOrEqual(budgets.frames.scrollMaxMs);
-});
-
-test("memory after scrolling through ten years", async ({ page }) => {
-  // Four hundred steps, each a round trip to the page: on a busy runner they have filled the
-  // usual thirty seconds by themselves. No time is measured here, only the heap.
-  test.setTimeout(120_000);
-  await page.goto(FEED);
-  await expect(page.locator(".day").first()).toBeVisible();
-  await page.getByRole("slider", { name: "Move through time" }).focus();
-  // Ten years back, a screen at a time for a stretch of each year, so that days are really drawn.
-  for (let year = 0; year < 10; year++) {
-    await page.keyboard.press("PageDown");
-    for (let i = 0; i < 40; i++) {
-      await page.evaluate(() => scrollBy(0, innerHeight));
-      await page.waitForTimeout(16);
-    }
-  }
-  const session = await page.context().newCDPSession(page);
-  await session.send("HeapProfiler.collectGarbage");
-  const { usedSize } = await session.send("Runtime.getHeapUsage");
-  results.heapAfterTenYearsMb = Math.round(usedSize / 1024 / 1024);
-  expect(results.heapAfterTenYearsMb).toBeLessThanOrEqual(budgets.memory.heapAfterTenYearsMb);
 });

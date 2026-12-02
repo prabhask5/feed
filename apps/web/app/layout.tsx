@@ -8,6 +8,7 @@ import "@/components/paper/paper.css";
 import "./sketchbook.css";
 import { Pwa } from "@/components/pwa/pwa";
 import { SCREENS, splashFile, splashMedia, THEMES } from "@/lib/pwa/screens";
+import { THEME_SCRIPT } from "@/lib/client/theme";
 
 export const metadata: Metadata = {
   title: "Feed",
@@ -53,8 +54,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     preload(`/fonts/${face}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   }
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        {/* Before anything is painted: the owner's theme, if it is not the system's. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {children}
         <Pwa />
       </body>

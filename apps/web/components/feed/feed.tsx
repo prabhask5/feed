@@ -2,7 +2,7 @@
 
 // The feed: the composer, the pinned strip, and the whole archive as one endless page, newest
 // first. Only the days near the window are in the DOM (see use-feed).
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hash } from "@feed/paper";
 import { type Thought } from "@feed/shared";
 import {
@@ -49,8 +49,6 @@ export interface JournalFeed {
   fresh?: Thought;
   /** Changes that wait to be shown, and the way to show them. */
   onWaiting: (count: number, show: () => void) => void;
-  /** What hangs beside the ribbon. */
-  tools?: ReactNode;
   /** Counts up each time the owner changes a thought on this page, just before the change is made. */
   changing: number;
   /** A thought was tapped: it is opened on its own. */
@@ -500,7 +498,6 @@ export function Feed({
           <Calendar rows={rows} onChoose={(day) => feed.jumpTo(rowOfDay(rows, day))} />
         )}
         {/* After the calendar, which comes later and then sits to its left: nothing is pushed aside. */}
-        {journal?.tools}
         <button
           type="button"
           className="ribbon"

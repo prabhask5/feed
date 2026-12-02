@@ -79,4 +79,6 @@ ARG TARGETARCH
 # The runtime's library for this architecture, and the model it runs (about 70 MB together).
 COPY --from=build --chown=node:node /runtime/${TARGETARCH}/ ./
 COPY --from=model --chown=node:node /model ./model
-ENV FEED_MODEL_DIR=/app/model
+# Where that is, for the server. Not FEED_MODEL_DIR itself: a compose file that passes that
+# one through empty would take the model away.
+ENV FEED_IMAGE_MODEL_DIR=/app/model

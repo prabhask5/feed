@@ -28,7 +28,8 @@
     "sketchLatencyFrames": 1
   },
   "memory": {
-    "heapAfterTenYearsMb": 150
+    "heapAfterTenYearsMb": 150,
+    "soakGrowthMb": 10
   },
   "layout": {
     "cls": 0

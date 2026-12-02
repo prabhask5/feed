@@ -256,3 +256,42 @@ test("emphasis and tags are drawn; nothing else in a thought is markup", async (
     await page.evaluate(() => (window as unknown as { pwned?: number }).pwned),
   ).toBeUndefined();
 });
+
+test("the keyboard coming up and going away moves nothing: the composer stays where it is, in view", async ({
+  page,
+}) => {
+  test.skip(
+    !test.info().project.name.includes("iphone"),
+    "reason: the keyboard is a phone's; it is played here by the window growing shorter, as it does to a page when one comes up",
+  );
+  await open(page);
+  await field(page).fill("Half a thought, with the keyboard up.");
+  const whole = page.viewportSize() as { width: number; height: number };
+  const where = async () => ({
+    top: Math.round((await field(page).boundingBox())!.y),
+    scrolled: await page.evaluate(() => Math.round(scrollY)),
+    focused: await field(page).evaluate((el) => el === document.activeElement),
+  });
+  const before = await where();
+  // A keyboard takes about two fifths of an iPhone's screen.
+  const short = { width: whole.width, height: Math.round(whole.height * 0.58) };
+  await page.setViewportSize(short);
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  const up = await where();
+  // Nothing jumped, the cursor is where it was, and the whole field is above the keyboard.
+  expect(up).toEqual(before);
+  const box = (await field(page).boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(short.height);
+  // Typing goes on, and the stamp's key is in reach.
+  await field(page).pressSequentially(" And more.");
+  await expect(field(page)).toHaveValue("Half a thought, with the keyboard up. And more.");
+  await expect(page.getByRole("button", { name: "stamp" })).toBeInViewport();
+  await page.setViewportSize(whole);
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  expect(await where()).toEqual(before);
+  await field(page).fill("");
+});

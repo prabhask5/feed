@@ -141,6 +141,54 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   },
 };
 
+// Safe areas (spec 16): every screen again on the phone, by day, as on an iPhone held upright
+// with its island and its home indicator: 59 points kept clear at the top, 34 at the bottom.
+// A browser under test has no such areas, so the two lengths the styles read are set here.
+test.describe("insets", () => {
+  for (const [name, open] of Object.entries(SCREENS)) {
+    test(name, async ({ page }, info) => {
+      test.skip(
+        info.project.name !== "visual-phone",
+        "reason: a desk has no island and no home indicator",
+      );
+      await page.clock.setFixedTime(NOW);
+      await page.addInitScript(() => localStorage.setItem("fd-install-hint", "1"));
+      await open(page);
+      await page.addStyleTag({
+        content:
+          ":root { --inset-top: 59px !important; --inset-bottom: 34px !important; } .scrubber:not(:focus-visible) { visibility: hidden !important; }",
+      });
+      await settle(page);
+      // Nothing that is written or pressed is under the island or the home indicator.
+      const under = await page.evaluate(() => {
+        const out: string[] = [];
+        for (const el of document.querySelectorAll("a, button, input, textarea, h1, h2")) {
+          const box = el.getBoundingClientRect();
+          if (box.width === 0 || box.height === 0 || getComputedStyle(el).visibility === "hidden")
+            continue;
+          // Only what is in the window as it stands, and fixed to it or at the page's top.
+          if (box.bottom <= 0 || box.top >= innerHeight) continue;
+          // Under the island, with too little of it below to read or to press. (A ribbon may
+          // hang from the top edge, so long as its usual length is clear.)
+          if (box.top < 59 && box.bottom - 59 < 40 && scrollY === 0)
+            out.push(
+              `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 20)}" from ${Math.round(box.top)} to ${Math.round(box.bottom)}`,
+            );
+          const fixed =
+            getComputedStyle(el.closest("nav, .tray, [class*=fixed]") ?? el).position === "fixed";
+          if (fixed && box.bottom > innerHeight - 34)
+            out.push(
+              `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 20)}" ends ${Math.round(innerHeight - box.bottom)} from the bottom`,
+            );
+        }
+        return out;
+      });
+      expect(under).toEqual([]);
+      await expect(page).toHaveScreenshot(`${name}-insets.png`, { maxDiffPixelRatio: 0.002 });
+    });
+  }
+});
+
 for (const theme of ["day", "night"] as const) {
   test.describe(theme, () => {
     test.use({ colorScheme: theme === "night" ? "dark" : "light" });

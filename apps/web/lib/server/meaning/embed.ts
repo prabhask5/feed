@@ -21,10 +21,15 @@ export interface ModelManifest {
 }
 
 /**
- * Where the model is: FEED_MODEL_DIR, which the full image sets. Unset (the lite image, or a
- * checkout where `pnpm model` has not been run and named), there is no model.
+ * Where the model is: FEED_MODEL_DIR, or where the full image says it put it
+ * (FEED_IMAGE_MODEL_DIR, which the image sets and nobody else does). Two names, because a
+ * compose file passes FEED_MODEL_DIR through as an empty value when it is not set, and that
+ * must not hide the image's own. And from the environment only: a path written here, whole
+ * or worked out from the server's folder, makes Next trace the entire project into the
+ * standalone output. With neither (the lite image), there is no model.
  */
-const modelDir = (): string => process.env.FEED_MODEL_DIR?.trim() ?? "";
+const modelDir = (): string =>
+  process.env.FEED_MODEL_DIR?.trim() || process.env.FEED_IMAGE_MODEL_DIR?.trim() || "";
 
 /** A file of the model. Plain concatenation: the folder is found when the server runs, and is not part of the build to trace. */
 const at = (dir: string, name: string): string => `${dir}${path.sep}${name}`;
