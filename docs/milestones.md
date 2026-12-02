@@ -143,6 +143,17 @@ Specs: 17, 16, 03
 - [x] Soak test (20 minutes of mixed use) flat in memory (`tests/soak/soak.spec.ts`: on the laptop 758 thoughts written in 20 minutes, heap 8.7 MB early and 10.0 MB late)
 - [ ] Cleanup pass
 
+## M14 — The API, whole
+
+Specs: 22, 15. Built before the release of M13; numbered after it because it was asked for after it.
+
+- [ ] `GET /instance`; sign-in for a client that keeps its own tokens, `auth/refresh`; cross-origin calls with a bearer token
+- [ ] `sync/push` and `sync/pull`, for a client with its own copy
+- [ ] Thoughts in full (place, sketch, reply, card; restore, delete for good, trash, thread, location), sketches, places, settings, prompt cards
+- [ ] Search in the whole query language, the doorways and the almanac, by the app's own code on the server
+- [ ] Parity: one API-only e2e for each feature of spec 22's table; every route in OpenAPI and `docs/api.md`
+- [ ] Cleanup pass
+
 ## M13 — Release and the homelab
 
 Specs: 21, 18

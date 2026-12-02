@@ -109,7 +109,8 @@ export const passcodeRequestSchema = z.object({
   passcode: z.string().min(1).max(200),
   device: z.object({
     name: z.string().trim().min(1).max(120),
-    kind: z.enum(["web", "pwa"]),
+    /** A browser is given its session in a cookie; a `client` is given its tokens, and keeps them. */
+    kind: z.enum(["web", "pwa", "client"]),
   }),
 });
 export type PasscodeRequest = z.infer<typeof passcodeRequestSchema>;
@@ -126,6 +127,74 @@ export const sessionSchema = z.object({
   anon_key: z.string(),
 });
 export type Session = z.infer<typeof sessionSchema>;
+/** What a client that is not a browser is given: the session, and the token that renews it. */
+export const clientSessionSchema = sessionSchema.extend({
+  /** Used once: `POST /auth/refresh` answers with the next. */
+  refresh_token: z.string(),
+});
+export type ClientSession = z.infer<typeof clientSessionSchema>;
+export const refreshRequestSchema = z.object({ refresh_token: z.string().min(1).max(4000) });
+
+/** What a server says of itself to whoever asks (spec 22): enough for a client given only its address. */
+export const instanceSchema = z.object({
+  name: z.literal("Feed"),
+  version: z.string(),
+  api_version: z.literal(1),
+  /** Whether setup is finished: there is a journal to sign in to. */
+  configured: z.boolean(),
+  stage: z.enum(["connect", "database", "passcode", "complete"]),
+  /** How the passcode is entered: so many digits, or a phrase. Null before there is one. */
+  passcode: passcodeShapeSchema.nullable(),
+  /** The owner's Supabase and its public key, for a client that listens for changes. Null before setup. */
+  supabase_url: z.string().nullable(),
+  anon_key: z.string().nullable(),
+  /** What this server can do. The owner's switches for each are in the settings. */
+  features: z.object({ meaning: z.boolean(), push: z.boolean() }),
+  /** For a browser that subscribes to the daily nudge. */
+  vapid_public_key: z.string().nullable(),
+  limits: z.object({
+    thought_characters: z.number().int(),
+    ops_per_push: z.number().int(),
+    rows_per_pull: z.number().int(),
+    import_bytes: z.number().int(),
+  }),
+});
+export type Instance = z.infer<typeof instanceSchema>;
+
+// ── keeping in step (spec 22) ──────────────────────────────────────────────
+/** The operations of spec 06, as a device sends them. Each is checked by the database. */
+export const pushRequestSchema = z.object({
+  ops: z
+    .array(z.looseObject({ op_id: uuid, kind: z.string().min(1).max(40) }))
+    .min(1)
+    .max(500),
+});
+export const pushResponseSchema = z.object({
+  results: z.array(
+    z.object({
+      op_id: uuid,
+      status: z.enum(["applied", "replayed", "refused"]),
+      code: z.string().optional(),
+      message: z.string().optional(),
+    }),
+  ),
+});
+export const pullQuerySchema = z.object({
+  /** Everything that changed after this. Left out: the first sync, thoughts from the newest back. */
+  since: z.coerce.number().int().min(0).optional(),
+  /** The first sync's next page: the `next` of the page before. */
+  before_written_at: moment.optional(),
+  before_id: uuid.optional(),
+  limit: z.coerce.number().int().min(1).max(2000).default(500),
+});
+/** A page of changes: rows of every kind, as the database has them. */
+export const pullResponseSchema = z.looseObject({
+  seq: z.number().int().optional(),
+  more: z.boolean(),
+  thoughts: z.array(z.looseObject({ id: uuid })).optional(),
+  /** The first sync's next page, while there is more. */
+  next: z.object({ before_written_at: moment, before_id: uuid }).optional(),
+});
 
 export const changePasscodeRequestSchema = z.object({
   current: z.string().min(1).max(200),
@@ -137,7 +206,7 @@ export const changePasscodeRequestSchema = z.object({
 const deviceSchema = z.object({
   id: uuid,
   name: z.string(),
-  kind: z.enum(["web", "pwa"]),
+  kind: z.enum(["web", "pwa", "client"]),
   last_seen_at: moment,
   created_at: moment,
   /** The device this request came from. */
@@ -345,6 +414,30 @@ export const ROUTES: readonly Route[] = [
   { method: "GET", path: "/openapi.json", summary: "This document.", auth: "none" },
   {
     method: "GET",
+    path: "/instance",
+    summary:
+      "What this server is, whether it is set up, how its passcode is entered, what it can do.",
+    auth: "none",
+    response: instanceSchema,
+  },
+  {
+    method: "POST",
+    path: "/sync/push",
+    summary: "Apply a batch of operations, each once however often it is sent.",
+    auth: "owner",
+    request: pushRequestSchema,
+    response: pushResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/sync/pull",
+    summary: "Every row that changed after a seq; or, with none, the first sync a page at a time.",
+    auth: "owner",
+    query: pullQuerySchema,
+    response: pullResponseSchema,
+  },
+  {
+    method: "GET",
     path: "/setup/state",
     summary: "How far setup has come, and how the sign-in screen draws itself.",
     auth: "none",
@@ -386,6 +479,15 @@ export const ROUTES: readonly Route[] = [
     auth: "none",
     request: passcodeRequestSchema,
     response: sessionSchema,
+  },
+  {
+    method: "POST",
+    path: "/auth/refresh",
+    summary:
+      "A new access token and refresh token for a client that keeps its own. The old refresh token is spent.",
+    auth: "none",
+    request: refreshRequestSchema,
+    response: clientSessionSchema,
   },
   {
     method: "GET",

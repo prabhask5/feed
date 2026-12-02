@@ -16,6 +16,17 @@ import { demoOnly } from "@/lib/server/mode";
  * the pages hold no data, and the data is guarded by its own checks.
  */
 export function proxy(req: NextRequest) {
+  // The API may be called from any origin by a client that sends its own token (spec 22).
+  // `*` and no credentials: a browser on another origin can never make it send a cookie.
+  if (req.nextUrl.pathname.startsWith("/api/v1/")) {
+    const res = req.method === "OPTIONS" ? new NextResponse(null, { status: 204 }) : route(req);
+    res.headers.set("Access-Control-Allow-Origin", "*");
+    res.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+    res.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    res.headers.set("Access-Control-Expose-Headers", "X-Feed-Map, X-Feed-Map-Count, Retry-After");
+    res.headers.set("Access-Control-Max-Age", "600");
+    return withPolicy(res);
+  }
   return withPolicy(route(req));
 }
 

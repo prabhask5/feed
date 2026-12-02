@@ -171,6 +171,33 @@ async function refresh(config: ReadyConfig, refreshToken: string): Promise<Held>
   return run;
 }
 
+/** A new session for a client that keeps its own tokens (spec 22). The refresh token it sent is spent. */
+export async function refreshFor(refreshToken: string): Promise<Held> {
+  const config = requireConfig();
+  const { data, error } = await statelessClient(config).auth.refreshSession({
+    refresh_token: refreshToken,
+  });
+  if (error || !data.session) {
+    if (error && (error.status ?? 500) < 500) throw new ApiError("unauthorized", SESSION_EXPIRED);
+    throw new ApiError("upstream_error", "Could not reach Supabase. Try again in a moment.");
+  }
+  if (data.user?.id !== config.ownerUserId) throw new ApiError("unauthorized", SESSION_EXPIRED);
+  return toHeld(data.session);
+}
+
+/** Ends the session a bearer token is of, and takes its device off the list (spec 22). */
+export async function signOutBearer(req: NextRequest, caller: Caller): Promise<void> {
+  const config = requireConfig();
+  const admin = adminClient(config);
+  await admin.auth.admin.signOut(caller.token, "local");
+  if (caller.sessionId)
+    await admin
+      .from("fd_devices")
+      .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
+      .eq("auth_session_id", caller.sessionId);
+  await logEvent("signed_out", req);
+}
+
 /** The session of the browser that sent this request, refreshed when it is about to run out. */
 export async function browserSession(req: NextRequest): Promise<Held> {
   const config = requireConfig();
@@ -263,7 +290,8 @@ export async function signIn(
 ): Promise<{ session: Held; deviceId: string | null }> {
   const config = await checkPasscode(req, body.passcode, body.device.kind);
   const session = await ownerSignIn(config);
-  held.set(session.refreshToken, session);
+  // A browser's session is held here, by its cookie; a client holds its own.
+  if (body.device.kind !== "client") held.set(session.refreshToken, session);
   const deviceId = await recordDevice(
     config,
     body.device,
