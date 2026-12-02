@@ -2,7 +2,7 @@
 
 A self-hosted journal of passing thoughts, kept for a lifetime. Write a line or doodle a sketch, stamp it with the moment and the place, and it joins an endless hand-made sketchbook you can scroll back through for decades, search, wander and read as a yearly almanac. Offline-first and installable on iPhone, running on your own server and your own Supabase.
 
-**Status:** in progress. The journal works: set it up at `/setup`, sign in with your passcode, and write, sketch, edit, pin and throw away thoughts that are kept on the device first and synced to your Supabase, offline or not, with the place they were written if you switch that on. Search, the almanac, import and export are not built yet; their screens are drawn at `/design`, and `/demo` shows the feed on ten invented years.
+**Status:** in progress. The journal works: set it up at `/setup`, sign in with your passcode, and write, sketch, edit, pin and throw away thoughts that are kept on the device first and synced to your Supabase, offline or not, with the place they were written if you switch that on. Search it, wander it by its doorways, read each year back as an almanac, answer an earlier thought, and draw a prompt card when the page is blank. Settings has an export of everything as one zip of plain files, and brings in a Feed export, Markdown or text, CSV, Day One or notes. Reminders, the printable year and finding thoughts by meaning are not built yet; `/demo` shows the feed on ten invented years.
 
 ![The feed on a phone, by day and by night](.github/assets/design/feed-phone.jpg) The design is in [`docs/spec/`](docs/spec/README.md) and the build order in [`docs/milestones.md`](docs/milestones.md).
 

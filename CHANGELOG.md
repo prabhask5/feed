@@ -20,6 +20,8 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - A lock on each device: after five minutes away Feed asks for the passcode again, checks it without the network, and can be opened with Face ID or Touch ID instead.
 - The journal can be written in. A thought is saved on the device the moment it is stamped, with or without a network, and reaches the server exactly once; other devices show it when asked.
 - The journal's page is the whole sketchbook: every day you have written, with its heading and moon, the months, the quiet gaps and each year's title page, the ruler, the calendar and the pinned strip, on your own thoughts.
+- Export everything as one zip of plain files (a line of JSON for each thought, a Markdown page for each day, each sketch as an SVG), from Settings, with or without a network.
+- Bring in a Feed export, Markdown or plain text, CSV, Day One's JSON, or notes saved as text: a preview first, and the same file twice adds nothing.
 - Prompt cards, off until you choose otherwise: a question above the blank page from a deck of two hundred, or your own. Tap for another; retire any; a thought written under one keeps it.
 - Answer a past thought: `reply` on its sheet, or `answer this` on a thought met again in "On this day" or the riffle. The answer says what it answers, and both show the thread.
 - `/new?text=…` opens the composer with words handed over from elsewhere.

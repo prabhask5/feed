@@ -57,6 +57,35 @@ describe("a zip file", () => {
     }
   });
 
+  it("takes a file in pieces, and more files than the old count can say", () => {
+    const pieces = [text("one, "), text("two, "), text("three")];
+    const [back] = unzip(whole(zip([{ name: "a.txt", data: pieces }])));
+    expect(new TextDecoder().decode(back!.data)).toBe("one, two, three");
+    expect(crc32(text("three"), crc32(text("two, "), crc32(text("one, "))))).toBe(
+      crc32(text("one, two, three")),
+    );
+
+    const many = Array.from({ length: 70_000 }, (_, i) => ({
+      name: `sketches/${i}.svg`,
+      data: text(String(i)),
+    }));
+    const bytes = whole(zip(many));
+    const read = unzip(bytes);
+    expect(read).toHaveLength(70_000);
+    expect(new TextDecoder().decode(read[69_999]!.data)).toBe("69999");
+    const dir = mkdtempSync(path.join(tmpdir(), "feed-zip-"));
+    try {
+      writeFileSync(path.join(dir, "many.zip"), bytes);
+      const listed = execFileSync("unzip", ["-Z", "-1", path.join(dir, "many.zip")], {
+        encoding: "utf8",
+        maxBuffer: 1 << 26,
+      });
+      expect(listed.trimEnd().split("\n")).toHaveLength(70_000);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   it("refuses what is not one, or is cut short", () => {
     expect(() => unzip(text("not a zip"))).toThrow("This is not a zip file.");
     const bytes = whole(zip(entries));

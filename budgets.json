@@ -16,7 +16,8 @@
     "searchKeystrokeMs": 50,
     "almanacFromCacheMs": 150,
     "almanacRecomputeMs": 800,
-    "firstSyncTodayMs": 1000
+    "firstSyncTodayMs": 1000,
+    "exportMs": 60000
   },
   "frames": {
     "scrollP95Ms": 8.3,

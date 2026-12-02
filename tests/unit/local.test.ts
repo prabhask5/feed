@@ -4,6 +4,7 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  bringIn,
   DEFAULT_SETTINGS,
   SAME_PLACE_M,
   backoffMs,
@@ -812,6 +813,111 @@ describe("the prompt deck", () => {
       retired_prompts: [deck[0]!.id],
     });
     expect(DEFAULT_SETTINGS).toMatchObject({ prompts: "off", retired_prompts: [] });
+  });
+});
+
+describe("bringing thoughts in from a file", () => {
+  const A = "0a000000-0000-8000-8000-000000000001";
+  const B = "0a000000-0000-8000-8000-000000000002";
+  const C = "0a000000-0000-8000-8000-000000000003";
+  const batch = {
+    thoughts: [
+      {
+        id: A,
+        body: "Coffee, then rain. #porto",
+        written_at: "2020-05-01T07:30:00.000Z",
+        tz: "Europe/Lisbon",
+        place: "Porto",
+        lat: 41.149612,
+        lng: -8.61,
+        source: "import:csv",
+        pinned: true,
+      },
+      {
+        id: B,
+        body: "",
+        written_at: "2020-05-01T09:00:00.000Z",
+        tz: "Europe/Lisbon",
+        place: "Porto",
+        sketch_id: "0b000000-0000-8000-8000-000000000001",
+        prompt_id: "0c000000-0000-8000-8000-000000000001",
+        reply_to: A,
+        source: "app",
+      },
+      {
+        id: C,
+        body: "No place, no card that exists.",
+        written_at: "2020-05-02T09:00:00.000Z",
+        tz: "UTC",
+        prompt_id: "0c000000-0000-8000-8000-00000000dead",
+        sketch_id: "0b000000-0000-8000-8000-00000000dead",
+        source: "import:markdown",
+      },
+    ],
+    sketches: [
+      { id: "0b000000-0000-8000-8000-000000000001", aspect: "square" as const, data: "1;strokes" },
+    ],
+    prompts: [
+      { id: "0c000000-0000-8000-8000-000000000001", text: "What did the harbour look like?" },
+    ],
+  };
+
+  it("adds them through the outbox with their places, drawings and cards; a second time adds nothing", async () => {
+    const server = new FakeServer();
+    const [phone, desk] = [await device(server), await device(server)];
+    let recounts = 0;
+    phone.store.onChange((ids) => void (ids === null && recounts++));
+    expect(await bringIn(phone.store, batch)).toBe(3);
+    expect(recounts).toBe(1);
+    const [a, b, c] = await phone.store.many([A, B, C]);
+    const [porto] = await phone.store.places();
+    expect(porto).toMatchObject({ name: "Porto", lat: 41.149612, lng: -8.61, source: "owner" });
+    expect(a).toMatchObject({
+      local_date: "2020-05-01",
+      lat: 41.14961,
+      lng: -8.61,
+      place_id: porto!.id,
+      pinned: true,
+      tags: ["porto"],
+      source: "import:csv",
+      revision: 1,
+      seq: 0,
+    });
+    expect(b).toMatchObject({
+      place_id: porto!.id,
+      sketch_id: batch.sketches[0]!.id,
+      prompt_id: batch.prompts[0]!.id,
+      reply_to: A,
+      lat: null,
+    });
+    // What the file did not bring is not pointed at.
+    expect(c).toMatchObject({ place_id: null, sketch_id: null, prompt_id: null });
+    expect((await phone.store.pinned()).map((row) => row.id)).toEqual([A]);
+    expect((await phone.store.outbox(20)).map((entry) => entry.op.kind)).toEqual([
+      "place.create",
+      "thought.create",
+      "sketch.create",
+      "prompt.create",
+      "thought.create",
+      "thought.create",
+    ]);
+    // Again, and with one of them in the trash: nothing.
+    await phone.store.deleteThought(C);
+    expect(await bringIn(phone.store, batch)).toBe(0);
+    expect(await phone.store.places()).toHaveLength(1);
+    await phone.sync.kick();
+    expect(await phone.store.status()).toMatchObject({ unsent: 0, refused: 0 });
+    expect(server.thoughts.get(A)).toMatchObject({
+      pinned: true,
+      source: "import:csv",
+      place_id: porto!.id,
+    });
+    expect(server.thoughts.get(B)).toMatchObject({ reply_to: A, sketch_id: batch.sketches[0]!.id });
+    // Another device has them all, and bringing the file in there adds nothing either.
+    await desk.sync.kick();
+    expect(await bringIn(desk.store, batch)).toBe(0);
+    expect((await desk.store.all()).map((row) => row.id).sort()).toEqual([A, B, C]);
+    expect(await desk.store.liveCount()).toBe(2);
   });
 });
 

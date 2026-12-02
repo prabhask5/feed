@@ -12,8 +12,9 @@ const CRC = (() => {
   return table;
 })();
 
-export function crc32(bytes: Uint8Array): number {
-  let c = 0xffffffff;
+/** The checksum of some bytes; `before` is the checksum of what came before them. */
+export function crc32(bytes: Uint8Array, before = 0): number {
+  let c = (before ^ 0xffffffff) >>> 0;
   for (let i = 0; i < bytes.length; i++)
     c = (CRC[(c ^ (bytes[i] as number)) & 0xff] as number) ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
@@ -22,7 +23,8 @@ export function crc32(bytes: Uint8Array): number {
 export interface ZipEntry {
   /** The file's path in the archive, with `/` between folders. */
   name: string;
-  data: Uint8Array;
+  /** The file, whole or in pieces (a long one is never joined up in memory). */
+  data: Uint8Array | Uint8Array[];
 }
 
 const encoder = new TextEncoder();
@@ -43,7 +45,9 @@ export function zip(entries: readonly ZipEntry[], written = new Date()): Uint8Ar
   let offset = 0;
   for (const entry of entries) {
     const name = encoder.encode(entry.name);
-    const crc = crc32(entry.data);
+    const pieces = Array.isArray(entry.data) ? entry.data : [entry.data];
+    const length = pieces.reduce((sum, piece) => sum + piece.length, 0);
+    const crc = pieces.reduce((sum, piece) => crc32(piece, sum), 0);
     const local = new DataView(new ArrayBuffer(30));
     local.setUint32(0, 0x04034b50, true);
     local.setUint16(4, 20, true); // the version needed to read it
@@ -52,10 +56,10 @@ export function zip(entries: readonly ZipEntry[], written = new Date()): Uint8Ar
     local.setUint16(10, time, true);
     local.setUint16(12, date, true);
     local.setUint32(14, crc, true);
-    local.setUint32(18, entry.data.length, true);
-    local.setUint32(22, entry.data.length, true);
+    local.setUint32(18, length, true);
+    local.setUint32(22, length, true);
     local.setUint16(26, name.length, true);
-    parts.push(new Uint8Array(local.buffer), name, entry.data);
+    parts.push(new Uint8Array(local.buffer), name, ...pieces);
     const central = new DataView(new ArrayBuffer(46));
     central.setUint32(0, 0x02014b50, true);
     central.setUint16(4, 20, true);
@@ -65,34 +69,60 @@ export function zip(entries: readonly ZipEntry[], written = new Date()): Uint8Ar
     central.setUint16(12, time, true);
     central.setUint16(14, date, true);
     central.setUint32(16, crc, true);
-    central.setUint32(20, entry.data.length, true);
-    central.setUint32(24, entry.data.length, true);
+    central.setUint32(20, length, true);
+    central.setUint32(24, length, true);
     central.setUint16(28, name.length, true);
     central.setUint32(42, offset, true);
     directory.push(new Uint8Array(central.buffer), name);
-    offset += 30 + name.length + entry.data.length;
+    offset += 30 + name.length + length;
   }
   const size = directory.reduce((sum, part) => sum + part.length, 0);
+  if (offset + size > 0xfffffffe)
+    throw new Error("The archive is over 4 GB, which this zip cannot hold.");
+  const tail: Uint8Array[] = [];
+  // More files than the old count can say (65,535): the count is said again in the newer way.
+  const many = entries.length >= 0xffff;
+  if (many) {
+    const record = new DataView(new ArrayBuffer(56));
+    record.setUint32(0, 0x06064b50, true);
+    record.setBigUint64(4, 44n, true);
+    record.setUint16(12, 45, true);
+    record.setUint16(14, 45, true);
+    record.setBigUint64(24, BigInt(entries.length), true);
+    record.setBigUint64(32, BigInt(entries.length), true);
+    record.setBigUint64(40, BigInt(size), true);
+    record.setBigUint64(48, BigInt(offset), true);
+    const locator = new DataView(new ArrayBuffer(20));
+    locator.setUint32(0, 0x07064b50, true);
+    locator.setBigUint64(8, BigInt(offset + size), true);
+    locator.setUint32(16, 1, true);
+    tail.push(new Uint8Array(record.buffer), new Uint8Array(locator.buffer));
+  }
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true);
-  end.setUint16(8, entries.length, true);
-  end.setUint16(10, entries.length, true);
+  end.setUint16(8, many ? 0xffff : entries.length, true);
+  end.setUint16(10, many ? 0xffff : entries.length, true);
   end.setUint32(12, size, true);
   end.setUint32(16, offset, true);
-  return [...parts, ...directory, new Uint8Array(end.buffer)];
+  return [...parts, ...directory, ...tail, new Uint8Array(end.buffer)];
 }
 
 /** The entries of a zip whose files are stored (as Feed writes them). Throws on one that is compressed or cut short. */
-export function unzip(bytes: Uint8Array): ZipEntry[] {
+export function unzip(bytes: Uint8Array): { name: string; data: Uint8Array }[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const decoder = new TextDecoder();
   // The end of the directory is at the very end, unless there is a comment after it.
   let end = bytes.length - 22;
   while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
   if (end < 0) throw new Error("This is not a zip file.");
-  const count = view.getUint16(end + 10, true);
+  let count = view.getUint16(end + 10, true);
   let at = view.getUint32(end + 16, true);
-  const entries: ZipEntry[] = [];
+  if (count === 0xffff && end >= 76 && view.getUint32(end - 20, true) === 0x07064b50) {
+    const record = Number(view.getBigUint64(end - 12, true));
+    count = Number(view.getBigUint64(record + 32, true));
+    at = Number(view.getBigUint64(record + 48, true));
+  }
+  const entries: { name: string; data: Uint8Array }[] = [];
   for (let i = 0; i < count; i++) {
     if (view.getUint32(at, true) !== 0x02014b50)
       throw new Error("The zip file's directory is damaged.");
