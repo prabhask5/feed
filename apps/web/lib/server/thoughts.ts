@@ -1,10 +1,16 @@
 import { randomBytes } from "node:crypto";
-import { type ApiThought, type CreateThoughtRequest, THOUGHT_COLUMNS } from "@feed/shared/api";
+import {
+  type ApiThought,
+  type CreateThoughtRequest,
+  type EditThoughtRequest,
+  type ListThoughtsQuery,
+  THOUGHT_COLUMNS,
+} from "@feed/shared/api";
 import type { Caller } from "./auth";
 import { ApiError } from "./http";
 
 /** A UUIDv7 for now: 48 bits of time, then random. */
-function uuidv7(): string {
+export function uuidv7(): string {
   const bytes = randomBytes(16);
   bytes.writeUIntBE(Date.now(), 0, 6);
   bytes[6] = ((bytes[6] as number) & 0x0f) | 0x70;
@@ -75,8 +81,181 @@ export async function createThought(
   return { thought, created: (data?.length ?? 0) > 0 };
 }
 
+/** One page of `GET /thoughts`, and with `updated_since`, what went since then. */
+export async function listThoughts(
+  caller: Caller,
+  query: ListThoughtsQuery,
+): Promise<{ thoughts: ApiThought[]; deleted_ids: string[]; more: boolean }> {
+  let rows = caller.supabase.from("fd_thoughts").select(THOUGHT_COLUMNS).is("deleted_at", null);
+  if (query.tag) rows = rows.contains("tags", [query.tag.toLowerCase()]);
+  // The words as they are: `%` and `_` mean themselves.
+  if (query.q) rows = rows.ilike("body", `%${query.q.replace(/[\\%_]/g, "\\$&")}%`);
+  if (query.place_id) rows = rows.eq("place_id", query.place_id);
+  if (query.from) rows = rows.gte("local_date", query.from);
+  if (query.to) rows = rows.lte("local_date", query.to);
+  const ordered = query.updated_since
+    ? rows.gt("updated_at", query.updated_since).order("updated_at").order("id")
+    : rows.order("written_at", { ascending: false }).order("id", { ascending: false });
+  // One more than asked for says whether there are more.
+  const { data, error } = await ordered.range(query.offset, query.offset + query.limit);
+  if (error) throw new ApiError("upstream_error", `Could not read the thoughts: ${error.message}`);
+  const found = (data ?? []) as unknown as Record<string, unknown>[];
+  const deleted = new Set<string>();
+  if (query.updated_since) {
+    const [trashed, purged] = await Promise.all([
+      caller.supabase.from("fd_thoughts").select("id").gt("deleted_at", query.updated_since),
+      caller.supabase
+        .from("fd_tombstones")
+        .select("row_id")
+        .eq("table_name", "fd_thoughts")
+        .gt("deleted_at", query.updated_since),
+    ]);
+    const failed = trashed.error ?? purged.error;
+    if (failed) throw new ApiError("upstream_error", `Could not read what went: ${failed.message}`);
+    for (const row of trashed.data ?? []) deleted.add((row as { id: string }).id);
+    for (const row of purged.data ?? []) deleted.add((row as { row_id: string }).row_id);
+  }
+  return {
+    thoughts: found.slice(0, query.limit).map(toThought),
+    deleted_ids: [...deleted].sort(),
+    more: found.length > query.limit,
+  };
+}
+
+interface OpAnswer {
+  status: "applied" | "replayed" | "refused";
+  code?: string;
+  message?: string;
+}
+/** Applies operations as the caller, by the rules every device's writing goes by (spec 06). */
+export async function applyOps(
+  caller: Caller,
+  ops: Record<string, unknown>[],
+): Promise<OpAnswer[]> {
+  const { data, error } = await caller.supabase.rpc("fd_apply_ops", {
+    ops: ops.map((op) => ({ op_id: uuidv7(), ...op })),
+  });
+  if (error) throw new ApiError("upstream_error", `Could not write: ${error.message}`);
+  return data as OpAnswer[];
+}
+/** The first refusal among the answers, as the caller's mistake or as nothing found. */
+function refused(answers: OpAnswer[]): void {
+  const no = answers.find((answer) => answer.status === "refused");
+  if (!no) return;
+  if (no.code === "P0002") throw new ApiError("not_found", no.message ?? "There is no such thing.");
+  if (/^(22|23)/.test(no.code ?? "")) throw new ApiError("bad_request", refusal(no.message ?? ""));
+  throw new ApiError("upstream_error", `The change was refused: ${no.message ?? no.code}`);
+}
+
+/** Changes a thought, or pins it, as an edit in the app would: the version before is kept. */
+export async function editThought(
+  caller: Caller,
+  id: string,
+  input: EditThoughtRequest,
+): Promise<ApiThought> {
+  const before = await readThought(caller, id);
+  if (!before || before.deleted_at) throw new ApiError("not_found", "There is no such thought.");
+  const { pinned, ...changes } = input;
+  const ops: Record<string, unknown>[] = [];
+  if (Object.keys(changes).length > 0)
+    ops.push({ kind: "thought.edit", id, base_revision: before.revision, changes });
+  if (pinned !== undefined && pinned !== before.pinned)
+    ops.push({ kind: "thought.pin", id, pinned });
+  if (ops.length > 0) refused(await applyOps(caller, ops));
+  return (await readThought(caller, id)) as ApiThought;
+}
+
+/** Throws a thought away: into the trash. One already there is left there. */
+export async function deleteThought(caller: Caller, id: string): Promise<void> {
+  const before = await readThought(caller, id);
+  if (!before) throw new ApiError("not_found", "There is no such thought.");
+  if (!before.deleted_at) refused(await applyOps(caller, [{ kind: "thought.delete", id }]));
+}
+
+export async function readRevisions(
+  caller: Caller,
+  id: string,
+): Promise<{ revision: number; body: string; written_at: string; replaced_at: string }[]> {
+  if (!(await readThought(caller, id)))
+    throw new ApiError("not_found", "There is no such thought.");
+  const { data, error } = await caller.supabase
+    .from("fd_thought_revisions")
+    .select("revision,body,written_at,replaced_at")
+    .eq("thought_id", id)
+    .order("revision");
+  if (error) throw new ApiError("upstream_error", `Could not read the versions: ${error.message}`);
+  return (data ?? []).map((row) => ({
+    revision: row.revision as number,
+    body: row.body as string,
+    written_at: moment(row.written_at) as string,
+    replaced_at: moment(row.replaced_at) as string,
+  }));
+}
+
+export interface ApiPlace {
+  id: string;
+  name: string;
+  lat: number | null;
+  lng: number | null;
+  source: string;
+}
+export async function listPlaces(caller: Caller): Promise<(ApiPlace & { thoughts: number })[]> {
+  const [places, thoughts] = await Promise.all([
+    caller.supabase.from("fd_places").select("id,name,lat,lng,source").order("name"),
+    // How many thoughts at each: counted here, a page of ids at a time.
+    (async () => {
+      const counts = new Map<string, number>();
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await caller.supabase
+          .from("fd_thoughts")
+          .select("place_id")
+          .not("place_id", "is", null)
+          .is("deleted_at", null)
+          .order("id")
+          .range(from, from + 999);
+        if (error) throw new ApiError("upstream_error", `Could not count: ${error.message}`);
+        for (const row of data ?? [])
+          counts.set(row.place_id as string, (counts.get(row.place_id as string) ?? 0) + 1);
+        if ((data?.length ?? 0) < 1000) return counts;
+      }
+    })(),
+  ]);
+  if (places.error)
+    throw new ApiError("upstream_error", `Could not read the places: ${places.error.message}`);
+  return ((places.data ?? []) as ApiPlace[]).map((place) => ({
+    ...place,
+    thoughts: thoughts.get(place.id) ?? 0,
+  }));
+}
+
+export async function renamePlace(caller: Caller, id: string, name: string): Promise<ApiPlace> {
+  refused(await applyOps(caller, [{ kind: "place.rename", id, name }]));
+  const { data, error } = await caller.supabase
+    .from("fd_places")
+    .select("id,name,lat,lng,source")
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !data) throw new ApiError("not_found", "There is no such place.");
+  return data as ApiPlace;
+}
+
+export async function readSketch(
+  caller: Caller,
+  id: string,
+): Promise<{ id: string; aspect: "square" | "landscape" | "portrait"; data: string }> {
+  const { data, error } = await caller.supabase
+    .from("fd_sketches")
+    .select("id,aspect,data")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new ApiError("upstream_error", `Could not read the sketch: ${error.message}`);
+  if (!data) throw new ApiError("not_found", "There is no such sketch.");
+  return data as { id: string; aspect: "square" | "landscape" | "portrait"; data: string };
+}
+
 function refusal(message: string): string {
   if (/Unknown time zone/.test(message)) return message;
   if (/fd_thoughts_content_chk/.test(message)) return "A thought needs some text.";
+  if (/fd_places_name_chk/.test(message)) return "A place needs a name.";
   return "The thought was refused by the database.";
 }

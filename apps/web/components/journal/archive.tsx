@@ -108,7 +108,7 @@ export function Archive() {
         </label>
       </div>
       {/* Room is kept for what is said, so that nothing below it moves. */}
-      <p className="quiet archive-said" role="status">
+      <p className="quiet said-line archive-said" role="status">
         {busy
           ? progress
             ? `${busy === "export" ? "Writing" : "Bringing in"} ${progress.done.toLocaleString("en")} of ${progress.total.toLocaleString("en")}…`

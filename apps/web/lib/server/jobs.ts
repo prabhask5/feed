@@ -1,5 +1,10 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { wallTime } from "@feed/shared/time";
 import { getConfig } from "./config";
 import { fillWeather, type Net, type RefineDb, refinePlaces, type WeatherDb } from "./outside";
+import { dataPath } from "./paths";
+import { nudge, type NudgeDb, type NudgeState, pushContact, vapidKeys } from "./push";
+import { appSecret } from "./secret";
 import { adminClient, type Db } from "./supabase";
 
 /** How often the server's jobs run. Each does nothing when there is nothing to do. */
@@ -104,6 +109,76 @@ async function outside(): Promise<string | null> {
     : null;
 }
 
+/** When the last nudge was sent, kept on disk so that a restart does not send a second. */
+const nudgeState: NudgeState = {
+  sentOn: () => {
+    try {
+      return (
+        (JSON.parse(readFileSync(dataPath("nudge.json"), "utf8")) as { sentOn?: string }).sentOn ??
+        null
+      );
+    } catch {
+      return null;
+    }
+  },
+  sent: (date) => writeFileSync(dataPath("nudge.json"), `${JSON.stringify({ sentOn: date })}\n`),
+};
+
+/** The database as the nudge needs it. */
+export function nudgeDb(db: Db): NudgeDb {
+  return {
+    settings: async () => {
+      const { data, error } = await db
+        .from("fd_settings")
+        .select("nudges, nudge_from, nudge_to, nudge_days, nudge_tz")
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    subscriptions: async () => {
+      const { data, error } = await db.from("fd_push_subscriptions").select("id, endpoint");
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    },
+    forget: async (id) => void (await db.from("fd_push_subscriptions").delete().eq("id", id)),
+  };
+}
+
+/** The day's nudge (spec 13). Looked at every minute; the database is asked only while today's has not gone. */
+let nudgedFor: { date: string; tz: string } | undefined;
+async function nudgeTick(): Promise<string | null> {
+  const config = getConfig();
+  if (!config.configured || !config.supabaseUrl || !config.supabaseServiceRoleKey) return null;
+  // Today's has gone (or nudges were off when last looked, a quarter of an hour ago or less).
+  if (nudgedFor && wallTime(Date.now(), nudgedFor.tz).date === nudgedFor.date) return null;
+  const db = nudgeDb(
+    adminClient({
+      supabaseUrl: config.supabaseUrl,
+      supabaseServiceRoleKey: config.supabaseServiceRoleKey,
+    }),
+  );
+  const settings = await db.settings();
+  if (!settings?.nudges) return null;
+  const done = await nudge(
+    { ...db, settings: async () => settings },
+    {
+      fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(15_000) }),
+      now: () => Date.now(),
+    },
+    nudgeState,
+    {
+      keys: vapidKeys(),
+      contact: env("FEED_PUSH_CONTACT", pushContact()),
+      seed: appSecret().value,
+    },
+  );
+  const sentOn = nudgeState.sentOn();
+  if (sentOn && sentOn === wallTime(Date.now(), settings.nudge_tz).date)
+    nudgedFor = { date: sentOn, tz: settings.nudge_tz };
+  return done ? `the day's nudge went to ${done.sent} device(s)` : null;
+}
+
 /** Starts the loop: a minute after the server, then every hour. Never throws. */
 export function startJobs(): void {
   const run = () => {
@@ -124,6 +199,13 @@ export function startJobs(): void {
         ),
     );
   };
+  setInterval(() => {
+    void nudgeTick().then(
+      (done) => done && console.info(`[jobs] ${done}`),
+      (err: unknown) =>
+        console.warn("[jobs] the nudge did not run:", err instanceof Error ? err.message : err),
+    );
+  }, 60_000).unref();
   setTimeout(run, 60_000).unref();
   setInterval(run, EVERY_MS).unref();
 }

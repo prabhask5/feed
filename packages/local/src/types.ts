@@ -114,6 +114,11 @@ export interface Settings {
   weather: boolean;
   nudges: boolean;
   meaning: boolean;
+  /** The day's nudge (spec 13): the hours of the window, the weekdays (0 is Monday), and whose clock. */
+  nudge_from: number;
+  nudge_to: number;
+  nudge_days: number[];
+  nudge_tz: string;
   /** How often the composer shows a card from the deck (spec 13). */
   prompts: "off" | "sometimes" | "always";
   /** The cards the owner does not want shown again: their own, or the deck's. */
@@ -127,6 +132,10 @@ export const DEFAULT_SETTINGS: Settings = {
   weather: false,
   nudges: false,
   meaning: false,
+  nudge_from: 9,
+  nudge_to: 21,
+  nudge_days: [0, 1, 2, 3, 4, 5, 6],
+  nudge_tz: "UTC",
   prompts: "off",
   retired_prompts: [],
 };

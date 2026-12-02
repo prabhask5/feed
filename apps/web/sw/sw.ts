@@ -3,6 +3,8 @@
 // every window of the old one has closed, and is in place the next time the app opens.
 /// <reference lib="webworker" />
 
+import { NUDGE_TEXT } from "@feed/shared/nudge";
+
 const worker = self as unknown as ServiceWorkerGlobalScope;
 /** Written in by scripts/build-sw.mjs. */
 declare const __BUILD__: string;
@@ -47,6 +49,32 @@ worker.addEventListener("activate", (event) => {
   );
 });
 
+// The day's nudge (spec 13). A push carries nothing: the words are here, so that no text
+// passes through a push service. iOS wants a notification shown for every push.
+worker.addEventListener("push", (event) => {
+  event.waitUntil(
+    worker.registration.showNotification("Feed", {
+      body: NUDGE_TEXT,
+      tag: "nudge",
+      icon: "/icons/icon-192.png",
+    }),
+  );
+});
+// A tap opens the composer, with a card from the deck: in the app if it is open, or anew.
+worker.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const open = await worker.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const [first] = open;
+      if (first) {
+        await first.focus();
+        await first.navigate("/new?card=1").catch(() => undefined);
+      } else await worker.clients.openWindow("/new?card=1");
+    })(),
+  );
+});
+
 worker.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -58,7 +86,12 @@ worker.addEventListener("fetch", (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       // A thought's own address is the journal's page, which opens the thought: one shell for all.
-      const shell = /^\/t\/[^/]+$/.test(url.pathname) ? "/" : url.pathname;
+      // And a year to print is one page for every year.
+      const shell = /^\/t\/[^/]+$/.test(url.pathname)
+        ? "/"
+        : /^\/almanac\/\d+\/print$/.test(url.pathname)
+          ? "/almanac/print"
+          : url.pathname;
       // The list of places is large and changes rarely: it is kept in a cache of its own,
       // which outlives a new build of the app.
       const geo = url.pathname.startsWith("/geo/") ? await caches.open(GEO_CACHE) : undefined;

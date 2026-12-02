@@ -4,7 +4,8 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { outsideDb } from "@web/lib/server/jobs.ts";
+import { nudgeDb, outsideDb } from "@web/lib/server/jobs.ts";
+import { generateVapidKeys, nudge } from "@web/lib/server/push.ts";
 import { adminClient } from "@web/lib/server/supabase.ts";
 import {
   fillWeather,
@@ -178,5 +179,81 @@ describe.skipIf(!available)("the outside jobs and the database", () => {
     ]);
     expect(asked).toHaveLength(2);
     expect(await state()).toEqual(after);
+  });
+});
+
+describe.skipIf(!available)("the nudge and the database", () => {
+  let db: pg.Client;
+  let owner: string;
+  const { url, serviceRoleKey } = stack();
+  const rows = nudgeDb(adminClient({ supabaseUrl: url, supabaseServiceRoleKey: serviceRoleKey }));
+  beforeAll(async () => {
+    db = await open();
+    await db.query("truncate fd_settings, fd_push_subscriptions cascade");
+    owner = await createUser(db);
+  });
+  afterAll(async () => {
+    await db.query("truncate fd_settings, fd_push_subscriptions cascade");
+    await dropUser(db, owner);
+    await db.end();
+  });
+
+  it("reads the owner's window and devices, sends once, and forgets a device that is gone", async () => {
+    // No settings yet: nothing is sent.
+    const posts: string[] = [];
+    let sentOn: string | null = null;
+    const answers = new Map<string, number>();
+    const run = (now: string) =>
+      nudge(
+        rows,
+        {
+          now: () => Date.parse(now),
+          fetch: async (endpoint) => {
+            posts.push(endpoint);
+            return { status: answers.get(endpoint) ?? 201 };
+          },
+        },
+        { sentOn: () => sentOn, sent: (date) => void (sentOn = date) },
+        { keys: generateVapidKeys(), contact: "https://feed.example.com", seed: "seed" },
+      );
+    expect(await run("2026-02-03T20:59:00Z")).toBeNull();
+    await asUser(db, owner, async (q) => {
+      await q("select public.fd_apply_ops($1::jsonb)", [
+        JSON.stringify([
+          {
+            op_id: randomUUID(),
+            kind: "settings.set",
+            changes: { nudges: true, nudge_from: 9, nudge_to: 21, nudge_tz: "Asia/Tokyo" },
+          },
+        ]),
+      ]);
+      await q(
+        "insert into fd_push_subscriptions (endpoint, p256dh, auth) values ('https://push.example.com/a', 'k', 'a'), ('https://push.example.com/gone', 'k', 'a')",
+      );
+    });
+    expect(await rows.settings()).toEqual({
+      nudges: true,
+      nudge_from: 9,
+      nudge_to: 21,
+      nudge_days: [0, 1, 2, 3, 4, 5, 6],
+      nudge_tz: "Asia/Tokyo",
+    });
+    answers.set("https://push.example.com/gone", 410);
+    // 20:59 in Tokyo is 11:59 UTC; at 20:59 UTC it is the next morning there, before nine.
+    expect(await run("2026-02-03T20:59:00Z")).toBeNull();
+    expect(await run("2026-02-03T11:59:00Z")).toEqual({ sent: 1, gone: 1, date: "2026-02-03" });
+    expect(posts.sort()).toEqual(["https://push.example.com/a", "https://push.example.com/gone"]);
+    expect((await rows.subscriptions()).map((row) => row.endpoint)).toEqual([
+      "https://push.example.com/a",
+    ]);
+    expect(await run("2026-02-03T11:59:30Z")).toBeNull();
+    // Switched off: nothing, the next day or any.
+    await asUser(db, owner, (q) =>
+      q("select public.fd_apply_ops($1::jsonb)", [
+        JSON.stringify([{ op_id: randomUUID(), kind: "settings.set", changes: { nudges: false } }]),
+      ]),
+    );
+    expect(await run("2026-02-04T11:59:00Z")).toBeNull();
+    expect(posts).toHaveLength(2);
   });
 });

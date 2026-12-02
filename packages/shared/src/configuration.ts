@@ -85,6 +85,13 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
     description: "The Open-Meteo archive endpoint, asked for the weather of older thoughts.",
     whenUnset: "`https://archive-api.open-meteo.com/v1/archive`.",
   },
+  {
+    name: "FEED_PUSH_CONTACT",
+    description:
+      "Who a push service may write to about this instance's notifications: an `https://` address or a `mailto:`. It is sent to the browser's push service (Apple's, Google's or Mozilla's) with each daily nudge, and is the only thing about the instance that is.",
+    whenUnset:
+      "The address the owner switched nudges on at. Nothing is sent to any push service while nudges are off.",
+  },
 ];
 
 /** The text of docs/configuration.md. */

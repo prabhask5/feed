@@ -20,6 +20,10 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - A lock on each device: after five minutes away Feed asks for the passcode again, checks it without the network, and can be opened with Face ID or Touch ID instead.
 - The journal can be written in. A thought is saved on the device the moment it is stamped, with or without a network, and reaches the server exactly once; other devices show it when asked.
 - The journal's page is the whole sketchbook: every day you have written, with its heading and moon, the months, the quiet gaps and each year's title page, the ruler, the calendar and the pinned strip, on your own thoughts.
+- A daily nudge, off until you ask for it in Settings: one notification a day at a moment of its own inside the hours and days you choose. It says "A blank page is waiting." and carries nothing of yours.
+- API tokens in Settings ("Other programs"), and how to make the iOS Shortcut that sends a thought with one: `docs/shortcut.md`.
+- Print a year as a book: A5 pages, the year in figures at the front, every thought in order, an index of tags and places at the back with page numbers. "print this year" on a year's book.
+- The API is whole: list thoughts (with what changed since a moment), change them, throw them away, read their earlier versions, sketches and places, rename a place, and take the journal out or bring a file in. All of it is in `/api/v1/openapi.json`.
 - Export everything as one zip of plain files (a line of JSON for each thought, a Markdown page for each day, each sketch as an SVG), from Settings, with or without a network.
 - Bring in a Feed export, Markdown or plain text, CSV, Day One's JSON, or notes saved as text: a preview first, and the same file twice adds nothing.
 - Prompt cards, off until you choose otherwise: a question above the blank page from a deck of two hundred, or your own. Tap for another; retire any; a thought written under one keeps it.

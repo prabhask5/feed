@@ -138,6 +138,8 @@ export function Home() {
     const { mode, cards: all } = await deck();
     cards.current = { mode, all, draw };
     setCard((now) => {
+      // Asked for by name (a nudge was tapped): a card, however often they are shown.
+      if (open && all.length > 0 && location.search.includes("card=1")) return draw(all);
       if (mode === "off" || all.length === 0) return undefined;
       // A card in hand stays, if it is still in the deck.
       if (now && all.some((each) => each.id === now.id)) return now;

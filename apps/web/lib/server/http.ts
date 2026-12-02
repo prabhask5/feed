@@ -66,7 +66,7 @@ function publicUrl(): string | null {
 }
 
 /** The app's origin as the browser sees it, through a reverse proxy or not. */
-function requestOrigin(req: NextRequest): string {
+export function requestOrigin(req: NextRequest): string {
   const configured = publicUrl();
   if (configured) return new URL(configured).origin;
   const proto =
@@ -147,12 +147,16 @@ export function api<P = Record<string, never>>(handler: Handler<P>) {
 const MAX_BODY_BYTES = 1_000_000;
 
 /** The request's JSON body, checked against a schema. */
-export async function body<S extends z.ZodType>(req: NextRequest, schema: S): Promise<z.infer<S>> {
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
+export async function body<S extends z.ZodType>(
+  req: NextRequest,
+  schema: S,
+  largest = MAX_BODY_BYTES,
+): Promise<z.infer<S>> {
+  if (Number(req.headers.get("content-length") ?? 0) > largest) {
     throw new ApiError("bad_request", "The request is too large.");
   }
   const text = await req.text();
-  if (text.length > MAX_BODY_BYTES) throw new ApiError("bad_request", "The request is too large.");
+  if (text.length > largest) throw new ApiError("bad_request", "The request is too large.");
   return schema.parse(text ? JSON.parse(text) : {});
 }
 

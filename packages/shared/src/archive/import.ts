@@ -381,6 +381,76 @@ export async function stableId(
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+/** A thought ready to be brought in: its id made, and what a Feed export said of it carried over. */
+export interface Prepared {
+  id: string;
+  body: string;
+  written_at: string;
+  tz: string;
+  place?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  accuracy_m?: number | null;
+  reply_to?: string | null;
+  prompt_id?: string | null;
+  sketch_id?: string | null;
+  pinned?: boolean;
+  source: string;
+}
+const SOURCE = /^(app|shortcut|api|import:[a-z0-9-]{1,32})$/;
+
+/**
+ * What was read, ready to be brought in: every thought with its id, in the order they were
+ * written with a thought before its answers, and the owner's own prompt cards that thoughts
+ * in the file were written under. `known` says whether the journal already has a thought
+ * that the file does not: an answer to a thought that is in neither answers nothing.
+ */
+export async function prepare(
+  found: Imported,
+  known: (ids: string[]) => Promise<Set<string>> = async () => new Set(),
+): Promise<{ thoughts: Prepared[]; prompts: { id: string; text: string }[] }> {
+  const prompts = new Map<string, { id: string; text: string }>();
+  const all: Prepared[] = [];
+  for (const thought of found.thoughts) {
+    const from = thought.from;
+    if (from?.prompt_id && from.prompt && !from.prompt_builtin)
+      prompts.set(from.prompt_id, { id: from.prompt_id, text: from.prompt });
+    all.push({
+      id: thought.id ?? (await stableId(found.format, thought)),
+      body: thought.body,
+      written_at: new Date(thought.writtenAt).toISOString(),
+      tz: thought.tz,
+      place: thought.place,
+      lat: thought.lat,
+      lng: thought.lng,
+      accuracy_m: from?.accuracy_m,
+      reply_to: from?.reply_to,
+      prompt_id: from?.prompt_id,
+      sketch_id: from?.sketch_id,
+      pinned: from?.pinned,
+      source: from && SOURCE.test(from.source) ? from.source : `import:${found.format}`,
+    });
+  }
+  all.sort((a, b) => (a.written_at < b.written_at ? -1 : a.written_at > b.written_at ? 1 : 0));
+  const ids = new Set(all.map((thought) => thought.id));
+  const outside = [
+    ...new Set(all.flatMap((t) => (t.reply_to && !ids.has(t.reply_to) ? [t.reply_to] : []))),
+  ];
+  const there = outside.length > 0 ? await known(outside) : new Set<string>();
+  const [placed, ordered, later] = [new Set<string>(), [] as Prepared[], [] as Prepared[]];
+  for (const thought of all) {
+    if (thought.reply_to && !ids.has(thought.reply_to) && !there.has(thought.reply_to))
+      thought.reply_to = null;
+    if (thought.reply_to && ids.has(thought.reply_to) && !placed.has(thought.reply_to))
+      later.push(thought);
+    else {
+      ordered.push(thought);
+      placed.add(thought.id);
+    }
+  }
+  return { thoughts: [...ordered, ...later], prompts: [...prompts.values()] };
+}
+
 /** What a preview says of a file before anything is brought in. */
 export function summary(imported: Imported): {
   count: number;
