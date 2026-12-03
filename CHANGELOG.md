@@ -49,3 +49,4 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - The API does everything the app does: a thought with its place, drawing, answer and card; the trash; places; every setting; prompt cards; search in the whole query language, the doorways and the almanac, worked out on the server by the app's own code. `docs/api.md` lists every route.
 - The place chip offers your other places nearby, a press at a time; a thought can be moved to another place afterwards, from its sheet.
 - Search has controls for place, time of day, weather and dates, behind `more`.
+- A sketch can be saved from its thought as a PNG or an SVG.

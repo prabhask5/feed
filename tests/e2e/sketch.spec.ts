@@ -486,6 +486,48 @@ test("a sketch can be watched being drawn again, at eight seconds at most, and s
   expect(Date.now() - started).toBeLessThan(11_000);
 });
 
+test("a sketch is saved from its thought as a PNG or an SVG, made on the device", async ({
+  page,
+}) => {
+  await open(page);
+  await days(page)
+    .locator(".thought", { hasText: "The house" })
+    .getByRole("link", { name: "Open this thought" })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "A thought" });
+  // Nothing is asked of the server for it: the strokes are on the device once drawn.
+  await expect(sheet.getByRole("img", { name: "A sketch" }).locator("path")).toHaveCount(
+    DESIGN_SKETCH.strokes.length,
+  );
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  const saved = async (format: "PNG" | "SVG") => {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      sheet.getByRole("button", { name: `save the drawing as ${format}` }).click(),
+    ]);
+    const chunks: Buffer[] = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
+    return { name: download.suggestedFilename(), bytes: Buffer.concat(chunks) };
+  };
+  const svg = await saved("SVG");
+  expect(svg.name).toMatch(/^sketch-\d{4}-\d{2}-\d{2}\.svg$/);
+  const text = svg.bytes.toString("utf8");
+  expect(text).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 \d+ \d+"/);
+  expect(text).toContain("<path d=");
+  const [, width, height] = /viewBox="0 0 (\d+) (\d+)"/.exec(text) as RegExpExecArray;
+  const png = await saved("PNG");
+  expect(png.name).toMatch(/\.png$/);
+  // A PNG, three times the sheet each way (its size is in the header, big-endian).
+  expect(png.bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  expect([png.bytes.readUInt32BE(16), png.bytes.readUInt32BE(20)]).toEqual([
+    Number(width) * 3,
+    Number(height) * 3,
+  ]);
+  expect(png.bytes.length).toBeGreaterThan(500);
+  expect(asked.filter((path) => path.startsWith("/api/"))).toEqual([]);
+});
+
 test("with reduced motion a sketch is shown as it is, and not drawn again", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);

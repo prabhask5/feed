@@ -414,6 +414,27 @@ export function ThoughtSheet({
                 </span>
               </button>
             )}
+            {row.sketch_id &&
+              (["png", "svg"] as const).map((format) => (
+                <button
+                  key={format}
+                  type="button"
+                  className="chip"
+                  aria-label={`save the drawing as ${format.toUpperCase()}`}
+                  onClick={() =>
+                    void (async () => {
+                      const { sketchFile, save } = await import("@/lib/client/save-sketch");
+                      const file = await sketchFile(row.sketch_id as string, format).catch(
+                        () => null,
+                      );
+                      if (!file) return setSaid("The drawing could not be saved just now.");
+                      save(file, `sketch-${row.local_date}.${format}`);
+                    })()
+                  }
+                >
+                  {format}
+                </button>
+              ))}
             <button
               type="button"
               className="chip"
