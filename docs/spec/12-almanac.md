@@ -39,7 +39,8 @@ Laid out like a page spread in a yearbook or a field guide:
 - **A worker** (`workers/almanac.worker.ts`) does the counting and answers with the life and with a year's book; while the almanac is open it counts again when the journal changes.
 - **The screens**: `/almanac` (the life) and `/almanac?year=2025` (a year's book), from `almanac` beside the note on the journal's page. Every chart is drawn with the toolkit and has beside it a table, for screen readers, that says the same. A year's bar on the life opens its book; a week pressed on the life calendar opens the journal at that week; the pages of a book turn to the years before and after that have thoughts.
 - **On the demo** the same screens are `/design/life` and `/design/yearbook`, which is where their visual baselines are taken.
-- **Not built:** the current year's bar "still being drawn", and stop words for languages other than English.
+- **This year's bar is still being drawn.** In "Year by year" the bar of the year it now is has its near side and part of its top, and its shading stops short of the top (`bars(..., { open })` in `packages/paper/src/charts.ts`). The year is the device's own.
+- **The little words left out are those of the thought's language** (`packages/shared/src/stopwords.ts`): English, Spanish, French, German, Portuguese, Italian and Dutch, each as the tokenizer folds it. A thought is taken to be English unless another language's little words are at least three of its words and more of them than English's are, so a short thought, or one with a foreign word or two, stays English; one language's little words ("die", "war", "son", "come", "door") are never taken out of another's thoughts. Other languages count every word of three letters or more. The gatherings of the constellation name themselves the same way. Years already worked out on a device are worked out again (the almanac's format is 2).
 
 ## Acceptance criteria
 

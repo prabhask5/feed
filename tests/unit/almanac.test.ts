@@ -135,6 +135,52 @@ describe("a year", () => {
   });
 });
 
+describe("the little words left out", () => {
+  const year = (bodies: string[]) =>
+    yearStats(
+      2026,
+      bodies.map((body, i) => ({
+        id: `t${i}`,
+        body,
+        localDate: "2026-03-01",
+        minutes: 600,
+        writtenAt: Date.UTC(2026, 2, 1, 10) + i,
+        sketchId: null,
+        place: null,
+        lat: null,
+        lng: null,
+      })),
+    ).wordCounts;
+
+  it("are those of the language each thought is written in", () => {
+    const counted = year([
+      "The heron was there again, and the tide with it.",
+      "La marea estaba baja y los barcos no se movían en el puerto.",
+      "Il pleuvait sur le port et les bateaux ne bougeaient pas dans la brume.",
+      "Der Regen war kalt, aber die Boote waren noch nicht im Hafen und wir auch nicht.",
+    ]);
+    expect(Object.keys(counted).sort()).toEqual(
+      [
+        ...["heron", "tide"],
+        ...["marea", "baja", "barcos", "movian", "puerto"],
+        ...["pleuvait", "port", "bateaux", "bougeaient", "brume"],
+        ...["regen", "kalt", "boote", "hafen"],
+      ].sort(),
+    );
+  });
+
+  it("a thought stays English when another language is only a word or two of it", () => {
+    // "die", "war", "man", "son", "come" and "door" are words here, though little ones elsewhere.
+    const counted = year([
+      "The old man did not die in the war; his son would come to the door.",
+      "She said c'est la vie and went on.",
+    ]);
+    for (const word of ["man", "die", "war", "son", "come", "door", "vie"])
+      expect(counted[word], word).toBe(1);
+    expect(counted.the).toBeUndefined();
+  });
+});
+
 describe("a life", () => {
   const years = byYear(all);
   const life = lifeStats(years);

@@ -50,3 +50,5 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - The place chip offers your other places nearby, a press at a time; a thought can be moved to another place afterwards, from its sheet.
 - Search has controls for place, time of day, weather and dates, behind `more`.
 - A sketch can be saved from its thought as a PNG or an SVG.
+- The almanac leaves out the little words of Spanish, French, German, Portuguese, Italian and Dutch thoughts as it does English ones, and draws this year's bar as unfinished.
+- A device keeps up to 200 MB of drawings fetched from the server.

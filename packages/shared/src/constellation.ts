@@ -3,6 +3,7 @@
 // All of it is worked out from what the device holds; none of it asks the server.
 import { countsAsWord } from "./almanac.ts";
 import { rng } from "./rng.ts";
+import { stopWordsOf } from "./stopwords.ts";
 import { tokens } from "./search/fold.ts";
 
 /** The bytes of one thought in the sheet's file: id (16), x and y (int16), day from 1970 (uint16). */
@@ -162,10 +163,13 @@ export function gatherings(sheet: Sheet, seed = 14): { found: Gathering[]; of: U
 export function distinctiveWords(texts: readonly (readonly string[])[], most = 2): string[][] {
   const counts = texts.map((bodies) => {
     const seen = new Map<string, number>();
-    for (const body of bodies)
+    for (const body of bodies) {
+      const words = tokens(body);
+      const stop = stopWordsOf(words);
       // Once for a thought: a word said five times in one thought is one thought's word.
-      for (const word of new Set(tokens(body)))
-        if (countsAsWord(word)) seen.set(word, (seen.get(word) ?? 0) + 1);
+      for (const word of new Set(words))
+        if (countsAsWord(word, stop)) seen.set(word, (seen.get(word) ?? 0) + 1);
+    }
     return seen;
   });
   const scored = counts.map((seen, c) => {

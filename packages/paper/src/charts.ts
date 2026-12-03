@@ -14,9 +14,19 @@ export interface Drawn {
 /** A column per value, each hatched. Values are scaled to the tallest. */
 export function bars(
   values: readonly number[],
-  options: { width: number; height: number; seed: number; gap?: number },
+  options: {
+    width: number;
+    height: number;
+    seed: number;
+    gap?: number;
+    /**
+     * The column that is still being drawn (a year not yet over): its outline goes up and
+     * part of the way across and stops, and its shading has not reached the top.
+     */
+    open?: number;
+  },
 ): Drawn & { columns: { x: number; width: number; height: number }[] } {
-  const { width, height, seed, gap = 0.3 } = options;
+  const { width, height, seed, gap = 0.3, open } = options;
   const top = Math.max(1, ...values);
   const step = width / values.length;
   const columns = values.map((value, i) => ({
@@ -29,6 +39,25 @@ export function bars(
   columns.forEach((c, i) => {
     if (c.height < 0.5) return;
     const y = height - c.height;
+    if (i === open) {
+      // The pencil has gone up the side and is on its way across.
+      outline += polyline(
+        [
+          [c.x, height],
+          [c.x, y],
+          [c.x + c.width * 0.55, y],
+        ],
+        { seed: seed + i * 31 + 1, tool: "pencil" },
+      );
+      const shaded = c.height * 0.6;
+      if (shaded >= 3)
+        shade += hatch(rectangle(c.x, height - shaded, c.width, shaded), {
+          seed: seed + i * 31 + 2,
+          angle: i % 2 ? -52 : -40,
+          gap: 3.5,
+        });
+      return;
+    }
     outline += polyline(
       [
         [c.x, height],

@@ -13,7 +13,7 @@ import type { Store } from "./store.ts";
 import type { ThoughtRow } from "./types.ts";
 
 /** Goes up when what is written down can no longer be read by this code: every year is then worked out again. */
-const FORMAT = 1;
+const FORMAT = 2;
 
 interface Kept {
   format: number;
