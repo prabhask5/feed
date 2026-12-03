@@ -95,11 +95,10 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--wash-1) 55%, transparent);
-  -webkit-mask: url("/art/mask/wash-0.webp") center / 100% 100% no-repeat;
-  mask: url("/art/mask/wash-0.webp") center / 100% 100% no-repeat;
+  inset: 2px 4px;
+  /* A dab of paint: a little lopsided, as a brush leaves it. */
+  border-radius: 22px 17px 24px 15px / 17px 23px 15px 21px;
+  background: color-mix(in srgb, var(--wash-1) 58%, transparent);
 }
 .sketchbook .tab .ink {
   display: block;
