@@ -80,7 +80,7 @@ describe("the copy", () => {
     expect(files.length).toBeGreaterThan(40);
     // The reader finds what is there: text, a label, and the strings of a choice.
     const all = files.flatMap((file) => shown(file).map(([, text]) => text));
-    expect(all).toContain("back to the journal");
+    expect(all).toContain("watch it drawn");
     expect(all).toContain("A name for a new token");
     expect(all).toContain("find thoughts by meaning");
     expect(all.length).toBeGreaterThan(400);

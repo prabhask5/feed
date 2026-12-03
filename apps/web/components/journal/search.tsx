@@ -4,13 +4,13 @@
 // keystroke; the answers are read from the device and drawn as the feed draws thoughts, with
 // the words that answered under a swipe of the marker, grouped by year under a pencilled
 // count of when they happened.
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { bars } from "@feed/paper";
 import type { Thought } from "@feed/shared";
 import type { Order } from "@feed/shared/search/index";
 import { highlights } from "@feed/shared/search/match";
 import { filterOf, parseQuery, withFilter } from "@feed/shared/search/query";
+import { Empty } from "@/components/ui/empty";
 import { Drawn } from "@/components/feed/drawn";
 import { ThoughtEntry } from "@/components/feed/thought";
 import { Doodle, Ink } from "@/components/paper/ink";
@@ -173,11 +173,6 @@ export function SearchScreen() {
   return (
     <div className="search" data-index={index}>
       <h1 className="screen-title">Search</h1>
-      <p className="search-back">
-        <Link className="chip" href="/" prefetch={false}>
-          back to the journal
-        </Link>
-      </p>
       <div className="search-field">
         <Doodle name="magnifier" seed={2} tool="ink" size={26} />
         <label htmlFor="query" className="visually-hidden">
@@ -294,6 +289,11 @@ export function SearchScreen() {
             ))}
           </div>
         </div>
+      )}
+      {!query.trim() && (
+        <Empty icon="magnifier" title="Every thought you have written." wash={1}>
+          Words, &ldquo;a phrase&rdquo;, #tags, or at:a place.
+        </Empty>
       )}
       <figure className="histogram">
         <div className="histogram-bars">

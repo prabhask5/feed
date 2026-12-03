@@ -458,3 +458,375 @@
     transform: none;
   }
 }
+
+/* ── A page's header: a large title, and a way back where there is one ───── */
+.sketchbook .screen-title {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 2.6rem;
+  line-height: 1.1;
+}
+.sketchbook .search-back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin: 0 0 0.5rem;
+}
+/* A way back: the name of where it goes, after a chevron, in the accent. */
+.sketchbook .chip.back {
+  padding-left: 10px;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+}
+.sketchbook .chip.back::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(45deg);
+}
+
+/* ── Rows: a group of choices on one card, divided by hairlines ──────────── */
+.sketchbook .rows {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-list);
+  background: var(--surface);
+}
+.sketchbook .rows > * + * {
+  border-top: 1px solid var(--hairline);
+}
+.sketchbook .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 17px/22px var(--ui-font);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sketchbook .row:not(.danger)::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid var(--graphite);
+  border-width: 2px 2px 0 0;
+  opacity: 0.55;
+  transform: rotate(45deg);
+}
+.sketchbook .row:active {
+  background: var(--fill);
+}
+.sketchbook .row.danger {
+  color: var(--accent);
+}
+
+/* ── Explore: each doorway a card with its drawing on a wash of paint ────── */
+.sketchbook .doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 12px;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sketchbook .doors li {
+  margin: 0;
+}
+.sketchbook .doors a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 9.5rem;
+  padding: 14px 14px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 100ms var(--ui-ease);
+}
+.sketchbook .doors a:active {
+  transform: scale(0.97);
+}
+.sketchbook .door-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.sketchbook .door-art::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -4px;
+  background: color-mix(in srgb, var(--wash) 70%, transparent);
+  -webkit-mask: url("/art/mask/wash-1.webp") center / 100% 100% no-repeat;
+  mask: url("/art/mask/wash-1.webp") center / 100% 100% no-repeat;
+}
+.sketchbook .door-art .ink {
+  position: relative;
+}
+.sketchbook .door-name {
+  font: 600 17px/22px var(--ui-font);
+}
+.sketchbook .doors .quiet {
+  font: 400 13px/18px var(--ui-font);
+  color: var(--graphite);
+}
+
+/* ── Search: a rounded field, filters on a row that scrolls, the order a segmented control ── */
+.sketchbook .search-field {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+.sketchbook .search-field::after {
+  display: none;
+}
+.sketchbook .search-field input {
+  font: 400 17px/22px var(--ui-font);
+}
+.sketchbook .search .search-chips,
+.sketchbook .search-more .search-chips {
+  flex-wrap: nowrap;
+  gap: 0 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sketchbook .search .search-chips::-webkit-scrollbar {
+  display: none;
+}
+.sketchbook .search .search-chips .chip {
+  flex: none;
+  white-space: nowrap;
+}
+.sketchbook .search .search-chips[aria-label="Order"] {
+  gap: 0;
+  min-height: 0;
+  margin: 0.5rem 0;
+  padding: 3px;
+  border-radius: var(--radius-button);
+  background: var(--fill);
+}
+.sketchbook .search .search-chips[aria-label="Order"] .chip {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 38px;
+  margin: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+}
+.sketchbook .search .search-chips[aria-label="Order"] .chip[aria-pressed="true"] {
+  background: var(--surface-raised);
+  box-shadow: 0 1px 3px rgba(40, 30, 20, 0.16);
+  color: var(--ink);
+}
+.sketchbook .search .histogram {
+  margin: 0.5rem 0;
+  padding: 14px 16px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/* ── The almanac: its figures on a card of rows ──────────────────────────── */
+.sketchbook .ledger {
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-list);
+  background: var(--surface);
+}
+.sketchbook .ledger > div {
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-bottom: 0;
+}
+.sketchbook .ledger > div + div {
+  border-top: 1px solid var(--hairline);
+}
+.sketchbook .ledger dt {
+  font: 400 15px/20px var(--ui-font);
+  color: var(--ink);
+}
+.sketchbook .ledger dd {
+  font: 600 17px/22px var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+.sketchbook .per-year {
+  margin: 0;
+  padding: 14px 16px 6px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/* ── A thought's sheet: its keys are tiles, each with a drawing ──────────── */
+.sketchbook .thought-sheet .sheet-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+.sketchbook .thought-sheet .sheet-keys .chip {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  margin: 0;
+  padding: 6px 4px;
+  border-radius: 14px;
+  font-size: 12px;
+  line-height: 15px;
+  text-align: center;
+}
+.sketchbook .thought-sheet .sheet-keys .chip .ink {
+  flex: none;
+}
+.sketchbook .thought-sheet .place-line .chip {
+  font-size: 14px;
+}
+
+/* ── The lock and the passcode: round keys of paper ──────────────────────── */
+.sketchbook .keypad button {
+  border-radius: 50%;
+  background: var(--fill);
+  transition:
+    transform 100ms var(--ui-ease),
+    background-color 100ms var(--ui-ease);
+}
+.sketchbook .keypad button:active {
+  background: var(--fill-strong);
+  transform: scale(0.94);
+}
+.sketchbook .line-field {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  font: 400 16px/22px var(--ui-font);
+}
+
+/* ── Setup: the steps as a track, each step on a card ────────────────────── */
+.sketchbook .setup-steps {
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-button);
+  background: var(--fill);
+}
+.sketchbook .setup-steps li {
+  flex: 1 1 0;
+  padding: 6px 8px;
+  border-radius: 9px;
+  font: 500 12px/16px var(--ui-font);
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+  text-decoration: none;
+}
+.sketchbook .setup-steps [aria-current] {
+  background: var(--surface-raised);
+  box-shadow: 0 1px 3px rgba(40, 30, 20, 0.16);
+  text-decoration: none;
+}
+.sketchbook .setup-step {
+  margin-top: 16px;
+  padding: 18px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+.sketchbook .setup-field span {
+  font: 600 13px/18px var(--ui-font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ── Between pages: the page fades through, the bar of tools stays ───────── */
+@view-transition {
+  navigation: auto;
+}
+.sketchbook .tabbar {
+  view-transition-name: tabbar;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ui-ease, ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  .sketchbook .doors a,
+  .sketchbook .keypad button {
+    transition: none;
+  }
+  .sketchbook .doors a:active,
+  .sketchbook .keypad button:active {
+    transform: none;
+  }
+}
+
+/* ── Where there is nothing yet ──────────────────────────────────────────── */
+.sketchbook .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 1.5rem auto;
+  max-width: 20rem;
+  text-align: center;
+}
+.sketchbook .empty-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+.sketchbook .empty-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--wash) 60%, transparent);
+  -webkit-mask: url("/art/mask/wash-2.webp") center / 100% 100% no-repeat;
+  mask: url("/art/mask/wash-2.webp") center / 100% 100% no-repeat;
+}
+.sketchbook .empty-art .ink {
+  position: relative;
+}
+.sketchbook .empty-title {
+  margin: 0;
+  font: 600 17px/22px var(--ui-font);
+  color: var(--ink);
+}
+.sketchbook .empty-words {
+  margin: 0;
+  font: 400 15px/20px var(--ui-font);
+  color: var(--graphite);
+}

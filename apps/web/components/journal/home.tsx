@@ -357,21 +357,6 @@ export function Home() {
   }, []);
 
   const words = statusWords(status);
-  const signOut = (
-    <>
-      <button type="button" className="leave" onClick={() => setTrash(true)}>
-        trash
-      </button>
-      <button
-        type="button"
-        className="leave"
-        onClick={() => void leave(false)}
-        disabled={leaving !== undefined}
-      >
-        sign out
-      </button>
-    </>
-  );
   return (
     <>
       <h1 className="visually-hidden">Feed</h1>
@@ -479,8 +464,6 @@ export function Home() {
             </button>
           </p>
         )}
-        {/* And what is the owner's own: on the same line where there is room, under it on a phone. */}
-        <p className="ways own">{signOut}</p>
       </div>
       <Suspense>
         <Feed
@@ -516,6 +499,18 @@ export function Home() {
       {settings && (
         <Suspense>
           <Settings
+            onTrash={() => {
+              setSettings(false);
+              setTrash(true);
+            }}
+            onSignOut={
+              leaving === undefined
+                ? () => {
+                    setSettings(false);
+                    void leave(false);
+                  }
+                : undefined
+            }
             onClose={() => {
               setSettings(false);
               // The deck may have been changed there.

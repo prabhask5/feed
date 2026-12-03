@@ -174,7 +174,12 @@ test("a thought thrown away can be taken back from a note, or from the trash, or
   await expect(days(page).locator(".thought")).toHaveCount(0);
   await expect.poll(async () => (await onServer("Kept in the end"))[0]?.deleted).toBe(true);
 
-  await page.getByRole("button", { name: "trash" }).click();
+  // Trash and signing out are in Settings, in the group "This journal".
+  await page.getByRole("button", { name: "settings" }).click();
+  await page
+    .getByRole("dialog", { name: "Settings" })
+    .getByRole("button", { name: "trash" })
+    .click();
   const trash = page.getByRole("dialog", { name: "The trash" });
   await expect(trash.getByRole("listitem")).toHaveCount(2);
   await trash
@@ -226,7 +231,12 @@ test("a device that was away while a thought was deleted for good loses it when 
   await away.setOffline(true);
   await thought(page, "Gone while away.").getByRole("link", { name: "Open this thought" }).click();
   await sheet(page).getByRole("button", { name: "throw away" }).click();
-  await page.getByRole("button", { name: "trash" }).click();
+  // Trash and signing out are in Settings, in the group "This journal".
+  await page.getByRole("button", { name: "settings" }).click();
+  await page
+    .getByRole("dialog", { name: "Settings" })
+    .getByRole("button", { name: "trash" })
+    .click();
   const trash = page.getByRole("dialog", { name: "The trash" });
   await trash.getByRole("button", { name: "delete for good" }).click();
   await trash.getByRole("button", { name: "yes, for good" }).click();

@@ -30,16 +30,16 @@ export function JournalAlmanac() {
   if (year === undefined) return null;
   return (
     <>
-      <p className="search-back">
-        <a className="chip" href="/">
-          back to the journal
-        </a>
-        {year && (
+      {year && (
+        <p className="search-back">
+          <a className="chip back" href="/almanac">
+            Almanac
+          </a>
           <a className="chip" href={`/almanac/${year}/print`}>
             print this year
           </a>
-        )}
-      </p>
+        </p>
+      )}
       <Almanac source={SOURCE} year={year ?? undefined} link={link} toDay={toDay} />
       {/* With meaning on, the life has its themes: below everything, since they come from a worker. */}
       {year === null && meaning && (
