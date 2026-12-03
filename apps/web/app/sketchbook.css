@@ -798,8 +798,8 @@
   outline: none;
 }
 .sketchbook .scrubber:focus-visible .scrubber-label {
-  outline: 2px dashed var(--accent);
-  outline-offset: 3px;
+  outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  outline-offset: 2px;
 }
 .sketchbook .scrubber::before {
   content: "";
