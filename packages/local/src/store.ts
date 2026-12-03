@@ -28,6 +28,8 @@ export const S = STORES;
 const WRITE = [S.thoughts, S.outbox, S.meta, S.sketches, S.places, S.settings, S.prompts];
 
 /** Thoughts written within this many metres of a place are written at that place (spec 10). */
+/** How much of fetched drawings a device keeps: 200 MB of strokes (spec 06). */
+export const KEPT_SKETCH_BYTES = 200_000_000;
 export const SAME_PLACE_M = 150;
 /** The owner's places within this many metres are offered on the composer's chip (spec 10). */
 export const NEARBY_M = 1000;
@@ -908,14 +910,37 @@ export class Store {
     );
   }
 
-  /** Keeps a drawing's strokes, as fetched from the server. A drawing never changes. */
-  async saveSketch(sketch: SketchRow): Promise<void> {
-    await transact(
-      this.db,
-      [S.sketches],
-      "readwrite",
-      (stores) => void (stores[S.sketches] as IDBObjectStore).put(sketch),
-    );
+  /**
+   * Keeps a drawing's strokes, as fetched from the server. A drawing never changes.
+   * Fetched strokes are kept up to `room` bytes in all (spec 06): beyond that the ones
+   * fetched longest ago are let go, and fetched again if they are looked at. A drawing made
+   * on this device is not among them, and is never let go.
+   */
+  async saveSketch(sketch: SketchRow, room = KEPT_SKETCH_BYTES): Promise<void> {
+    await transact(this.db, [S.sketches, S.meta], "readwrite", async (stores) => {
+      const [sketches, meta] = [
+        stores[S.sketches] as IDBObjectStore,
+        stores[S.meta] as IDBObjectStore,
+      ];
+      sketches.put(sketch);
+      if (!sketch.data) return;
+      const kept = ((await request(meta.get("fetched-sketches"))) as
+        { bytes: number; order: [id: string, bytes: number][] } | undefined) ?? {
+        bytes: 0,
+        order: [],
+      };
+      const order = kept.order.filter(([id]) => id !== sketch.id);
+      order.push([sketch.id, sketch.data.length]);
+      let bytes = order.reduce((sum, [, size]) => sum + size, 0);
+      // The one just fetched is being looked at: it stays, whatever its size.
+      while (bytes > room && order.length > 1) {
+        const [id, size] = order.shift() as [string, number];
+        const row = (await request(sketches.get(id))) as SketchRow | undefined;
+        if (row) sketches.put({ id: row.id, aspect: row.aspect } satisfies SketchRow);
+        bytes -= size;
+      }
+      meta.put({ bytes, order }, "fetched-sketches");
+    });
   }
 
   /** What is in the trash, the last thrown away first. */

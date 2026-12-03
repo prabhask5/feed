@@ -712,6 +712,37 @@ describe("places", () => {
     ]);
   });
 
+  it("fetched drawings are kept up to a size: the ones fetched longest ago are let go, and never one drawn here", async () => {
+    const server = new FakeServer();
+    const phone = await device(server);
+    const mine = await phone.store.createThought({
+      body: "",
+      tz: "UTC",
+      sketch: { data: "m".repeat(400), aspect: "square" },
+    });
+    const fetched = (n: number) => ({
+      id: `00000000-0000-7000-8000-00000000000${n}`,
+      aspect: "square" as const,
+      data: String(n).repeat(400),
+    });
+    // Room for a thousand bytes: two of four hundred fit, a third pushes the first out.
+    for (const n of [1, 2, 3]) await phone.store.saveSketch(fetched(n), 1000);
+    expect((await phone.store.sketch(fetched(1).id))?.data).toBeUndefined();
+    expect((await phone.store.sketch(fetched(1).id))?.aspect).toBe("square");
+    expect((await phone.store.sketch(fetched(2).id))?.data).toHaveLength(400);
+    expect((await phone.store.sketch(fetched(3).id))?.data).toHaveLength(400);
+    // Fetched again, it is the newest; and the one drawn here was never in question.
+    await phone.store.saveSketch(fetched(1), 1000);
+    expect((await phone.store.sketch(fetched(2).id))?.data).toBeUndefined();
+    expect((await phone.store.sketch(fetched(1).id))?.data).toHaveLength(400);
+    expect((await phone.store.sketch(mine.sketch_id as string))?.data).toHaveLength(400);
+    // One larger than all the room is kept while it is the one being looked at.
+    await phone.store.saveSketch({ ...fetched(4), data: "4".repeat(5000) }, 1000);
+    expect((await phone.store.sketch(fetched(4).id))?.data).toHaveLength(5000);
+    expect((await phone.store.sketch(fetched(1).id))?.data).toBeUndefined();
+    expect((await phone.store.sketch(fetched(3).id))?.data).toBeUndefined();
+  });
+
   it("the owner's choice among nearby places is the place stamped, and none is made", async () => {
     const server = new FakeServer();
     const phone = await device(server);
