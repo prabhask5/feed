@@ -43,7 +43,8 @@ Where and under what sky a thought was written is part of its memory. Each is op
 - **Forgetting where**: `forget where this was` clears one thought's coordinates (`thought.unlocate`); `forget where this place is` clears the place's and those of every thought there (`place.clear`). The name stays on the stamps. A place without coordinates collects no new thoughts.
 - **After dark.** A thought with coordinates that was written before sunrise or after sunset there has a small star beside its stamp.
 - **Settings sync** by an operation, `settings.set`, which changes only what it names and makes the row the first time.
-- **Not built yet:** changing a thought's place to another by hand, and choosing among nearby places on the chip.
+- **Choosing among nearby places.** The chip offers, a press at a time, the owner's other places within a kilometre of where the device is (the nearest first, four at most), and after them "no place"; another press comes back to where it began. A thought stamped with a chosen place is at that place and keeps the coordinates of where the device really was. The next thought begins again from where the device is.
+- **Moving a thought by hand.** In the thought's sheet, `it was somewhere else` (or, for a thought with no place, `say where this was`) lists the owner's places, narrowed by what is typed. The thought takes the place and the place's own position; where the device was is not kept. For a thought that had a place this is an edit: the version before is kept and the stamp says "ed.". A thought that had none is simply given one, as a late fix would. It is sent as `thought.edit` with `place_id`, `lat`, `lng`.
 
 ## As built: what the server asks of others
 

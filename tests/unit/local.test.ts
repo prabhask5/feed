@@ -712,6 +712,90 @@ describe("places", () => {
     ]);
   });
 
+  it("the owner's choice among nearby places is the place stamped, and none is made", async () => {
+    const server = new FakeServer();
+    const phone = await device(server);
+    const cafe = await phone.store.createThought({ body: "Café.", tz: "UTC", where: brooklyn });
+    const park = await phone.store.createThought({
+      body: "Park.",
+      tz: "UTC",
+      where: { ...north(brooklyn, 400), name: "The park" },
+    });
+    await phone.store.createThought({
+      body: "Far.",
+      tz: "UTC",
+      where: { lat: 51.5074, lng: -0.1278, name: "London, England" },
+    });
+    // Standing by the café: both are near, the nearer first; London is not.
+    const near = await phone.store.placesNear(brooklyn.lat, brooklyn.lng);
+    expect(near.map((place) => place.id)).toEqual([cafe.place_id, park.place_id]);
+    // The park is chosen, though the café is the nearer: the thought is at the park, where the device is.
+    const chosen = await phone.store.createThought({
+      body: "By the café, thinking of the park.",
+      tz: "UTC",
+      where: { ...brooklyn, place_id: park.place_id as string },
+    });
+    expect(chosen).toMatchObject({ place_id: park.place_id, lat: 40.67823, lng: -73.94421 });
+    expect(await phone.store.places()).toHaveLength(3);
+    // A choice the device no longer has falls back to where it is.
+    const fallen = await phone.store.createThought({
+      body: "Chosen, then gone.",
+      tz: "UTC",
+      where: { ...brooklyn, place_id: "00000000-0000-7000-8000-000000000000" },
+    });
+    expect(fallen.place_id).toBe(cafe.place_id);
+    await phone.sync.kick();
+    expect(server.thoughts.get(chosen.id)).toMatchObject({ place_id: park.place_id });
+  });
+
+  it("a thought is moved to another place by hand: an edit that keeps the version before; one with no place is simply given it", async () => {
+    const server = new FakeServer();
+    const [phone, desk] = [await device(server), await device(server)];
+    const here = await phone.store.createThought({ body: "Here.", tz: "UTC", where: brooklyn });
+    const there = await phone.store.createThought({
+      body: "There.",
+      tz: "UTC",
+      where: { lat: 51.5074, lng: -0.1278, name: "London, England" },
+    });
+    const nowhere = await write(phone.store, "Nowhere yet.");
+    await phone.sync.kick();
+    const moved = await phone.store.placeThought(here.id, there.place_id as string);
+    // It takes the place and the place's own position: where the device was is not kept.
+    expect(moved).toMatchObject({
+      place_id: there.place_id,
+      lat: 51.5074,
+      lng: -0.1278,
+      accuracy_m: null,
+      revision: 2,
+    });
+    // The same place again is no change at all.
+    expect(await phone.store.placeThought(here.id, there.place_id as string)).toMatchObject({
+      revision: 2,
+    });
+    const given = await phone.store.placeThought(nowhere.id, there.place_id as string);
+    expect(given).toMatchObject({ place_id: there.place_id, lat: 51.5074, revision: 1 });
+    await expect(
+      phone.store.placeThought(here.id, "00000000-0000-7000-8000-000000000000"),
+    ).rejects.toThrow("There is no such place on this device.");
+    await phone.sync.kick();
+    await desk.sync.kick();
+    expect(server.thoughts.get(here.id)).toMatchObject({ place_id: there.place_id, revision: 2 });
+    expect(server.thoughts.get(nowhere.id)).toMatchObject({
+      place_id: there.place_id,
+      revision: 1,
+    });
+    expect(server.revisions.map((kept) => kept.id)).toEqual([here.id]);
+    expect(await desk.store.get(here.id)).toMatchObject({ place_id: there.place_id, lat: 51.5074 });
+    // A place that has forgotten where it is gives its name and no position.
+    await phone.store.clearPlace(there.place_id as string);
+    const bare = await write(phone.store, "At a place with no position.");
+    expect(await phone.store.placeThought(bare.id, there.place_id as string)).toMatchObject({
+      place_id: there.place_id,
+      lat: null,
+      lng: null,
+    });
+  });
+
   it("coordinates can be forgotten for a thought, or for a place and every thought there; the name stays", async () => {
     const server = new FakeServer();
     const phone = await device(server);

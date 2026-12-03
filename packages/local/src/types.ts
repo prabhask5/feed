@@ -146,6 +146,8 @@ export interface Where {
   lng: number;
   accuracy_m?: number | null;
   name: string;
+  /** The owner's choice among the places nearby (spec 10): this one, whichever is nearest. */
+  place_id?: string;
 }
 
 /** A drawing as it is kept: its strokes, encoded (spec 09), and the shape of its sheet. */
