@@ -54,6 +54,8 @@ function toggled(query: string, filter: string): string {
 
 export function SearchScreen() {
   const [query, setQueryState] = useState("");
+  /** The query in the address has been read. */
+  const [read, setRead] = useState(false);
   // The field is the browser's own until the page is ready: what was typed before then is
   // kept, not put back to nothing.
   const input = useRef<HTMLInputElement>(null);
@@ -103,6 +105,7 @@ export function SearchScreen() {
   // The query is in the address, so that a search can be come back to.
   useEffect(() => {
     setQuery(input.current?.value || (new URLSearchParams(location.search).get("q") ?? ""));
+    setRead(true);
     void warmSearch().then(setIndex);
     void journal()
       .then((store) => store.settings())
@@ -290,11 +293,6 @@ export function SearchScreen() {
           </div>
         </div>
       )}
-      {!query.trim() && (
-        <Empty icon="magnifier" title="Every thought you have written." wash={1}>
-          Words, &ldquo;a phrase&rdquo;, #tags, or at:a place.
-        </Empty>
-      )}
       <figure className="histogram">
         <div className="histogram-bars">
           <Ink box={[330, 60]} size={330} weight={1.2}>
@@ -354,6 +352,13 @@ export function SearchScreen() {
           </button>
         ))}
       </div>
+      {/* Where the answers will be, and only once the query in the address has been read:
+          shown before that, it would be taken away again under the owner's eyes. */}
+      {read && !query.trim() && (
+        <Empty icon="magnifier" title="Every thought you have written." wash={1}>
+          Words, &ldquo;a phrase&rdquo;, #tags, or at:a place.
+        </Empty>
+      )}
       {[...groups].map(([year, thoughts]) => (
         <section
           key={year}

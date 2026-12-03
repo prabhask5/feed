@@ -383,7 +383,7 @@ test("signing out with thoughts not yet sent offers to wait, then takes the jour
   await page.getByRole("button", { name: "settings" }).click();
   await page
     .getByRole("dialog", { name: "Settings" })
-    .getByRole("button", { name: "sign out" })
+    .getByRole("button", { name: "sign out", exact: true })
     .click();
   await expect(
     page.getByText("1 thought has not been sent yet. Signing out takes them off this device."),

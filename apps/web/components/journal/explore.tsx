@@ -767,7 +767,7 @@ export function Explore() {
       <h1 className="screen-title">{title}</h1>
       {door && (
         <p className="search-back">
-          <a className="chip back" href="/explore" aria-label="all the doorways">
+          <a className="chip back" href="/explore">
             Explore
           </a>
         </p>
@@ -788,13 +788,21 @@ export function Explore() {
               : []),
           ].map(([key, name, words, icon], i) => (
             <li key={key} style={{ "--wash": `var(--wash-${i % 5})` } as CSSProperties}>
-              <a href={`/explore?door=${key}`}>
-                <span className="door-art" aria-hidden="true">
-                  <Doodle name={icon} seed={i + 31} tool="ink" size={44} />
-                </span>
-                <span className="door-name">{name}</span>
-                <span className="quiet">{words}</span>
+              {/* The card is the link: the link is its title, stretched over all of it, and the
+                  line under the title describes it. */}
+              <span className="door-art" aria-hidden="true">
+                <Doodle name={icon} seed={i + 31} tool="ink" size={44} />
+              </span>
+              <a
+                className="door-name"
+                href={`/explore?door=${key}`}
+                aria-describedby={`door-${key}-words`}
+              >
+                {name}
               </a>
+              <span className="quiet" id={`door-${key}-words`}>
+                {words}
+              </span>
             </li>
           ))}
         </ul>

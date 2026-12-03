@@ -25,16 +25,9 @@ export const JOURNAL_TOOLS: Tool[] = [
   { icon: "gear", label: "settings" },
 ];
 
-const FADE =
-  "@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}";
-
 export function TabBar({ tools, current }: { tools: Tool[]; current?: TabName }) {
   return (
     <nav className="tabbar" aria-label="Main">
-      {/* The pages with the bar fade into one another, the bar staying where it is; a page
-          without it (sign-in, setup, the lock) is gone to at once. None of it for those who
-          ask for less motion. */}
-      <style>{FADE}</style>
       {tools.map((tool, i) => {
         const inside = (
           <>

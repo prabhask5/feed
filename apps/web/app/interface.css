@@ -539,28 +539,44 @@
   padding: 0;
   list-style: none;
 }
-/* A row of cards is as tall as its tallest, and each card fills its place in the row. */
+/* Each card is a list item; its title is the link, stretched over the whole card. */
 .sketchbook .doors li {
+  position: relative;
   display: flex;
-  margin: 0;
-}
-.sketchbook .doors a {
-  display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  min-height: 9.5rem;
   gap: 4px;
   box-sizing: border-box;
+  margin: 0;
   padding: 14px 14px 16px;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--lift);
   color: var(--ink);
-  text-decoration: none;
   transition: transform 100ms var(--ui-ease);
 }
-.sketchbook .doors a:active {
+.sketchbook .doors li:has(a:active) {
   transform: scale(0.97);
+}
+.sketchbook .doors a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.sketchbook .doors a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.sketchbook .doors li:has(a:focus-visible) {
+  outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  outline-offset: 2px;
+}
+.sketchbook .doors a:focus-visible {
+  outline: none;
 }
 .sketchbook .door-art {
   position: relative;
@@ -583,7 +599,7 @@
 .sketchbook .door-art .ink {
   position: relative;
 }
-.sketchbook .door-name {
+.sketchbook .doors .door-name {
   font: 600 17px/22px var(--ui-font);
 }
 .sketchbook .doors .quiet {
@@ -771,23 +787,12 @@
   text-transform: none;
 }
 
-/* ── Between pages: the page fades through, the bar of tools stays ───────── */
-/* (Only the pages with the bar ask for it: tab-bar.tsx. Sign-in, setup and the lock go
-   straight to the next page.) */
-.sketchbook .tabbar {
-  view-transition-name: tabbar;
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 180ms;
-  animation-timing-function: var(--ui-ease, ease-out);
-}
 @media (prefers-reduced-motion: reduce) {
-  .sketchbook .doors a,
+  .sketchbook .doors li,
   .sketchbook .keypad button {
     transition: none;
   }
-  .sketchbook .doors a:active,
+  .sketchbook .doors li:has(a:active),
   .sketchbook .keypad button:active {
     transform: none;
   }

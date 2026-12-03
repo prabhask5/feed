@@ -38,6 +38,12 @@ worker.addEventListener("activate", (event) => {
       for (const name of await caches.keys()) {
         if (name.startsWith("feed-") && name !== CACHE) await caches.delete(name);
       }
+      // The pages open now are served from here from now on. Without it the page that
+      // installed this worker went past it for as long as it was open, and with no network
+      // could not fetch the code of a screen it had not opened yet (Settings, on a first
+      // launch). Taking them is safe: this edition becomes active only once no page of an
+      // older one is open (there is no skipWaiting), so a page open now is of this edition.
+      await worker.clients.claim();
       // The rest of the art is fetched once the app is running, never on the way in.
       const cache = await caches.open(CACHE);
       await Promise.allSettled(

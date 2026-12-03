@@ -72,7 +72,13 @@ export function Home() {
     const start = () => {
       if (wanted) stopSync = startSync();
     };
-    const never = atRest(start);
+    const never = atRest(() => {
+      start();
+      // Settings and the trash are a press of the bar away, with or without a network: their
+      // code is fetched now, while nothing else is happening, and kept.
+      void import("./settings");
+      void import("./trash");
+    });
     return () => {
       wanted = false;
       stop?.();
