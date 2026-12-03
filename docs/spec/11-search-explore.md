@@ -55,7 +55,7 @@ Drawn as a page of tabs or a little cabinet of drawers in the approved direction
 
 - **On this day**: today's date in each earlier year that has thoughts, the most recent year first. On the journal's page, when the note has nothing else to say, it is offered ("on this day, 2 years ago") with a `×` that puts it away for the day. It is looked for when the page is at rest and takes room that was already there.
 - **Riffle**: a day is drawn with a weight of its thoughts times its age in years (and one), then a thought of that day. Nothing records which thoughts have been looked at again, so "less-revisited" is not part of the weight. `riffle again`; `show me that day` opens the journal at that day; `shake to riffle` asks the phone for its motion from that button and riffles on a shake. A seed in the address (`&seed=7`) draws the same thought each time, which is how it is tested.
-- **Places**: the baked coastline and a pin for each of the owner's places that has coordinates, sized by its thoughts; `4×`, `16×` and `64× nearer` bring the map in about the place that is open (or the one with the most thoughts). A place's thoughts are listed in the order of time. Nothing is fetched to draw the map. A street-level drawing is not attempted: nearer is the same coastline, larger.
+- **Places**: the baked coastline and a pin for each of the owner's places that has coordinates, sized by its thoughts; `4×`, `16×` and `64× nearer` bring the map in about the place that is open (or the one with the most thoughts). A place's thoughts are listed in the order of time. Nothing is fetched to draw the map. Nearer than the world the map also names the largest towns in view (twelve at most, none so near a larger one that their names would run together), each a pencil dot and a hand-lettered name, read in the places worker from the list of towns the device already has (`Places.within`). A street-level drawing is not attempted: there are no roads or rivers, and the coastline is the same one, larger.
 - **The clock**: the dial of the hours every thought was written in; an hour's chip lists what was written in that hour (forty, and a way to all of them in search); and the week, a column for each day.
 - **The index**: every tag and every place by the alphabet. A name is a search for it; each day beside it (the first seven and the last) opens the journal at that day.
 - **Word lens**: a word's count, a pencil line of how often it came month by month, its first and last thoughts, and the month it came most with a few of that month's thoughts.
@@ -64,7 +64,7 @@ Drawn as a page of tabs or a little cabinet of drawers in the approved direction
 - **Echoes**, from `echoes` on a thought's sheet: other thoughts with one of its three longest words, at its place, and in its hour.
 - **Constellation** comes with meaning (spec 14).
 - **Opening the journal at a day**: a doorway leaves the day in the session's storage (`fd-jump`) and opens the journal, which goes to that day's heading and brings its first thought to the top of the window until it stays there.
-- **Not built:** visual baselines of the doorways and of the real search screen (the journal's own screens have none yet; the design's screens do), and a map nearer than the coastline.
+- **Not built:** roads, rivers and a finer coastline on the map: they would need map data fetched from a third party, or tens of megabytes of it bundled.
 
 ## Acceptance criteria
 

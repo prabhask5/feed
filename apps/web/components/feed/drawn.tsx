@@ -2,7 +2,7 @@
 
 // A sketch as it is shown (spec 09): the outlines of its strokes as SVG, each in one of the
 // five inks, which have a night value of their own. Never a live canvas.
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import { type Drawing, replay, SHEET, type Stroke, strokePath, TOOL_LOOK } from "@feed/ink";
 import { drawingOf, sketchOf } from "@/lib/client/sketches";
 
@@ -14,6 +14,8 @@ export const DrawingArt = memo(function DrawingArt({
   drawing: Drawing;
   label?: string;
 }) {
+  const id = useId();
+  const grained = drawing.paths.some((path) => path.grain);
   return (
     <svg
       className="drawn"
@@ -23,11 +25,24 @@ export const DrawingArt = memo(function DrawingArt({
       aria-label={label}
       focusable="false"
     >
+      {/* Graphite's grain (spec 09): the baked mask, laid over the pencil's strokes as a
+          tile. A mask and not a filter: it is rastered with the drawing, once. */}
+      {grained && (
+        <defs>
+          <pattern id={`${id}g`} width="256" height="256" patternUnits="userSpaceOnUse">
+            <image href="/art/mask/grain.webp" width="256" height="256" />
+          </pattern>
+          <mask id={`${id}m`} style={{ maskType: "alpha" }}>
+            <rect width={drawing.width} height={drawing.height} fill={`url(#${id}g)`} />
+          </mask>
+        </defs>
+      )}
       {drawing.paths.map((path, i) => (
         <path
           key={i}
           d={path.d}
           opacity={path.opacity === 1 ? undefined : path.opacity}
+          mask={path.grain ? `url(#${id}m)` : undefined}
           style={{ fill: `var(--sketch-${path.ink})` }}
         />
       ))}

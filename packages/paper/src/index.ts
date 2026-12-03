@@ -7,6 +7,7 @@ export * from "./lettering.ts";
 export * from "./ornaments.ts";
 export * from "./scraps.ts";
 export * from "./shapes.ts";
+export * from "./slips.ts";
 export * from "./sky.ts";
 export * from "./stamps.ts";
 export * from "./stroke.ts";

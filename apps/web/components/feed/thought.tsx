@@ -14,10 +14,13 @@ import {
 import { temperature } from "@feed/shared/weather";
 import { type Thought } from "@feed/shared";
 import { tagSpans } from "@feed/shared/tags";
-import { Doodle, Ink, Moon, once, prepareDoodle } from "@/components/paper/ink";
+import { Doodle, dressSlips, Ink, Moon, once, prepareDoodle } from "@/components/paper/ink";
 import { cityOf, clockTime, count, dayTitle, MONTHS, stampDate } from "@/lib/demo/words";
 import { LOOK } from "@/lib/look";
 import { prepareSketch, SketchArt } from "./sketch";
+
+// Wherever a thought is drawn, a slip or a thread may be: their shapes are made once, here.
+dressSlips();
 
 /** Doodles that suit a margin: the small, quiet ones. */
 const MARGIN = ORNAMENTS.filter(

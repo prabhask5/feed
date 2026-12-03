@@ -16,6 +16,7 @@ import {
   outlinePath,
   type Point,
   pressureOf,
+  tiltOf,
   quantize,
   quantizeSize,
   SHEET,
@@ -167,7 +168,8 @@ export function SketchPad({ onChange }: { onChange: (sketch: Sketch | undefined)
     const speed = before
       ? Math.hypot(x - before[0], y - before[1]) / Math.max(1, t - before[3])
       : 0;
-    return quantize(x, y, pressureOf(kind, event.pressure, speed), t);
+    const lean = tiltOf(event.tiltX, event.tiltY);
+    return quantize(x, y, pressureOf(kind, event.pressure, speed, lean), t);
   };
 
   /** The stroke in hand, drawn again from its points and from where the pointer is about to be. */

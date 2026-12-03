@@ -100,4 +100,20 @@ describe("the name of a spot", () => {
       expect(quickest, `${spot.lat}, ${spot.lng}`).toBeLessThan(2);
     }
   });
+
+  it("names the largest towns of a box, as a map of it would", () => {
+    // About London, a degree each way: London first, and nothing from outside the box.
+    const towns = places.within(51, -1, 52, 1, 8);
+    expect(towns).toHaveLength(8);
+    expect(towns[0]!.name).toBe("London");
+    expect(towns.every((t) => t.lat >= 51 && t.lat <= 52 && t.lng >= -1 && t.lng <= 1)).toBe(true);
+    expect(towns.map((t) => t.size)).toEqual([...towns.map((t) => t.size)].sort((a, b) => b - a));
+    // A box across the antimeridian: Fiji's side and Tonga's.
+    const pacific = places.within(-22, 176, -14, -173, 40);
+    expect(pacific.some((t) => t.lng > 176)).toBe(true);
+    expect(pacific.some((t) => t.lng < -173)).toBe(true);
+    expect(pacific.every((t) => t.lng > 176 || t.lng < -173)).toBe(true);
+    // The middle of the ocean names nothing.
+    expect(places.within(-45, -130, -40, -125, 5)).toEqual([]);
+  });
 });

@@ -20,6 +20,7 @@ import {
   History,
   InputFilter,
   pressureOf,
+  tiltOf,
   replay,
   REPLAY_CAP_MS,
 } from "@feed/ink";
@@ -190,6 +191,10 @@ describe("the shape of a stroke", () => {
           ? [1000, 750]
           : [750, 1000],
     );
+    // Graphite is marked as such, for its grain; the pen and the marker are not.
+    expect(drawn.paths.map((p) => p.grain === true)).toEqual(
+      sketch.strokes.filter((s) => s.points.length > 0).map((s) => s.tool === "pencil"),
+    );
     expect(drawn.paths.map((p) => p.ink)).toEqual(
       sketch.strokes.filter((s) => s.points.length > 0).map((s) => s.ink),
     );
@@ -218,6 +223,17 @@ describe("what the pad makes of a pointer", () => {
   it("a pen says how hard it presses; a finger presses lighter the faster it moves", () => {
     expect(pressureOf("pen", 0.37, 5)).toBe(0.37);
     expect(pressureOf("pen", 1.4, 0)).toBe(1);
+    // A pen held low draws broader: nothing up to twenty degrees, half as much again by seventy.
+    expect(pressureOf("pen", 0.4, 0, 20)).toBe(0.4);
+    expect(pressureOf("pen", 0.4, 0, 45)).toBeCloseTo(0.5, 5);
+    expect(pressureOf("pen", 0.4, 0, 70)).toBeCloseTo(0.6, 5);
+    expect(pressureOf("pen", 0.4, 0, 90)).toBeCloseTo(0.6, 5);
+    expect(pressureOf("pen", 0.9, 0, 80)).toBe(1);
+    expect(tiltOf(30, 40)).toBe(50);
+    expect(tiltOf(90, 90)).toBe(90);
+    expect(tiltOf(Number.NaN, 0)).toBe(0);
+    // A finger has no lean.
+    expect(pressureOf("touch", 0, 0, 80)).toBe(pressureOf("touch", 0, 0));
     const [slow, quick, fast] = [
       pressureOf("touch", 0.5, 0),
       pressureOf("touch", 0.5, 1.5),

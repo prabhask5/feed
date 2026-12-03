@@ -59,7 +59,8 @@ export interface Drawing {
   aspect: Aspect;
   width: number;
   height: number;
-  paths: { d: string; ink: number; opacity: number }[];
+  /** `grain`: drawn in graphite, whose grain shows the paper through it. */
+  paths: { d: string; ink: number; opacity: number; grain?: true }[];
 }
 
 export function drawing(sketch: Sketch): Drawing {
@@ -73,6 +74,7 @@ export function drawing(sketch: Sketch): Drawing {
         d: strokePath(stroke),
         ink: stroke.ink,
         opacity: TOOL_LOOK[stroke.tool].opacity,
+        ...(stroke.tool === "pencil" ? { grain: true as const } : {}),
       }))
       .filter((path) => path.d !== ""),
   };

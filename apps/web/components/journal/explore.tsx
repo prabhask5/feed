@@ -5,7 +5,17 @@
 // the search index in its worker. One page holds them all, and the address says which.
 import Link from "next/link";
 import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
-import { bars, coastline, dial, ellipse, hash, mapHeight, project, trend } from "@feed/paper";
+import {
+  bars,
+  coastline,
+  dial,
+  ellipse,
+  hash,
+  mapHeight,
+  project,
+  trend,
+  unproject,
+} from "@feed/paper";
 import type { PlaceRow, ThoughtRow } from "@feed/local";
 import type { Thought } from "@feed/shared";
 import { tokens } from "@feed/shared/search/fold";
@@ -14,7 +24,7 @@ import { Drawn } from "@/components/feed/drawn";
 import { StampMark, ThoughtEntry } from "@/components/feed/thought";
 import { Ink, once } from "@/components/paper/ink";
 import { answerLine } from "@/lib/client/answers";
-import { onThisDay, riffle, threads, today } from "@/lib/client/explore";
+import { onThisDay, riffle, threads, today, townsIn } from "@/lib/client/explore";
 import { journal } from "@/lib/client/journal";
 import { knownPlaceNames, placeNames } from "@/lib/client/place-names";
 import { contentsOf, searchFor, whenFor } from "@/lib/client/search";
@@ -251,6 +261,26 @@ function Places() {
           w,
           h,
         ];
+  // Nearer than the world, the map names the largest towns in view (spec 11): from the list
+  // of towns the device already has for naming places. Nothing is asked of anyone.
+  const [x0, y0, bw, bh] = box as [number, number, number, number];
+  const towns = useRead(async () => {
+    if (zoom === 1) return [];
+    const [north, west] = unproject(x0, y0, width);
+    const [south, east] = unproject(x0 + bw, y0 + bh, width);
+    // The largest first, and none so near a larger one that their names would run together.
+    const kept: { name: string; lat: number; lng: number; at: readonly [number, number] }[] = [];
+    for (const town of await townsIn([south, west, north, east], 60)) {
+      const at = project(town.lat, town.lng, width);
+      const crowded = kept.some(
+        (other) => Math.hypot(other.at[0] - at[0], (other.at[1] - at[1]) * 2.5) < bw / 5,
+      );
+      if (crowded) continue;
+      kept.push({ ...town, at });
+      if (kept.length === 12) break;
+    }
+    return kept;
+  }, `${zoom}|${x0}|${y0}`);
   return (
     <>
       <div className="explore-keys">
@@ -275,6 +305,18 @@ function Places() {
           strokeWidth={2.6 / Math.sqrt(zoom)}
         >
           <path className="coast" d={coast} />
+          {towns?.map((town) => {
+            const [x, y] = project(town.lat, town.lng, width);
+            const r = 2.4 / Math.sqrt(zoom) / Math.sqrt(zoom / 4);
+            return (
+              <g key={`${town.name}|${town.lat}`} className="map-town">
+                <circle cx={x} cy={y} r={r} />
+                <text x={x + r * 2.2} y={y + r} fontSize={(30 / zoom) * 0.9}>
+                  {town.name}
+                </text>
+              </g>
+            );
+          })}
           {pinned.map(({ place, n }) => {
             const [x, y] = project(place.lat as number, place.lng as number, width);
             const r = (5 + Math.sqrt(n) * 0.55) / Math.sqrt(zoom);
