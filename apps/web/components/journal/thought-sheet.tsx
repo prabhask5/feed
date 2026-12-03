@@ -378,7 +378,7 @@ export function ThoughtSheet({
             {!row.deleted_at && (
               <>
                 <button type="button" className="chip" onClick={() => setEditing(true)}>
-                  <Doodle name="pencil" seed={7} tool="ink" size={22} />
+                  <Doodle name="pencil" seed={7} tool="ink" size={24} weight={5} />
                   edit
                 </button>
                 <button
@@ -386,20 +386,20 @@ export function ThoughtSheet({
                   className="chip"
                   onClick={() => void act((store) => store.pinThought(id, !row.pinned))}
                 >
-                  <Doodle name="push-pin" seed={7} tool="ink" size={22} />
+                  <Doodle name="push-pin" seed={7} tool="ink" size={24} weight={5} />
                   {row.pinned ? "unpin" : "pin"}
                 </button>
               </>
             )}
             {!row.deleted_at && (
               <button type="button" className="chip" onClick={() => onReply(row)}>
-                <Doodle name="curved-arrow" seed={7} tool="ink" size={22} />
+                <Doodle name="curved-arrow" seed={7} tool="ink" size={24} weight={5} />
                 reply
               </button>
             )}
             {!row.deleted_at && (
               <a className="chip" href={`/explore?door=echoes&of=${id}`}>
-                <Doodle name="waves" seed={7} tool="ink" size={22} />
+                <Doodle name="waves" seed={7} tool="ink" size={24} weight={5} />
                 echoes
               </a>
             )}
@@ -411,7 +411,7 @@ export function ThoughtSheet({
                 onClick={() => setReplaying((on) => !on)}
               >
                 {/* Both wordings take their room, so the row does not move when one gives way to the other. */}
-                <Doodle name="loop-arrow" seed={7} tool="ink" size={22} />
+                <Doodle name="loop-arrow" seed={7} tool="ink" size={24} weight={5} />
                 <span aria-hidden="true" data-shown={!replaying}>
                   watch it drawn
                 </span>
@@ -438,7 +438,7 @@ export function ThoughtSheet({
                     })()
                   }
                 >
-                  <Doodle name="down-arrow" seed={7} tool="ink" size={22} />
+                  <Doodle name="down-arrow" seed={7} tool="ink" size={24} weight={5} />
                   {format}
                 </button>
               ))}
@@ -452,7 +452,7 @@ export function ThoughtSheet({
                 )
               }
             >
-              <Doodle name="note" seed={7} tool="ink" size={22} />
+              <Doodle name="note" seed={7} tool="ink" size={24} weight={5} />
               copy
             </button>
             {row.deleted_at ? (
@@ -461,7 +461,7 @@ export function ThoughtSheet({
                 className="chip"
                 onClick={() => void act((store) => store.restoreThought(id))}
               >
-                <Doodle name="curved-arrow" seed={7} tool="ink" size={22} />
+                <Doodle name="curved-arrow" seed={7} tool="ink" size={24} weight={5} />
                 take out of the trash
               </button>
             ) : (
@@ -475,7 +475,7 @@ export function ThoughtSheet({
                   })
                 }
               >
-                <Doodle name="eraser" seed={7} tool="ink" size={22} />
+                <Doodle name="eraser" seed={7} tool="ink" size={24} weight={5} />
                 throw away
               </button>
             )}

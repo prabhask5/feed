@@ -169,6 +169,11 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
       page.getByRole("dialog", { name: "A thought" }).getByRole("list", { name: "Its thread" }),
     ).toBeVisible();
   },
+  // The doorways themselves: a grid of cards, each with its drawing.
+  explore: async (page) => {
+    await page.goto("/explore", SECOND);
+    await expect(page.locator(".doors li")).toHaveCount(8, LONG);
+  },
   "door-today": door("today", (page) =>
     expect(page.locator(".explore .thought")).toHaveCount(2, LONG),
   ),

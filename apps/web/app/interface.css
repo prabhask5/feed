@@ -160,6 +160,7 @@
 }
 .sketchbook .chip[aria-pressed="true"],
 .sketchbook .chip[aria-expanded="true"] {
+  text-decoration: none;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);
   font-weight: 600;
@@ -616,6 +617,11 @@
 .sketchbook .search .search-chips .chip {
   flex: none;
   white-space: nowrap;
+  background: var(--fill);
+}
+.sketchbook .search .search-chips .chip[aria-pressed="true"],
+.sketchbook .search .search-chips .chip[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .sketchbook .search .search-chips[aria-label="Order"] {
   gap: 0;
@@ -699,6 +705,7 @@
 }
 .sketchbook .thought-sheet .sheet-keys .chip .ink {
   flex: none;
+  color: var(--ink);
 }
 .sketchbook .thought-sheet .place-line .chip {
   font-size: 14px;
@@ -828,4 +835,12 @@
   margin: 0;
   font: 400 15px/20px var(--ui-font);
   color: var(--graphite);
+}
+
+/* A chosen choice is raised on its track, and is not ringed in pencil as well. */
+.sketchbook .settings .setting[role="group"] .chip::before,
+.sketchbook .settings .setting[role="group"] .chip::after,
+.sketchbook .search .search-chips[aria-label="Order"] .chip::before,
+.sketchbook .search .search-chips[aria-label="Order"] .chip::after {
+  display: none;
 }
