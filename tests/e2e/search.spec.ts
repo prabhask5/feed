@@ -117,6 +117,76 @@ test("a year's bar, the filter chips and the order each change what is asked", a
   await expect(page.getByRole("dialog", { name: "A thought" })).toContainText("A quiet morning");
 });
 
+test("the filters that take a value have controls of their own: a place, the time of day, the sky, dates", async ({
+  page,
+}) => {
+  // Two of the thoughts were written at a place, one of them in the rain.
+  await db.query(
+    `insert into fd_places (id, user_id, name, lat, lng, source)
+     select '0195f000-0000-7000-8000-00000000a001', id, 'The old yard', 51.5, -0.12, 'owner' from auth.users where email = 'owner@feed.local'`,
+  );
+  await db.query(
+    `update fd_thoughts set place_id = '0195f000-0000-7000-8000-00000000a001', lat = 51.5, lng = -0.12 where body like 'Rain on%' or body like 'Letters%'`,
+  );
+  await db.query(
+    `update fd_thoughts set weather = '{"kind":"rain","temp_c":9}'::jsonb where body like 'Rain on%'`,
+  );
+  await open(page);
+  const more = page.getByRole("button", { name: "more", exact: true });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.click();
+  // The owner's places, by name.
+  const yard = page
+    .getByRole("group", { name: "Place" })
+    .getByRole("button", { name: "The old yard" });
+  await yard.click();
+  await expect(field(page)).toHaveValue('at:"The old yard"');
+  await expect(yard).toHaveAttribute("aria-pressed", "true");
+  await expect(found(page)).toHaveText("2 thoughts found");
+  // Narrowed by the sky; one of a kind at a time.
+  const weather = page.getByRole("group", { name: "Weather" });
+  await weather.getByRole("button", { name: "snow" }).click();
+  await expect(found(page)).toHaveText("0 thoughts found");
+  await weather.getByRole("button", { name: "rain" }).click();
+  await expect(field(page)).toHaveValue('at:"The old yard" weather:rain');
+  await expect(weather.getByRole("button", { name: "snow" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(found(page)).toHaveText("1 thought found");
+  // Pressed again, a filter is taken out.
+  await weather.getByRole("button", { name: "rain" }).click();
+  await yard.click();
+  await expect(field(page)).toHaveValue("");
+  // The time of day, round midnight; and what is typed is shown on the controls.
+  await page
+    .getByRole("group", { name: "Time of day" })
+    .getByRole("button", { name: "night hours" })
+    .click();
+  await expect(field(page)).toHaveValue("hour:22-4");
+  await expect(found(page)).toHaveText("1 thought found");
+  await expect(results(page).locator(".body")).toHaveText([
+    "Letters to write; the garden can wait.",
+  ]);
+  await field(page).fill("hour:5-11");
+  await expect(
+    page.getByRole("group", { name: "Time of day" }).getByRole("button", { name: "morning" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(found(page)).toHaveText("3 thoughts found");
+  // Dates: after one day and before another.
+  await field(page).fill("");
+  await page.getByLabel("After this day").fill("2024-12-31");
+  await expect(field(page)).toHaveValue("after:2024-12-31");
+  await expect(found(page)).toHaveText("4 thoughts found");
+  await page.getByLabel("Before this day").fill("2026-01-01");
+  await expect(field(page)).toHaveValue("after:2024-12-31 before:2026-01-01");
+  await expect(found(page)).toHaveText("2 thoughts found");
+  await page.getByLabel("After this day").fill("");
+  await expect(field(page)).toHaveValue("before:2026-01-01");
+  await page.getByRole("button", { name: "fewer" }).click();
+  await expect(page.getByRole("group", { name: "Weather" })).toHaveCount(0);
+});
+
 test("the index is made once and read back after; it learns what is written, and works with the network off", async ({
   page,
   context,

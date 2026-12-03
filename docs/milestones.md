@@ -104,7 +104,7 @@ Specs: 10
 
 Specs: 11
 
-- [x] Query worker, incremental persisted index, query language, highlighted results with the year histogram, budgets (`tests/unit/search.test.ts`, `tests/unit/keeper.test.ts`, `tests/e2e/search.spec.ts`, `tests/perf/search.spec.ts`; drawn controls for five of the filters are not built)
+- [x] Query worker, incremental persisted index, query language, highlighted results with the year histogram, budgets (`tests/unit/search.test.ts`, `tests/unit/keeper.test.ts`, `tests/e2e/search.spec.ts`, `tests/perf/search.spec.ts`)
 - [x] On this day (and its feed note), riffle, places map with baked pencil coastlines, the clock, the index, word lens, sketchbook, threads, echoes (without meaning) (`tests/e2e/explore.spec.ts`, one test for each doorway, in every browser; `tests/unit/search.test.ts` for the counting. Constellation is M11; visual baselines of the doorways are not made)
 - [x] Offline suite covers all of it (`tests/offline/journal.spec.ts`)
 - [x] Cleanup pass
