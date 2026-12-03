@@ -160,13 +160,17 @@ test.describe("insets", () => {
         const add = () => {
           const style = document.createElement("style");
           style.textContent =
-            ":root { --inset-top: 59px !important; --inset-bottom: 34px !important; } .scrubber:not(:focus-visible) { visibility: hidden !important; }";
+            ":root { --inset-top: 59px !important; --inset-bottom: 34px !important; }";
           document.head.append(style);
         };
         if (document.head) add();
         else document.addEventListener("DOMContentLoaded", add, { once: true });
       });
       await open(page);
+      // The scrubber is hidden for the picture once the screen is open (a screen may use it).
+      await page.addStyleTag({
+        content: ".scrubber:not(:focus-visible) { visibility: hidden !important; }",
+      });
       await settle(page);
       // Nothing that is written or pressed is under the island or the home indicator.
       const under = await page.evaluate(() => {
