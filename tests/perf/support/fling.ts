@@ -50,15 +50,20 @@ export async function measureFling(page: Page): Promise<Fling> {
   let again = 0;
   for (;;) {
     const fling = await measureOnce(page);
-    if (fling.withheld === 0 || again === 2)
+    if (fling.withheld === 0 || again === 2) {
+      if (fling.dead)
+        throw new Error(
+          "Three times in a row the browser gave the page no frames: nothing was measured.",
+        );
       return { ...fling, withheld: again + (fling.withheld ? 1 : 0) };
+    }
     again++;
     await page.evaluate(() => scrollTo(0, 0));
     await page.waitForTimeout(1500);
   }
 }
 
-async function measureOnce(page: Page): Promise<Fling> {
+async function measureOnce(page: Page): Promise<Fling & { dead: boolean }> {
   // A page at rest is still given a frame now and then, at the browser's own idle beat. Those
   // beats also fall between the frames of a fling, and are not frames that took long to make.
   const beat = await page.evaluate(
@@ -73,6 +78,9 @@ async function measureOnce(page: Page): Promise<Fling> {
           else resolve(gaps.sort((a, b) => a - b)[20] as number);
         };
         requestAnimationFrame(step);
+        // By the clock, should no frames come: a timer still runs when frames do not. (On a
+        // hosted runner a fling once waited two and a half minutes for a frame.)
+        setTimeout(() => resolve(-1), 5000);
       }),
   );
   const fling = await page.evaluate(
@@ -85,6 +93,7 @@ async function measureOnce(page: Page): Promise<Fling> {
         shift: number;
         travelled: number;
         moved: string[];
+        dead: boolean;
       }>((resolve) => {
         const intervals: number[] = [];
         const frames: { at: number; ms: number }[] = [];
@@ -139,31 +148,38 @@ async function measureOnce(page: Page): Promise<Fling> {
           });
           if (!covered || waiting) blank++;
           if (now - started < 10_000) requestAnimationFrame(step);
-          else
-            resolve({
-              intervals: intervals.slice(1),
-              frames: frames.slice(1),
-              blank,
-              longTasks,
-              shift,
-              travelled: scrollY - from,
-              moved,
-            });
+          else finish(false);
         };
+        const finish = (dead: boolean) =>
+          resolve({
+            intervals: intervals.slice(1),
+            frames: frames.slice(1),
+            blank,
+            longTasks,
+            shift,
+            travelled: scrollY - from,
+            moved,
+            dead,
+          });
         requestAnimationFrame(step);
+        // By the clock, should the frames stop coming.
+        setTimeout(() => finish(true), 16_000);
       }),
   );
   const made = fling.intervals.filter((ms) => Math.abs(ms - beat) > 2.5);
   const longTaskMs = fling.longTasks.map((task) => task.ms);
   const sorted = [...made].sort((a, b) => a - b);
+  const dead = beat < 0 || fling.dead;
   return {
+    dead,
     idleBeatMs: Number(beat.toFixed(1)),
     frames: sorted.length,
-    p95Ms: Number((sorted[Math.floor(sorted.length * 0.95)] as number).toFixed(1)),
-    maxMs: Number((sorted.at(-1) as number).toFixed(1)),
+    p95Ms: Number((sorted[Math.floor(sorted.length * 0.95)] ?? 0).toFixed(1)),
+    maxMs: Number((sorted.at(-1) ?? 0).toFixed(1)),
     blank: fling.blank,
     longestTaskMs: Math.max(0, ...longTaskMs),
-    withheld: withheld(fling.frames, fling.longTasks),
+    // No frames at rest, or a fling ended by the clock: withheld, whatever the frames say.
+    withheld: dead ? 1 : withheld(fling.frames, fling.longTasks),
     shift: Number(fling.shift.toFixed(4)),
     moved: [...new Set(fling.moved)],
     travelled: Math.round(fling.travelled),

@@ -4,7 +4,15 @@
 // of each; only the rows near the window are in the DOM, inside a spacer as tall as the whole
 // feed. What the browser then measures of a rendered row replaces the worker's figure, and a
 // change above the window is taken up by scrolling, so that nothing on screen moves.
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  startTransition,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { type Thought } from "@feed/shared";
 import { atRest } from "@/lib/client/rest";
 import {
@@ -129,6 +137,12 @@ export function useFeed(
     held: undefined as RowsMessage | undefined,
     /** Until when a change is taken to be the owner's own. */
     ownUntil: 0,
+    /**
+     * A day written on here that the feed did not have yet, and until when its rows are
+     * waited for. The worker's next rows naming that day are this page's own writing, however
+     * long a slow machine takes to send them (a second and a half was not always enough).
+     */
+    owed: undefined as { day: number; until: number } | undefined,
     /** New rows have been taken and are about to be drawn. */
     adopted: false,
   });
@@ -315,15 +329,25 @@ export function useFeed(
       s.measured = measured;
       s.held = undefined;
       setWaiting(0);
-      setRows(fresh);
-      setPinned(data.pinned);
+      // The very first rows are drawn as a transition: there is nothing on the page for them
+      // to disagree with, and React may then draw them a few milliseconds at a time. Drawn
+      // in one go they were a single task of fifty to seventy milliseconds on a slow machine,
+      // just after the page had loaded (CLAUDE.md §5).
+      const first = !old || old.kinds.length === 0;
+      const draw = () => {
+        setRows(fresh);
+        setPinned(data.pinned);
+        if (first) look();
+      };
+      if (first) startTransition(draw);
+      else draw();
       // Everything was counted again (no days are named): if there are fewer thoughts than
       // there were, one has gone for good somewhere and what was read of the days is stale.
       // (A first sync counts again at every page, and only ever adds: nothing is read again.)
       const fewer =
         old !== undefined && data.changed === null && thoughtsIn(fresh) < thoughtsIn(old);
       onChange.current?.(old && !fewer ? (data.changed ?? []) : null);
-      look();
+      if (!first) look();
     },
     [look, mark, position],
   );
@@ -348,7 +372,13 @@ export function useFeed(
         s.held = data;
         setWaiting(Math.max(1, data.changed?.length ?? 1));
       };
-      if (!old || old.kinds.length === 0 || Date.now() < s.ownUntil) return adopt(data);
+      const owed = s.owed;
+      const mine =
+        owed !== undefined &&
+        Date.now() < owed.until &&
+        (data.changed === null || data.changed === undefined || data.changed.includes(owed.day));
+      if (mine) s.owed = undefined;
+      if (!old || old.kinds.length === 0 || mine || Date.now() < s.ownUntil) return adopt(data);
       const moved = wouldMove(old, data, s.offsets, position());
       if (moved === false) return adopt(data);
       if (moved === true || !unmoved.current) return hold();
@@ -380,6 +410,7 @@ export function useFeed(
         // The day is not in the feed yet. Its heading, and whatever rule belongs above the
         // day before, are the worker's to make; what it sends next is this thought's.
         s.ownUntil = Date.now() + 1500;
+        s.owed = { day, until: Date.now() + 30_000 };
         return;
       }
       const n = old.kinds.length;
