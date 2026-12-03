@@ -331,10 +331,16 @@
   background: none;
   color: inherit;
 }
+/* What a thought answers, on a slip torn from the earlier page (spec 13): a strip of the
+   paper a shade darker, straight where it was ruled and ragged where it was torn. It takes
+   exactly the room the line always took. */
 .sketchbook .answering {
   margin-bottom: 0;
-  padding-left: 0.75rem;
-  border-left: 2px solid color-mix(in srgb, var(--graphite) 55%, transparent);
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 0.7rem 0 calc(0.75rem + 2px);
+  background: color-mix(in srgb, var(--graphite) 11%, transparent);
+  clip-path: var(--torn, none);
   font-family: var(--font-hand);
   font-size: 1.05rem;
   color: var(--graphite);
@@ -1631,9 +1637,9 @@
 }
 /* A thread: its thoughts down a string. */
 .sketchbook .thread {
+  position: relative;
   margin: var(--line) 0 calc(var(--line) * 2);
-  padding-left: 0.9rem;
-  border-left: 2px dotted var(--graphite);
+  padding-left: calc(0.9rem + 2px);
 }
 
 /* ── The almanac (spec 12) ───────────────────────────────────────────────── */
@@ -1731,6 +1737,9 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  padding: 0 0.6rem;
+  background: color-mix(in srgb, var(--graphite) 11%, transparent);
+  clip-path: var(--torn, none);
 }
 .sketchbook .composer .answering-hint .leave {
   flex: none;
@@ -1739,10 +1748,23 @@
   font-size: inherit;
   line-height: inherit;
 }
+/* The thread that ties thoughts across the years (spec 13): one pencilled line, drawn once
+   by the toolkit and stretched down whatever it ties. */
+.sketchbook .thread-line::before,
+.sketchbook .thread::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 8px;
+  background: var(--graphite);
+  -webkit-mask: var(--thread, none) left top / 8px 100% no-repeat;
+  mask: var(--thread, none) left top / 8px 100% no-repeat;
+  opacity: 0.75;
+}
 .sketchbook .thread-line {
+  position: relative;
   margin: 0 0 var(--line);
-  padding: 0 0 0 0.9rem;
-  border-left: 2px dotted var(--graphite);
+  padding: 0 0 0 calc(0.9rem + 2px);
   list-style: none;
   font-family: var(--font-hand);
   font-size: 1.1rem;
@@ -1755,8 +1777,10 @@
 /* ── The prompt deck (spec 13) ───────────────────────────────────────────── */
 /* The card a thought was written under: fainter than what it answers, and no rule beside it. */
 .sketchbook .answering.prompted {
-  padding-left: 0;
-  border-left: 0;
+  width: auto;
+  padding: 0;
+  background: none;
+  clip-path: none;
   opacity: 0.75;
   overflow: hidden;
   text-overflow: ellipsis;

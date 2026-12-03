@@ -29,8 +29,16 @@ export class InputFilter {
  * else is given a pressure from its speed, in sketch units a millisecond: slow is firm,
  * fast is light, as a pencil is in a hand.
  */
-export function pressureOf(kind: PointerKind, reported: number, speed: number): number {
-  if (kind === "pen" && reported > 0) return Math.min(1, reported);
+/** How far a pen leans from upright, in degrees, from the two leans a pointer reports. */
+export const tiltOf = (tiltX: number, tiltY: number) =>
+  Math.min(90, Math.hypot(tiltX || 0, tiltY || 0));
+
+export function pressureOf(kind: PointerKind, reported: number, speed: number, tilt = 0): number {
+  // A pen held low draws with its side, and broader: up to half as much again, from twenty
+  // degrees off upright to seventy. The lean is kept as part of the pressure, so a sketch
+  // is written down as it always was.
+  if (kind === "pen" && reported > 0)
+    return Math.min(1, reported * (1 + 0.5 * Math.min(1, Math.max(0, (tilt - 20) / 50))));
   const light = Math.min(1, Math.max(0, speed) / 3);
   return 0.8 - 0.55 * light;
 }

@@ -56,6 +56,8 @@ const PRIMITIVES: Record<string, (seed: number) => string> = {
   tornEdges: (seed) => paper.tornEdges(seed, { top: 5, left: 3 }),
   stamp: (seed) => JSON.stringify(paper.stamp("ticket", 180, 24, seed)),
   bars: (seed) => JSON.stringify(paper.bars([1, 4, 2, 0], { width: 100, height: 40, seed })),
+  threadString: (seed) => paper.threadString(seed),
+  tornEdge: (seed) => paper.tornEdge(seed),
   trend: (seed) => paper.trend([1, 4, 2, 0], { width: 100, height: 40, seed }),
   heat: (seed) => JSON.stringify(paper.heat([0, 1, 2, 3, 4, -1], { columns: 3, cell: 10, seed })),
   dial: (seed) => JSON.stringify(paper.dial([1, 0, 3, 2], { size: 100, seed })),
@@ -218,5 +220,24 @@ describe("baked paper and textures", () => {
     // The same every time, and no column named is the chart as it always was.
     expect(paper.bars([3, 4, 2], { width: 120, height: 60, seed: 5, open: 2 })).toEqual(open);
     expect(paper.bars([3, 4, 2], { width: 120, height: 60, seed: 5, open: -1 })).toEqual(whole);
+  });
+
+  it("a torn slip is straight where it was ruled and ragged where it was torn; a thread wanders and arrives", () => {
+    const torn = paper.tornEdge(23);
+    expect(torn).toBe(paper.tornEdge(23));
+    expect(torn).not.toBe(paper.tornEdge(24));
+    expect(torn.startsWith("polygon(0 0, 100% 0, ")).toBe(true);
+    // The tear is never deeper than four pixels, whatever the slip's size.
+    const depths = [...torn.matchAll(/100% - ([\d.]+)px/g)].map((found) => Number(found[1]));
+    expect(depths.length).toBeGreaterThan(8);
+    expect(Math.max(...depths)).toBeLessThanOrEqual(4);
+    const thread = paper.threadString(41);
+    expect(thread).toBe(paper.threadString(41));
+    expect(thread).toMatch(/^M[\d.]+ 0(C[\d. -]+)+$/);
+    // It ends at the foot of its box and never leaves it sideways.
+    expect(thread.trim().endsWith(" 100")).toBe(true);
+    const xs = [...thread.matchAll(/([\d.-]+) [\d.-]+/g)].map((found) => Number(found[1]));
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(8);
   });
 });

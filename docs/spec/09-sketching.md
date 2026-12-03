@@ -37,7 +37,8 @@ A quick doodle is a thought too. Sketching must feel like a good pencil on good 
 - **Writing down** is done in the worker (`workers/ink.worker.ts`) when the thought is stamped.
 - **Replay** (`packages/ink/src/replay.ts`). The thought's sheet offers `watch it drawn`: the strokes appear at the pace they were drawn, pauses and all, or, when the drawing took more than eight seconds, that many times faster so that it takes eight. It can be stopped, and is not offered when the owner has asked for less motion.
 - **Saved as a picture.** A thought's sheet has `png` and `svg` beside `watch it drawn`: the drawing as the same SVG the export writes (`sketchSvg`), or that SVG drawn into a PNG three times the size of its sheet. Made on the device, from the strokes it already has (`lib/client/save-sketch.ts`, fetched when asked for). The API gives the SVG too (`GET /sketches/:id?format=svg`). Not checked on a real iPhone: what an installed app does with a file it is handed to save.
-- **Not built yet:** the pencil's grain and the pen's tilt.
+- **The pencil's grain.** A stroke of the pencil is marked as graphite in the drawing (`grain`), and wherever a sketch is shown its graphite is laid under the baked grain mask (`/art/mask/grain.webp`, tiled as an SVG pattern in a mask): the paper shows through it in specks. A mask, not a filter; it is rastered with the drawing. The pad shows the stroke plain while it is being drawn, and the saved SVG and PNG are plain too.
+- **The pen's lean.** A pen held low draws broader: from twenty degrees off upright to seventy the pressure it reports counts for up to half as much again (`pressureOf`, `tiltOf`). The lean is folded into the pressure that is kept, so the format of a sketch is unchanged and a sketch drawn again is the same. Not checked with a real Pencil.
 
 ## Acceptance criteria
 

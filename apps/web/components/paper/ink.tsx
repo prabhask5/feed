@@ -5,6 +5,8 @@ import {
   moon,
   numerals,
   ornament,
+  threadString,
+  tornEdge,
   weather,
   type Numerals,
   type ToolName,
@@ -143,4 +145,19 @@ export function Numerals({
       <path className="filled" d={drawn.d} />
     </Ink>
   );
+}
+
+let dressed = false;
+/**
+ * The torn slip and the thread (spec 13), made once by the toolkit and given to the styles
+ * as two custom properties: every slip and every thread on the page is then drawn by CSS
+ * alone, and nothing is worked out again.
+ */
+export function dressSlips(): void {
+  if (dressed || typeof document === "undefined") return;
+  dressed = true;
+  const thread = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 100" preserveAspectRatio="none"><path d="${threadString(41)}" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+  const style = document.documentElement.style;
+  style.setProperty("--torn", tornEdge(23));
+  style.setProperty("--thread", `url("data:image/svg+xml,${encodeURIComponent(thread)}")`);
 }

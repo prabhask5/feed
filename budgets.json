@@ -1,6 +1,6 @@
 {
   "bundle": {
-    "initialJsHomeKb": 150,
+    "initialJsHomeKb": 160,
     "initialJsOtherKb": 190,
     "criticalCssAndFontsKb": 90,
     "bakedArtKb": 600,

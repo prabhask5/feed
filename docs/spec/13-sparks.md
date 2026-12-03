@@ -30,7 +30,8 @@ Gentle ways to help thoughts happen. All optional, none of them nags, and none o
 - **On a thought's sheet** its thread is a short string: what it answers above, what answers it below, each a way to that thought. Whole threads are in explore (spec 11).
 - **Answer this** is under each thought of "On this day" and under the riffle's landing. It opens the journal with that thought being answered (`/?reply=<id>`; the address is put back to `/` at once).
 - **`/new?text=…`** opens the journal with those words in the composer, not stamped. They come before a draft that was kept. The address is read on the device and then put back to `/`.
-- **Not built yet:** the torn slip (the quotation is a line, not a drawn slip), and a drawn thread across years.
+- **The torn slip.** What a thought answers is on a slip: a strip of the paper a shade darker, straight along its top and left and ragged down its right and along its foot, in the feed and in the composer. Its outline is made once by the toolkit (`tornEdge` in `packages/paper/src/slips.ts`) and given to the styles as `--torn`; it takes exactly the room the line always took.
+- **The thread.** A thought's thread on its sheet, and each thread in explore, hangs from one pencilled line that wanders a little (`threadString`, given to the styles as a mask, `--thread`), in place of the dotted rule.
 
 ## As built: the prompt deck
 
