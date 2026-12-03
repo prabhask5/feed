@@ -94,7 +94,7 @@ test("after one launch online, the journal opens, reads, writes and locks with t
     ["index", "The index", ".index-part"],
     [`word&word=${mark}`, "Word lens", `[role=status]:has-text("is in 2 thoughts")`],
     ["sketches", "Sketchbook", ".sheet-said, .contact-sheet"],
-    ["threads", "Threads", ".sheet-said, .thread"],
+    ["threads", "Threads", ".empty, .thread"],
   ] as const) {
     const room = await context.newPage();
     await room.goto(`/explore?door=${door}`);
