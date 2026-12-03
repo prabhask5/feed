@@ -269,7 +269,7 @@ function Places() {
     const [north, west] = unproject(x0, y0, width);
     const [south, east] = unproject(x0 + bw, y0 + bh, width);
     // The largest first, and none so near a larger one that their names would run together.
-    const kept: { name: string; lat: number; lng: number; at: [number, number] }[] = [];
+    const kept: { name: string; lat: number; lng: number; at: readonly [number, number] }[] = [];
     for (const town of await townsIn([south, west, north, east], 60)) {
       const at = project(town.lat, town.lng, width);
       const crowded = kept.some(
