@@ -433,7 +433,13 @@ export class Store {
     if (!place) throw new Error("There is no such place on this device.");
     const before = await this.get(id);
     if (before?.place_id === placeId) return before;
-    const changes = { place_id: placeId, lat: place.lat, lng: place.lng, accuracy_m: null };
+    // A thought's coordinates are kept to five places, whatever the place's own are.
+    const changes = {
+      place_id: placeId,
+      lat: place.lat === null ? null : round5(place.lat),
+      lng: place.lng === null ? null : round5(place.lng),
+      accuracy_m: null,
+    };
     return this.change(
       id,
       (row) => ({ ...row, ...changes, revision: row.revision + (row.place_id === null ? 0 : 1) }),
