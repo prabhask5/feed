@@ -1,0 +1,436 @@
+/* The interface (spec 03, "clean where you touch, sketchbook where you look"). The controls
+   are plain ones: a bar of tools, buttons with a shape, switches, grouped rows, sheets that
+   rise from the foot of the page. The paper, the pencil and the paint are behind them and
+   in them, never in their way. Laid over sketchbook.css, which draws the page itself.
+
+   Sizes and motion are those people's hands already know: targets of 44 points, corners of
+   10 to 28, a press that gives a little, a sheet that settles in a fifth of a second. Only
+   `transform` and `opacity` ever move. */
+
+.sketchbook {
+  --ui-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-quick: 200ms;
+  --ui-smooth: 350ms;
+  --radius-chip: 10px;
+  --radius-button: 12px;
+  --radius-list: 16px;
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+  --radius-bar: 30px;
+  /* Paper lying on paper: a sheet a shade lighter than the page, a hairline, a soft shadow. */
+  --surface: color-mix(in srgb, var(--paper) 78%, #fff);
+  --surface-raised: color-mix(in srgb, var(--paper) 62%, #fff);
+  --hairline: color-mix(in srgb, var(--graphite) 22%, transparent);
+  --fill: color-mix(in srgb, var(--graphite) 9%, transparent);
+  --fill-strong: color-mix(in srgb, var(--graphite) 16%, transparent);
+  --lift: 0 1px 1px rgba(40, 30, 20, 0.05), 0 6px 20px rgba(40, 30, 20, 0.08);
+  --lift-high: 0 2px 4px rgba(40, 30, 20, 0.08), 0 18px 48px rgba(40, 30, 20, 0.2);
+}
+.sketchbook[data-theme="night"],
+:root[data-theme="night"] .sketchbook {
+  --surface: color-mix(in srgb, var(--paper) 86%, #fff);
+  --surface-raised: color-mix(in srgb, var(--paper) 80%, #fff);
+  --lift: 0 1px 1px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.45);
+  --lift-high: 0 2px 4px rgba(0, 0, 0, 0.5), 0 18px 48px rgba(0, 0, 0, 0.6);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="day"]) .sketchbook:not([data-theme="day"]) {
+    --surface: color-mix(in srgb, var(--paper) 86%, #fff);
+    --surface-raised: color-mix(in srgb, var(--paper) 80%, #fff);
+    --lift: 0 1px 1px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.45);
+    --lift-high: 0 2px 4px rgba(0, 0, 0, 0.5), 0 18px 48px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* ── The bar of tools ────────────────────────────────────────────────────── */
+.sketchbook .tabbar {
+  position: fixed;
+  z-index: 6;
+  inset: auto 12px max(10px, var(--inset-bottom)) 12px;
+  display: flex;
+  justify-content: space-around;
+  gap: 2px;
+  box-sizing: border-box;
+  max-width: 30rem;
+  height: 64px;
+  margin: 0 auto;
+  padding: 6px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-bar);
+  /* Paper, and not glass: nothing behind it is blurred while the feed scrolls under it. */
+  background: var(--surface-raised);
+  box-shadow: var(--lift-high);
+}
+.sketchbook .tab {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: var(--graphite);
+  font: 500 11px/13px var(--ui-font);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 100ms var(--ui-ease);
+}
+.sketchbook .tab:active {
+  transform: scale(0.94);
+}
+/* The page that is open: its tool sits on a wash of paint, and is in ink. */
+.sketchbook .tab[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sketchbook .tab[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--wash-1) 55%, transparent);
+  -webkit-mask: url("/art/mask/wash-0.webp") center / 100% 100% no-repeat;
+  mask: url("/art/mask/wash-0.webp") center / 100% 100% no-repeat;
+}
+.sketchbook .tab .ink {
+  display: block;
+}
+.sketchbook .tabbar ~ .book {
+  /* Room for the bar under the last line of the page. */
+  padding-bottom: calc(var(--inset-bottom) + 7rem);
+}
+@media (min-width: 60rem) {
+  .sketchbook .tabbar {
+    position: sticky;
+    inset: 2.5rem auto auto auto;
+    flex-direction: column;
+    align-self: flex-start;
+    justify-content: flex-start;
+    width: 84px;
+    height: auto;
+    margin: 0;
+    padding: 8px;
+    border-radius: 24px;
+    box-shadow: var(--lift);
+  }
+  .sketchbook .tab {
+    flex: none;
+    height: 60px;
+    border-radius: 18px;
+  }
+  .sketchbook .tabbar ~ .book {
+    padding-bottom: 5rem;
+  }
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+/* A chip is a quiet button: a pill of the paper's own shade, in plain letters. */
+.sketchbook .chip,
+.sketchbook button.chip {
+  box-sizing: border-box;
+  min-height: 36px;
+  /* The pill is 36 high; what is pressed is 44. */
+  margin: 4px 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--ink);
+  font: 500 15px/20px var(--ui-font);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 100ms var(--ui-ease),
+    opacity var(--ui-quick) var(--ui-ease);
+}
+.sketchbook .chip:active {
+  transform: scale(0.97);
+}
+.sketchbook .chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sketchbook .chip[aria-pressed="true"],
+.sketchbook .chip[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.sketchbook .chip.danger {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+/* The one thing a page is for: filled with the accent, as a stamp is inked. */
+.sketchbook .stamp-button {
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--accent);
+  color: var(--paper);
+  font: 600 16px/22px var(--ui-font);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 4px 12px color-mix(in srgb, var(--accent) 32%, transparent);
+  transition: transform 100ms var(--ui-ease);
+}
+.sketchbook .stamp-button:active {
+  transform: scale(0.97);
+}
+/* Links that are words in a line stay words, in the accent, without the hand. */
+.sketchbook .sync-note button,
+.sketchbook .leave {
+  font: 500 15px/20px var(--ui-font);
+  text-decoration: none;
+}
+.sketchbook .sync-note {
+  font: 400 13px/18px var(--ui-font);
+}
+
+/* ── The page to write on: a card of paper at the head of the journal ───── */
+.sketchbook .composer {
+  margin: 0.25rem 0 0.75rem;
+  padding: 16px 16px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+.sketchbook .composer-tools {
+  gap: 0 8px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+.sketchbook .ways-line,
+.sketchbook .ways {
+  height: 44px;
+}
+@media (max-width: 640px) {
+  .sketchbook .ways-line {
+    height: 44px;
+  }
+  .sketchbook .ways.own {
+    flex: 0 1 auto;
+  }
+}
+.sketchbook .ways-line .leave {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--graphite);
+  font-size: 13px;
+}
+
+/* ── Sheets: they rise from the foot of the page, and settle ─────────────── */
+.sketchbook dialog.sheet {
+  width: min(34rem, 100vw);
+  max-width: 100vw;
+  max-height: min(88dvh, 52rem);
+  margin: auto auto 0;
+  padding: 26px 18px calc(var(--inset-bottom) + 16px);
+  border: 1px solid var(--hairline);
+  border-bottom: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--surface-raised);
+  box-shadow: var(--lift-high);
+  font: 400 16px/22px var(--ui-font);
+  overscroll-behavior: contain;
+}
+/* The grabber. */
+.sketchbook dialog.sheet::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 36px;
+  height: 5px;
+  margin-left: -18px;
+  border-radius: 3px;
+  background: var(--fill-strong);
+}
+.sketchbook dialog.sheet[open] {
+  animation: sheet-rise 220ms var(--ui-ease);
+}
+.sketchbook dialog.sheet::backdrop {
+  background: rgba(20, 14, 8, 0.42);
+  animation: sheet-dim 220ms var(--ui-ease);
+}
+@keyframes sheet-rise {
+  from {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+}
+@keyframes sheet-dim {
+  from {
+    opacity: 0;
+  }
+}
+@media (min-width: 48rem) {
+  /* With room about it, a sheet is a card in the middle of the page. */
+  .sketchbook dialog.sheet {
+    margin: auto;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--hairline);
+    border-radius: var(--radius-sheet);
+  }
+  .sketchbook dialog.sheet::before {
+    display: none;
+  }
+}
+.sketchbook dialog.sheet h2 {
+  margin: 0 0 12px;
+  font: 400 2rem/1.15 var(--font-hand);
+  color: var(--ink);
+}
+.sketchbook dialog.sheet h3 {
+  margin: 22px 4px 8px;
+  font: 600 13px/18px var(--ui-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+.sketchbook .sheet-said,
+.sketchbook .sheet-label {
+  font: 400 13px/18px var(--ui-font);
+}
+.sketchbook .sheet-keys {
+  gap: 0 8px;
+  margin-top: 12px;
+}
+
+/* ── Settings: rows on a card, a switch at the end of each ───────────────── */
+.sketchbook .settings .setting {
+  align-items: center;
+  min-height: 52px;
+  margin-top: 10px;
+  padding: 0 14px 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-list);
+  background: var(--surface);
+  font: 400 17px/22px var(--ui-font);
+  color: var(--ink);
+}
+.sketchbook .settings .quiet {
+  margin: 6px 16px 0;
+  font: 400 13px/18px var(--ui-font);
+  color: var(--graphite);
+}
+/* A switch: a track and a knob. What it says ("on", "off") is for those who are read to. */
+.sketchbook .settings [role="switch"] {
+  position: relative;
+  flex: none;
+  width: 51px;
+  min-height: 0;
+  height: 31px;
+  margin: 0;
+  padding: 0;
+  border-radius: 16px;
+  background: var(--fill-strong);
+  font-size: 0;
+  color: transparent;
+  transition: background-color var(--ui-quick) var(--ui-ease);
+}
+.sketchbook .settings [role="switch"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform var(--ui-quick) var(--ui-ease);
+}
+.sketchbook .settings [role="switch"][aria-checked="true"] {
+  background: var(--accent);
+}
+.sketchbook .settings [role="switch"][aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+.sketchbook .settings [role="switch"]:active {
+  transform: none;
+}
+/* A choice of a few: one track, the chosen one raised on it. */
+.sketchbook .settings .setting[role="group"] {
+  gap: 0;
+  min-height: 0;
+  padding: 3px;
+  border-radius: var(--radius-button);
+  background: var(--fill);
+  border-color: transparent;
+}
+.sketchbook .settings .setting[role="group"] .chip {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 38px;
+  margin: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  font-weight: 500;
+}
+.sketchbook .settings .setting[role="group"] .chip[aria-pressed="true"] {
+  background: var(--surface-raised);
+  box-shadow: 0 1px 3px rgba(40, 30, 20, 0.16);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ── Fields ──────────────────────────────────────────────────────────────── */
+.sketchbook .place-line {
+  gap: 0 8px;
+}
+.sketchbook .place-line input,
+.sketchbook .sheet-field,
+.sketchbook .search-date input {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  color: var(--ink);
+  /* Sixteen points: smaller, and a phone zooms in when the field is touched. */
+  font: 400 16px/22px var(--ui-font);
+}
+.sketchbook .place-line input:focus-visible,
+.sketchbook .sheet-field:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 1px;
+}
+
+/* ── Less motion, for those who ask for it ───────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .sketchbook dialog.sheet[open],
+  .sketchbook dialog.sheet::backdrop {
+    animation: none;
+  }
+  .sketchbook .tab,
+  .sketchbook .chip,
+  .sketchbook .stamp-button,
+  .sketchbook .settings [role="switch"],
+  .sketchbook .settings [role="switch"]::after {
+    transition: none;
+  }
+  .sketchbook .tab:active,
+  .sketchbook .chip:active,
+  .sketchbook .stamp-button:active {
+    transform: none;
+  }
+}

@@ -19,7 +19,18 @@ const ConstellationSpecimen = lazy(() =>
 /** One screen of the design, on the demo archive. */
 export function ScreenView({ screen }: { screen: Screen }) {
   return (
-    <Shell bare={screen === "lock"}>
+    <Shell
+      bare={screen === "lock"}
+      tab={
+        screen === "search"
+          ? "search"
+          : screen === "places" || screen === "constellation"
+            ? "explore"
+            : screen === "almanac" || screen === "life" || screen === "yearbook"
+              ? "almanac"
+              : undefined
+      }
+    >
       {screen === "sketch" && <SketchPad />}
       {screen === "search" && <Search />}
       {screen === "places" && <Places />}

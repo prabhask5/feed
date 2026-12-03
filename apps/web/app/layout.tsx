@@ -6,6 +6,7 @@ import "@feed/ui-tokens/css/tokens.css";
 import "./globals.css";
 import "@/components/paper/paper.css";
 import "./sketchbook.css";
+import "./interface.css";
 import { Pwa } from "@/components/pwa/pwa";
 import { SCREENS, splashFile, splashMedia, THEMES } from "@/lib/pwa/screens";
 import { THEME_SCRIPT } from "@/lib/client/theme";
