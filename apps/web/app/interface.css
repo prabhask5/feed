@@ -772,9 +772,8 @@
 }
 
 /* ── Between pages: the page fades through, the bar of tools stays ───────── */
-@view-transition {
-  navigation: auto;
-}
+/* (Only the pages with the bar ask for it: tab-bar.tsx. Sign-in, setup and the lock go
+   straight to the next page.) */
 .sketchbook .tabbar {
   view-transition-name: tabbar;
 }
@@ -784,9 +783,6 @@
   animation-timing-function: var(--ui-ease, ease-out);
 }
 @media (prefers-reduced-motion: reduce) {
-  @view-transition {
-    navigation: none;
-  }
   .sketchbook .doors a,
   .sketchbook .keypad button {
     transition: none;
