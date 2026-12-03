@@ -141,7 +141,7 @@ Specs: 17, 16, 03
 - [ ] Owner runs the large seed on a real iPhone (Owner action): time to cursor, scroll, search, almanac, drawing measured and recorded in CLAUDE.md §5; every miss fixed
 - [ ] A design polish pass with the owner on the preview: every screen, both themes; baselines updated with approval
 - [x] Soak test (20 minutes of mixed use) flat in memory (`tests/soak/soak.spec.ts`: on the laptop 758 thoughts written in 20 minutes, heap 8.7 MB early and 10.0 MB late)
-- [ ] Cleanup pass
+- [x] Cleanup pass (`pnpm hygiene`, `pnpm knip`, `pnpm format:check`, `pnpm links` green on main; the specs' "not built" notes are gone but for roads and rivers on the map)
 
 ## M14 — The API, whole
 
