@@ -209,10 +209,34 @@
   box-shadow: var(--lift);
 }
 .sketchbook .composer-tools {
+  flex-wrap: nowrap;
   gap: 0 8px;
   margin-top: 8px;
   padding-top: 6px;
   border-top: 1px solid var(--hairline);
+}
+.sketchbook .composer-chips {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* The chips fade out at the edge they scroll under. */
+  -webkit-mask: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+  mask: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+}
+.sketchbook .composer-chips::-webkit-scrollbar {
+  display: none;
+}
+.sketchbook .composer-chips > * {
+  flex: none;
+  white-space: nowrap;
+}
+.sketchbook .composer-tools .stamp-button {
+  flex: none;
+  margin-left: 0;
 }
 .sketchbook .ways-line,
 .sketchbook .ways {
