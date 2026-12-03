@@ -47,3 +47,8 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - An installable app: a drawn icon, launch images for iPhone and iPad, and a service worker, so Feed opens with no network after one visit.
 - The API says what an instance is (`GET /api/v1/instance`), signs in a program that keeps its own tokens (`kind: "client"`, `POST /auth/refresh`), keeps a copy of the journal in step (`POST /sync/push`, `GET /sync/pull`), and answers calls from any origin that carry a token.
 - The API does everything the app does: a thought with its place, drawing, answer and card; the trash; places; every setting; prompt cards; search in the whole query language, the doorways and the almanac, worked out on the server by the app's own code. `docs/api.md` lists every route.
+- The place chip offers your other places nearby, a press at a time; a thought can be moved to another place afterwards, from its sheet.
+- Search has controls for place, time of day, weather and dates, behind `more`.
+- A sketch can be saved from its thought as a PNG or an SVG.
+- The almanac leaves out the little words of Spanish, French, German, Portuguese, Italian and Dutch thoughts as it does English ones, and draws this year's bar as unfinished.
+- A device keeps up to 200 MB of drawings fetched from the server.

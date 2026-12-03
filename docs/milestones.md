@@ -86,7 +86,7 @@ Specs: 08, 07 (on real data)
 Specs: 09
 
 - [x] `packages/ink`: input with coalesced/predicted events, pressure, palm rejection, tools, inks, undo/redo, zoom (`tests/unit/ink.test.ts`, `tests/e2e/sketch.spec.ts`; the pen's tilt and the pencil's grain are not built)
-- [x] Encoding in a worker, storage, on-demand fetch and cache, SVG rendering in the feed, night re-colouring, replay (`tests/unit/ink.test.ts`, `tests/unit/local.test.ts` "a thought with a drawing", `tests/db/sync.test.ts` "sketches", `tests/e2e/sketch.spec.ts`; the 200 MB cap on kept sketches is not built)
+- [x] Encoding in a worker, storage, on-demand fetch and cache, SVG rendering in the feed, night re-colouring, replay (`tests/unit/ink.test.ts`, `tests/unit/local.test.ts` "a thought with a drawing", `tests/db/sync.test.ts` "sketches", `tests/e2e/sketch.spec.ts`; the cap on kept sketches is `tests/unit/local.test.ts` "fetched drawings are kept up to a size…")
 - [x] Latency and long-task budgets for drawing (`tests/perf/sketch.spec.ts`)
 - [x] Cleanup pass
 
@@ -104,7 +104,7 @@ Specs: 10
 
 Specs: 11
 
-- [x] Query worker, incremental persisted index, query language, highlighted results with the year histogram, budgets (`tests/unit/search.test.ts`, `tests/unit/keeper.test.ts`, `tests/e2e/search.spec.ts`, `tests/perf/search.spec.ts`; drawn controls for five of the filters are not built)
+- [x] Query worker, incremental persisted index, query language, highlighted results with the year histogram, budgets (`tests/unit/search.test.ts`, `tests/unit/keeper.test.ts`, `tests/e2e/search.spec.ts`, `tests/perf/search.spec.ts`)
 - [x] On this day (and its feed note), riffle, places map with baked pencil coastlines, the clock, the index, word lens, sketchbook, threads, echoes (without meaning) (`tests/e2e/explore.spec.ts`, one test for each doorway, in every browser; `tests/unit/search.test.ts` for the counting. Constellation is M11; visual baselines of the doorways are not made)
 - [x] Offline suite covers all of it (`tests/offline/journal.spec.ts`)
 - [x] Cleanup pass

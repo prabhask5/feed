@@ -141,3 +141,18 @@ export function parseQuery(text: string): Query {
 
 /** Whether a query asks for anything. */
 export const isEmpty = (query: Query) => query.clauses.every((clause) => clause.not);
+
+// ── a filter put into a query by a control (spec 11) ───────────────────────
+const term = (key: string) => new RegExp(`(^|\\s)-?${key}:("[^"]*"?|\\S*)`, "gi");
+/** What a query asks of a filter (`at`, `hour`, `weather`, `before`, `after`), without its quotes; nothing when it does not ask. */
+export function filterOf(query: string, key: string): string | undefined {
+  const found = [...query.matchAll(term(key))].at(-1);
+  return found?.[2]?.replace(/"/g, "");
+}
+/** The query with a filter set to a value, in place of any it had; or with none, taken out. */
+export function withFilter(query: string, key: string, value: string | undefined): string {
+  const rest = query.replace(term(key), " ").replace(/\s+/g, " ").trim();
+  if (!value) return rest;
+  const said = /\s/.test(value) ? `"${value.replace(/"/g, "")}"` : value;
+  return `${rest} ${key}:${said}`.trim();
+}

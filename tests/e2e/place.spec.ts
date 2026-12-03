@@ -279,3 +279,82 @@ test("a fix that comes just after the stamp completes it; a thought written afte
   await expect(thought(page, "Stamped before the fix.").locator(".ed")).toHaveCount(0);
   await expect(page.locator(".place-chip")).toHaveText("London, England");
 });
+
+test("the chip offers the owner's other places nearby, and a thought is moved to another place by hand", async ({
+  page,
+  context,
+}) => {
+  // The owner has a place of their own four hundred metres to the north. (It is put there
+  // directly: a browser may answer with the fix it had ten minutes ago, as the app allows
+  // it to, so walking the device there and back is not something a test can count on.)
+  await db.query(
+    `insert into fd_places (id, user_id, name, lat, lng, source)
+     select '0195f000-0000-7000-8000-00000000b001', id, 'The park', $1, $2, 'owner' from auth.users where email = 'owner@feed.local'`,
+    [BUSHWICK.latitude + 0.0036, BUSHWICK.longitude],
+  );
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(BUSHWICK);
+  await open(page);
+  await switchOn(page);
+  await expect(page.locator(".place-chip")).toHaveText("Bushwick, New York");
+  await stamp(page, "At the café.");
+  await expect
+    .poll(async () => (await places()).map((place) => place.name).sort())
+    .toEqual(["Bushwick, New York", "The park"]);
+  const all = await places();
+  const cafe = all.find((place) => place.name === "Bushwick, New York");
+  const park = all.find((place) => place.name === "The park");
+
+  // The chip is where the device is; pressed, the park; pressed again, no place; and again,
+  // back where it began.
+  const chip = page.locator(".place-chip");
+  await expect(chip).toHaveText("Bushwick, New York");
+  await expect(chip).toHaveAccessibleName("At Bushwick, New York. Stamp it at The park instead");
+  await chip.click();
+  await expect(chip).toHaveText("The park");
+  await expect(chip).toHaveAccessibleName("At The park. Leave the place off this thought");
+  await chip.click();
+  await expect(chip).toHaveText("no place");
+  await chip.click();
+  await expect(chip).toHaveText("Bushwick, New York");
+  await chip.click();
+  await stamp(page, "By the café, thinking of the park.");
+  await expect(thought(page, "By the café, thinking of the park.").locator(".stamp")).toContainText(
+    "THE PARK",
+  );
+  // It is at the park, and says where the device really was. The next thought is here again.
+  await expect
+    .poll(() => rowOf("By the café, thinking of the park."))
+    .toMatchObject({ place_id: park.id, lat: 40.6782, revision: 1 });
+  await expect(chip).toHaveText("Bushwick, New York");
+  expect(await places()).toHaveLength(2);
+
+  // By hand, afterwards: the first thought was at the park after all.
+  await thought(page, "At the café.").getByRole("link", { name: "Open this thought" }).click();
+  await sheet(page).getByRole("button", { name: "it was somewhere else" }).click();
+  await sheet(page).getByLabel("Which place").fill("par");
+  await sheet(page).getByRole("button", { name: "The park" }).click();
+  await expect(sheet(page).locator(".stamp")).toContainText("THE PARK");
+  // An edit: the version before is kept, and it takes the park's own position.
+  await expect
+    .poll(() => rowOf("At the café."))
+    .toMatchObject({ place_id: park.id, lat: 40.6818, lng: park.lng, revision: 2 });
+  await sheet(page).getByRole("button", { name: "close" }).click();
+  await expect(thought(page, "At the café.").locator(".stamp")).toContainText("THE PARK");
+  expect(cafe.id).not.toBe(park.id);
+
+  // A thought with no place is told where it was.
+  await chip.click();
+  await chip.click();
+  await expect(chip).toHaveText("no place");
+  await stamp(page, "Written with no place.");
+  await thought(page, "Written with no place.")
+    .getByRole("link", { name: "Open this thought" })
+    .click();
+  await sheet(page).getByRole("button", { name: "say where this was" }).click();
+  await sheet(page).getByRole("button", { name: "Bushwick, New York" }).click();
+  await expect(sheet(page).locator(".stamp")).toContainText("BUSHWICK, NEW YORK");
+  await expect
+    .poll(() => rowOf("Written with no place."))
+    .toMatchObject({ place_id: cafe.id, revision: 1 });
+});

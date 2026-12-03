@@ -47,6 +47,8 @@ export function ThoughtSheet({
   /** The owner's places by id; and the name being given to this thought's place. */
   const [names, setNames] = useState<ReadonlyMap<string, string>>();
   const [renaming, setRenaming] = useState<string>();
+  /** The owner is moving the thought to another place: what has been typed to find it. */
+  const [moving, setMoving] = useState<string>();
   /** The thread it is in: the thought it answers, and those that answer it. */
   const [thread, setThread] = useState<{ earlier?: ThoughtRow; later: ThoughtRow[] }>();
   /** Thoughts of other days that are near this one in meaning (spec 14), when meaning is on and the server answers. */
@@ -262,7 +264,51 @@ export function ThoughtSheet({
               )}
             </ol>
           )}
-          {row.place_id && !row.deleted_at && (
+          {!row.deleted_at && moving !== undefined && (
+            <p className="place-line">
+              <input
+                aria-label="Which place"
+                placeholder="which place"
+                value={moving}
+                maxLength={200}
+                autoFocus
+                onChange={(event) => setMoving(event.target.value)}
+              />
+              {[...(names ?? [])]
+                .filter(
+                  ([place, name]) =>
+                    place !== row.place_id &&
+                    name.toLowerCase().includes(moving.trim().toLowerCase()),
+                )
+                .sort(([, a], [, b]) => a.localeCompare(b))
+                .slice(0, 6)
+                .map(([place, name]) => (
+                  <button
+                    key={place}
+                    type="button"
+                    className="chip"
+                    onClick={() =>
+                      void act(async (store) =>
+                        (await import("@feed/local/places")).placeThought(store, id, place),
+                      ).then(() => setMoving(undefined))
+                    }
+                  >
+                    {name}
+                  </button>
+                ))}
+              <button type="button" className="chip" onClick={() => setMoving(undefined)}>
+                cancel
+              </button>
+            </p>
+          )}
+          {!row.deleted_at && moving === undefined && !row.place_id && (names?.size ?? 0) > 0 && (
+            <p className="place-line">
+              <button type="button" className="chip" onClick={() => setMoving("")}>
+                say where this was
+              </button>
+            </p>
+          )}
+          {row.place_id && !row.deleted_at && moving === undefined && (
             <p className="place-line">
               {renaming === undefined ? (
                 <>
@@ -273,6 +319,11 @@ export function ThoughtSheet({
                   >
                     rename this place
                   </button>
+                  {(names?.size ?? 0) > 1 && (
+                    <button type="button" className="chip" onClick={() => setMoving("")}>
+                      it was somewhere else
+                    </button>
+                  )}
                   {row.lat !== null && (
                     <>
                       <button
@@ -363,6 +414,27 @@ export function ThoughtSheet({
                 </span>
               </button>
             )}
+            {row.sketch_id &&
+              (["png", "svg"] as const).map((format) => (
+                <button
+                  key={format}
+                  type="button"
+                  className="chip"
+                  aria-label={`save the drawing as ${format.toUpperCase()}`}
+                  onClick={() =>
+                    void (async () => {
+                      const { sketchFile, save } = await import("@/lib/client/save-sketch");
+                      const file = await sketchFile(row.sketch_id as string, format).catch(
+                        () => null,
+                      );
+                      if (!file) return setSaid("The drawing could not be saved just now.");
+                      save(file, `sketch-${row.local_date}.${format}`);
+                    })()
+                  }
+                >
+                  {format}
+                </button>
+              ))}
             <button
               type="button"
               className="chip"

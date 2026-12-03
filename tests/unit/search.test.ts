@@ -6,7 +6,7 @@ import { tokens } from "@feed/shared/search/fold";
 import { SearchIndex } from "@feed/shared/search/index";
 import { archive, generateArchive } from "@feed/shared/seed";
 import { highlights, matches, oneAway, type SearchDoc } from "@feed/shared/search/match";
-import { isEmpty, parseQuery } from "@feed/shared/search/query";
+import { filterOf, isEmpty, parseQuery, withFilter } from "@feed/shared/search/query";
 
 const doc = (over: Partial<SearchDoc> = {}): SearchDoc => ({
   id: "a",
@@ -97,6 +97,43 @@ describe("the query language", () => {
       isEmpty(parseQuery("-rain")),
       isEmpty(parseQuery("rain")),
     ]).toEqual([true, true, false]);
+  });
+});
+
+describe("a filter put into a query by a control", () => {
+  it("is set in place of the one that was there, quoted when it has a space, and taken out again", () => {
+    expect(withFilter("", "weather", "rain")).toBe("weather:rain");
+    expect(withFilter("heron weather:rain #walk", "weather", "snow")).toBe(
+      "heron #walk weather:snow",
+    );
+    expect(withFilter("heron weather:rain", "weather", undefined)).toBe("heron");
+    expect(withFilter("heron", "at", "New York")).toBe('heron at:"New York"');
+    expect(withFilter('at:"New York" heron hour:22-4', "at", "Home")).toBe(
+      "heron hour:22-4 at:Home",
+    );
+    expect(withFilter("after:2029 before:2031-05", "after", "2030-01-02")).toBe(
+      "before:2031-05 after:2030-01-02",
+    );
+    // Other words that only look like it are left alone.
+    expect(withFilter("that: at:home what:ever", "at", undefined)).toBe("that: what:ever");
+  });
+
+  it("is read back as the control shows it, and means what the language says", () => {
+    expect(filterOf('heron at:"New York" hour:22-4', "at")).toBe("New York");
+    expect(filterOf('heron at:"New York" hour:22-4', "hour")).toBe("22-4");
+    expect(filterOf("heron", "weather")).toBeUndefined();
+    for (const [key, value] of [
+      ["at", "The old yard"],
+      ["hour", "5-11"],
+      ["weather", "storm"],
+      ["before", "2030-05-01"],
+      ["after", "2029-12-31"],
+    ] as const) {
+      const query = withFilter("heron", key, value);
+      expect(filterOf(query, key)).toBe(value);
+      // The language takes it as one clause beside the word, not as words.
+      expect(parseQuery(query).clauses).toHaveLength(2);
+    }
   });
 });
 

@@ -149,13 +149,21 @@ function Life({ life, source, link, toDay }: AlmanacProps & { life: LifeStats })
       .map((pick) => pick?.id)
       .join(),
   );
+  /** The year it is, on this device's clock. The almanac is drawn on the device, after it has loaded. */
+  const thisYear = new Date().getFullYear();
   const perYear = useMemo(
     () =>
       bars(
         life.years.map(([, count]) => count),
-        { width: 330, height: 90, seed: 11 },
+        {
+          width: 330,
+          height: 90,
+          seed: 11,
+          // This year is not over: its bar is still being drawn (spec 12).
+          open: life.years.findIndex(([year]) => year === thisYear),
+        },
       ),
-    [life.years],
+    [life.years, thisYear],
   );
   const hours = useMemo(() => dial(life.hours, { size: 200, seed: 3 }), [life.hours]);
   const week = useMemo(

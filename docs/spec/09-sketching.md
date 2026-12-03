@@ -36,7 +36,8 @@ A quick doodle is a thought too. Sketching must feel like a good pencil on good 
 - **The guide** is a grid of dots on the paper, not in the sketch.
 - **Writing down** is done in the worker (`workers/ink.worker.ts`) when the thought is stamped.
 - **Replay** (`packages/ink/src/replay.ts`). The thought's sheet offers `watch it drawn`: the strokes appear at the pace they were drawn, pauses and all, or, when the drawing took more than eight seconds, that many times faster so that it takes eight. It can be stopped, and is not offered when the owner has asked for less motion.
-- **Not built yet:** the pencil's grain, the pen's tilt, and export as SVG and PNG (spec 15).
+- **Saved as a picture.** A thought's sheet has `png` and `svg` beside `watch it drawn`: the drawing as the same SVG the export writes (`sketchSvg`), or that SVG drawn into a PNG three times the size of its sheet. Made on the device, from the strokes it already has (`lib/client/save-sketch.ts`, fetched when asked for). The API gives the SVG too (`GET /sketches/:id?format=svg`). Not checked on a real iPhone: what an installed app does with a file it is handed to save.
+- **Not built yet:** the pencil's grain and the pen's tilt.
 
 ## Acceptance criteria
 

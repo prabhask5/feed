@@ -50,7 +50,17 @@ const child = spawn(process.execPath, ["server.js"], {
     ...(withModel && !process.env.FEED_MODEL_DIR ? { FEED_MODEL_DIR: model } : {}),
   },
 });
-const stop = () => child.kill("SIGTERM");
+let stopping = false;
+const stop = () => {
+  stopping = true;
+  child.kill("SIGTERM");
+};
 process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
-child.on("exit", (code) => process.exit(code ?? 0));
+child.on("exit", (code, signal) => {
+  // A server that stops by itself in the middle of a run says how: once, on a hosted runner,
+  // it was simply gone (every request after it refused), with nothing written.
+  if (!stopping)
+    console.error(`[server] stopped by itself: code ${code}, signal ${signal ?? "none"}`);
+  process.exit(code ?? (stopping ? 0 : 1));
+});

@@ -56,7 +56,8 @@ async function fetchStrokes(id: string): Promise<string | undefined> {
       aspect: "square" | "landscape" | "portrait";
     }[];
     if (!row) return undefined;
-    await (await journal()).saveSketch(row);
+    // Kept, within the room a device gives to fetched drawings (spec 06).
+    await (await import("@feed/local/kept")).keepSketch(await journal(), row);
     return row.data;
   } catch {
     return undefined;

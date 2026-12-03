@@ -206,4 +206,17 @@ describe("baked paper and textures", () => {
       40,
     );
   });
+
+  it("a column still being drawn has no far side, and its shading has not reached the top", () => {
+    const whole = paper.bars([3, 4, 2], { width: 120, height: 60, seed: 5 });
+    const open = paper.bars([3, 4, 2], { width: 120, height: 60, seed: 5, open: 2 });
+    // The columns are where they were, and only the pencil differs.
+    expect(open.columns).toEqual(whole.columns);
+    expect(open.outline).not.toBe(whole.outline);
+    expect(open.outline.length).toBeLessThan(whole.outline.length);
+    expect(open.shade.length).toBeLessThan(whole.shade.length);
+    // The same every time, and no column named is the chart as it always was.
+    expect(paper.bars([3, 4, 2], { width: 120, height: 60, seed: 5, open: 2 })).toEqual(open);
+    expect(paper.bars([3, 4, 2], { width: 120, height: 60, seed: 5, open: -1 })).toEqual(whole);
+  });
 });

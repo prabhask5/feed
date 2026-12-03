@@ -1431,6 +1431,29 @@
   background: none;
   cursor: pointer;
 }
+/* The filters that take a value: a pencilled word, then its choices, a line for each. */
+.sketchbook .search-more .search-chips {
+  align-items: center;
+}
+.sketchbook .search-more-label {
+  flex: 0 0 auto;
+  min-width: 5.5rem;
+  color: var(--graphite);
+  font-family: var(--font-hand);
+}
+.sketchbook .search-date {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.sketchbook .search-date input {
+  font: inherit;
+  color: inherit;
+  color-scheme: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--graphite);
+}
 .sketchbook .histogram-bars {
   position: relative;
   width: 330px;

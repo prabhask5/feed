@@ -5,6 +5,7 @@
 //
 // The same figures are computed by plain SQL in tests/db/almanac.test.ts; the two are held
 // together on one invented archive.
+import { STOP_WORDS, stopWordsOf } from "./stopwords.ts";
 import { distanceKm } from "./geo.ts";
 import { tokens } from "./search/fold.ts";
 import { tagsOf } from "./tags.ts";
@@ -45,19 +46,11 @@ export const DAY_TURNS_AT = 4 * 60;
 /** How long after the turn of the day a thought was written, in minutes: 0 is 04:00, 1439 is 03:59. */
 export const intoTheDay = (minutes: number) => (minutes - DAY_TURNS_AT + 1440) % 1440;
 
-/** Words too common to say anything about a year. English, for now. */
-const STOP = new Set(
-  (
-    "a about after again all also am an and any are as at be because been before being but by can could did do does doing " +
-    "don down each even for from get go going got had has have having he her here hers him his how i if in into is it its " +
-    "just like me more most much my no nor not now of off on once one only or other our out over own really s same she so " +
-    "some still such t than that the their them then there these they this those through to too under until up very was we " +
-    "were what when where which while who why will with would you your"
-  ).split(" "),
-);
 /** Whether a word is one the almanac counts: three letters or more, not a number, not too common. */
-export const countsAsWord = (word: string) =>
-  word.length >= 3 && !STOP.has(word) && !/^\d+$/.test(word);
+export const countsAsWord = (
+  word: string,
+  stop: ReadonlySet<string> = STOP_WORDS.en as ReadonlySet<string>,
+) => word.length >= 3 && !stop.has(word) && !/^\d+$/.test(word);
 
 /** A thought, named with what it is being remembered for. */
 export interface Pick {
@@ -179,8 +172,10 @@ export function yearStats(year: number, thoughts: readonly StatThought[]): YearS
       places.set(t.place, place);
     }
     for (const tag of tagsOf(t.body)) tags.set(tag, (tags.get(tag) ?? 0) + 1);
+    // The little words left out are those of the language the thought is in.
+    const stop = stopWordsOf(words);
     for (const word of words) {
-      if (countsAsWord(word)) stats.wordCounts[word] = (stats.wordCounts[word] ?? 0) + 1;
+      if (countsAsWord(word, stop)) stats.wordCounts[word] = (stats.wordCounts[word] ?? 0) + 1;
     }
   }
   stats.sketches = drawn

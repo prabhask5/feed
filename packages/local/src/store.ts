@@ -43,6 +43,8 @@ async function placeAt(
   target: string,
 ): Promise<string> {
   const places = stores[S.places] as IDBObjectStore;
+  // The owner's choice, if the device still has it.
+  if (where.place_id && (await request(places.get(where.place_id)))) return where.place_id;
   let [nearest, metres] = [undefined as PlaceRow | undefined, SAME_PLACE_M];
   for (const place of (await request(places.getAll())) as PlaceRow[]) {
     if (place.lat === null || place.lng === null) continue;
@@ -354,7 +356,15 @@ export class Store {
           local_date: localDate(Date.parse(next.written_at), next.tz),
           tags: tagsOf(next.body),
           // The device counts on, as the server will: a second edit is made on the first.
-          revision: row.revision + 1,
+          // (And as the server does: a place given to a thought that had none replaces nothing.)
+          revision:
+            row.revision +
+            (next.body !== row.body ||
+            next.written_at !== row.written_at ||
+            next.sketch_id !== row.sketch_id ||
+            (row.place_id !== null && next.place_id !== row.place_id)
+              ? 1
+              : 0),
         };
       },
       (row) => ({ kind: "thought.edit", id, base_revision: row.revision, changes }),
@@ -868,7 +878,7 @@ export class Store {
     );
   }
 
-  /** Keeps a drawing's strokes, as fetched from the server. A drawing never changes. */
+  /** Keeps a drawing's strokes as they are (`keepSketch` in kept.ts is what a fetch uses). */
   async saveSketch(sketch: SketchRow): Promise<void> {
     await transact(
       this.db,

@@ -10,7 +10,7 @@ import { bars } from "@feed/paper";
 import type { Thought } from "@feed/shared";
 import type { Order } from "@feed/shared/search/index";
 import { highlights } from "@feed/shared/search/match";
-import { parseQuery } from "@feed/shared/search/query";
+import { filterOf, parseQuery, withFilter } from "@feed/shared/search/query";
 import { Drawn } from "@/components/feed/drawn";
 import { ThoughtEntry } from "@/components/feed/thought";
 import { Doodle, Ink } from "@/components/paper/ink";
@@ -35,6 +35,14 @@ const FILTERS: [filter: string, label: string][] = [
   ["is:pinned", "pinned"],
   ["is:reply", "replies"],
 ];
+/** The parts of the day, as hours on the clock where each thought was written. */
+const HOURS: [hours: string, label: string][] = [
+  ["5-11", "morning"],
+  ["12-17", "afternoon"],
+  ["18-21", "evening"],
+  ["22-4", "night hours"],
+];
+const WEATHERS = ["clear", "cloud", "rain", "snow", "storm", "fog", "wind"];
 const count = (n: number) => (n === 1 ? "1 thought" : `${n.toLocaleString("en-GB")} thoughts`);
 /** The query with a filter put in, or taken out if it is there. */
 function toggled(query: string, filter: string): string {
@@ -60,6 +68,25 @@ export function SearchScreen() {
   /** Said when ideas were asked for and the server could not be: words answered instead. */
   const [fell, setFell] = useState(false);
   const [limit, setLimit] = useState(PAGE);
+  /** The filters that take a value (a place, hours, a sky, dates) are a press away. */
+  const [more, setMore] = useState(false);
+  /** The owner's places with the most thoughts, for `at:`. */
+  const [places, setPlaces] = useState<string[]>([]);
+  useEffect(() => {
+    if (!more || places.length > 0) return;
+    void (async () => {
+      const store = await journal();
+      const [counts, names] = await Promise.all([store.placeCounts(), placeNames()]);
+      const known = new Map(names);
+      setPlaces(
+        [...counts]
+          .sort(([, a], [, b]) => b - a)
+          .flatMap(([id]) => known.get(id) ?? [])
+          .filter((name, i, all) => all.indexOf(name) === i)
+          .slice(0, 6),
+      );
+    })();
+  }, [more, places.length]);
   const [found, setFound] = useState<{
     result: SearchResult;
     thoughts: Thought[];
@@ -207,7 +234,67 @@ export function SearchScreen() {
             {label}
           </button>
         ))}
+        <button
+          type="button"
+          className="chip"
+          aria-expanded={more}
+          aria-controls="search-more"
+          onClick={() => setMore((open) => !open)}
+        >
+          {more ? "fewer" : "more"}
+        </button>
       </div>
+      {more && (
+        <div id="search-more" className="search-more">
+          {(
+            [
+              ["at", "Place", places.map((name) => [name, name])],
+              ["hour", "Time of day", HOURS],
+              ["weather", "Weather", WEATHERS.map((sky) => [sky, sky])],
+            ] as [key: string, label: string, choices: [string, string][]][]
+          ).map(
+            ([key, label, choices]) =>
+              choices.length > 0 && (
+                <div key={key} className="search-chips" role="group" aria-label={label}>
+                  <span className="search-more-label">{label.toLowerCase()}</span>
+                  {choices.map(([value, shown]) => {
+                    const on = filterOf(query, key)?.toLowerCase() === value.toLowerCase();
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        className="chip"
+                        aria-pressed={on}
+                        onClick={() => setQuery(withFilter(query, key, on ? undefined : value))}
+                      >
+                        {shown}
+                      </button>
+                    );
+                  })}
+                </div>
+              ),
+          )}
+          <div className="search-chips" role="group" aria-label="Dates">
+            {(["after", "before"] as const).map((key) => (
+              <label key={key} className="search-date">
+                <span className="search-more-label">{key}</span>
+                <input
+                  type="date"
+                  aria-label={key === "after" ? "After this day" : "Before this day"}
+                  value={
+                    /^\d{4}-\d{2}-\d{2}$/.test(filterOf(query, key) ?? "")
+                      ? filterOf(query, key)
+                      : ""
+                  }
+                  onChange={(event) =>
+                    setQuery(withFilter(query, key, event.target.value || undefined))
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
       <figure className="histogram">
         <div className="histogram-bars">
           <Ink box={[330, 60]} size={330} weight={1.2}>

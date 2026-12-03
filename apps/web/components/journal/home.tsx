@@ -15,6 +15,7 @@ import { knownPlaceNames, notePlace, placeNames } from "@/lib/client/place-names
 import { writeSketch } from "@/lib/client/sketches";
 import type * as Prompts from "@/lib/client/prompts";
 import type * as Place from "@/lib/client/where";
+import type { Picked } from "./place-chip";
 import { toThought } from "@/lib/journal/thought";
 import { When } from "./when";
 
@@ -26,6 +27,7 @@ const ThoughtSheet = lazy(() =>
 );
 const Trash = lazy(() => import("./trash").then((m) => ({ default: m.Trash })));
 const Settings = lazy(() => import("./settings").then((m) => ({ default: m.Settings })));
+const PlaceChip = lazy(() => import("./place-chip"));
 const SketchPad = lazy(() => import("./sketch-pad").then((m) => ({ default: m.SketchPad })));
 
 /** The thought an address is of: `/t/<id>`. */
@@ -90,8 +92,11 @@ export function Home() {
   }, []);
   /** Where the next thought will be stamped, when place is on and the device knows. */
   const [where, setWhere] = useState<string>();
-  /** The owner has taken the place off the thought being written. */
-  const [placeless, setPlaceless] = useState(false);
+  /** What the owner chose on the place chip for the thought being written (spec 10). */
+  const picked = useRef<Picked>({ none: false });
+  const onPick = useCallback((now: Picked) => void (picked.current = now), []);
+  /** Counts the stamps: the chip begins again with each thought. */
+  const [stamps, setStamps] = useState(0);
   /** The device's sense of place: fetched when the page is at rest, not on the way to the cursor. */
   const place = useRef<typeof Place>(undefined);
   useEffect(() => {
@@ -160,7 +165,9 @@ export function Home() {
       pending.current = { text: "" };
       // A sketch is written down off the main thread, and saved with the thought that carries it.
       const drawn = sketch.current;
-      const here = placeless || when !== undefined ? undefined : place.current?.whereNow();
+      const { none: placeless, place: chosen } = picked.current;
+      const now = placeless || when !== undefined ? undefined : place.current?.whereNow();
+      const here = now && chosen ? { ...now, name: chosen.name, place_id: chosen.id } : now;
       const row = await store.createThought(
         {
           body,
@@ -179,7 +186,8 @@ export function Home() {
       // No fix yet: one that comes within thirty seconds completes the stamp.
       else if (!placeless && when === undefined && place.current?.allowedHere())
         place.current.stampedWithout(row.id);
-      setPlaceless(false);
+      picked.current = { none: false };
+      setStamps((n) => n + 1);
       setReply(undefined);
       // The next thought has another card, where there is always one.
       setCard((now) =>
@@ -196,7 +204,7 @@ export function Home() {
       void navigator.storage?.persist?.().catch(() => false);
       kick();
     },
-    [when, placeless, reply, card],
+    [when, reply, card],
   );
 
   // A thought begun and not stamped is kept, and put back the next time the app is opened.
@@ -414,20 +422,9 @@ export function Home() {
             </button>
             {/* The place that will be stamped; pressed, this thought goes without one. */}
             {where && when === undefined && (
-              <button
-                key={`${where}|${placeless}`}
-                type="button"
-                className="chip place-chip"
-                aria-pressed={!placeless}
-                aria-label={
-                  placeless
-                    ? `No place on this thought. Stamp it at ${where}`
-                    : `At ${where}. Leave the place off this thought`
-                }
-                onClick={() => setPlaceless((off) => !off)}
-              >
-                {placeless ? "no place" : where}
-              </button>
+              <Suspense>
+                <PlaceChip key={`${where}|${stamps}`} where={where} onPick={onPick} />
+              </Suspense>
             )}
           </>
         }
