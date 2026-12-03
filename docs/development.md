@@ -1,6 +1,6 @@
 # Development
 
-How to run Feed locally, change it and check the change. What is built is explained in [ARCHITECTURE.md](../ARCHITECTURE.md), the rules in [CLAUDE.md](../CLAUDE.md), and the full design in [the spec](spec/README.md). This page lists only commands that exist today; it grows with each milestone.
+How to run Feed locally, change it and check the change. What is built is explained in [ARCHITECTURE.md](../ARCHITECTURE.md), the rules in [CLAUDE.md](../CLAUDE.md), and the full design in [the spec](spec/README.md).
 
 ## Setup
 

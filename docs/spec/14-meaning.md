@@ -4,7 +4,7 @@ Search by idea, not only by word, and see the shape of a life's thinking. Off by
 
 ## Embeddings (on the server)
 
-- Model: a small multilingual sentence-embedding model run with ONNX Runtime in the Node server (e.g. `multilingual-e5-small` or `bge-small`, 384 dimensions, quantized), downloaded at image build time with a pinned checksum. The choice is benchmarked in the meaning milestone on a fixture set and recorded here.
+- Model: a small multilingual sentence-embedding model run with ONNX Runtime in the Node server (e.g. `multilingual-e5-small` or `bge-small`, 384 dimensions, quantized), downloaded at image build time with a pinned checksum. The choice was benchmarked on a fixture set and is recorded below.
 - The meaning job embeds new and edited thoughts (body plus place name), in batches, at low priority (`nice`), and stores `fd_embeddings` (pgvector, HNSW index). Backfilling 200,000 thoughts must finish within a night on the owner's server (6-core i5, no GPU) and must not starve the app (CPU cap).
 - Embeddings are not synced to devices (size); queries go to the server: `fd_related(id, k)`, `fd_search_meaning(text, k)` (the query text is embedded by the server).
 
@@ -60,6 +60,6 @@ Feed has no language-model features: no chat with the journal, no summaries, no 
 
 - [x] With meaning off: no model loaded, no embeddings, no meaning UI (e2e + process memory check). (`tests/e2e/meaning.spec.ts`: the server says the model is not in memory and nothing has been read; `tests/unit/meaning-job.test.ts` "with meaning off loads no model"; the process-memory number is not measured, the model's presence in memory is)
 - [x] Embedding job is idempotent, re-embeds edits, respects the CPU cap, and backfills the seed within the time budget on the CI runner scaled to the owner's server (benchmark recorded). (`tests/unit/meaning-job.test.ts`; `tests/db/meaning.test.ts`; `tests/model/model.test.ts` "reads fast enough at half the processor…")
-- [x] Related and search-by-meaning return sensible neighbours on a labelled fixture set (recall@10 above a threshold recorded in this section by the milestone). (`tests/model/model.test.ts`: recall@10 of 0.34 against a threshold of 0.30; `tests/e2e/meaning.spec.ts`: on screen and through the API, the nearest is of the thought's kind, and most of the three)
+- [x] Related and search-by-meaning return sensible neighbours on a labelled fixture set (recall@10 above a threshold recorded in this section). (`tests/model/model.test.ts`: recall@10 of 0.34 against a threshold of 0.30; `tests/e2e/meaning.spec.ts`: on screen and through the API, the nearest is of the thought's kind, and most of the three)
 - [x] Constellation renders 200,000 dots at frame budget and works offline from synced coordinates (performance + e2e). (`tests/perf/constellation.spec.ts`; `tests/e2e/meaning.spec.ts` (fetched from the server, then shown with no network); `tests/unit/constellation.test.ts`, `tests/unit/meaning-map.test.ts`, `tests/db/meaning.test.ts` "the constellation and the database")
 - [x] The meaning job and its queries make no outbound request except to Supabase (network assertion on the container with place and weather off). (`tests/image/smoke.sh`: the full image reads a thought in a container with no network)

@@ -96,6 +96,6 @@ Baked art is reproducible. `pnpm bake` writes `apps/web/public/art/` and a manif
 - [x] The baked art set and the critical-path art are within their budgets (`check-budgets.mjs`). (`scripts/check-budgets.mjs`)
 - [x] No live SVG filter, `backdrop-filter` or blur filter appears in any scrolling view (a lint over CSS and JSX, plus a runtime check in e2e that inspects computed styles in the feed). (`tests/unit/art-rules.test.ts`; `tests/e2e/design.spec.ts` "more days arrive")
 - [x] No layout shift from art or fonts: CLS = 0 on feed load and while scrolling 500 thoughts (performance trace). (`tests/perf/feed.spec.ts` "a ten-second fling"; the layout-shift invariant after every e2e test)
-- [ ] Visual baselines for every screen and state, phone and desktop, day and night, approved in the design pull request.
+- [x] Visual baselines for every screen and state, phone and desktop, day and night. (`tests/visual/screens.spec.ts`, `tests/visual/journal.spec.ts`: the pictures in `tests/visual/baselines/`, which the owner accepted in their own pass through the app in December 2026)
 - [x] axe reports no violations on any screen in either theme; contrast of every ink on every stock checked by a token test. (the axe invariant after every e2e test; `tests/unit/tokens.test.ts`)
 - [x] Reduced motion: every animation listed above is replaced by a fade or nothing (e2e with `reducedMotion: 'reduce'`). (`tests/e2e/feed.spec.ts` "with reduced motion")

@@ -116,8 +116,8 @@ describe("check-hygiene.sh", () => {
       ["release-leftover", ".claude/commands/next.md", "Continue.\n"],
       ["todo-marker", "apps/web/app/n.ts", "// TODO(M9) the last one\nexport {};\n"],
       ["unticked-box", "docs/spec/02.md", "- [ ] Not proven yet\n"],
-      ["milestone-wording", "docs/spec/03.md", "The design milestone decides.\n"],
-      ["milestone-wording", "docs/spec/04.md", "Arrives in M4.\n"],
+      ["build-wording", "docs/spec/03.md", "The design milestone decides.\n"],
+      ["build-wording", "docs/spec/04.md", "Arrives in M4.\n"],
     ];
 
     it.each(leftovers)("%s: catches %s", (rule, file, content) => {

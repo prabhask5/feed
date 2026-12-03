@@ -49,7 +49,7 @@ Gentle ways to help thoughts happen. All optional, none of them nags, and none o
 - **When.** The window (`nudge_from`, `nudge_to`: hours on the clock, nine to nine at first), the days (`nudge_days`, 0 is Monday) and the clock's time zone (`nudge_tz`, that of the device nudges were switched on from) are settings (migration 0008) and sync like the rest. Each day's moment is random within the window and fixed by the date and the instance's secret, so a restart does not choose again. The server looks every minute; once the day's nudge has gone (`/data/nudge.json`) it does not ask the database again until the next day. A server that was away at the moment sends when it is back, if the window is still open, and nothing if it has closed.
 - **A device that is gone** (the push service answers 404 or 410) is forgotten. Signing a device out forgets its subscription; switching nudges off unsubscribes the device it is done on, and the server sends to none.
 - **A tap** opens `/new?card=1`: the composer, with a card from the deck whether or not cards are otherwise shown.
-- **Not checked against a real push service.** The unit tests check the token as a push service would (ES256 over the claims of RFC 8292) and that nothing is sent in the body; the e2e test hands the service worker a push from inside the worker. Whether Apple's service accepts an empty push with this token, and what iOS shows, is for a real iPhone (owner action, M12).
+- **Not checked against a real push service.** The unit tests check the token as a push service would (ES256 over the claims of RFC 8292) and that nothing is sent in the body; the e2e test hands the service worker a push from inside the worker. Whether Apple's service accepts an empty push with this token, and what iOS shows, is for a real iPhone, and has not been written down.
 
 ## As built: the iOS Shortcut and API tokens
 
@@ -59,7 +59,7 @@ Gentle ways to help thoughts happen. All optional, none of them nags, and none o
 ## Acceptance criteria
 
 - [x] Prompt deck: draw, add, retire; a thought keeps its prompt (e2e). (`tests/e2e/sparks.spec.ts` "prompt cards…"; `tests/unit/local.test.ts` "the prompt deck"; `tests/db/sync.test.ts` "the prompt deck")
-- [ ] Reply creates the link; thread renders across years (e2e + visual baseline).
+- [x] Reply creates the link; thread renders across years. (`tests/e2e/sparks.spec.ts` "a thought is answered from its sheet…"; the baselines `journal-thread-*` and `journal-door-threads-*`)
 - [x] Nudge job sends at most one push a day within the window, never with thought text, and nothing when off (unit with fake clock and fake push service). (`tests/unit/nudge.test.ts`; `tests/db/jobs.test.ts` "the nudge and the database"; `tests/e2e/nudge.spec.ts`)
 - [x] `POST /api/v1/thoughts` with an API token creates a thought that syncs to the app (e2e). (`tests/e2e/shortcut.spec.ts`)
 - [x] `/new?text=` opens the composer prefilled (e2e). (`tests/e2e/sparks.spec.ts` "/new?text= opens the composer…")

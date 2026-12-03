@@ -107,7 +107,8 @@ if ((release)); then
   problem release-leftover "$(echo "$files" | grep -E '^(docs/milestones\.md|docs/agent-workflow\.md|\.claude/)' || true)"
   spec=$(echo "$files" | grep -E '^docs/spec/.*\.md$' || true)
   problem unticked-box "$(search '^[[:space:]]*- \[ \]' "$spec")"
-  problem milestone-wording "$(search '\bM[0-9]+\b|[Mm]ilestone' "$spec")"
+  # (The section that describes this very check is not held to it.)
+  problem build-wording "$(search '\bM[0-9]+\b|[Mm]ilestone' "$(echo "$spec" | grep -v '21-public-readiness' || true)")"
 fi
 
 ((fail)) && exit 1
