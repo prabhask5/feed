@@ -109,7 +109,8 @@ export const passcodeRequestSchema = z.object({
   passcode: z.string().min(1).max(200),
   device: z.object({
     name: z.string().trim().min(1).max(120),
-    kind: z.enum(["web", "pwa"]),
+    /** A browser is given its session in a cookie; a `client` is given its tokens, and keeps them. */
+    kind: z.enum(["web", "pwa", "client"]),
   }),
 });
 export type PasscodeRequest = z.infer<typeof passcodeRequestSchema>;
@@ -126,6 +127,74 @@ export const sessionSchema = z.object({
   anon_key: z.string(),
 });
 export type Session = z.infer<typeof sessionSchema>;
+/** What a client that is not a browser is given: the session, and the token that renews it. */
+export const clientSessionSchema = sessionSchema.extend({
+  /** Used once: `POST /auth/refresh` answers with the next. */
+  refresh_token: z.string(),
+});
+export type ClientSession = z.infer<typeof clientSessionSchema>;
+export const refreshRequestSchema = z.object({ refresh_token: z.string().min(1).max(4000) });
+
+/** What a server says of itself to whoever asks (spec 22): enough for a client given only its address. */
+export const instanceSchema = z.object({
+  name: z.literal("Feed"),
+  version: z.string(),
+  api_version: z.literal(1),
+  /** Whether setup is finished: there is a journal to sign in to. */
+  configured: z.boolean(),
+  stage: z.enum(["connect", "database", "passcode", "complete"]),
+  /** How the passcode is entered: so many digits, or a phrase. Null before there is one. */
+  passcode: passcodeShapeSchema.nullable(),
+  /** The owner's Supabase and its public key, for a client that listens for changes. Null before setup. */
+  supabase_url: z.string().nullable(),
+  anon_key: z.string().nullable(),
+  /** What this server can do. The owner's switches for each are in the settings. */
+  features: z.object({ meaning: z.boolean(), push: z.boolean() }),
+  /** For a browser that subscribes to the daily nudge. */
+  vapid_public_key: z.string().nullable(),
+  limits: z.object({
+    thought_characters: z.number().int(),
+    ops_per_push: z.number().int(),
+    rows_per_pull: z.number().int(),
+    import_bytes: z.number().int(),
+  }),
+});
+export type Instance = z.infer<typeof instanceSchema>;
+
+// ── keeping in step (spec 22) ──────────────────────────────────────────────
+/** The operations of spec 06, as a device sends them. Each is checked by the database. */
+export const pushRequestSchema = z.object({
+  ops: z
+    .array(z.looseObject({ op_id: uuid, kind: z.string().min(1).max(40) }))
+    .min(1)
+    .max(100),
+});
+export const pushResponseSchema = z.object({
+  results: z.array(
+    z.object({
+      op_id: uuid,
+      status: z.enum(["applied", "replayed", "refused"]),
+      code: z.string().optional(),
+      message: z.string().optional(),
+    }),
+  ),
+});
+export const pullQuerySchema = z.object({
+  /** Everything that changed after this. Left out: the first sync, thoughts from the newest back. */
+  since: z.coerce.number().int().min(0).optional(),
+  /** The first sync's next page: the `next` of the page before. */
+  before_written_at: moment.optional(),
+  before_id: uuid.optional(),
+  limit: z.coerce.number().int().min(1).max(2000).default(500),
+});
+/** A page of changes: rows of every kind, as the database has them. */
+export const pullResponseSchema = z.looseObject({
+  seq: z.number().int().optional(),
+  more: z.boolean(),
+  thoughts: z.array(z.looseObject({ id: uuid })).optional(),
+  /** The first sync's next page, while there is more. */
+  next: z.object({ before_written_at: moment, before_id: uuid }).optional(),
+});
 
 export const changePasscodeRequestSchema = z.object({
   current: z.string().min(1).max(200),
@@ -137,7 +206,7 @@ export const changePasscodeRequestSchema = z.object({
 const deviceSchema = z.object({
   id: uuid,
   name: z.string(),
-  kind: z.enum(["web", "pwa"]),
+  kind: z.enum(["web", "pwa", "client"]),
   last_seen_at: moment,
   created_at: moment,
   /** The device this request came from. */
@@ -171,7 +240,38 @@ export const createThoughtRequestSchema = z.object({
   tz: z.string().min(1).max(64),
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
-  source: z.enum(["api", "shortcut"]).optional(),
+  /** How near the fix was, in metres. */
+  accuracy_m: z.number().min(0).max(100_000).optional(),
+  /** A place the journal already has. */
+  place_id: uuid.optional(),
+  /** Or a place by name, made if its `id` is new. Its coordinates are the thought's when the thought has none. */
+  where: z
+    .object({
+      id: uuid.optional(),
+      name: z.string().trim().min(1).max(120),
+      lat: z.number().min(-90).max(90).optional(),
+      lng: z.number().min(-180).max(180).optional(),
+    })
+    .optional(),
+  /** A drawing made with it (spec 09). With one, `body` may be empty. */
+  sketch: z
+    .object({
+      id: uuid.optional(),
+      aspect: z.enum(["square", "landscape", "portrait"]).default("square"),
+      data: z.string().min(1).max(2_000_000),
+    })
+    .optional(),
+  /** Or a drawing already sent with `POST /sketches`. */
+  sketch_id: uuid.optional(),
+  /** The thought this one answers. */
+  reply_to: uuid.optional(),
+  /** The prompt card it was written under. */
+  prompt_id: z
+    .string()
+    .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Invalid id")
+    .optional(),
+  pinned: z.boolean().optional(),
+  source: z.enum(["api", "shortcut", "app"]).optional(),
 });
 export type CreateThoughtRequest = z.infer<typeof createThoughtRequestSchema>;
 
@@ -183,9 +283,15 @@ export const thoughtSchema = z.object({
   local_date: z.iso.date(),
   lat: z.number().nullable(),
   lng: z.number().nullable(),
+  accuracy_m: z.number().nullable(),
   place_id: uuid.nullable(),
+  /** What the sky was doing, when weather is on and the server has asked: `{ t, code, wind }` or so. */
+  weather: z.looseObject({}).nullable(),
   sketch_id: uuid.nullable(),
   reply_to: uuid.nullable(),
+  prompt_id: z.string().nullable(),
+  /** An edit made elsewhere at the same time lost to this one; its words are among the revisions. */
+  edit_conflict: z.boolean(),
   pinned: z.boolean(),
   source: z.string(),
   revision: z.number().int(),
@@ -208,6 +314,16 @@ export const listThoughtsQuerySchema = z.object({
   /** The first and the last day wanted: a thought's day is the one where it was written. */
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
+  /** One day: the same as `from` and `to` both. */
+  day: z.iso.date().optional(),
+  /** Only the pinned, or only the others. */
+  pinned: z.enum(["true", "false"]).optional(),
+  /** `sketch`: only thoughts with a drawing. */
+  has: z.enum(["sketch"]).optional(),
+  /** `true`: only thoughts that answer another, or are answered. */
+  replies: z.enum(["true"]).optional(),
+  /** `true`: what is in the trash, most lately thrown away first. */
+  trash: z.enum(["true"]).optional(),
   limit: z.coerce.number().int().min(1).max(500).default(100),
   offset: z.coerce.number().int().min(0).default(0),
 });
@@ -247,6 +363,148 @@ export const sketchSchema = z.object({
   aspect: z.enum(["square", "landscape", "portrait"]),
   /** Its strokes, as Feed keeps them (spec 09). */
   data: z.string(),
+});
+
+/** A card's id. The deck's own cards have ids made from their words, which are no version of UUID. */
+export const promptId = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Invalid id");
+
+export const createSketchRequestSchema = z.object({
+  id: uuid.optional(),
+  aspect: z.enum(["square", "landscape", "portrait"]).default("square"),
+  data: z.string().min(1).max(2_000_000),
+});
+export const locateRequestSchema = z
+  .object({
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+    accuracy_m: z.number().min(0).max(100_000).optional(),
+    place_id: uuid.optional(),
+  })
+  .refine((at) => (at.lat === undefined) === (at.lng === undefined), "Send both lat and lng.")
+  .refine((at) => at.lat !== undefined || at.place_id !== undefined, "Send where.");
+export const threadSchema = z.object({
+  /** The thoughts this one answers, from the first; then itself; then what answers it, oldest first. */
+  thoughts: z.array(z.lazy(() => thoughtSchema)),
+});
+export const createPlaceRequestSchema = z.object({
+  id: uuid.optional(),
+  name: z.string().trim().min(1).max(120),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
+});
+
+// ── reading: search, the doorways, the almanac (spec 22) ───────────────────
+const day = z.iso.date();
+export const searchQuerySchema = z.object({
+  /** In the query language of spec 11: words, "phrases", -not, #tags, at:, on:, before:, has: and the rest. */
+  q: z.string().max(500).default(""),
+  order: z.enum(["newest", "oldest", "best"]).default("newest"),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  /** `true`: also when the thoughts that answer were written. */
+  when: z.enum(["true"]).optional(),
+});
+const whenSchema = z.object({
+  total: z.number().int(),
+  /** For each hour on the clock, 0 to 23. */
+  hours: z.array(z.number().int()),
+  /** For each day of the week, Monday first. */
+  weekdays: z.array(z.number().int()),
+  /** Each month that has any, `YYYY-MM`, with how many. */
+  months: z.array(z.tuple([z.string(), z.number().int()])),
+  first: z.string().nullable(),
+  last: z.string().nullable(),
+});
+export const searchResponseSchema = z.object({
+  /** How many thoughts answer; `thoughts` is the first `limit` of them. */
+  total: z.number().int(),
+  thoughts: z.array(z.lazy(() => thoughtSchema)),
+  /** For each thought, the stretches of its text that answer the query, as [start, end). */
+  marks: z.array(z.array(z.tuple([z.number().int(), z.number().int()]))),
+  /** How many in each year, for the histogram. */
+  per_year: z.array(z.tuple([z.number().int(), z.number().int()])),
+  when: whenSchema.optional(),
+});
+export const clockQuerySchema = z.object({ q: z.string().max(500).default("") });
+export const clockResponseSchema = whenSchema;
+const contentsLine = z.object({
+  name: z.string(),
+  count: z.number().int(),
+  days: z.array(z.string()),
+  more: z.number().int(),
+});
+export const contentsResponseSchema = z.object({
+  tags: z.array(contentsLine),
+  places: z.array(contentsLine),
+});
+/** The date on the asker's own clock: the server does not know what day it is where they are. */
+export const todayQuerySchema = z.object({ date: day });
+export const todayResponseSchema = z.object({
+  years: z.array(
+    z.object({ year: z.number().int(), thoughts: z.array(z.lazy(() => thoughtSchema)) }),
+  ),
+});
+export const riffleQuerySchema = z.object({
+  seed: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(2 ** 31),
+  date: day,
+});
+export const riffleResponseSchema = z.object({ thought: z.lazy(() => thoughtSchema).nullable() });
+export const threadsResponseSchema = z.object({
+  threads: z.array(z.array(z.lazy(() => thoughtSchema))),
+});
+/** The figures of spec 12, as the app works them out. */
+export const almanacResponseSchema = z.looseObject({
+  years: z.array(z.tuple([z.number().int(), z.number().int()])),
+  thoughts: z.number().int(),
+  words: z.number().int(),
+});
+export const almanacYearResponseSchema = z.object({
+  year: z.looseObject({ year: z.number().int(), thoughts: z.number().int() }),
+  /** The words that were this year's more than any other's, with how much more. */
+  defining: z.array(z.unknown()),
+  new_places: z.array(z.looseObject({ name: z.string(), count: z.number().int() })),
+});
+
+/** Every setting of the journal (specs 05, 10, 13, 14, 16). */
+export const settingsSchema = z.object({
+  theme: z.enum(["system", "day", "night"]),
+  /** Seconds in the background before the lock returns. 0: at once. Null: never. */
+  lock_after_s: z.union([z.literal(0), z.literal(60), z.literal(300), z.literal(3600)]).nullable(),
+  place: z.boolean(),
+  place_refine: z.boolean(),
+  weather: z.boolean(),
+  nudges: z.boolean(),
+  meaning: z.boolean(),
+  /** When a prompt card is shown: never, when asked for, or each day. */
+  prompts: z.string(),
+  /** The hours between which a nudge may come, and on which days of the week (0 is Sunday). */
+  nudge_from: z.number().int().min(0).max(23),
+  nudge_to: z.number().int().min(1).max(24),
+  nudge_days: z.array(z.number().int().min(0).max(6)),
+  nudge_tz: z.string(),
+});
+export type ApiSettings = z.infer<typeof settingsSchema>;
+export const settingsPatchSchema = settingsSchema
+  .partial()
+  .refine((changes) => Object.keys(changes).length > 0, "Send something to change.");
+
+export const promptSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  /** One of the deck that comes with Feed, or the owner's own. */
+  builtin: z.boolean(),
+  /** Put away: not drawn any more. */
+  retired: z.boolean(),
+});
+export const promptsSchema = z.object({ prompts: z.array(promptSchema) });
+export const createPromptRequestSchema = z.object({
+  id: uuid.optional(),
+  text: z.string().trim().min(1).max(300),
 });
 
 export const placeSchema = z.object({
@@ -317,7 +575,7 @@ export const pushUnsubscribeSchema = z.object({ endpoint: z.string().max(2000) }
 
 // ── the routes ─────────────────────────────────────────────────────────────
 export interface Route {
-  method: "GET" | "POST" | "PATCH" | "DELETE";
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** Below `/api/v1`, with `{name}` for a parameter. */
   path: string;
   summary: string;
@@ -343,6 +601,30 @@ export const ROUTES: readonly Route[] = [
     response: healthSchema,
   },
   { method: "GET", path: "/openapi.json", summary: "This document.", auth: "none" },
+  {
+    method: "GET",
+    path: "/instance",
+    summary:
+      "What this server is, whether it is set up, how its passcode is entered, what it can do.",
+    auth: "none",
+    response: instanceSchema,
+  },
+  {
+    method: "POST",
+    path: "/sync/push",
+    summary: "Apply a batch of operations, each once however often it is sent.",
+    auth: "owner",
+    request: pushRequestSchema,
+    response: pushResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/sync/pull",
+    summary: "Every row that changed after a seq; or, with none, the first sync a page at a time.",
+    auth: "owner",
+    query: pullQuerySchema,
+    response: pullResponseSchema,
+  },
   {
     method: "GET",
     path: "/setup/state",
@@ -386,6 +668,15 @@ export const ROUTES: readonly Route[] = [
     auth: "none",
     request: passcodeRequestSchema,
     response: sessionSchema,
+  },
+  {
+    method: "POST",
+    path: "/auth/refresh",
+    summary:
+      "A new access token and refresh token for a client that keeps its own. The old refresh token is spent.",
+    auth: "none",
+    request: refreshRequestSchema,
+    response: clientSessionSchema,
   },
   {
     method: "GET",
@@ -548,9 +839,170 @@ export const ROUTES: readonly Route[] = [
   {
     method: "DELETE",
     path: "/thoughts/{id}",
-    summary: "Throw a thought away: into the trash, where it stays for thirty days.",
+    summary:
+      "Throw a thought away: into the trash, where it stays for thirty days. With for_good=true, one already in the trash is deleted for good.",
     auth: "owner",
+    query: z.object({ for_good: z.enum(["true"]).optional() }),
     response: okSchema,
+  },
+  {
+    method: "POST",
+    path: "/thoughts/{id}/restore",
+    summary: "Take a thought back out of the trash.",
+    auth: "owner",
+    response: thoughtSchema,
+  },
+  {
+    method: "GET",
+    path: "/thoughts/{id}/thread",
+    summary: "A thought with what it answers before it and what answers it after.",
+    auth: "owner",
+    response: threadSchema,
+  },
+  {
+    method: "PUT",
+    path: "/thoughts/{id}/location",
+    summary: "Say where a thought with no place was written.",
+    auth: "owner",
+    request: locateRequestSchema,
+    response: thoughtSchema,
+  },
+  {
+    method: "DELETE",
+    path: "/thoughts/{id}/location",
+    summary: "Forget where a thought was written. Its place's name stays.",
+    auth: "owner",
+    response: thoughtSchema,
+  },
+  {
+    method: "POST",
+    path: "/sketches",
+    summary:
+      "Keep a drawing, to be named by a thought's sketch_id. The same id again changes nothing.",
+    auth: "owner",
+    request: createSketchRequestSchema,
+    response: sketchSchema,
+  },
+  {
+    method: "POST",
+    path: "/places",
+    summary: "Make a place. The same id again changes nothing.",
+    auth: "owner",
+    request: createPlaceRequestSchema,
+    response: placeSchema,
+  },
+  {
+    method: "DELETE",
+    path: "/places/{id}/location",
+    summary: "Forget where a place is, and where each thought there was written. The name stays.",
+    auth: "owner",
+    response: placeSchema,
+  },
+  {
+    method: "GET",
+    path: "/search",
+    summary: "Search in the whole query language, by the index the app itself uses.",
+    auth: "owner",
+    query: searchQuerySchema,
+    response: searchResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/explore/today",
+    summary:
+      "On this day: the thoughts of a date in each earlier year, the most recent year first.",
+    auth: "owner",
+    query: todayQuerySchema,
+    response: todayResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/explore/riffle",
+    summary: "A thought at random, the older the likelier. The same seed draws the same thought.",
+    auth: "owner",
+    query: riffleQuerySchema,
+    response: riffleResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/explore/clock",
+    summary: "When thoughts were written: by hour, weekday and month, of all or of what answers q.",
+    auth: "owner",
+    query: clockQuerySchema,
+    response: clockResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/explore/index",
+    summary: "The back-of-the-book index: every tag and place, with its days.",
+    auth: "owner",
+    response: contentsResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/explore/threads",
+    summary: "The chains of thoughts that answer earlier ones, the longest first.",
+    auth: "owner",
+    response: threadsResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/almanac",
+    summary: "What the life adds up to.",
+    auth: "owner",
+    response: almanacResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/almanac/{year}",
+    summary: "One year's book: its figures, the words that were its own, the places new in it.",
+    auth: "owner",
+    response: almanacYearResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/settings",
+    summary: "Every setting of the journal.",
+    auth: "owner",
+    response: settingsSchema,
+  },
+  {
+    method: "PATCH",
+    path: "/settings",
+    summary: "Change settings: only what is named.",
+    auth: "owner",
+    request: settingsPatchSchema,
+    response: settingsSchema,
+  },
+  {
+    method: "GET",
+    path: "/prompts",
+    summary:
+      "The prompt cards: the deck that comes with Feed and the owner's own, with which are put away.",
+    auth: "owner",
+    response: promptsSchema,
+  },
+  {
+    method: "POST",
+    path: "/prompts",
+    summary: "Add a card of the owner's own.",
+    auth: "owner",
+    request: createPromptRequestSchema,
+    response: promptSchema,
+  },
+  {
+    method: "PUT",
+    path: "/prompts/{id}/retired",
+    summary: "Put a card away.",
+    auth: "owner",
+    response: promptSchema,
+  },
+  {
+    method: "DELETE",
+    path: "/prompts/{id}/retired",
+    summary: "Bring a card back.",
+    auth: "owner",
+    response: promptSchema,
   },
   {
     method: "GET",

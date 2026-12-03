@@ -1,10 +1,11 @@
-import { passcodeRequestSchema, type Session } from "@feed/shared/api";
+import { type ClientSession, passcodeRequestSchema, type Session } from "@feed/shared/api";
 import { setSessionCookies, signIn } from "@/lib/server/auth";
 import { requireConfig } from "@/lib/server/config";
 import { api, body, json } from "@/lib/server/http";
 
 export const POST = api(async (req) => {
-  const { session, deviceId } = await signIn(req, await body(req, passcodeRequestSchema));
+  const asked = await body(req, passcodeRequestSchema);
+  const { session, deviceId } = await signIn(req, asked);
   const config = requireConfig();
   const answer: Session = {
     access_token: session.accessToken,
@@ -14,5 +15,8 @@ export const POST = api(async (req) => {
     supabase_url: config.supabaseUrl,
     anon_key: config.supabaseAnonKey,
   };
+  // A client that is not a browser keeps its own tokens, and is sent no cookie (spec 22).
+  if (asked.device.kind === "client")
+    return json({ ...answer, refresh_token: session.refreshToken } satisfies ClientSession);
   return setSessionCookies(req, json(answer), session, deviceId);
 });

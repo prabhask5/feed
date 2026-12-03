@@ -25,5 +25,6 @@ What Feed must do, and the tests that prove it. Each section ends with **accepta
 | 19  | [Testing and CI](19-testing-ci.md)                     | Test layers, the seed archive, CI jobs, the `required` gate                    |
 | 20  | [Dependencies](20-dependencies.md)                     | Every dependency and why                                                       |
 | 21  | [Public readiness](21-public-readiness.md)             | The end state of the repository                                                |
+| 22  | [The API, whole](22-client-api.md)                     | Everything the app does, for any client given only the server's address        |
 
 Conventions: "must" is a requirement with a test; "should" is a default that may change with a reason written here. "The owner" is the one person who uses an instance. Times are shown in the time zone the thought was written in unless a section says otherwise.

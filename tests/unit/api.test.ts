@@ -27,6 +27,16 @@ function routesOnDisk(dir = API): string[] {
   });
 }
 
+describe("docs/api.md", () => {
+  it("lists every route there is", () => {
+    const page = readFileSync(fromRoot("docs/api.md"), "utf8");
+    const missing = ROUTES.map(
+      (route) => `\`${route.method} ${route.path.replace(/\{(\w+)\}/g, ":$1")}\``,
+    ).filter((line) => !page.includes(line));
+    expect(missing).toEqual([]);
+  });
+});
+
 describe("the OpenAPI document", () => {
   it("holds every route there is, and no other", () => {
     const documented = ROUTES.map((route) => `${route.method} ${route.path}`);
