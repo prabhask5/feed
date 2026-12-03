@@ -222,7 +222,7 @@ test("places: a map drawn from what is on the device, and a place's thoughts in 
   // Nearer than the world, the largest towns in view are named, from the device's own list.
   const towns = page.locator(".map-town text");
   await expect(towns.filter({ hasText: /^New York City$/ })).toHaveCount(1, { timeout: 20_000 });
-  expect(await towns.count()).toBeLessThanOrEqual(14);
+  expect(await towns.count()).toBeLessThanOrEqual(12);
   await page.getByRole("button", { name: "the world" }).click();
   await expect(towns).toHaveCount(0);
   await page.getByRole("button", { name: "64× nearer" }).click();

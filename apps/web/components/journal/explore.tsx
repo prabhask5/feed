@@ -268,7 +268,18 @@ function Places() {
     if (zoom === 1) return [];
     const [north, west] = unproject(x0, y0, width);
     const [south, east] = unproject(x0 + bw, y0 + bh, width);
-    return townsIn([south, west, north, east], zoom >= 16 ? 14 : 9);
+    // The largest first, and none so near a larger one that their names would run together.
+    const kept: { name: string; lat: number; lng: number; at: [number, number] }[] = [];
+    for (const town of await townsIn([south, west, north, east], 60)) {
+      const at = project(town.lat, town.lng, width);
+      const crowded = kept.some(
+        (other) => Math.hypot(other.at[0] - at[0], (other.at[1] - at[1]) * 2.5) < bw / 5,
+      );
+      if (crowded) continue;
+      kept.push({ ...town, at });
+      if (kept.length === 12) break;
+    }
+    return kept;
   }, `${zoom}|${x0}|${y0}`);
   return (
     <>
