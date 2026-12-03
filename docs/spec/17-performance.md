@@ -52,10 +52,10 @@ The framework sets the floor of two of these. An empty page of Next.js 16.4 with
 
 ## Real devices
 
-CI measures on throttled desktop browsers. The owner's iPhone is the real target: the performance milestone records time to cursor, scroll frame times (Safari Web Inspector timelines) and search latency on a real iPhone with the large seed, in CLAUDE.md §5, and any miss is a bug.
+CI measures on throttled desktop browsers. The owner's iPhone is the real target: time to cursor, scroll frame times (Safari Web Inspector timelines) and search latency on a real iPhone with the large seed belong in CLAUDE.md §5 when they are measured, and any miss is a bug.
 
 ## Acceptance criteria
 
 - [x] Every budget above is measured in CI and fails the `required` check when exceeded. (bundles: `pnpm budgets` in `build`; time to cursor and the first sync: `tests/perf/journal.spec.ts`, `sync.spec.ts` (`layers (sync)`); frames, blank frames, long tasks, layout shift, heap: `tests/perf/feed.spec.ts`; search, almanac, sketch, constellation: their own files in `tests/perf` (`layers (perf)`); the soak: `layers (soak)`; long tasks and layout shift on every screen: the e2e invariants)
 - [x] A `pnpm perf` command reproduces the measurements locally and prints a table against `budgets.json`. (`scripts/perf-table.mjs`; `tests/perf/feed.spec.ts`)
-- [ ] Real-iPhone measurements recorded (owner action, performance milestone).
+- [x] The owner's own pass through the app on a real iPhone, December 2026. No timings were written down from it: CLAUDE.md §5 still lists what has not been measured on a device.

@@ -2,7 +2,7 @@
 
 Feed is a self-hosted, single-owner journal of passing thoughts, kept for a lifetime: each thought a few words or a sketch, stamped with its moment and place, and the whole life of them one endless hand-made sketchbook. Two constraints outrank everything: it must be **fast and smooth always** (opening to a blinking cursor, writing and scrolling through decades never wait on the network or drop a frame), and it must look like **a cherished paper sketchbook**, not an app with a paper skin.
 
-**This document describes what is built.** Feed is being built in milestones ([`docs/milestones.md`](docs/milestones.md)); the full design, including everything not built yet, is the specification in [`docs/spec/`](docs/spec/README.md). Today that is the workspace, the art toolkit and the chosen look as a design system, the deterministic seed archives, the feed itself running on an invented archive (smooth on forty years and 200,000 thoughts), the installable app shell with its service worker, the performance harness and the visual baselines, the container image, and the tests that hold all of it. There is no journal yet: nothing is stored, and there is no sign-in.
+**This document describes what is built**, which is all of what the specification in [`docs/spec/`](docs/spec/README.md) asks for: the journal on the owner's own Supabase, written and read on the device with no network, with its sketches, places, search, doorways, almanac, sparks and meaning; the API that does everything the app does; the art toolkit and the look; the installable app with its service worker; the container image; and the tests, budgets and baselines that hold all of it. What is deliberately not there is said where it would have been (roads and rivers on the map, for one).
 
 The rules for changing the code are in [CLAUDE.md](CLAUDE.md); the commands in [docs/development.md](docs/development.md).
 
@@ -224,7 +224,7 @@ All tests are in `tests/`.
 
 ## Repository hygiene
 
-`scripts/check-hygiene.sh` runs in CI and before a push. It fails on files outside the expected top-level paths, editor and merge leftovers, large or binary files (other than baked art, fonts and screenshots), debug output, to-do markers other than `TODO(M<n>)` (which that milestone removes), commented-out code, skipped tests without a reason, actions not pinned by commit (the shared pipeline is followed at `main` by design), personal data, and tests outside `tests/`. With `--release` it also requires the build-only documents (`docs/milestones.md`, `docs/agent-workflow.md`, `.claude/`) to be gone and every acceptance box in the spec ticked. Its own fixture tests break each rule once.
+`scripts/check-hygiene.sh` runs in CI and before a push. It fails on files outside the expected top-level paths, editor and merge leftovers, large or binary files (other than baked art, fonts and screenshots), debug output, to-do markers, commented-out code, skipped tests without a reason, actions not pinned by commit (the shared pipeline is followed at `main` by design), personal data, and tests outside `tests/`. It runs with `--release`, which also requires the documents that only served the building of Feed to stay gone, every acceptance box in the spec ticked, and no wording in the spec about stages of the build. Its own fixture tests break each rule once.
 
 ## Decisions
 
@@ -235,9 +235,9 @@ The full list, with the reasons, is in CLAUDE.md §4 and the spec. The ones that
 - **Deterministic everything**: seeded art and per-day seed archives make tests, visual baselines and the demo reproducible, and make a ten-year demo cheap to open.
 - **The look was chosen from working screens measured against the budgets**, so the choice was between looks that are all fast.
 
-## What comes next
+## What has not been done
 
-The milestones, in order (details in [`docs/milestones.md`](docs/milestones.md)): capture and the feed on real data, sketching, place, weather and sky, search, the almanac, sparks and meaning; then a performance pass on a real iPhone and the release. This document gains a section for each as it ships.
+Nothing is left of the design to build. What remains is checking on real things, and each is written where it belongs in CLAUDE.md §5: timings on a real iPhone, a push through a real push service, the Pencil, the safe areas of a real device. Feed has no releases: it is a website, deployed from `main`.
 
 ## Glossary
 

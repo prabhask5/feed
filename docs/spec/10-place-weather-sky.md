@@ -29,7 +29,7 @@ Where and under what sky a thought was written is part of its memory. Each is op
 - **A lookup** reads the cells a circle of that size can reach, going round at the antimeridian and taking the whole row near a pole: 0.003 ms on average and about 1 ms at worst.
 - **The sun** (`packages/shared/src/sky.ts`): sunrise and sunset by the NOAA solar calculator's equations (the sun's upper edge on the horizon, 0.833° allowed for the air), within three minutes of published tables; "the sun did not set" and "did not rise" are answers of their own. A thought is _after dark_ when it was written before that day's sunrise or after its sunset at its place.
 - **Seasons** go by whole months (March to May is spring north of the equator) and are turned about south of it; with no place, the north's.
-- **The moon** is in `packages/paper/src/sky.ts` (`moonPhase`), as the day headings have drawn it since M2.
+- **The moon** is in `packages/paper/src/sky.ts` (`moonPhase`), as the day headings draw it.
 
 ## As built: place on the device
 

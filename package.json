@@ -16,7 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",
-    "hygiene": "bash scripts/check-hygiene.sh",
+    "hygiene": "bash scripts/check-hygiene.sh --release",
     "links": "node scripts/check-links.mjs",
     "docs:config": "node scripts/generate-configuration-doc.ts",
     "budgets": "node scripts/check-budgets.mjs",

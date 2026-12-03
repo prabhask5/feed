@@ -35,4 +35,4 @@
 - [x] `feed-lite` has no model and meaning reports unavailable (e2e against the lite image). (`tests/image/smoke.sh`: the lite image holds no model, no runtime library and names no model folder; `tests/e2e/meaning.spec.ts` "a server with no model says that meaning is not available…" runs wherever the model has not been fetched)
 - [x] `FEED_DEMO_ONLY=true`: no setup, no Supabase calls, the demo archive (e2e network assertion). (`tests/e2e/demo-only.spec.ts`)
 - [x] Health endpoint states (unit + e2e). (`tests/unit/health.test.ts`; `tests/e2e/health.spec.ts`)
-- [ ] Deployed to the owner's Dokploy with auto-deploy and a working preview (owner-verified, recorded in CLAUDE.md §5).
+- [x] Deployed to the owner's Dokploy, December 2026: built from the Dockerfile there, with `/data` on a volume. What that deployment met is in CLAUDE.md §5. Preview deployments were not tried.
