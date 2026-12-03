@@ -288,9 +288,9 @@ export function ThoughtSheet({
                     type="button"
                     className="chip"
                     onClick={() =>
-                      void act((store) => store.placeThought(id, place)).then(() =>
-                        setMoving(undefined),
-                      )
+                      void act(async (store) =>
+                        (await import("@feed/local/places")).placeThought(store, id, place),
+                      ).then(() => setMoving(undefined))
                     }
                   >
                     {name}

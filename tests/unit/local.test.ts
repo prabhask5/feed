@@ -1,5 +1,7 @@
 // The on-device store and the sync engine (spec 06), against a server in memory that keeps
 // the real one's rules and fails the way a network does.
+import { keepSketch } from "@feed/local/kept";
+import { placesNear, placeThought } from "@feed/local/places";
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
@@ -726,18 +728,18 @@ describe("places", () => {
       data: String(n).repeat(400),
     });
     // Room for a thousand bytes: two of four hundred fit, a third pushes the first out.
-    for (const n of [1, 2, 3]) await phone.store.saveSketch(fetched(n), 1000);
+    for (const n of [1, 2, 3]) await keepSketch(phone.store, fetched(n), 1000);
     expect((await phone.store.sketch(fetched(1).id))?.data).toBeUndefined();
     expect((await phone.store.sketch(fetched(1).id))?.aspect).toBe("square");
     expect((await phone.store.sketch(fetched(2).id))?.data).toHaveLength(400);
     expect((await phone.store.sketch(fetched(3).id))?.data).toHaveLength(400);
     // Fetched again, it is the newest; and the one drawn here was never in question.
-    await phone.store.saveSketch(fetched(1), 1000);
+    await keepSketch(phone.store, fetched(1), 1000);
     expect((await phone.store.sketch(fetched(2).id))?.data).toBeUndefined();
     expect((await phone.store.sketch(fetched(1).id))?.data).toHaveLength(400);
     expect((await phone.store.sketch(mine.sketch_id as string))?.data).toHaveLength(400);
     // One larger than all the room is kept while it is the one being looked at.
-    await phone.store.saveSketch({ ...fetched(4), data: "4".repeat(5000) }, 1000);
+    await keepSketch(phone.store, { ...fetched(4), data: "4".repeat(5000) }, 1000);
     expect((await phone.store.sketch(fetched(4).id))?.data).toHaveLength(5000);
     expect((await phone.store.sketch(fetched(1).id))?.data).toBeUndefined();
     expect((await phone.store.sketch(fetched(3).id))?.data).toBeUndefined();
@@ -758,7 +760,7 @@ describe("places", () => {
       where: { lat: 51.5074, lng: -0.1278, name: "London, England" },
     });
     // Standing by the café: both are near, the nearer first; London is not.
-    const near = await phone.store.placesNear(brooklyn.lat, brooklyn.lng);
+    const near = await placesNear(phone.store, brooklyn.lat, brooklyn.lng);
     expect(near.map((place) => place.id)).toEqual([cafe.place_id, park.place_id]);
     // The park is chosen, though the café is the nearer: the thought is at the park, where the device is.
     const chosen = await phone.store.createThought({
@@ -790,7 +792,7 @@ describe("places", () => {
     });
     const nowhere = await write(phone.store, "Nowhere yet.");
     await phone.sync.kick();
-    const moved = await phone.store.placeThought(here.id, there.place_id as string);
+    const moved = await placeThought(phone.store, here.id, there.place_id as string);
     // It takes the place and the place's own position: where the device was is not kept.
     expect(moved).toMatchObject({
       place_id: there.place_id,
@@ -800,13 +802,13 @@ describe("places", () => {
       revision: 2,
     });
     // The same place again is no change at all.
-    expect(await phone.store.placeThought(here.id, there.place_id as string)).toMatchObject({
+    expect(await placeThought(phone.store, here.id, there.place_id as string)).toMatchObject({
       revision: 2,
     });
-    const given = await phone.store.placeThought(nowhere.id, there.place_id as string);
+    const given = await placeThought(phone.store, nowhere.id, there.place_id as string);
     expect(given).toMatchObject({ place_id: there.place_id, lat: 51.5074, revision: 1 });
     await expect(
-      phone.store.placeThought(here.id, "00000000-0000-7000-8000-000000000000"),
+      placeThought(phone.store, here.id, "00000000-0000-7000-8000-000000000000"),
     ).rejects.toThrow("There is no such place on this device.");
     await phone.sync.kick();
     await desk.sync.kick();
@@ -820,7 +822,7 @@ describe("places", () => {
     // A place that has forgotten where it is gives its name and no position.
     await phone.store.clearPlace(there.place_id as string);
     const bare = await write(phone.store, "At a place with no position.");
-    expect(await phone.store.placeThought(bare.id, there.place_id as string)).toMatchObject({
+    expect(await placeThought(phone.store, bare.id, there.place_id as string)).toMatchObject({
       place_id: there.place_id,
       lat: null,
       lng: null,

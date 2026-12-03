@@ -28,11 +28,7 @@ export const S = STORES;
 const WRITE = [S.thoughts, S.outbox, S.meta, S.sketches, S.places, S.settings, S.prompts];
 
 /** Thoughts written within this many metres of a place are written at that place (spec 10). */
-/** How much of fetched drawings a device keeps: 200 MB of strokes (spec 06). */
-export const KEPT_SKETCH_BYTES = 200_000_000;
 export const SAME_PLACE_M = 150;
-/** The owner's places within this many metres are offered on the composer's chip (spec 10). */
-export const NEARBY_M = 1000;
 /** Coordinates are kept to five decimal places: about a metre. */
 export const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
 
@@ -360,7 +356,15 @@ export class Store {
           local_date: localDate(Date.parse(next.written_at), next.tz),
           tags: tagsOf(next.body),
           // The device counts on, as the server will: a second edit is made on the first.
-          revision: row.revision + 1,
+          // (And as the server does: a place given to a thought that had none replaces nothing.)
+          revision:
+            row.revision +
+            (next.body !== row.body ||
+            next.written_at !== row.written_at ||
+            next.sketch_id !== row.sketch_id ||
+            (row.place_id !== null && next.place_id !== row.place_id)
+              ? 1
+              : 0),
         };
       },
       (row) => ({ kind: "thought.edit", id, base_revision: row.revision, changes }),
@@ -410,42 +414,6 @@ export class Store {
       [S.places],
       "readonly",
       (stores) => request((stores[S.places] as IDBObjectStore).getAll()) as Promise<PlaceRow[]>,
-    );
-  }
-
-  /** The owner's places near a spot that still say where they are, the nearest first. */
-  async placesNear(lat: number, lng: number, metres = NEARBY_M): Promise<PlaceRow[]> {
-    return (await this.places())
-      .flatMap((place) => {
-        if (place.lat === null || place.lng === null) return [];
-        const away = distanceKm(lat, lng, place.lat, place.lng) * 1000;
-        return away <= metres ? [{ place, away }] : [];
-      })
-      .sort((a, b) => a.away - b.away)
-      .map(({ place }) => place);
-  }
-
-  /**
-   * Moves a thought to another of the owner's places, by hand (spec 10). It takes the place
-   * and the place's own position. For a thought that had a place it is an edit, and the
-   * version before is kept; a thought that had none is simply given one, as a late fix is.
-   */
-  async placeThought(id: string, placeId: string): Promise<ThoughtRow> {
-    const place = (await this.places()).find((each) => each.id === placeId);
-    if (!place) throw new Error("There is no such place on this device.");
-    const before = await this.get(id);
-    if (before?.place_id === placeId) return before;
-    // A thought's coordinates are kept to five places, whatever the place's own are.
-    const changes = {
-      place_id: placeId,
-      lat: place.lat === null ? null : round5(place.lat),
-      lng: place.lng === null ? null : round5(place.lng),
-      accuracy_m: null,
-    };
-    return this.change(
-      id,
-      (row) => ({ ...row, ...changes, revision: row.revision + (row.place_id === null ? 0 : 1) }),
-      (row) => ({ kind: "thought.edit", id, base_revision: row.revision, changes }),
     );
   }
 
@@ -910,37 +878,14 @@ export class Store {
     );
   }
 
-  /**
-   * Keeps a drawing's strokes, as fetched from the server. A drawing never changes.
-   * Fetched strokes are kept up to `room` bytes in all (spec 06): beyond that the ones
-   * fetched longest ago are let go, and fetched again if they are looked at. A drawing made
-   * on this device is not among them, and is never let go.
-   */
-  async saveSketch(sketch: SketchRow, room = KEPT_SKETCH_BYTES): Promise<void> {
-    await transact(this.db, [S.sketches, S.meta], "readwrite", async (stores) => {
-      const [sketches, meta] = [
-        stores[S.sketches] as IDBObjectStore,
-        stores[S.meta] as IDBObjectStore,
-      ];
-      sketches.put(sketch);
-      if (!sketch.data) return;
-      const kept = ((await request(meta.get("fetched-sketches"))) as
-        { bytes: number; order: [id: string, bytes: number][] } | undefined) ?? {
-        bytes: 0,
-        order: [],
-      };
-      const order = kept.order.filter(([id]) => id !== sketch.id);
-      order.push([sketch.id, sketch.data.length]);
-      let bytes = order.reduce((sum, [, size]) => sum + size, 0);
-      // The one just fetched is being looked at: it stays, whatever its size.
-      while (bytes > room && order.length > 1) {
-        const [id, size] = order.shift() as [string, number];
-        const row = (await request(sketches.get(id))) as SketchRow | undefined;
-        if (row) sketches.put({ id: row.id, aspect: row.aspect } satisfies SketchRow);
-        bytes -= size;
-      }
-      meta.put({ bytes, order }, "fetched-sketches");
-    });
+  /** Keeps a drawing's strokes as they are (`keepSketch` in kept.ts is what a fetch uses). */
+  async saveSketch(sketch: SketchRow): Promise<void> {
+    await transact(
+      this.db,
+      [S.sketches],
+      "readwrite",
+      (stores) => void (stores[S.sketches] as IDBObjectStore).put(sketch),
+    );
   }
 
   /** What is in the trash, the last thrown away first. */

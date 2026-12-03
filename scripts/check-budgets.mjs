@@ -60,7 +60,7 @@ let failed = false;
 const report = (ok, label, value, limit, note = "") => {
   if (!ok) failed = true;
   console.info(
-    `  ${ok ? "ok  " : "FAIL"}  ${label.padEnd(28)} ${value.toFixed(1).padStart(7)} KB (limit ${limit})${note}`,
+    `  ${ok ? "ok  " : "FAIL"}  ${label.padEnd(28)} ${value.toFixed(2).padStart(8)} KB (limit ${limit})${note}`,
   );
 };
 
