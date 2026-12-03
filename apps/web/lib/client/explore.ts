@@ -69,3 +69,32 @@ export async function threads(): Promise<ThoughtRow[][]> {
     })
     .sort((a, b) => b.length - a.length || (a[0]!.written_at < b[0]!.written_at ? 1 : -1));
 }
+
+export interface Town {
+  name: string;
+  lat: number;
+  lng: number;
+  size: number;
+}
+let towns: Worker | undefined;
+let askedTowns = 0;
+const waiting = new Map<string, (found: Town[]) => void>();
+/**
+ * The largest towns in a box (south, west, north, east), for the map when it is brought
+ * nearer (spec 11): read from the list of towns the device has for naming places, in that
+ * list's worker. With no list to be had, none.
+ */
+export function townsIn(box: [number, number, number, number], most: number): Promise<Town[]> {
+  if (!towns) {
+    towns = new Worker("/workers/places.js");
+    towns.addEventListener("message", (event: MessageEvent<{ id: string; towns?: Town[] }>) => {
+      waiting.get(event.data.id)?.(event.data.towns ?? []);
+      waiting.delete(event.data.id);
+    });
+  }
+  const id = `t${++askedTowns}`;
+  return new Promise((resolve) => {
+    waiting.set(id, resolve);
+    (towns as Worker).postMessage({ id, box, most });
+  });
+}

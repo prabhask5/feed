@@ -1586,6 +1586,16 @@
   fill: none;
   stroke: var(--accent);
 }
+/* The towns a nearer map names: a pencil dot and a hand-lettered name. */
+.sketchbook .map-town circle {
+  fill: var(--graphite);
+  stroke: none;
+}
+.sketchbook .map-town text {
+  fill: var(--graphite);
+  stroke: none;
+  font-family: var(--font-hand);
+}
 .sketchbook .clock,
 .sketchbook .week {
   margin: var(--line) 0;

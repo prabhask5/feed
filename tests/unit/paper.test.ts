@@ -92,6 +92,7 @@ describe("the art toolkit", () => {
       "moonPhase",
       "mapHeight",
       "project",
+      "unproject",
     ];
     const drawing = Object.entries(paper)
       .filter(([name, value]) => typeof value === "function" && !helpers.includes(name))
@@ -163,6 +164,9 @@ describe("the art toolkit", () => {
     expect(y).toBe(78);
     expect(paper.project(35, 135.77, 1000)[0]).toBeGreaterThan(paper.project(55.9, -3.2, 1000)[0]);
     expect(paper.mapHeight(360)).toBe(134);
+    // And back again.
+    const [lat, lng] = paper.unproject(...paper.project(40.6782, -73.9442, 1000), 1000);
+    expect([lat, lng].map((n) => Number(n.toFixed(4)))).toEqual([40.6782, -73.9442]);
   });
 });
 

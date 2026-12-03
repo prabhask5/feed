@@ -52,4 +52,5 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - A sketch can be saved from its thought as a PNG or an SVG.
 - The almanac leaves out the little words of Spanish, French, German, Portuguese, Italian and Dutch thoughts as it does English ones, and draws this year's bar as unfinished.
 - A device keeps up to 200 MB of drawings fetched from the server.
+- The map of places names the largest towns in view when it is brought nearer.
 - What a thought answers is on a torn slip, and threads hang from a pencilled line. The pencil has its grain, and a pen held low draws broader.

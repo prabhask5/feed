@@ -34,6 +34,17 @@ export interface Places {
     lng: number,
     withinKm: number,
   ): { name: string; region: string; km: number; lat: number; lng: number } | undefined;
+  /**
+   * The towns in a box, the most populous first and `most` at the most: what a map of that
+   * box would name (spec 11). `west` may be greater than `east`: the box then crosses 180°.
+   */
+  within(
+    south: number,
+    west: number,
+    north: number,
+    east: number,
+    most: number,
+  ): { name: string; lat: number; lng: number; size: number }[];
 }
 
 export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -65,7 +76,9 @@ export function openPlaces(buffer: ArrayBuffer): Places {
   const east = take((b) => new Uint16Array(b), count * 2);
   const north = take((b) => new Uint16Array(b), count * 2);
   const regionOf = take((b) => new Uint16Array(b), count * 2);
-  at += count; // populations: kept for the map (spec 11), not read here
+  // Populations, as 8 × log2: for the map (spec 11), which names the largest towns it shows.
+  const size = bytes.subarray(at, at + count);
+  at += count;
   const nameLength = take((b) => new Uint8Array(b), count);
   const names = bytes.subarray(at, at + nameBytes);
   at += nameBytes;
@@ -115,9 +128,40 @@ export function openPlaces(buffer: ArrayBuffer): Places {
     };
   }
 
+  function within(south: number, west: number, north_: number, east_: number, most: number) {
+    const found: { i: number; lat: number; lng: number }[] = [];
+    const rows = [Math.max(0, Math.floor(south) + 90), Math.min(179, Math.floor(north_) + 90)];
+    const span = (((east_ - west) % 360) + 360) % 360 || 360;
+    const columns = Math.min(360, Math.floor(west + span) - Math.floor(west) + 1);
+    for (let row = rows[0] as number; row <= (rows[1] as number); row++) {
+      for (let k = 0; k < columns; k++) {
+        const column = (((Math.floor(west) + k + 180) % 360) + 360) % 360;
+        const cell = row * 360 + column;
+        for (let i = cellStart[cell] as number; i < (cellStart[cell + 1] as number); i++) {
+          const lat = row - 90 + (north[i] as number) / 65536;
+          const lng = column - 180 + (east[i] as number) / 65536;
+          if (lat < south || lat > north_) continue;
+          // How far east of the box's west side, going round.
+          if ((((lng - west) % 360) + 360) % 360 > span) continue;
+          found.push({ i, lat, lng });
+        }
+      }
+    }
+    return found
+      .sort((a, b) => (size[b.i] as number) - (size[a.i] as number) || a.i - b.i)
+      .slice(0, most)
+      .map(({ i, lat, lng }) => ({
+        name: text.decode(names.subarray(nameStart[i], nameStart[i + 1])),
+        lat,
+        lng,
+        size: size[i] as number,
+      }));
+  }
+
   return {
     count,
     nearest,
+    within,
     nameAt(lat, lng) {
       const town = nearest(lat, lng, NEAR_KM);
       if (town)

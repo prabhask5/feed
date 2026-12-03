@@ -16,6 +16,11 @@ export function project(lat: number, lng: number, width: number): Point {
   return [((lng + 180) / 360) * width, ((NORTH - lat) / 360) * width];
 }
 
+/** The spot a point of a map `width` wide stands for: the other way from `project`. */
+export function unproject(x: number, y: number, width: number): [lat: number, lng: number] {
+  return [NORTH - (y / width) * 360, (x / width) * 360 - 180];
+}
+
 /** The coastlines as path data, for a map `width` wide. Stroke it, unfilled. */
 export function coastline(width: number, seed: number): string {
   return COAST.map((ring, i) => {
