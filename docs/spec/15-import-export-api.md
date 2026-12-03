@@ -45,7 +45,7 @@ Every route is built. The routes, their request, query and response schemas and 
 | `GET /export`                 | The zip of "As built: export and import", made on the server from the database. Six a minute for one address.                                                                                                                                                                                                                                                                                                          |
 | `POST /import`                | `{ format, text, tz, date?, sketches? }`: `format` is `feed` (`text` is `thoughts.jsonl`, `sketches` is `sketches.jsonl`), `markdown`, `csv`, `dayone` or `notes`. Read by the same readers as the app's import, written by the same operations, and answered `{ added, already, problems }`. Up to 20 MB. A file from which nothing can be read is a 400.                                                             |
 
-Not built: the filters of spec 11 beyond those above (the query language is the device's own, and runs on the device's index); search by words here is a plain match.
+`GET /thoughts?q=` is a plain match of words. The whole query language of spec 11 is `GET /search`, answered by the device's own index code on the server (spec 22).
 
 ## The printable year
 
