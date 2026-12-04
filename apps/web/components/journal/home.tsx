@@ -15,6 +15,7 @@ import { knownPlaceNames, notePlace, placeNames } from "@/lib/client/place-names
 import { writeSketch } from "@/lib/client/sketches";
 import type * as Prompts from "@/lib/client/prompts";
 import type * as Place from "@/lib/client/where";
+import { SETTINGS_EVENT } from "@/components/ui/settings-tab";
 import type { Picked } from "./place-chip";
 import { toThought } from "@/lib/journal/thought";
 import { When } from "./when";
@@ -71,7 +72,13 @@ export function Home() {
     const start = () => {
       if (wanted) stopSync = startSync();
     };
-    const never = atRest(start);
+    const never = atRest(() => {
+      start();
+      // Settings and the trash are a press of the bar away, with or without a network: their
+      // code is fetched now, while nothing else is happening, and kept.
+      void import("./settings");
+      void import("./trash");
+    });
     return () => {
       wanted = false;
       stop?.();
@@ -344,25 +351,18 @@ export function Home() {
   const [trash, setTrash] = useState(false);
   const [settings, setSettings] = useState(false);
 
+  // Settings is asked for from the bar, on this page or on the way to it.
+  useEffect(() => {
+    const open = () => setSettings(true);
+    window.addEventListener(SETTINGS_EVENT, open);
+    if (new URLSearchParams(location.search).has("settings")) {
+      history.replaceState(null, "", "/");
+      open();
+    }
+    return () => window.removeEventListener(SETTINGS_EVENT, open);
+  }, []);
+
   const words = statusWords(status);
-  const signOut = (
-    <>
-      <button type="button" className="leave" onClick={() => setSettings(true)}>
-        settings
-      </button>
-      <button type="button" className="leave" onClick={() => setTrash(true)}>
-        trash
-      </button>
-      <button
-        type="button"
-        className="leave"
-        onClick={() => void leave(false)}
-        disabled={leaving !== undefined}
-      >
-        sign out
-      </button>
-    </>
-  );
   return (
     <>
       <h1 className="visually-hidden">Feed</h1>
@@ -470,19 +470,6 @@ export function Home() {
             </button>
           </p>
         )}
-        <p className="ways">
-          <a className="leave" href="/search">
-            search
-          </a>
-          <a className="leave" href="/explore">
-            explore
-          </a>
-          <a className="leave" href="/almanac">
-            almanac
-          </a>
-        </p>
-        {/* And what is the owner's own: on the same line where there is room, under it on a phone. */}
-        <p className="ways own">{signOut}</p>
       </div>
       <Suspense>
         <Feed
@@ -518,6 +505,18 @@ export function Home() {
       {settings && (
         <Suspense>
           <Settings
+            onTrash={() => {
+              setSettings(false);
+              setTrash(true);
+            }}
+            onSignOut={
+              leaving === undefined
+                ? () => {
+                    setSettings(false);
+                    void leave(false);
+                  }
+                : undefined
+            }
             onClose={() => {
               setSettings(false);
               // The deck may have been changed there.

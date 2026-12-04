@@ -58,7 +58,11 @@ export async function measureFling(page: Page): Promise<Fling> {
       return { ...fling, withheld: again + (fling.withheld ? 1 : 0) };
     }
     again++;
-    await page.evaluate(() => scrollTo(0, 0));
+    // The page is opened again, and not asked to scroll back: on a hosted runner a page the
+    // browser had stopped giving frames did not answer at all (\`evaluate\` waited out the
+    // test's two and a half minutes). A reload is the browser's to do, not the page's.
+    await page.reload({ timeout: 30_000 });
+    await page.locator(".day").first().waitFor({ timeout: 30_000 });
     await page.waitForTimeout(1500);
   }
 }

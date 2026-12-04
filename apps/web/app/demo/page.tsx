@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Feed — demo" };
 /** The real interface on an invented archive, made in the browser and gone when it closes. */
 export default function Demo() {
   return (
-    <Shell>
+    <Shell tab="write">
       <Feed />
     </Shell>
   );

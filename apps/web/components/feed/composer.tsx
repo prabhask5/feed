@@ -81,7 +81,9 @@ export function Composer({
         />
       </div>
       <div className="composer-tools">
-        {tools}
+        {/* One row, whatever arrives in it later (the place, once the device knows it): it
+            scrolls sideways rather than grow a second row and move the page. */}
+        <div className="composer-chips">{tools}</div>
         <button type="submit" className="stamp-button">
           Stamp
         </button>

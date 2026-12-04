@@ -4,6 +4,7 @@
 // itself of what has been in it for thirty days.
 import { useEffect, useRef, useState } from "react";
 import type { ThoughtRow } from "@feed/local";
+import { Empty } from "@/components/ui/empty";
 import { journal, kick } from "@/lib/client/journal";
 
 const firstWords = (text: string) => (text.length > 90 ? `${text.slice(0, 88).trimEnd()}…` : text);
@@ -78,7 +79,11 @@ export function Trash({ onClose, onChange }: { onClose: () => void; onChange: ()
           </li>
         ))}
       </ol>
-      {rows?.length === 0 && <p className="sheet-said">Nothing is in the trash.</p>}
+      {rows?.length === 0 && (
+        <Empty icon="eraser" title="Nothing is in the trash." wash={3}>
+          A thought thrown away waits here for thirty days, and can be taken back.
+        </Empty>
+      )}
       <p className="sheet-keys">
         <button type="button" className="chip" onClick={onClose}>
           close

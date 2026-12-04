@@ -7,7 +7,7 @@ import { Shell } from "@/components/ui/shell";
  */
 export default function Page() {
   return (
-    <Shell bare>
+    <Shell journal tab="write">
       <Home />
     </Shell>
   );

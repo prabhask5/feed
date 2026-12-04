@@ -379,7 +379,12 @@ test("signing out with thoughts not yet sent offers to wait, then takes the jour
   await stamp(page, `Not sent yet. ${mark}`);
   await expect(note(page)).toHaveText("1 thought waiting to be sent.");
 
-  await page.getByRole("button", { name: "sign out" }).click();
+  // Trash and signing out are in Settings, in the group "This journal".
+  await page.getByRole("button", { name: "settings" }).click();
+  await page
+    .getByRole("dialog", { name: "Settings" })
+    .getByRole("button", { name: "sign out", exact: true })
+    .click();
   await expect(
     page.getByText("1 thought has not been sent yet. Signing out takes them off this device."),
   ).toBeVisible();

@@ -153,10 +153,23 @@ test.describe("insets", () => {
       );
       await page.clock.setFixedTime(NOW);
       await page.addInitScript(() => localStorage.setItem("fd-install-hint", "1"));
+      // An iPhone's island and home indicator, there from the first frame as on a phone. (Added
+      // after the screen was opened, they moved a page that had already landed somewhere, and
+      // whether it landed again depended on timing: \`feed-year\` was 59 px off now and then.)
+      await page.addInitScript(() => {
+        const add = () => {
+          const style = document.createElement("style");
+          style.textContent =
+            ":root { --inset-top: 59px !important; --inset-bottom: 34px !important; }";
+          document.head.append(style);
+        };
+        if (document.head) add();
+        else document.addEventListener("DOMContentLoaded", add, { once: true });
+      });
       await open(page);
+      // The scrubber is hidden for the picture once the screen is open (a screen may use it).
       await page.addStyleTag({
-        content:
-          ":root { --inset-top: 59px !important; --inset-bottom: 34px !important; } .scrubber:not(:focus-visible) { visibility: hidden !important; }",
+        content: ".scrubber:not(:focus-visible) { visibility: hidden !important; }",
       });
       await settle(page);
       // Nothing that is written or pressed is under the island or the home indicator.

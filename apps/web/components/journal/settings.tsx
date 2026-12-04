@@ -14,7 +14,16 @@ const Meaning = lazy(() => import("./meaning").then((m) => ({ default: m.Meaning
 const Security = lazy(() => import("./security").then((m) => ({ default: m.Security })));
 const Archive = lazy(() => import("./archive").then((m) => ({ default: m.Archive })));
 
-export function Settings({ onClose }: { onClose: () => void }) {
+export function Settings({
+  onClose,
+  onTrash,
+  onSignOut,
+}: {
+  onClose: () => void;
+  /** The trash and signing out, which the journal's page holds. */
+  onTrash?: () => void;
+  onSignOut?: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   /** Place is on in the owner's settings; and this device has been allowed to say where it is. */
   const [place, setPlace] = useState<boolean>();
@@ -222,6 +231,23 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <Archive />
         <Tokens />
       </Suspense>
+      {(onTrash || onSignOut) && (
+        <>
+          <h3>This journal</h3>
+          <div className="rows">
+            {onTrash && (
+              <button type="button" className="row" onClick={onTrash}>
+                trash
+              </button>
+            )}
+            {onSignOut && (
+              <button type="button" className="row danger" onClick={onSignOut}>
+                sign out
+              </button>
+            )}
+          </div>
+        </>
+      )}
       <p className="quiet">
         Place names are from <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.
       </p>

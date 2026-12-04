@@ -4,6 +4,10 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 ## Unreleased
 
+### Changed
+
+- The interface: a bar of tools on every page of the journal, the page to write on as a card, buttons and switches that look like what they are, sheets that rise from the foot of the page, explore's doorways as illustrated cards, drawings where a screen is empty, and pages that fade into one another. The trash and signing out are in Settings. The sketchbook is behind it all, as before.
+
 ### Added
 
 - The workspace: a Next.js app and the packages it will be built from.

@@ -89,6 +89,22 @@ The **visual baselines** (Playwright, WebKit iPhone and Chromium desktop, fixed 
 
 Baked art is reproducible. `pnpm bake` writes `apps/web/public/art/` and a manifest holding two hashes per file: of the pixels the toolkit generated, which are the same on every machine, and of the encoded file. `pnpm bake:check` regenerates the pixels and compares both, without re-encoding, because an encoder may differ between processors.
 
+## The interface: clean where you touch, sketchbook where you look
+
+The paper, the pencil and the paint are what the journal is made of and what is behind everything. What the owner presses is plain and familiar, in the manner of Apple's own apps, and takes its colours from the sketchbook.
+
+- **A bar of tools.** Write, search, explore, almanac, settings: each a drawing from the toolkit with its name in plain letters. On a phone it is a floating strip at the foot of the page (64 points high, corners of 30, clear of the home indicator); on a wide screen a rail beside the book. The page that is open has its tool on a wash of paint. It is drawn on the server and is in the page as sent. It is paper and not glass: nothing is blurred while the feed scrolls under it.
+- **Surfaces.** A card is a sheet a shade lighter than the page with a hairline and a soft shadow (corners of 20; a list row 16; a sheet 28). The page to write on is the first card of the journal.
+- **Controls.** Targets are at least 44 points. A quiet button is a pill; the one thing a page is for (the Stamp) is filled with the accent. A switch is a switch: a track and a knob. A choice of a few is one track with the chosen one raised on it. Fields are 44 high with text of 16 points, so a phone does not zoom.
+- **Sheets** rise from the foot of the page with a grabber and settle in about a fifth of a second; with room about them they are a card in the middle.
+- **Type.** What is read as writing stays in the reading face, titles and stamps in the hand; what is pressed, and what explains a setting, is in the system's own face, in Apple's sizes (17 for a row, 15 for a button, 13 for a note, 11 under a tool).
+- **Screens.** Every page has a large title; a page inside another has a way back, the name of where it goes after a chevron. Explore's doorways are cards in a grid, each with its drawing on a wash of paint. Search has a rounded field, its filters on a row that scrolls sideways, and its order as a choice of three on one track; its chart is on a card. The almanac's figures are rows on a card. A thought's sheet has its actions as tiles, each with a drawing. The passcode's keys are round, of the paper's own shade. Setup's steps are a track, and each step is on a card. The trash and signing out are in Settings, under "This journal".
+- **Nothing yet.** Where a screen has nothing to show (an empty search, the trash, a doorway with nothing in it), it shows a drawing on a wash, a line to say so, and a line to say what would be there.
+- **The feed stays a page of the sketchbook.** Its thoughts are not cards: it is what is looked at, not pressed, and each row's height is worked out before it is drawn (spec 07), which a card's padding would put at risk.
+- **Motion.** A press gives a little (to 0.97); a sheet rises; a switch slides; a page opens at once, with no fade (cross-document view transitions were tried and taken out: CLAUDE.md §5). Only `transform` and `opacity` move, on `cubic-bezier(0.22, 1, 0.36, 1)`, and none of it for those who ask for less motion.
+
+It is `apps/web/app/interface.css`, laid over `sketchbook.css`, and `components/ui/tab-bar.tsx`.
+
 ## Acceptance criteria
 
 - [x] Every toolkit function is deterministic: same input and seed, byte-identical output (unit tests per primitive), and the specimen page covers every primitive in both themes (visual baseline). (`tests/unit/paper.test.ts`; `tests/visual/screens.spec.ts` "specimen")

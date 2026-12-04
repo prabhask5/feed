@@ -4,7 +4,16 @@
 // from the device, on the device: the thoughts themselves from the store, the counts from
 // the search index in its worker. One page holds them all, and the address says which.
 import Link from "next/link";
-import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  type CSSProperties,
+  Fragment,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import {
   bars,
   coastline,
@@ -22,7 +31,8 @@ import { tokens } from "@feed/shared/search/fold";
 import type { Contents, When } from "@feed/shared/search/index";
 import { Drawn } from "@/components/feed/drawn";
 import { StampMark, ThoughtEntry } from "@/components/feed/thought";
-import { Ink, once } from "@/components/paper/ink";
+import { Empty } from "@/components/ui/empty";
+import { Doodle, Ink, once } from "@/components/paper/ink";
 import { answerLine } from "@/lib/client/answers";
 import { onThisDay, riffle, threads, today, townsIn } from "@/lib/client/explore";
 import { journal } from "@/lib/client/journal";
@@ -32,14 +42,14 @@ import { underSky } from "@/lib/journal/sky";
 import { toThought } from "@/lib/journal/thought";
 
 const DOORS = [
-  ["today", "On this day", "today's date, in every earlier year"],
-  ["riffle", "Riffle", "flick the pages and land somewhere"],
-  ["places", "Places", "a map of where you wrote"],
-  ["clock", "The clock", "what you think about at 3 am"],
-  ["index", "The index", "every tag and place, as at the back of a book"],
-  ["word", "Word lens", "when a word came into your life"],
-  ["sketches", "Sketchbook", "only the drawings"],
-  ["threads", "Threads", "thoughts that answer earlier ones"],
+  ["today", "On this day", "today's date, in every earlier year", "calendar"],
+  ["riffle", "Riffle", "flick the pages and land somewhere", "book"],
+  ["places", "Places", "a map of where you wrote", "map-pin"],
+  ["clock", "The clock", "what you think about at 3 am", "hourglass"],
+  ["index", "The index", "every tag and place, as at the back of a book", "asterism"],
+  ["word", "Word lens", "when a word came into your life", "glasses"],
+  ["sketches", "Sketchbook", "only the drawings", "house-and-tree"],
+  ["threads", "Threads", "thoughts that answer earlier ones", "loops"],
 ] as const;
 type Door = (typeof DOORS)[number][0] | "echoes" | "constellation";
 
@@ -137,7 +147,9 @@ function OnThisDay() {
     <>
       <p className="quiet">{`The ${dayWords(date).replace(/ \d{4}$/, "")}s before this one.`}</p>
       {years?.length === 0 && (
-        <p className="sheet-said">Nothing was written on this day in an earlier year.</p>
+        <Empty icon="calendar" title="Nothing was written on this day in an earlier year." wash={4}>
+          Come back to this page a year from now.
+        </Empty>
       )}
       {years?.map(({ year, rows }) => (
         <section key={year} className="result-year" aria-label={String(year)}>
@@ -331,7 +343,9 @@ function Places() {
         </svg>
       </div>
       {found?.length === 0 && (
-        <p className="sheet-said">No thought has a place yet. Place is switched on in Settings.</p>
+        <Empty icon="map-pin" title="No thought has a place yet." wash={2}>
+          Place is switched on in Settings.
+        </Empty>
       )}
       <ol className="place-list">
         {found?.map(({ place, n }, i) => (
@@ -632,7 +646,11 @@ function Threads() {
   const chains = useRead(() => threads());
   return (
     <>
-      {chains?.length === 0 && <p className="sheet-said">No thought answers an earlier one yet.</p>}
+      {chains?.length === 0 && (
+        <Empty icon="loops" title="No thought answers an earlier one yet." wash={0}>
+          Reply to a thought from its page, and the two are tied together here.
+        </Empty>
+      )}
       {chains?.map((chain) => (
         <section
           key={chain[0]?.id}
@@ -747,31 +765,46 @@ export function Explore() {
   return (
     <div className="explore" data-door={door ?? ""}>
       <h1 className="screen-title">{title}</h1>
-      <p className="search-back">
-        {door ? (
-          <a className="chip" href="/explore">
-            all the doorways
+      {door && (
+        <p className="search-back">
+          <a className="chip back" href="/explore">
+            Explore
           </a>
-        ) : (
-          <a className="chip" href="/">
-            back to the journal
-          </a>
-        )}
-      </p>
+        </p>
+      )}
       {door === null && (
         <ul className="doors">
-          {DOORS.map(([key, name, words]) => (
-            <li key={key}>
-              <a href={`/explore?door=${key}`}>{name}</a>
-              <span className="quiet">{words}</span>
+          {[
+            ...DOORS,
+            ...(meaning
+              ? ([
+                  [
+                    "constellation",
+                    "Constellation",
+                    "every thought a point, near the thoughts it is like",
+                    "star-cluster",
+                  ],
+                ] as const)
+              : []),
+          ].map(([key, name, words, icon], i) => (
+            <li key={key} style={{ "--wash": `var(--wash-${i % 5})` } as CSSProperties}>
+              {/* The card is the link: the link is its title, stretched over all of it, and the
+                  line under the title describes it. */}
+              <span className="door-art" aria-hidden="true">
+                <Doodle name={icon} seed={i + 31} tool="ink" size={44} />
+              </span>
+              <a
+                className="door-name"
+                href={`/explore?door=${key}`}
+                aria-describedby={`door-${key}-words`}
+              >
+                {name}
+              </a>
+              <span className="quiet" id={`door-${key}-words`}>
+                {words}
+              </span>
             </li>
           ))}
-          {meaning && (
-            <li>
-              <a href="/explore?door=constellation">Constellation</a>
-              <span className="quiet">every thought a point, near the thoughts it is like</span>
-            </li>
-          )}
         </ul>
       )}
       {Room && <Room />}
