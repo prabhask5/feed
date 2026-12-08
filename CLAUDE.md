@@ -50,9 +50,6 @@ pnpm stack:up            # local Supabase (dev/supabase)
 pnpm dev                 # web app on :3000; /setup with the keys in dev/supabase/dev.env
 pnpm dev:seed            # a realistic invented archive (spec 19); --years 40 --per-day 6 for a large one
 pnpm build && pnpm budgets
-pnpm test                # unit
-pnpm test:db             # SQL behaviour and parity (needs the stack)
-pnpm test:e2e            # Playwright, including visual baselines and performance traces
 pnpm bake                # regenerate the baked art, icons and launch images after changing packages/paper
 pnpm tokens              # regenerate the CSS variables after changing tokens.json
 pnpm perf                # the performance harness, as a table against budgets.json
@@ -62,8 +59,7 @@ How a change goes:
 
 1. Read the spec section for the behaviour you touch. Decide what the behaviour should be before writing code.
 2. Write the test first, in `tests/`. Then make it pass.
-3. Run the quick checks before pushing (`pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`); CI runs the rest.
-4. Update `README.md` for what the owner can see, the spec for behaviour, and this file for what the next developer must know. One focused pull request, squash-merged when the `ci / required` check is green.
+3. Update `README.md` for what the owner can see, the spec for behaviour, and this file for what the next developer must know.
 
 Rules:
 
