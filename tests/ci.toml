@@ -43,11 +43,12 @@ run = "pnpm test:model"
 upload = { name = "model-results", path = "tests/test-results", when = "always" }
 covers = ["tests/model/*.test.ts"]
 
-# Against the local Supabase-compatible stack (dev/supabase).
+# Against the local Supabase-compatible stack (dev/supabase), which the pipeline starts.
 [[stage]]
 name = "db"
 timeout = 20
-before = ["pnpm install --frozen-lockfile", "pnpm stack:up"]
+before = ["pnpm install --frozen-lockfile"]
+services = "dev/supabase/docker-compose.yml"
 run = "pnpm test:db"
 covers = ["tests/db/*.test.ts"]
 
@@ -76,12 +77,13 @@ timeout = 45
 before = [
   "pnpm install --frozen-lockfile",
   "tar -xzf build.tgz",
-  # The journal is set up against the local Supabase-compatible stack.
-  "pnpm stack:up",
   # The server under test is as the full image is: it has the embedding model (spec 14).
   "pnpm model",
   "pnpm exec playwright install --with-deps $(node scripts/playwright-browser.mjs {matrix.project})",
 ]
+# The journal is set up against the local Supabase-compatible stack, started by the pipeline
+# after `before`, its logs printed when a test fails or needed its retry.
+services = "dev/supabase/docker-compose.yml"
 run = "pnpm test:e2e --project={matrix.project}"
 # Also when it passed: a test that needed its retry leaves its trace here.
 upload = { name = "e2e-report-{matrix.project}", path = ["tests/playwright-report", "tests/test-results"], when = "always" }
