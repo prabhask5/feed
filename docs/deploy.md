@@ -22,11 +22,20 @@ docker run -d --name feed -p 3000:3000 -v feed-data:/data feed
 
 or `docker compose up --build`, which does the same with the compose file in the repository.
 
-## Any container host
+## On a server
 
-Whatever runs a container will do: give it the volume, put HTTPS in front of it, and point a name at it. HTTPS is not optional: the installed app, its offline mode and its passkeys only exist on a secure origin.
+`docker-compose.yml` is the whole deployment. It builds the `full` image, keeps `/data` on a named volume, and publishes port 3000:
 
-**Dokploy:** one Application from the repository, built from the Dockerfile, with a domain on port 3000 (HTTPS through Dokploy's Traefik), a volume mounted at `/data`, and Auto Deploy on `main` if you want updates on every push. A pull request preview can run with `FEED_DEMO_ONLY=true`, which serves nothing but the demo and needs no Supabase.
+```bash
+git clone https://github.com/prabhask5/feed.git && cd feed
+PORT=127.0.0.1:3000 docker compose up -d --build
+```
+
+Then put a reverse proxy with HTTPS in front of port 3000 and point a name at it. HTTPS is not optional: the installed app, its offline mode and its passkeys only exist on a secure origin. Any tool that deploys a compose file from a repository works the same way.
+
+If your Supabase is self-hosted on the same machine, Feed must share a Docker network with its database to reach it by name (`supabase-db`): attach the `feed` service to that network, or give the wizard an address the container can reach.
+
+`FEED_DEMO_ONLY=true` (in `.env`, or the environment) makes an instance that serves nothing but the demo and needs no Supabase.
 
 ## Supabase
 
