@@ -5,7 +5,7 @@ import { demoOnly } from "@/lib/server/mode";
 
 export const dynamic = "force-dynamic";
 
-/** Liveness for Docker, Dokploy and an uptime monitor watching for the word `ok`. */
+/** Liveness for Docker's health check and an uptime monitor watching for the word `ok`. */
 export function GET() {
   if (demoOnly()) return json(summarizeHealth("demo", {}));
   // An instance that has not been set up is well. One whose saved configuration cannot be

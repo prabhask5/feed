@@ -5,13 +5,13 @@
 - `Dockerfile`, multi-stage on `node:24-bookworm-slim`: the runtime holds Next's standalone output, `public/` (baked art, geocoder data, fonts) and, in a separate layer, the embedding model (spec 14) with its checksum; runs as `node`, exposes 3000, `VOLUME /data`, health check on `/api/v1/health`.
 - The JavaScript is the same for every architecture, so the build stages run once on the building machine's own architecture and only the runtime stage is made per target. The two variants are the Dockerfile targets `full` (the default) and `lite`.
 - Two tags per release: `feed` (full) and `feed-lite` (no embedding model and no runtime for it: about 50 MB smaller; 301 MB against 351 MB for arm64 as built on 2026-12-02), published to GHCR for amd64 and arm64.
-- `docker-compose.yml` runs it locally; any host that runs a container with a volume at `/data` and HTTPS in front of port 3000 works. Serverless platforms (Vercel and the like) are not supported: the app needs the on-disk config and the job loop. This is said in the README with the reason.
+- Any host that builds the `Dockerfile` or runs `docker-compose.yml`, with a volume at `/data` and HTTPS in front of port 3000, works. Nothing in the repository names a particular host. Serverless platforms (Vercel and the like) are not supported: the app needs the on-disk config and the job loop. This is said in the README with the reason.
 
-## Dokploy (the owner's homelab)
+## Hosting (the owner's homelab)
 
-- One **Application** from the GitHub repository, Dockerfile build, Auto Deploy on `main`, domain `feed.<domain>` → 3000 with HTTPS through Dokploy's Traefik, volume mounted at `/data`, Swarm health check with rollback on failure.
-- **Previews** on pull requests labelled `preview`, at `*.preview.<domain>`, running with `FEED_DEMO_ONLY=true`: no Supabase, no setup, the demo archive only. This makes previews safe on a public repository and is how the owner reviews design on the phone (spec 03).
-- Owner actions (listed in the pull request that first needs them): Dokploy GitHub App access to the repo, DNS `feed` and the preview wildcard, the volume, the `preview` label.
+- One app from the GitHub repository on the owner's self-hosted container platform: Dockerfile build, automatic deploys on `main`, domain `feed.<domain>` → 3000 with HTTPS through the platform's reverse proxy, volume mounted at `/data`, the image's health check with rollback on a failed update.
+- **Previews** on pull requests labelled `preview`, at `*.preview.<domain>`, running with `FEED_DEMO_ONLY=true`: no Supabase, no setup, the demo archive only. This makes previews safe on a public repository and is how the owner reviews design on the phone (spec 03). Any host with pull request previews works the same way.
+- Owner actions (listed in the pull request that first needs them): the platform's access to the repository, DNS `feed` and the preview wildcard, the volume, the `preview` label.
 
 ## Demo mode
 
@@ -35,4 +35,4 @@
 - [x] `feed-lite` has no model and meaning reports unavailable (e2e against the lite image). (`tests/image/smoke.sh`: the lite image holds no model, no runtime library and names no model folder; `tests/e2e/meaning.spec.ts` "a server with no model says that meaning is not available…" runs wherever the model has not been fetched)
 - [x] `FEED_DEMO_ONLY=true`: no setup, no Supabase calls, the demo archive (e2e network assertion). (`tests/e2e/demo-only.spec.ts`)
 - [x] Health endpoint states (unit + e2e). (`tests/unit/health.test.ts`; `tests/e2e/health.spec.ts`)
-- [x] Deployed to the owner's Dokploy, December 2026: built from the Dockerfile there, with `/data` on a volume. What that deployment met is in CLAUDE.md §5. Preview deployments were not tried.
+- [x] Deployed to the owner's server, December 2026: built from the Dockerfile there, with `/data` on a volume. What that deployment met is in CLAUDE.md §5. Preview deployments were not tried.

@@ -37,8 +37,8 @@ The rules for changing the code are in [CLAUDE.md](CLAUDE.md); the commands in [
  │ static shell pages            │ ─────────▶ │ /             placeholder home            │
  │ /demo: the feed, a few rows   │            │ /demo         the feed on the demo archive│
  │   in the page at a time       │            │ /design/...   screens still to be built   │
- │ feed worker: rows and heights │            │ /api/v1/health liveness for Docker,       │
- │ service worker: shells, code, │            │               Dokploy and a monitor       │
+ │ feed worker: rows and heights │            │ /api/v1/health liveness for Docker        │
+ │ service worker: shells, code, │            │               and an uptime monitor       │
  │   fonts and paper, offline    │            │ /data         volume (config, secret)     │
  └───────────────────────────────┘            └──────────────────────────────────────────┘
 ```
@@ -202,7 +202,7 @@ The device is the first home of a thought (`packages/local`). The journal's page
 
 **The image** (`Dockerfile`): the JavaScript is the same for every architecture, so it is built once on the build machine (`--platform=$BUILDPLATFORM`), and only the runtime stage is made per architecture. Two targets: `lite`, and `full` (the default), which will add the on-device embedding model; today they are the same. The runtime is `node:24-bookworm-slim`, runs as `node`, exposes 3000, keeps its state in a `/data` volume, and has a `HEALTHCHECK` on the health endpoint. Images are built for `amd64` and `arm64`.
 
-**Running it**: `docker compose up --build`, or any host with a volume at `/data` and HTTPS in front of port 3000. Serverless platforms are not supported, because the configuration lives on disk and background jobs run in the server. The owner runs it on Dokploy, with previews in demo-only mode (spec 18).
+**Running it**: `docker compose up --build`, or any host that builds the `Dockerfile`, with a volume at `/data` and HTTPS in front of port 3000. Serverless platforms are not supported, because the configuration lives on disk and background jobs run in the server. The owner runs it on a self-hosted container platform, with pull request previews in demo-only mode (spec 18).
 
 ## Testing and CI
 

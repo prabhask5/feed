@@ -21,7 +21,7 @@ What Feed must do, and the tests that prove it. Each section ends with **accepta
 | 15  | [Import, export and API](15-import-export-api.md)      | Formats, the REST API, the printable year                                      |
 | 16  | [PWA and iPhone](16-pwa-iphone.md)                     | Install, service worker, iOS rules, haptics                                    |
 | 17  | [Performance](17-performance.md)                       | Budgets, techniques, how they are measured                                     |
-| 18  | [Deployment](18-deployment.md)                         | Image, Dokploy, previews and demo mode, monitoring, backups                    |
+| 18  | [Deployment](18-deployment.md)                         | Image, hosting, previews and demo mode, monitoring, backups                    |
 | 19  | [Testing and CI](19-testing-ci.md)                     | Test layers, the seed archive, CI jobs, the `required` gate                    |
 | 20  | [Dependencies](20-dependencies.md)                     | Every dependency and why                                                       |
 | 21  | [Public readiness](21-public-readiness.md)             | The end state of the repository                                                |
