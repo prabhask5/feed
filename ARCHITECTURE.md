@@ -185,7 +185,7 @@ The device is the first home of a thought (`packages/local`). The journal's page
 - `/` is the journal, behind setup, sign-in and the lock: the composer and the newest thoughts on the device. `/demo` is the feed on the demo archive: the composer with the cursor in it, the pinned strip, days, months, quiet gaps and year title pages, the time ruler and the calendar. `/demo?archive=large` runs it on forty years and 200,000 thoughts.
 - `/design/[screen]`: the screens that are still drawings of what is to be built (a sketch in progress, search results, the places map, a year book, the lock screen, the type), on the demo archive, and at `/design` the specimen of every toolkit primitive.
 - `/api/v1/health` answers `{ status, mode, checks }`: `ok` when every check passes, `degraded` when any fails, so an uptime monitor can watch for the word. `mode` is `demo` when the instance serves only the demo.
-- **Demo-only mode** (`FEED_DEMO_ONLY=true`) sends every page of the journal to the demo (the design screens stay: they run on the same invented archive). It is what a public demo or a design-review instance runs, so such an instance can never touch a real journal. The value is read through a computed key at run time, so the build can't inline it.
+- **Demo-only mode** (`FEED_DEMO_ONLY=true`) sends every page of the journal to the demo (the design screens stay: they run on the same invented archive). It is what preview deployments run, so a preview can never touch a real journal. The value is read through a computed key at run time, so the build can't inline it.
 
 ## Configuration
 
@@ -202,7 +202,7 @@ The device is the first home of a thought (`packages/local`). The journal's page
 
 **The image** (`Dockerfile`): the JavaScript is the same for every architecture, so it is built once on the build machine (`--platform=$BUILDPLATFORM`), and only the runtime stage is made per architecture. Two targets: `lite`, and `full` (the default), which will add the on-device embedding model; today they are the same. The runtime is `node:24-bookworm-slim`, runs as `node`, exposes 3000, keeps its state in a `/data` volume, and has a `HEALTHCHECK` on the health endpoint. Images are built for `amd64` and `arm64`.
 
-**Running it**: `docker-compose.yml` is the deployment, locally and on a server: `docker compose up -d --build`, with a volume at `/data` and HTTPS in front of port 3000. Serverless platforms are not supported, because the configuration lives on disk and background jobs run in the server (spec 18).
+**Running it**: `docker compose up --build`, or any host that builds the `Dockerfile`, with a volume at `/data` and HTTPS in front of port 3000. Serverless platforms are not supported, because the configuration lives on disk and background jobs run in the server. The owner runs it on a self-hosted container platform, with pull request previews in demo-only mode (spec 18).
 
 ## Testing and CI
 

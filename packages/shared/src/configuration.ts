@@ -59,7 +59,7 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
   {
     name: "FEED_DEMO_ONLY",
     description:
-      "Set to `true` to turn the whole instance into the demo: an invented archive held in the browser, no setup, no Supabase. Used for a public demo or a design review instance.",
+      "Set to `true` to turn the whole instance into the demo: an invented archive held in the browser, no setup, no Supabase. Used for preview deployments.",
     whenUnset: "The instance is a real journal, with the demo at `/demo`.",
   },
   {

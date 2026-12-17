@@ -29,7 +29,7 @@ docker compose up --build
 
 Then open <http://localhost:3000>. The first visit is a setup wizard: it asks for your Supabase (its URL and two keys), prepares the database, and has you choose a passcode, which is then the way in on every device. No environment variables are needed.
 
-Feed is one container with a volume at `/data`. Any host that runs a container with HTTPS in front of it will do; serverless platforms (Vercel and the like) will not, because Feed keeps its configuration on disk and runs background jobs in the server. [`docs/deploy.md`](docs/deploy.md) has the images, deploying with the compose file, connecting Supabase, updating, and what to back up (the Supabase database, and `/data`).
+Feed is one container with a volume at `/data`. Any host that runs a container with HTTPS in front of it will do; serverless platforms (Vercel and the like) will not, because Feed keeps its configuration on disk and runs background jobs in the server. [`docs/deploy.md`](docs/deploy.md) has the images, deploying on any container host, connecting Supabase, updating, and what to back up (the Supabase database, and `/data`).
 
 On an iPhone, open it in Safari and choose Share, then Add to Home Screen.
 

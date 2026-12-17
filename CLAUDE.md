@@ -82,7 +82,7 @@ Rules:
 
 ## 4. Key decisions
 
-- **Stellar's stack and patterns, not its look.** Next.js on the owner's Supabase, a passcode sign-in, a setup wizard, an IndexedDB outbox, `/data` for encrypted config. The owner already runs and backs up this shape (a compose file on the owner's server, which backs up the Supabase database).
+- **Stellar's stack and patterns, not its look.** Next.js on the owner's Supabase, a passcode sign-in, a setup wizard, an IndexedDB outbox, `/data` for encrypted config. The owner already runs and backs up this shape (a container platform on the owner's server, which backs up the Supabase database).
 - **Local-first with a full mirror**, not a cache of pages. A lifetime of text is small (200,000 thoughts × ~300 bytes ≈ 60 MB at the extreme, far less in practice), and holding all of it makes search, statistics and jump-to-any-date instant and offline.
 - **Sketches are vector strokes in Postgres**, not images in object storage. They are small, replayable, sharp at any size, re-colourable for the night theme, and backed up with the database. No Supabase Storage bucket exists.
 - **Location is a place name plus coordinates**, resolved first on the device from a bundled city list (offline, private), then optionally refined by the server.
