@@ -78,7 +78,7 @@ child.on("exit", (code, signal) => {
     const how = `code ${code}, signal ${signal ?? "none"}, ${free} MB of memory free, on ${cpus()[0]?.model}`;
     console.error(`[server] stopped by itself: ${how}`);
     mkdirSync(dirname(ended), { recursive: true });
-    const bt = spawnSync("sh", ["-c", `gdb -batch -ex 'bt 40' -ex 'info registers rip' -ex 'x/4i $pc' "${process.execPath}" /tmp/core.* 2>/dev/null | grep -A60 'terminated\\|^#' | cut -c1-230 | head -70`], { encoding: "utf8" });
+    const bt = spawnSync("sh", ["-c", `ls -la /tmp/core.* | cut -c20-; gdb -batch -ex 'bt 9' -ex 'info threads' -ex 'info sharedlibrary onnx' "${process.execPath}" $(ls -t /tmp/core.* | head -1) 2>/dev/null | grep 'terminated\\|^#\\|onnx\\|Thread' | cut -c1-200 | head -28`], { encoding: "utf8" });
     writeFileSync(ended, `${how}\n${bt.stdout}\n${bt.stderr}`);
   }
   process.exit(code ?? (stopping ? 0 : 1));
