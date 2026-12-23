@@ -2,14 +2,16 @@
 // runs the engine, so that there is one sender for one outbox however many tabs are open.
 // When the leader's tab closes the lock passes on and another worker takes over.
 /// <reference lib="webworker" />
-import { type Access, listen, Store, supabaseTransport, Sync } from "@feed/local";
+import { type Access, listen, mortal, Store, supabaseTransport, Sync } from "@feed/local";
 
 let held: Access | null = null;
+/** What every request of this worker goes through, so that each of them ends. */
+const net = mortal();
 
 /** The owner's session, from this server: the refresh token is in a cookie no script can read. */
 async function access(fresh: boolean): Promise<Access | null> {
   if (!fresh && held && held.expiresAt - Date.now() / 1000 > 60) return held;
-  const res = await fetch("/api/v1/auth/session", { cache: "no-store" });
+  const res = await net.fetch("/api/v1/auth/session", { cache: "no-store" });
   if (res.status === 401) return (held = null);
   if (!res.ok) throw new Error(`The session could not be asked for (HTTP ${res.status}).`);
   const session = (await res.json()) as {
@@ -45,7 +47,7 @@ async function lead(): Promise<void> {
     if (pageOffline) return false;
     return navigator.onLine || pageOnlineAt > seenAt;
   };
-  const sync = new Sync(store, supabaseTransport(access), { online: isOnline });
+  const sync = new Sync(store, supabaseTransport(access, net.fetch), { online: isOnline });
   const kick = () => void sync.kick();
   // Any tab that wrote something, came back to the screen or found the network says so here.
   const tabs = new BroadcastChannel("feed-sync");
@@ -58,6 +60,7 @@ async function lead(): Promise<void> {
     }
     if (event.data.kind === "offline") {
       pageOffline = true;
+      net.cut();
       hearing?.();
       hearing = undefined;
       return;
@@ -85,6 +88,7 @@ async function lead(): Promise<void> {
     kick();
   });
   self.addEventListener("offline", () => {
+    net.cut();
     hearing?.();
     hearing = undefined;
   });

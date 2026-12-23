@@ -14,6 +14,39 @@ export interface Access {
 /** Gives the current access, or null when nobody is signed in. `fresh`: the one in hand was refused. */
 export type GetAccess = (fresh: boolean) => Promise<Access | null>;
 
+/** The longest a request of the sync may take: a hundred thoughts with drawings, on a slow line. */
+const REQUEST_MS = 60_000;
+
+/**
+ * A `fetch` whose every request ends. A request that was under way when the network went, or
+ * changed from Wi-Fi to mobile, can stay unanswered for ever; the engine does one thing at a
+ * time, so it would wait for that one until the app was opened again, with the outbox full.
+ * `cut` ends what is under way now: the network is known to have gone.
+ */
+export function mortal(
+  fetcher: typeof fetch = fetch,
+  ms = REQUEST_MS,
+): { fetch: typeof fetch; cut: () => void } {
+  const underway = new Set<AbortController>();
+  return {
+    fetch: (input, init) => {
+      const ends = new AbortController();
+      underway.add(ends);
+      // The limit is for the answer's body too, so it is not lifted when the headers are in.
+      // Ending a request that is over does nothing.
+      setTimeout(() => {
+        underway.delete(ends);
+        ends.abort();
+      }, ms);
+      return fetcher(input, { ...init, signal: ends.signal });
+    },
+    cut: () => {
+      for (const ends of underway) ends.abort();
+      underway.clear();
+    },
+  };
+}
+
 export function supabaseTransport(access: GetAccess, fetcher: typeof fetch = fetch): Transport {
   async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
