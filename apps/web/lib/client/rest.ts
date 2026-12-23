@@ -1,7 +1,7 @@
 // "When the page is at rest": the work that must not be on the way to the cursor (the feed,
 // sync, a fix on where the device is) waits for the page to have loaded. It does not wait
 // for ever. A page whose `load` is late or never comes (a resource that hangs; and WebKit
-// under Playwright after a navigation from a busy page, CLAUDE.md §5) starts all the same.
+// under Playwright after a navigation from a busy page, ARCHITECTURE.md § Outside programs) starts all the same.
 
 /** How long the page is given to load before what waits for it starts anyway. */
 const PATIENCE_MS = 3000;

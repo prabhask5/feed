@@ -5,7 +5,7 @@ import { expect, test } from "./support/fixtures.ts";
 test.use({ baseURL: DEMO_ONLY_URL });
 
 // One page per address: in Playwright's WebKit a second navigation within a second of a
-// page's load can leave the new document short of its own `load` (CLAUDE.md §5).
+// page's load can leave the new document short of its own `load` (ARCHITECTURE.md § Outside programs).
 for (const path of [
   "/",
   "/setup",
