@@ -1,0 +1,12 @@
+# What the secret scan of the whole history (every night) must not take for a secret.
+title = "feed"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "values made up for the local stack and the tests"
+paths = [
+  # the keys of the local Supabase stack, signed with a secret that is in the same files
+  '''^dev/supabase/(dev\.env|nginx\.conf|docker-compose\.yml)$''',
+]
