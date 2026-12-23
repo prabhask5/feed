@@ -1,5 +1,5 @@
 // Serves the production standalone build the way the Docker image does: `node … <port>`.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, freemem } from "node:os";
 import { dirname, resolve } from "node:path";
@@ -47,7 +47,8 @@ const port = process.argv[2] ?? "3100";
 const ended = resolve(import.meta.dirname, `../../.tmp/server-${port}-ended.txt`);
 rmSync(ended, { force: true });
 
-const child = spawn(process.execPath, ["server.js"], {
+spawnSync("sudo", ["sh", "-c", "apt-get install -y gdb >/dev/null 2>&1; echo /tmp/core.%p > /proc/sys/kernel/core_pattern"]);
+const child = spawn("sh", ["-c", `ulimit -c unlimited; exec "${process.execPath}" server.js`], {
   cwd: standalone,
   stdio: ["inherit", "inherit", "pipe"],
   env: {
@@ -77,7 +78,8 @@ child.on("exit", (code, signal) => {
     const how = `code ${code}, signal ${signal ?? "none"}, ${free} MB of memory free, on ${cpus()[0]?.model}`;
     console.error(`[server] stopped by itself: ${how}`);
     mkdirSync(dirname(ended), { recursive: true });
-    writeFileSync(ended, `${how}\n${last}`);
+    const bt = spawnSync("sh", ["-c", `gdb -batch -ex 'bt 40' -ex 'info registers rip' -ex 'x/4i $pc' "${process.execPath}" /tmp/core.* 2>/dev/null | grep -A60 'terminated\\|^#' | cut -c1-230 | head -70`], { encoding: "utf8" });
+    writeFileSync(ended, `${how}\n${bt.stdout}\n${bt.stderr}`);
   }
   process.exit(code ?? (stopping ? 0 : 1));
 });

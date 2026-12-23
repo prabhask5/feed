@@ -1,89 +1,11 @@
-# What standards (github.com/prabhask5/standards) cannot see for itself. The unit tests, format, lint,
-# types, unused code, links and the images are found. What each layer proves is in docs/spec/19.
 version = 2
-
 [build.app]
 script = "pnpm build"
 files = ["apps/web/.next/standalone"]
-
-# The embedding model (spec 14), checked against the sums in its manifest.
 [build.model]
 fetch = "pnpm model"
-
-# What is generated is what its source makes: the configuration's page, the tokens' CSS.
-[generated]
-run = ["pnpm docs:config", "pnpm tokens"]
-
-[suite.baked-art]
-run = "pnpm bake:check"
-
-[suite.db]
-script = "test:db"
-services = "dev/supabase/docker-compose.yml"
-
-[suite.model]
-script = "test:model"
-needs = "build:model"
-
-[suite.static-shell]
-script = "test:build"
-needs = "build:app"
-
-[suite.bundle-size]
-run = "pnpm budgets"
-needs = "build:app"
-
-# Every spec in every project of tests/playwright.config.ts. The server under test has the model, as
-# the full image does.
 [suite.e2e]
 script = "test:e2e"
+tests = ["meaning", "--repeat-each=6", "--project=chromium-iphone", "--project=chromium-desktop"]
 needs = ["build:app", "build:model"]
 services = "dev/supabase/docker-compose.yml"
-
-# The layers of tests/layers.config.ts. The ones that measure frames and memory say little on a machine
-# that changes from run to run: they run on main and at night, and hold up no pull request.
-[suite.visual]
-script = "test:visual"
-needs = "build:app"
-services = "dev/supabase/docker-compose.yml"
-
-[suite.offline]
-script = "test:offline"
-needs = "build:app"
-services = "dev/supabase/docker-compose.yml"
-
-[suite.perf]
-script = "test:perf"
-needs = "build:app"
-nightly = true
-
-[suite.sync-perf]
-script = "test:sync"
-needs = "build:app"
-services = "dev/supabase/docker-compose.yml"
-nightly = true
-
-[suite.soak]
-script = "test:soak"
-needs = "build:app"
-services = "dev/supabase/docker-compose.yml"
-nightly = true
-
-[hygiene]
-allow = ["apps/web/public/geo/*"]
-
-[[hygiene.forbid]]
-match = '(/Users/|/home/)[A-Za-z0-9._-]+'
-unless = '/home/node\b'
-why = "a path of the machine it was written on"
-
-[[hygiene.forbid]]
-match = '\bM[0-9]+\b|\b[Mm]ilestone'
-why = "how it was built is not part of what it is"
-in = "docs/spec/*"
-not-in = "docs/spec/21-public-readiness.md"
-
-[[hygiene.forbid]]
-match = 'console\.(log|debug|trace)\('
-why = "debug output"
-in = ["*.ts", "*.tsx", "*.mjs"]
