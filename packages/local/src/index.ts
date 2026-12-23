@@ -28,6 +28,7 @@ export {
 export {
   listen,
   QUIET_PULL_MS,
+  mortal,
   supabaseTransport,
   type Access,
   type GetAccess,

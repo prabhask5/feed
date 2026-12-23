@@ -11,11 +11,13 @@ import {
   SAME_PLACE_M,
   backoffMs,
   DB_VERSION,
+  mortal,
   type Op,
   openDatabase,
   request,
   Store,
   STORES,
+  supabaseTransport,
   Sync,
   type ThoughtRow,
   transact,
@@ -254,6 +256,33 @@ describe("sending", () => {
     await write(store, "Another tunnel.");
     await sync.kick();
     expect(waits.at(-1)).toBe(1000);
+  });
+
+  it("a request that is never answered ends by itself, or with the network, and the rest goes on after it", async () => {
+    // As a browser does it: nothing comes, and the promise settles only when it is ended.
+    const silent: typeof fetch = (_input, init) =>
+      new Promise((_, reject) =>
+        init?.signal?.addEventListener("abort", () => reject(new DOMException("", "AbortError"))),
+      );
+    const access = () =>
+      Promise.resolve({ url: "https://x.example.com", anonKey: "k", token: "t", expiresAt: 0 });
+    for (const end of ["the limit", "the network"]) {
+      const net = mortal(silent, end === "the limit" ? 20 : 60_000);
+      const { store } = await device(new FakeServer());
+      await write(store, "Between two networks.");
+      const waits: number[] = [];
+      const sync = new Sync(store, supabaseTransport(access, net.fetch), {
+        later: (_run, ms) => waits.push(ms),
+      });
+      const run = sync.kick();
+      if (end === "the network") {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        net.cut();
+      }
+      await run;
+      expect(waits, end).toEqual([1000]);
+      expect(await store.outbox(10), end).toHaveLength(1);
+    }
   });
 
   it("an answer lost on the way back does not make a thought twice", async () => {
