@@ -214,9 +214,6 @@ importers:
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
-      '@types/fontkit':
-        specifier: ^2.0.9
-        version: 2.0.9
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -1442,9 +1439,6 @@ packages:
 
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
-
-  '@types/fontkit@2.0.9':
-    resolution: {integrity: sha512-qNYerFky3muCmZPq+R+B3cUDRA5OONw/oh6aGGFxx2LOBz6yu8eamKusrhkHnC6rc2fm76+G9z9QoWSB2SaQaw==}
 
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
@@ -3307,10 +3301,6 @@ snapshots:
   '@types/deep-eql@4.0.2': {}
 
   '@types/estree@1.0.11': {}
-
-  '@types/fontkit@2.0.9':
-    dependencies:
-      '@types/node': 26.6.12
 
   '@types/json-schema@7.0.15': {}
 

@@ -59,7 +59,6 @@
     "@fontsource/shadows-into-light": "^5.3.1",
     "@next/eslint-plugin-next": "^16.5.3",
     "@playwright/test": "^1.66.1",
-    "@types/fontkit": "^2.0.9",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "eslint": "^10.17.0",
