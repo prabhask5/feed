@@ -8,5 +8,5 @@ useDefault = true
 description = "values made up for the local stack and the tests"
 paths = [
   # the keys of the local Supabase stack, signed with a secret that is in the same files
-  '''^dev/supabase/(dev\.env|nginx\.conf)$''',
+  '''^dev/supabase/(dev\.env|nginx\.conf|docker-compose\.yml)$''',
 ]

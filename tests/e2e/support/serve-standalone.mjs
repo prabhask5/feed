@@ -1,6 +1,17 @@
 // Serves the production standalone build the way the Docker image does: `node … <port>`.
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { cpus, freemem } from "node:os";
 import { dirname, resolve } from "node:path";
 
@@ -34,9 +45,17 @@ const pnpmTraced = resolve(
   runtime,
   here,
 );
+// Never over a file that is there: another server (each run starts two) may have it loaded, and
+// a library that is written over while it is in use loses its resolved addresses. That server
+// then ends with a segmentation fault at its next call into it.
 for (const target of [traced, pnpmTraced]) {
-  if (existsSync(library) && existsSync(resolve(target, "onnxruntime_binding.node")))
-    cpSync(library, target, { recursive: true, dereference: true });
+  if (!existsSync(library) || !existsSync(resolve(target, "onnxruntime_binding.node"))) continue;
+  for (const name of readdirSync(library)) {
+    const [from, to] = [resolve(library, name), resolve(target, name)];
+    if (existsSync(to) && statSync(to).size === statSync(from).size) continue;
+    copyFileSync(from, `${to}.${process.pid}`);
+    renameSync(`${to}.${process.pid}`, to);
+  }
 }
 const model = resolve(web, "model");
 const withModel = existsSync(resolve(model, "model_quantized.onnx"));
