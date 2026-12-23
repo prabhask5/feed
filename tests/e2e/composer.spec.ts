@@ -17,7 +17,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
 test.afterAll(() => db.end());
 
 // In Playwright's WebKit a page navigated again while it is still busy can stay short of its
-// `load` for ever (CLAUDE.md §5). What these tests wait for is on the page, not the event.
+// `load` for ever (ARCHITECTURE.md § Outside programs). What these tests wait for is on the page, not the event.
 const RELOAD = { waitUntil: "domcontentloaded" } as const;
 const field = (page: Page) => page.getByLabel("what’s on your mind");
 const days = (page: Page) => page.locator(".days");

@@ -28,7 +28,7 @@ export interface Fling {
  * uncapped (as these measures need, so that a frame's time is its cost) a page makes
  * thousands of frames a second, and now and then a raster task waits on the graphics process
  * for a second or more, using next to no processor (traced: 1,499 ms of waiting, 2.5 ms of
- * work; CLAUDE.md §5). The page is idle throughout. Such a run is measured again. The gaps
+ * work; ARCHITECTURE.md § Outside programs). The page is idle throughout. Such a run is measured again. The gaps
  * seen run from a fifth of a second to twenty seconds; a frame the feed itself made slow, by
  * what it asks to be painted, would be slow on every run, and three runs in a row still fail.
  */

@@ -1,6 +1,6 @@
 // The heap after scrolling through ten years of the large archive (spec 17). Here, and not
 // with the frame measures in tests/perf: those run with the frame rate uncapped, under which
-// the browser now and then stops answering for a while (CLAUDE.md §5), and this measure
+// the browser now and then stops answering for a while (ARCHITECTURE.md § Outside programs), and this measure
 // needs no frame times, only the weight of the heap at the end.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";

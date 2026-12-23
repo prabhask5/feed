@@ -124,7 +124,7 @@ const HOUR = 3_600_000;
 /**
  * Thoughts of the last week are asked of the forecast endpoint, which also has the days just
  * gone; older ones of the archive, which is some days behind and answers 500 for days it
- * does not have yet (checked against Open-Meteo, CLAUDE.md §5).
+ * does not have yet (checked against Open-Meteo, ARCHITECTURE.md § Outside programs).
  */
 const RECENT_MS = 7 * 24 * HOUR;
 /** The archive is a few days behind: a thought it has nothing for is left to be asked about again until then. */

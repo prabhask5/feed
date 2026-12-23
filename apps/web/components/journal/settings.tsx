@@ -131,7 +131,7 @@ export function Settings({
           role="switch"
           className="chip"
           aria-checked={on}
-          // Named by a label of its own: Firefox crashes on `aria-labelledby` here (CLAUDE.md §5).
+          // Named by a label of its own: Firefox crashes on `aria-labelledby` here (ARCHITECTURE.md § Outside programs).
           aria-label="Stamp where I am"
           disabled={place === undefined || asking}
           onClick={() => void toggle()}

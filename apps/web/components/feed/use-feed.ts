@@ -332,7 +332,7 @@ export function useFeed(
       // The very first rows are drawn as a transition: there is nothing on the page for them
       // to disagree with, and React may then draw them a few milliseconds at a time. Drawn
       // in one go they were a single task of fifty to seventy milliseconds on a slow machine,
-      // just after the page had loaded (CLAUDE.md §5).
+      // just after the page had loaded (ARCHITECTURE.md § Outside programs).
       const first = !old || old.kinds.length === 0;
       const draw = () => {
         setRows(fresh);

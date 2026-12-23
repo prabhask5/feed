@@ -149,7 +149,7 @@ test("on this day: today's date in earlier years, offered on the journal and nev
     "Two years back: the same canal, no heron.",
   ]);
 
-  // (WebKit can leave a second navigation of a busy page short of `load`: CLAUDE.md §5.)
+  // (WebKit can leave a second navigation of a busy page short of `load`: ARCHITECTURE.md § Outside programs.)
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Not today" }).click();
   await expect(page.getByRole("link", { name: /on this day/ })).toHaveCount(0);

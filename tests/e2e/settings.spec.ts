@@ -71,7 +71,7 @@ test("the theme is the owner's: by the system, by day or by night, here at once 
     .poll(async () => (await db.query("select theme from fd_settings")).rows)
     .toEqual([{ theme: "night" }]);
   // (The service worker first: WebKit reports its script as refused if the page is reloaded
-  // while it is still being fetched. CLAUDE.md §5.)
+  // while it is still being fetched. ARCHITECTURE.md § Outside programs.)
   await expect
     .poll(
       () =>

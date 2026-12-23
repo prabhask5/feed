@@ -45,7 +45,7 @@ From tapping the Home Screen icon (app not in memory, unlocked) to a focused tex
 
 ## Acceptance criteria
 
-- [x] Time to cursor budgets met (cold and warm launch, performance tests on WebKit iPhone profile; real-device numbers recorded by hand in CLAUDE.md §5). (`tests/perf/journal.spec.ts` on the journal's page with the lock, a draft and thoughts on the device, and `tests/perf/feed.spec.ts` on the demo: Chromium with the iPhone's screen and the processor slowed four times, the only engine that can slow it. The real-device numbers are the owner's to take)
+- [x] Time to cursor budgets met (cold and warm launch, performance tests on WebKit iPhone profile; real-device numbers recorded by hand in ARCHITECTURE.md § Outside programs). (`tests/perf/journal.spec.ts` on the journal's page with the lock, a draft and thoughts on the device, and `tests/perf/feed.spec.ts` on the demo: Chromium with the iPhone's screen and the processor slowed four times, the only engine that can slow it. The real-device numbers are the owner's to take)
 - [x] Stamp saves text, time zone, place and time; the composer is ready for the next thought within 100 ms (e2e with timing). (`tests/e2e/composer.spec.ts` "a stamp saves the words"; the place comes with spec 10)
 - [x] Draft survives a killed context and is restored (e2e). (`tests/e2e/composer.spec.ts` "a thought begun and not stamped"; `tests/unit/local.test.ts`)
 - [x] Backdating moves the thought to the right page (e2e). (`tests/e2e/composer.spec.ts` "a thought can be given the moment it was written")
