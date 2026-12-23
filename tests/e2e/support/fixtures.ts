@@ -1,5 +1,7 @@
 // The `test` every e2e spec imports: Playwright's, with the screen-wide invariants checked
 // on whatever is on screen when the test ends.
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
 import { watch, type Watch } from "./invariants.ts";
 
@@ -10,7 +12,14 @@ export const test = base.extend<{ invariants: Watch; checkInvariants: boolean }>
   checkInvariants: [true, { option: true }],
   // Each test calls from an address of its own, as the server sees it behind a proxy: the
   // API's limits are per address and per minute, and a suite is many callers in one minute.
-  extraHTTPHeaders: async ({}, use, testInfo) => {
+  extraHTTPHeaders: async ({ baseURL }, use, testInfo) => {
+    // A server that is gone is said as that, and not as a refused connection in every test after it.
+    const ended = path.join(
+      import.meta.dirname,
+      `../../.tmp/server-${new URL(baseURL ?? "http://x").port}-ended.txt`,
+    );
+    if (existsSync(ended))
+      throw new Error(`The server stopped by itself: ${readFileSync(ended, "utf8")}`);
     let n = 0;
     for (const char of testInfo.testId) n = (n * 31 + char.charCodeAt(0)) >>> 0;
     await use({ "X-Forwarded-For": `198.51.100.${1 + (n % 250)}` });
