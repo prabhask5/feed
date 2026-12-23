@@ -27,8 +27,6 @@ const webkitOnLinux = process.platform === "linux" ? { deviceScaleFactor: 1 } : 
  * Every spec in tests/e2e runs in every project below, against the production standalone
  * build. WebKit with the iPhone descriptor is the closest automated stand-in for iOS Safari
  * and the primary target; the Chromium phone adds real touch input.
- *
- * CI reads the project names from this file, so adding or removing one changes its matrix.
  */
 export default defineConfig({
   testDir: path.join(here, "e2e"),
@@ -36,21 +34,15 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  reporter: process.env.CI
-    ? [
-        ["list"],
-        ["github"],
-        ["html", { open: "never", outputFolder: path.join(here, "playwright-report") }],
-      ]
-    : [["list"]],
+  reporter: "list",
   use: {
     baseURL: JOURNAL_URL,
     // Recording a trace runs Playwright's snapshotter inside the page, long enough to break
-    // the long-task invariant by itself, so a trace is only taken when a test is retried.
-    trace: "on-first-retry",
+    // the long-task invariant by itself: ask for one by hand (`--trace on`), on one test.
+    trace: "off",
+    screenshot: "only-on-failure",
     // Animations on, as on real devices.
     reducedMotion: "no-preference",
   },

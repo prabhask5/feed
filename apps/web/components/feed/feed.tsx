@@ -2,7 +2,7 @@
 
 // The feed: the composer, the pinned strip, and the whole archive as one endless page, newest
 // first. Only the days near the window are in the DOM (see use-feed).
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hash } from "@feed/paper";
 import { type Thought } from "@feed/shared";
 import {
@@ -23,9 +23,7 @@ import { answerLine, learnAnswers } from "@/lib/client/answers";
 import { learnPrompts, promptLine } from "@/lib/client/prompts";
 import { placeNames, refreshPlaceNames } from "@/lib/client/place-names";
 import { stampDate } from "@/lib/demo/words";
-import { Calendar } from "./calendar";
 import { Composer } from "./composer";
-import { Drawn } from "./drawn";
 import { DemoTools } from "./composer-tools";
 import { Scrubber } from "./scrubber";
 import { DayHeader, MonthRule, prepare, QuietGap, ThoughtEntry } from "./thought";
@@ -33,9 +31,18 @@ import { useFeed } from "./use-feed";
 import { useNight } from "./use-night";
 import { YearTitle } from "./year-title";
 
+// Fetched after the feed is drawn: neither is there until the archive has been read anyway.
+const Drawn = lazy(() => import("./drawn").then((m) => ({ default: m.Drawn })));
+const Calendar = lazy(() => import("./calendar").then((m) => ({ default: m.Calendar })));
+
 const NONE: Thought[] = [];
 /** The journal's sketches are the owner's own drawings, read from the device. */
-const drawSketch = (id: string) => <Drawn id={id} />;
+const drawSketch = (id: string) => (
+  // The room the drawing has while it is read, so the row measures the same before and after.
+  <Suspense fallback={<div className="sketch-art sketch-drawn" />}>
+    <Drawn id={id} />
+  </Suspense>
+);
 const preventDefault = (event: Event) => event.preventDefault();
 
 const firstWords = (text: string) => {
@@ -495,7 +502,9 @@ export function Feed({
       <div className="markers">
         {/* A journal with nothing in it yet has no dates to jump to. */}
         {rows && rows.kinds.length > 0 && (
-          <Calendar rows={rows} onChoose={(day) => feed.jumpTo(rowOfDay(rows, day))} />
+          <Suspense>
+            <Calendar rows={rows} onChoose={(day) => feed.jumpTo(rowOfDay(rows, day))} />
+          </Suspense>
         )}
         {/* After the calendar, which comes later and then sits to its left: nothing is pushed aside. */}
         <button

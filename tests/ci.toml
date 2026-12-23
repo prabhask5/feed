@@ -1,126 +1,89 @@
-# CI stages for the shared pipeline (github.com/prabhask5/standards, README "tests/ci.toml").
-# What each layer proves is in spec 19. The e2e matrix is read from tests/playwright.config.ts:
-# adding a Playwright project adds a job.
-version = 1
+# What standards (github.com/prabhask5/standards) cannot see for itself. The unit tests, format, lint,
+# types, unused code, links and the images are found. What each layer proves is in docs/spec/19.
+version = 2
 
-[defaults]
-runs-on = "ubuntu-26.04"
-setup = ["node", "pnpm"]
-before = ["pnpm install --frozen-lockfile"]
-env = { NEXT_TELEMETRY_DISABLED = "1", TURBO_TELEMETRY_DISABLED = "1" }
+[build.app]
+script = "pnpm build"
+files = ["apps/web/.next/standalone"]
 
-[quick]
-run = ["pnpm format:check", "pnpm lint", "pnpm typecheck", "pnpm hygiene"]
+# The embedding model (spec 14), checked against the sums in its manifest.
+[build.model]
+fetch = "pnpm model"
 
-[[stage]]
-name = "static"
-retry = 0
-run = [
-  "pnpm format:check",
-  "pnpm lint",
-  "pnpm typecheck",
-  "pnpm knip",
-  "pnpm links",
-  "pnpm hygiene",
-  # docs/configuration.md is generated from its source
-  "pnpm docs:config && git diff --exit-code docs/configuration.md",
-  # the baked art is what the toolkit makes
-  "pnpm bake:check",
-  # the token CSS is generated from tokens.json
-  "pnpm tokens && git diff --exit-code packages/ui-tokens/css",
-]
+# What is generated is what its source makes: the configuration's page, the tokens' CSS.
+[generated]
+run = ["pnpm docs:config", "pnpm tokens"]
 
-[[stage]]
-name = "unit"
-run = "pnpm test"
-covers = ["tests/unit/*.test.ts"]
+[suite.baked-art]
+run = "pnpm bake:check"
 
-# The embedding model itself (spec 14): fetched and checked against its sums, then run.
-[[stage]]
-name = "model"
-before = ["pnpm install --frozen-lockfile", "pnpm model"]
-run = "pnpm test:model"
-upload = { name = "model-results", path = "tests/test-results", when = "always" }
-covers = ["tests/model/*.test.ts"]
-
-# Against the local Supabase-compatible stack (dev/supabase), which the pipeline starts.
-[[stage]]
-name = "db"
-timeout = 20
-before = ["pnpm install --frozen-lockfile"]
+[suite.db]
+script = "test:db"
 services = "dev/supabase/docker-compose.yml"
-run = "pnpm test:db"
-covers = ["tests/db/*.test.ts"]
 
-[[stage]]
-name = "build"
-retry = 0
-timeout = 30
-run = [
-  "pnpm build",
-  "pnpm test:build",
-  "pnpm budgets",
-  # One archive, so the symlinks inside Next's standalone output survive the upload.
-  "tar -czf build.tgz apps/web/.next/standalone apps/web/.next/static apps/web/.next/BUILD_ID apps/web/public",
-]
-upload = { name = "build", path = "build.tgz", retention = 3 }
-covers = ["tests/build/*.test.ts"]
+[suite.model]
+script = "test:model"
+needs = "build:model"
 
-[[stage]]
-name = "e2e"
-needs = ["build"]
-download = ["build"]
-matrix-from = { file = "tests/playwright.config.ts", after = "projects:", key = "project" }
-# Playwright retries a failed test once itself and reports it as flaky.
-retry = 0
-timeout = 45
-before = [
-  "pnpm install --frozen-lockfile",
-  "tar -xzf build.tgz",
-  # The server under test is as the full image is: it has the embedding model (spec 14).
-  "pnpm model",
-  "pnpm exec playwright install --with-deps $(node scripts/playwright-browser.mjs {matrix.project})",
-]
-# The journal is set up against the local Supabase-compatible stack, started by the pipeline
-# after `before`, its logs printed when a test fails or needed its retry.
+[suite.static-shell]
+script = "test:build"
+needs = "build:app"
+
+[suite.bundle-size]
+run = "pnpm budgets"
+needs = "build:app"
+
+# Every spec in every project of tests/playwright.config.ts. The server under test has the model, as
+# the full image does.
+[suite.e2e]
+script = "test:e2e"
+needs = ["build:app", "build:model"]
 services = "dev/supabase/docker-compose.yml"
-run = "pnpm test:e2e --project={matrix.project}"
-# Also when it passed: a test that needed its retry leaves its trace here.
-upload = { name = "e2e-report-{matrix.project}", path = ["tests/playwright-report", "tests/test-results"], when = "always" }
-covers = ["tests/e2e/*.spec.ts"]
 
-# The visual, perf, sync and offline layers (spec 19), each its own project of
-# tests/layers.config.ts. All but `perf` need a journal on the local stack; `perf` measures
-# frames, and runs on a machine with nothing else on it.
-[[stage]]
-name = "layers"
-needs = ["build"]
-download = ["build"]
-matrix = { layer = ["visual", "perf", "sync", "offline", "soak"] }
-retry = 0
-timeout = 45
-before = [
-  "pnpm install --frozen-lockfile",
-  "tar -xzf build.tgz",
-  # The baselines are compared on a phone (WebKit) and a desktop (Chromium).
-  "pnpm exec playwright install --with-deps chromium webkit",
-  # The journal's own baselines are drawn on a journal on the stack; pixels do not mind the company.
-  "case {matrix.layer} in visual|sync|offline|soak) pnpm stack:up ;; esac",
-]
-run = "pnpm test:{matrix.layer}"
-# With the baselines as this run drew them: the baseline of a new screen is taken from here.
-upload = { name = "{matrix.layer}-results", path = ["tests/test-results", "tests/visual/baselines"], when = "always" }
-covers = ["tests/perf/*.spec.ts", "tests/visual/*.spec.ts", "tests/offline/*.spec.ts", "tests/soak/*.spec.ts"]
+# The layers of tests/layers.config.ts. The ones that measure frames and memory say little on a machine
+# that changes from run to run: they run on main and at night, and hold up no pull request.
+[suite.visual]
+script = "test:visual"
+needs = "build:app"
+services = "dev/supabase/docker-compose.yml"
 
-# Both images for both architectures, each started and checked the way a host runs it.
-[[stage]]
-name = "images"
-setup = ["qemu", "buildx"]
-before = []
-matrix = { arch = ["amd64", "arm64"], target = ["full", "lite"] }
-timeout = 45
-run = [
-  "docker buildx build --platform linux/{matrix.arch} --target {matrix.target} --load -t feed-{matrix.target}:ci-{matrix.arch} .",
-  "bash tests/image/smoke.sh feed-{matrix.target}:ci-{matrix.arch} linux/{matrix.arch}",
-]
-covers = ["tests/image/smoke.sh"]
+[suite.offline]
+script = "test:offline"
+needs = "build:app"
+services = "dev/supabase/docker-compose.yml"
+
+[suite.perf]
+script = "test:perf"
+needs = "build:app"
+nightly = true
+
+[suite.sync-perf]
+script = "test:sync"
+needs = "build:app"
+services = "dev/supabase/docker-compose.yml"
+nightly = true
+
+[suite.soak]
+script = "test:soak"
+needs = "build:app"
+services = "dev/supabase/docker-compose.yml"
+nightly = true
+
+[hygiene]
+allow = ["apps/web/public/geo/*"]
+
+[[hygiene.forbid]]
+match = '(/Users/|/home/)[A-Za-z0-9._-]+'
+unless = '/home/node\b'
+why = "a path of the machine it was written on"
+
+[[hygiene.forbid]]
+match = '\bM[0-9]+\b|\b[Mm]ilestone'
+why = "how it was built is not part of what it is"
+in = "docs/spec/*"
+not-in = "docs/spec/21-public-readiness.md"
+
+[[hygiene.forbid]]
+match = 'console\.(log|debug|trace)\('
+why = "debug output"
+in = ["*.ts", "*.tsx", "*.mjs"]

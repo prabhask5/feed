@@ -31,7 +31,7 @@ pnpm workspaces + Turborepo, the same shape as the owner's Stellar Planner. Inte
 | `packages/ui-tokens` | `tokens.json` → CSS variables                                                                                                                                                           | 03            |
 | `dev/`               | Local Supabase stack                                                                                                                                                                    | 19            |
 | `tests/`             | Every test                                                                                                                                                                              | 19            |
-| `scripts/`           | `check-budgets.mjs`, `check-hygiene.sh`, `check-links.mjs`, the asset bakers                                                                                                            | 17, 21        |
+| `scripts/`           | `check-budgets.mjs`, the asset bakers                                                                                                                                                   | 17, 21        |
 
 ### Data flow
 
@@ -78,7 +78,7 @@ Rules:
 - **Never weaken a test** to make it pass without saying why in the pull request. A flaky test is a bug until shown otherwise.
 - **What an outside program does is checked against that program** (Supabase, iOS Safari, WebKit, Docker, Nominatim, Open-Meteo) and written down in §5 with its version. "The tests pass" is a claim about the fakes.
 - Never commit secrets or personal data. Fixtures and demo data are invented; examples use `example.com`.
-- TypeScript strict, ESLint, Prettier, knip. `scripts/check-hygiene.sh` fails on debug output, to-do markers, stray or large files, committed binaries other than baked art and fonts, skipped tests without a reason, unpinned Actions, and unexpected top-level paths.
+- TypeScript strict, ESLint, Prettier, knip. CI fails on debug output, to-do markers, stray or large files, skipped tests without a reason and unpinned Actions; Feed's own rules are `[hygiene]` in `tests/ci.toml`.
 
 ## 4. Key decisions
 

@@ -10,9 +10,9 @@ The repository ends as a public, solo-maintained open-source project, in the sty
 - **Gone once it was built:** the documents that only served the building of it (the list of stages, the notes on how an agent worked through them, the agent's commands), wording in the spec that speaks of those stages (the spec stays, in the present tense, every acceptance box ticked naming its test), and every to-do marker.
 - No personal data or host-specific detail: examples use `feed.example.com`; the real domain appears only as the demo link.
 
-## Hygiene (`scripts/check-hygiene.sh`)
+## Hygiene
 
-The rules of the owner's other projects: `top-level`, `stray-file`, `large-file` (> 512 KB, except the lock file and the geocoder data), `binary` (only images, fonts, baked art and the geocoder data), `debug-output`, `todo-marker`, `commented-out-code`, `skipped-test` (needs `reason:`), `unpinned-action`, `personal-data` (an email address outside `example.com`, a home directory path), `test-location` (a test file outside `tests/`). `--release`, which is how it now always runs, adds the end-state checks above: `release-leftover`, `unticked-box`, `build-wording`, and no to-do marker of any form. Each problem is printed as `✗ <rule>: <where>`.
+The rules standards holds every repository to (no leftovers, large files, to-do markers, debug output, unexplained skips, unpinned Actions, dead links, or test files no suite runs), and Feed's own in `[hygiene]` of `tests/ci.toml`: no path of the machine it was written on, no `console.log`, no wording in the spec about stages of the build.
 
 ## Repository settings (owner)
 
@@ -20,7 +20,7 @@ Squash merge only, delete branches on merge, a ruleset on `main` requiring `ci /
 
 ## Acceptance criteria
 
-- [x] `check-hygiene.sh` (normal and `--release`) tested against a fixture repository that breaks each rule once. (`tests/unit/hygiene.test.ts`)
-- [x] Every docs link resolves (link check in `static`). (`scripts/check-links.mjs`)
+- [x] The hygiene rules hold on every pull request. (standards' `hygiene` suite, which has its own tests)
+- [x] Every docs link resolves (standards' `hygiene` suite)
 - [x] A fresh clone builds and passes CI with only Node, pnpm and Docker installed. (Every run of `ci / required` is one: a hosted runner clones the repository and has nothing else.)
 - [x] No release is tagged and no image is published: Feed is a website, deployed from `main` by whoever hosts it (the owner's decision, December 2026). `CHANGELOG.md` says what has changed.

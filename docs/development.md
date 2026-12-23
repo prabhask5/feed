@@ -25,8 +25,6 @@ The database tests and the e2e suite need the local stack: `pnpm stack:up` start
 | `pnpm budgets`                                    | The bundle budgets in `budgets.json`, after a build                                                                                                                           |
 | `pnpm format` / `format:check`                    | Prettier: rewrite, or only check                                                                                                                                              |
 | `pnpm lint` / `pnpm typecheck` / `pnpm knip`      | ESLint, types (apps, packages, tests, scripts), unused code and dependencies                                                                                                  |
-| `pnpm hygiene`                                    | `scripts/check-hygiene.sh` (add `--release` for the end state)                                                                                                                |
-| `pnpm links`                                      | The relative links in the Markdown files resolve                                                                                                                              |
 | `pnpm test`                                       | Unit tests                                                                                                                                                                    |
 | `pnpm stack:up` / `stack:down`                    | The local Supabase-compatible stack ([`dev/README.md`](../dev/README.md))                                                                                                     |
 | `pnpm test:db`                                    | The SQL tests, against the stack                                                                                                                                              |
@@ -39,7 +37,7 @@ The database tests and the e2e suite need the local stack: `pnpm stack:up` start
 | `pnpm test:perf` / `test:visual` / `test:offline` | The layers of `tests/layers.config.ts`, against the build                                                                                                                     |
 | `pnpm test:soak`                                  | Twenty minutes of use in one page, with the heap weighed each minute (needs the stack; `FEED_SOAK_MINUTES=3` for a short one)                                                 |
 | `pnpm perf`                                       | The performance harness, then its numbers as a table against `budgets.json`                                                                                                   |
-| `pnpm test:image`                                 | Builds the full image and runs `tests/image/smoke.sh` (needs Docker)                                                                                                          |
+| `standards run image`                             | Builds both images and asks them what `tests/image.toml` says (needs Docker)                                                                                                  |
 | `pnpm bake` / `bake:check`                        | Regenerate the baked art after changing `packages/paper`; check it is current                                                                                                 |
 | `pnpm fonts`                                      | Re-subset the self-hosted fonts to the characters Feed sets, and rewrite the reading face's character widths (`pnpm metrics`)                                                 |
 | `pnpm places <folder>`                            | Remake the list of places the device names spots from (`apps/web/public/geo/places.bin`) out of GeoNames' `cities500.txt`, `admin1CodesASCII.txt` and `countryInfo.txt`       |
@@ -51,20 +49,14 @@ For the browser suites, install the browsers once: `pnpm exec playwright install
 
 ## CI
 
-CI is the shared pipeline ([prabhask5/standards](https://github.com/prabhask5/standards)); this repository's stages are in [`tests/ci.toml`](../tests/ci.toml), and what each layer proves is in [spec 19](spec/19-testing-ci.md):
+CI is [prabhask5/standards](https://github.com/prabhask5/standards), which finds the tests by itself. [`tests/ci.toml`](../tests/ci.toml) says only what it cannot see: which suites need the local stack, a build or the model. What each layer proves is in [spec 19](spec/19-testing-ci.md). With its command [installed](https://github.com/prabhask5/standards#on-your-computer):
 
-| Stage    | Runs                                                                                                          |
-| -------- | ------------------------------------------------------------------------------------------------------------- |
-| `static` | format, lint, typecheck, knip, links, hygiene, the configuration doc, the baked art, the token CSS            |
-| `unit`   | `pnpm test`                                                                                                   |
-| `db`     | starts the stack, then `pnpm test:db`                                                                         |
-| `model`  | `pnpm model`, then `pnpm test:model`                                                                          |
-| `build`  | build, build assertions, budgets, and an archive of the build for the browser stages                          |
-| `e2e`    | starts the stack; one job per Playwright project, read from `tests/playwright.config.ts`                      |
-| `layers` | perf; and, with the stack started, visual (the journal's own screens are drawn on it), sync, offline and soak |
-| `images` | both targets for both architectures (arm64 under QEMU), each run by `tests/image/smoke.sh`                    |
-
-Every test file must be covered by a stage, or the pipeline's sync check fails. The pre-push hook runs the `[quick]` list; skip it once with `git push --no-verify`.
+| Command                | What it does                                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `standards suites`     | What is tested                                                                                                                                  |
+| `standards check`      | Format, lint, types and the tests your change can affect. The pre-push hook runs it before every push; skip it once with `git push --no-verify` |
+| `standards run visual` | One suite as CI runs it: the build and the stack on its own                                                                                     |
+| `standards wait`       | After a push: every failure, as soon as it is known                                                                                             |
 
 ## Visual baselines
 
@@ -72,9 +64,8 @@ Every test file must be covered by a stage, or the pipeline's sync check fails. 
 
 When a screen is added or its look changes on purpose:
 
-1. Delete its baselines and push. The `layers (visual)` job fails, and its `visual-results` artifact holds `tests/visual/baselines/` as that run drew them. Commit those and push.
-2. If the job fails again on the new baselines, take each `<name>-actual.png` from the artifact's `test-results/` as the baseline instead. The image Playwright writes for a missing baseline is not always pixel for pixel what it draws when it compares (text came out a little heavier), and the comparing run is the one that must match.
-3. Show before and after in the pull request.
+1. Delete its baselines and push. The `visual` suite fails, and leaves `<name>-actual.png` of every screen as it drew it in the artifact `standards-job-visual`, under `traces/`. Commit those as the baselines and push. (Use these, not the file Playwright writes in the baseline's place: that one is not always pixel for pixel what it draws when it compares.)
+2. Show before and after in the pull request.
 
 ## Making a change
 

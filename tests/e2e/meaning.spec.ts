@@ -245,7 +245,7 @@ test("a server with no model says that meaning is not available, and offers noth
 }) => {
   test.skip(
     MODEL,
-    "reason: this server has the model; the lite image is checked by tests/image/smoke.sh",
+    "reason: this server has the model; the lite image is checked by tests/image.toml",
   );
   const api = await open(page);
   expect(await api.status()).toMatchObject({ available: false, reason: "no-model", loaded: false });
