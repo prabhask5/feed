@@ -13,7 +13,3 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
-    ignore:
-      # ONNX Runtime 1.31 crashes the server on Node 26 (Outside programs in the guides).
-      - dependency-name: node
-        update-types: ["version-update:semver-major"]

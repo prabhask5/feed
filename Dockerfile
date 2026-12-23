@@ -4,13 +4,13 @@
 
 # The JavaScript is the same for every architecture, so it is built once, on the machine
 # doing the build; only the runtime stage is made per architecture.
-FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS base
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     NEXT_TELEMETRY_DISABLED=1 \
     TURBO_TELEMETRY_DISABLED=1 \
     CI=1
-# pnpm itself runs as the version package.json names.
+# Node's image has no corepack any more. pnpm itself runs as the version package.json names.
 RUN npm install --global pnpm@12
 WORKDIR /repo
 
@@ -51,7 +51,7 @@ COPY apps/web/model/model.json apps/web/model/
 RUN node scripts/fetch-model.ts /model
 
 # ── runtime without the embedding model ──────────────────────────────────────
-FROM node:24-bookworm-slim AS lite
+FROM node:26-bookworm-slim AS lite
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
