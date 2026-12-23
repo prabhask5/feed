@@ -163,10 +163,22 @@ export async function watch(page: Page): Promise<Watch> {
   // WebKit's words for a request to the Supabase that was still on its way when the page
   // was reloaded or closed, and its worker with it. (A Supabase that really refused the
   // app's origin would say the same, and the sync tests would then fail for want of data.)
+  // The same words for the app's own API (`/api/v1/auth/session` as a page moved on, seen in
+  // explore.spec.ts on webkit-iphone, 2026-12-08): a request to the page's own origin is never
+  // refused by access control, so for it they can only mean a request cut off.
   const leftBehind = (text: string) =>
-    /^Fetch API cannot load http:\/\/127\.0\.0\.1:\d+\/(rest|auth)\/v1\/\S+ due to access control checks\.$/.test(
+    /^Fetch API cannot load http:\/\/127\.0\.0\.1:\d+\/((rest|auth)\/v1|api\/v1)\/\S+ due to access control checks\.$/.test(
       text,
-    );
+    ) &&
+    (!/\/api\/v1\//.test(text) || sameOrigin(text));
+  const sameOrigin = (text: string) => {
+    const at = /http:\/\/127\.0\.0\.1:\d+/.exec(text)?.[0];
+    try {
+      return at !== undefined && new URL(page.url()).origin === at;
+    } catch {
+      return false;
+    }
+  };
   // Firefox's words for a file of the app's own (the page's icons, a script) that was being
   // fetched through the service worker when the page moved on to another address. Seen only
   // in tests that go from page to page quickly; the same worker is watched in the other two

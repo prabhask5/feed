@@ -32,6 +32,14 @@ const BAD: Record<string, string> = {
      </script>`,
   ),
   clean: page(`<p>Nothing wrong here.</p>`),
+  // WebKit's words for a request to the app's own API cut off as the page moved on: never a
+  // refusal on the page's own origin. On another origin the same words are a refusal.
+  "cut-off": page(
+    `<script>console.error("Fetch API cannot load " + location.origin + "/api/v1/auth/session due to access control checks.")</script>`,
+  ),
+  "refused-elsewhere": page(
+    `<script>console.error("Fetch API cannot load http://127.0.0.1:1/api/v1/auth/session due to access control checks.")</script>`,
+  ),
 };
 
 test.beforeEach(async ({ page }) => {
@@ -54,6 +62,16 @@ test("a clean page passes", async ({ page, invariants }) => {
 
 test("an error in the console fails", async ({ page, invariants }) => {
   expect(await problemsOn(page, invariants, "console")).toEqual(["console: something broke"]);
+});
+
+test("a request to the app's own API cut off by a move is not an error; elsewhere it is", async ({
+  page,
+  invariants,
+}) => {
+  expect(await problemsOn(page, invariants, "cut-off")).toEqual([]);
+  expect(await problemsOn(page, invariants, "refused-elsewhere")).toEqual([
+    "console: Fetch API cannot load http://127.0.0.1:1/api/v1/auth/session due to access control checks.",
+  ]);
 });
 
 test("an uncaught exception fails", async ({ page, invariants }) => {
