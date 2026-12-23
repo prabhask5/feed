@@ -25,16 +25,16 @@ An archive is a pure function of its specification, and so is each of its days: 
 
 ## Visual baselines
 
-`tests/visual/screens.spec.ts` photographs every screen by day and by night, on a phone (WebKit) and a desktop (Chromium), and compares each with its baseline in `tests/visual/baselines/`. Baselines are drawn on Linux, where CI compares them: the `visual` job uploads the baselines and the screens as it drew them, and the baseline of a new or changed screen is taken from there and committed with the change (the steps are in `docs/development.md`).
+`tests/visual/screens.spec.ts` photographs every screen by day and by night, on a phone (WebKit) and a desktop (Chromium), and compares each with its baseline in `tests/visual/baselines/`. Baselines are drawn on Linux, where CI compares them: a failed `visual` suite leaves the screens as it drew them in the run's artifacts (`standards-job-visual`), and the baseline of a new or changed screen is taken from there and committed with the change (the steps are in `docs/development.md`).
 
 ## CI
 
-CI is the shared pipeline of [prabhask5/standards](https://github.com/prabhask5/standards), called by `.github/workflows/ci.yml` on pull requests and pushes to `main`. The stages are in `tests/ci.toml`: `static` (format, lint, typecheck, knip, links, hygiene, baked-asset drift by `pnpm bake:check`, configuration doc drift), `unit`, `model` (the embedding model itself, fetched and checked), `db`, `build` (build, build assertions, budgets), `e2e` (one job per project, matrix read from the Playwright config), `layers` (`visual`, `perf`, `sync`, `offline`, `soak`), and `images` (both variants for both architectures, each run by `tests/image/smoke.sh`). The pipeline's sync check fails when a test file is outside `tests/` or no stage covers it, and its **`ci / required`** check fails unless every stage succeeded; it is the only check the ruleset needs. A stage that passes on its retry, and a test Playwright passed on its retry, are reported as flaky in the run summary and the notification. Actions are pinned by commit (the shared pipeline itself is followed at `main`); Dependabot for npm and Actions. `.githooks/pre-push` runs the `[quick]` checks of `tests/ci.toml` before a push.
+CI is [prabhask5/standards](https://github.com/prabhask5/standards), called by `.github/workflows/ci.yml` on pull requests, pushes to `main` and every night. It finds the unit tests, format, lint, types, unused code, links, hygiene and the images from the code; `tests/ci.toml` declares the rest: `db`, `model`, `static-shell`, `bundle-size`, `e2e` (every project of the Playwright config), `visual`, `offline`, `baked-art`, what is generated, and `perf`, `sync-perf` and `soak`, which run on `main` and at night because what they measure depends on the machine. A test file no suite runs fails the build, and **`ci / required`** is the only check the ruleset needs. A test that fails runs once more by itself; one that then passes is reported as flaky. `.githooks/pre-push` runs `standards check` before a push.
 
 Never make CI green by weakening a test, a baseline or a budget.
 
 ## Acceptance criteria
 
-- [x] Every layer above exists and runs in CI; `ci / required` aggregates them. (`tests/ci.toml`; the pipeline's own check fails a test file no stage covers)
+- [x] Every layer above exists and runs in CI; `ci / required` aggregates them. (`tests/ci.toml`; standards fails a test file no suite runs)
 - [x] Seeds are deterministic (same seed, identical archive) and the large seed meets its shape (counts, zones, DST, sketch share) (unit). (`tests/unit/seed.test.ts`)
 - [x] The invariants run after every e2e test (a meta-test that a deliberately bad page fails each invariant). (`tests/e2e/invariants.spec.ts`)

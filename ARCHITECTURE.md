@@ -26,7 +26,7 @@ The rules for changing the code are in [CLAUDE.md](CLAUDE.md); the commands in [
 - [Testing and CI](#testing-and-ci)
 - [Repository hygiene](#repository-hygiene)
 - [Decisions](#decisions)
-- [What comes next](#what-comes-next)
+- [What has not been done](#what-has-not-been-done)
 - [Glossary](#glossary)
 
 ## The system at a glance
@@ -61,7 +61,7 @@ Internal packages export TypeScript source and are compiled by Next; there is no
 | `packages/local`     | The on-device store: IndexedDB schema and its upgrades, writes with the outbox, the sync engine, the transport to Supabase                                               |
 | `packages/ink`       | The drawing engine for sketches: the stroke model, its encoding, and stroke outlines                                                                                     |
 | `dev/supabase`       | A small Supabase-compatible stack for tests and local development                                                                                                        |
-| `scripts/`           | `bake.ts`, `fonts.ts`, `metrics.ts`, `coast.ts`, `check-budgets.mjs`, `perf-table.mjs`, `check-hygiene.sh`, `check-links.mjs`, the configuration doc generator           |
+| `scripts/`           | `bake.ts`, `fonts.ts`, `metrics.ts`, `coast.ts`, `check-budgets.mjs`, `perf-table.mjs`, the configuration doc generator                                                  |
 | `tests/`             | Every test                                                                                                                                                               |
 
 ## The art toolkit
@@ -218,13 +218,13 @@ All tests are in `tests/`.
 | Performance | `tests/perf/*.spec.ts`                                 | Time to cursor, frames, blank frames, long tasks, layout shift and memory against `budgets.json`, on the large archive                                                                                                                                                           |
 | Visual      | `tests/visual/*.spec.ts`                               | Every screen by day and by night, on a phone (WebKit) and a desktop (Chromium), against the baselines in `tests/visual/baselines/` (drawn on Linux, by CI)                                                                                                                       |
 | Offline     | `tests/layers.config.ts` project                       | Arrives with the on-device store (the stage runs and passes with no tests until then)                                                                                                                                                                                            |
-| Image       | `tests/image/smoke.sh`                                 | Each image, for each architecture, runs as non-root, passes its own health check, serves health, keeps `/data` across a restart, and in demo-only mode sends every page to the demo                                                                                              |
+| Image       | `tests/image.toml`                                     | Each image, for each architecture, runs as non-root, passes its own health check, serves health, keeps `/data` across a restart, and in demo-only mode sends every page to the demo                                                                                              |
 
-**CI** is the shared pipeline ([prabhask5/standards](https://github.com/prabhask5/standards)) with the stages in `tests/ci.toml`: `static`, `unit`, `db`, `build` (with the build archive the browser stages download), `e2e` (one job per Playwright project, read from the config), `layers` (visual, perf, offline), and `images` (both targets × both architectures, under QEMU for arm64). Every test file must be covered by a stage; Playwright retries a failed test once and reports it as flaky; `ci / required` gates merges into `main`, which takes squash-merged pull requests only.
+**CI** is [prabhask5/standards](https://github.com/prabhask5/standards). It finds the unit tests, format, lint, types, unused code, links and the images by itself; `tests/ci.toml` declares the rest: the suites that need the local stack, a build or the embedding model, and what is generated. The browser suite is split over several machines by what its tests took lately. A test that fails runs once more by itself and is reported as flaky if it then passes. The layers that measure frames and memory (`perf`, `sync-perf`, `soak`) and the arm64 images run on `main` and at night, not on a pull request: on a machine that changes from run to run they said more about the machine than about the change. `ci / required` gates merges into `main`, which takes squash-merged pull requests only.
 
 ## Repository hygiene
 
-`scripts/check-hygiene.sh` runs in CI and before a push. It fails on files outside the expected top-level paths, editor and merge leftovers, large or binary files (other than baked art, fonts and screenshots), debug output, to-do markers, commented-out code, skipped tests without a reason, actions not pinned by commit (the shared pipeline is followed at `main` by design), personal data, and tests outside `tests/`. It runs with `--release`, which also requires the documents that only served the building of Feed to stay gone, every acceptance box in the spec ticked, and no wording in the spec about stages of the build. Its own fixture tests break each rule once.
+standards holds every repository to the same rules: no editor or merge leftovers, no large files, no to-do markers or debug output, no test skipped without a reason or outside a suite, Actions pinned by commit, links that lead somewhere. `[hygiene]` in `tests/ci.toml` adds Feed's own: no path of the machine it was written on, no `console.log`, and no wording in the spec about stages of the build.
 
 ## Decisions
 
