@@ -97,14 +97,26 @@ function observe(): void {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[]) {
         if (entry.startTime - lastInput <= 500) continue;
-        measured.shift += entry.value;
-        // What moved, for whoever has to find out why.
         type Source = {
           node?: Node | null;
           previousRect: DOMRectReadOnly;
           currentRect: DOMRectReadOnly;
         };
         const sources = (entry as unknown as { sources?: Source[] }).sources ?? [];
+        // What is laid out elsewhere and glides there from where it was has not jumped. Chromium
+        // counts it all the same (ARCHITECTURE.md, Outside programs).
+        const glides = ({ node }: Source) =>
+          node instanceof Element &&
+          !node.matches("body, main, .stage, .view") &&
+          node.getAnimations({ subtree: true }).some((each) => {
+            const effect = each.effect as KeyframeEffect | null;
+            return effect
+              ?.getKeyframes()
+              .some((frame) => /translate/.test(String(frame.transform)));
+          });
+        if (sources.length > 0 && sources.every(glides)) continue;
+        measured.shift += entry.value;
+        // What moved, for whoever has to find out why.
         for (const { node, previousRect: was, currentRect: is } of sources) {
           const el = node instanceof Element ? node : node?.parentElement;
           if (!el || measured.moved.length >= 6) continue;

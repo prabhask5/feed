@@ -434,6 +434,9 @@ html {
   border: 0;
   background: var(--line);
 }
+.press .columns .between {
+  display: none;
+}
 .press .in-brief {
   margin: 16px 0 8px;
   font-size: 15px;
@@ -1619,10 +1622,8 @@ mark::before {
   .columns::before {
     display: none;
   }
-  .columns > div + div {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
+  .press .columns .between {
+    display: block;
   }
   .press .item {
     font-size: 19px;

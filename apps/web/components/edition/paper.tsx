@@ -141,6 +141,8 @@ export const PaperSheet = memo(function PaperSheet({
               <div className={columns.length === 1 ? "columns one" : "columns"}>
                 {columns.map((column, i) => (
                   <div key={i}>
+                    {/* On a computer the columns stand one under the other, with a rule between. */}
+                    {i > 0 && <hr className="between" data-moves="between" />}
                     {column.map((entry, at) => (
                       <Fragment key={entry.id}>
                         {at > 0 && <hr />}

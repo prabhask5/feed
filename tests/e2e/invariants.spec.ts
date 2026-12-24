@@ -31,6 +31,19 @@ const BAD: Record<string, string> = {
          requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(shift, 200))));
      </script>`,
   ),
+  gliding: page(
+    `<p id="moved">This paragraph makes room.</p>
+     <script>
+       const glide = () => {
+         const late = document.createElement("div"); late.style.height = "200px";
+         const moved = document.getElementById("moved");
+         moved.before(late);
+         moved.animate([{ transform: "translateY(-200px)" }, { transform: "none" }], 300);
+       };
+       addEventListener("load", () =>
+         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(glide, 200))));
+     </script>`,
+  ),
   clean: page(`<p>Nothing wrong here.</p>`),
   // WebKit's words for a request to the app's own API cut off as the page moved on: never a
   // refusal on the page's own origin. On another origin the same words are a refusal.
@@ -108,4 +121,9 @@ test("a layout shift fails", async ({ page, invariants, browserName }) => {
   expect(problems[0]).toMatch(
     /^layout-shift: 0\.\d+ \(\S.* -?\d+px \(height \d+ to \d+\) -?\d+ ms after load, at scroll \d+\)$/,
   );
+});
+
+test("what glides to its new place has not shifted", async ({ page, invariants, browserName }) => {
+  test.skip(browserName !== "chromium", "reason: only Chromium has the Layout Instability API");
+  expect(await problemsOn(page, invariants, "gliding")).toEqual([]);
 });
