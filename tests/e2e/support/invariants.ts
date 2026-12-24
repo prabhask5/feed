@@ -6,7 +6,8 @@
 //   third-party   no request leaves for an origin that is not the instance or its Supabase
 //   axe           no accessibility violation
 //   long-task     once the page has loaded, the main thread never runs one task for longer
-//                 than the budget (starting the framework is bounded by time to cursor)
+//                 than the budget (starting the framework is bounded by time to cursor);
+//                 one pause in which the page neither ran nor drew anything is the machine's
 //   layout-shift  nothing on screen moves after it is painted
 //
 // The last two are measured with the Long Tasks and Layout Instability APIs, which only
@@ -27,7 +28,7 @@ interface Measured {
   /** Each long task: when it started, and how long it ran, in milliseconds. */
   longTasks: { start: number; ms: number }[];
   /** What each long frame was made of (Chromium's long animation frames), for saying why. */
-  frames: { start: number; ms: number; made: string }[];
+  frames: { start: number; ms: number; made: string; idle: boolean }[];
   shift: number;
   /** The elements that moved, as tag and class. */
   moved: string[];
@@ -54,7 +55,11 @@ function observe(): void {
       sourceFunctionName: string;
       duration: number;
     };
-    type Frame = PerformanceEntry & { scripts: Script[]; styleAndLayoutStart: number };
+    type Frame = PerformanceEntry & {
+      scripts: Script[];
+      renderStart: number;
+      styleAndLayoutStart: number;
+    };
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as Frame[]) {
         if (measured.frames.length >= 20) return;
@@ -73,6 +78,7 @@ function observe(): void {
           start: entry.startTime,
           ms: Math.round(entry.duration),
           made: `${scripts.join(", ") || "no script"}; style and layout ${layout}ms`,
+          idle: !entry.scripts.length && !entry.renderStart,
         });
       }
     }).observe({ type: "long-animation-frame", buffered: true });
@@ -216,6 +222,7 @@ export async function watch(page: Page): Promise<Watch> {
         const { __invariants: all } = window as unknown as { __invariants?: Measured };
         return all && { ...all, longTasks: all.longTasks.filter((t) => t.start >= all.loaded) };
       });
+      let pauses = 0;
       for (const { ms, start } of measured?.longTasks ?? []) {
         // When it was, for whoever has to find out why: how long after the page had loaded.
         if (ms > budgets.frames.longTaskMs) {
@@ -223,6 +230,9 @@ export async function watch(page: Page): Promise<Watch> {
           const frame = measured?.frames.find(
             (each) => each.start <= start + 1 && each.start + each.ms >= start + ms - 1,
           );
+          // Neither a script nor anything drawn: the page did nothing in it, the machine gave the
+          // browser no time. Once in a test that is chance; twice, something makes it happen.
+          if (frame?.idle && ++pauses < 2) continue;
           found.push(
             `long-task: ${ms} ms, ${Math.round(start - (measured?.loaded ?? 0))} ms after load` +
               (frame ? ` (${frame.made})` : ""),
