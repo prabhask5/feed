@@ -60,6 +60,7 @@ async function lead(): Promise<void> {
   // Any tab that wrote something, came back to the screen or found the network says so here.
   const tabs = new BroadcastChannel("feed-sync");
   const sync = new Sync(store, supabaseTransport(access, net.fetch), {
+    breath: 300,
     online: isOnline,
     onReach: (reached) => {
       tabs.postMessage({ kind: "reach", reached });

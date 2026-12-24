@@ -9,7 +9,8 @@ import { signIn } from "../support/journal.ts";
 import { budgets, measured } from "./support/budgets.ts";
 import { measureFling } from "./support/fling.ts";
 
-test.use({ baseURL: JOURNAL_URL });
+// The newest of the thoughts is of today wherever this runs, and at whatever hour.
+test.use({ baseURL: JOURNAL_URL, timezoneId: "UTC" });
 
 // 200,000, as the budget is written. A smaller number may be asked for on a machine short of disk.
 const THOUGHTS = Number(process.env.FEED_SEED_THOUGHTS ?? 200_000);
@@ -22,7 +23,7 @@ test.beforeAll(async ({ playwright }) => {
   await db.query(
     `insert into fd_thoughts (id, user_id, body, written_at, tz)
      select gen_random_uuid(), (select id from auth.users where email = 'owner@feed.local'),
-            'Thought ' || g || ', one of a great many. #seed', now() - (g * 105 || ' minutes')::interval, 'Asia/Tokyo'
+            'Thought ' || g || ', one of a great many. #seed', now() - (g * 105 || ' minutes')::interval, 'UTC'
      from generate_series(0, $1 - 1) g`,
     [THOUGHTS],
   );
