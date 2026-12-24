@@ -75,4 +75,4 @@ A day's picture is dots of the day's ink. It follows from the lead thought: its 
 - [x] Every movement plays to its end in every browser and leaves nothing behind. (`tests/e2e/press.spec.ts` "each movement ends where it should")
 - [x] What is pressed during a movement does not wait for it. (`tests/e2e/press.spec.ts` "what is pressed during a movement")
 - [x] Nothing moves with reduced motion. (`tests/e2e/press.spec.ts` "with reduced motion")
-- [x] The look is held by visual baselines, on a phone and a desktop, by day and by night. (`tests/visual/screens.spec.ts` "press-motion", "press-papers", "press-pictures", "press-nothing")
+- [ ] The look is held to the approved design: every screen and movement is compared with it, on a phone and a desktop, by day and by night.
