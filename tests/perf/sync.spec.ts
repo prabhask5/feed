@@ -83,7 +83,8 @@ test("a first sync of 200,000 thoughts: today’s paper is there within its budg
     }).observe(document, { childList: true, subtree: true });
   });
   await page.goto("/paper");
-  const lead = page.locator(".paper-sheet .lead");
+  // The sheet's own: when all of them are in, it unfolds out of the press, and its copies are in the air.
+  const lead = page.locator(".stage > .paper-sheet .lead");
   await expect(lead).toContainText("Thought 0, one of a great many.");
   const first = await page.evaluate(
     () => (window as unknown as { seen: { first: number } }).seen.first,
