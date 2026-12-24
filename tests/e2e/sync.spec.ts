@@ -167,6 +167,7 @@ test("a signal that comes back while Feed is only just starting is not missed", 
   await workerReady(page);
   await offline(page, true);
   await print(page, `Just before the tunnel ended. ${mark}`);
+  await expect.poll(async () => (await onDevice(page, mark)).thoughts.length).toBe(1);
   await page.reload();
   // The worker is made some time after the page: the word that there is a signal comes in between.
   await page.waitForEvent("worker", (worker) => worker.url().includes("sync"));
