@@ -21,6 +21,7 @@ export function WriteSheet({
   onChange,
   onPrint,
   onPaper,
+  beside,
   busy,
   children,
 }: {
@@ -34,6 +35,8 @@ export function WriteSheet({
   onChange: () => void;
   onPrint: () => void;
   onPaper: () => void;
+  /** The paper lies beside the page: there is nothing to go to. */
+  beside?: boolean;
   busy?: boolean;
   children?: React.ReactNode;
 }) {
@@ -63,7 +66,8 @@ export function WriteSheet({
         <button
           type="button"
           className="text-key"
-
+          // Beside the paper it only says how many there are.
+          disabled={beside}
           onClick={onPaper}
         >
           <Icon name="paper" data-paper-icon />

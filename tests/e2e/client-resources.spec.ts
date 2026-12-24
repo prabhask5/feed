@@ -156,7 +156,7 @@ test("where a thought was written is said afterwards, and forgotten; a place is 
 test("every setting is read and changed, and only what is named changes", async () => {
   expect(await get("/settings")).toEqual({
     theme: "system",
-    lock_after_s: 300,
+    lock_after_s: null,
     place: false,
     place_refine: false,
     weather: false,

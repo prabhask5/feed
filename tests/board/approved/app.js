@@ -30,7 +30,7 @@ const clock = (h, m) => `${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${h 
 const by = (t) => `${clock(t.h, t.m)}, ${HOW[t.place]}`;
 const many = (n, w = 'thought') => `${WORDS[n] || n} ${n === 1 ? w : w + 's'}`;
 let ALL = RAW.map(([day, h, m, place, wx, text], i) => ({ id: 't' + i, day, h, m, place, wx, text }));
-const S = { day: TODAY, story: null, min: 2, online: true, unsent: 0, from: 'paper', open: [true, true, false], locked: '' };
+const S = { day: TODAY, story: null, min: 2, online: true, unsent: 0, from: 'paper', locked: '' };
 const on = (day) => ALL.filter((t) => t.day === day).sort((a, b) => b.h * 60 + b.m - a.h * 60 - a.m);
 const age = (day) => (((at(day) - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 + .45) % 29.530588);
 const moon = (day) => { const a = age(day); return a < 1.5 || a > 28 ? 'New moon' : a < 6.4 ? 'Young moon' : a < 8.6 ? 'Half moon' : a < 13.2 ? 'Nearly full' : a < 16.4 ? 'Full moon' : a < 21 ? 'Waning moon' : a < 23.4 ? 'Half moon' : 'Old moon'; };
@@ -126,7 +126,7 @@ function drawStory(id = S.story) {
   body('story').innerHTML = `<div class="top"><button class="txt" data-close aria-label="Back">${BACK}${t.day === TODAY ? 'Today' : long(t.day)}</button></div><div class="wire" style="margin-top:6px"><i></i></div>
     ${hd ? `<h1 class="H" style="font-size:${size(hd.length, -2)}px">${esc(hd)}</h1>` : '<div style="height:20px"></div>'}${more ? `<p class="long">${esc(more)}</p>` : ''}<p class="by" style="font-size:15px">${by(t)}</p>${t.fixed ? `<p class="by fixed" style="font-size:15px;margin-top:3px">Corrected at ${t.fixed}. <button style="text-decoration:underline">See the first version</button></p>` : ''}
     <dl class="facts"><div><dt>Printed</dt><dd>${long(t.day)}</dd></div><div><dt>Sky</dt><dd>${moon(t.day)}, ${SKY[t.wx]}</dd></div><div><dt>Length</dt><dd>${words} words</dd></div></dl>`;
-  $('#sbar').innerHTML = `<button class="btn" data-edit style="display:flex">Edit</button><button class="btn2" data-lead>${t.lead ? 'Leading' : 'Make it the lead'}</button><button class="btn2" data-del aria-label="Delete"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
+  $('#sbar').innerHTML = `<button class="btn" data-edit style="display:flex">Edit</button>${t === (on(t.day).find((x) => x.lead) || on(t.day)[0]) ? '' : '<button class="btn2" data-lead>Make it the lead</button>'}<button class="btn2" data-del aria-label="Delete"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
 }
 const tile = (day) => { const T = on(day), l = T.find((t) => t.lead) || T[0]; return `<button class="tile d${dow(day)}" data-day="${day}" data-n="${Math.min(3, T.length)}" aria-label="${long(day)}, ${many(T.length)}"><b>${at(day).getDate()}<small>${DAYS[dow(day)].slice(0, 3)}</small></b><span>${esc(l.text)}</span></button>`; };
 function drawStand() {
@@ -153,12 +153,12 @@ function clues() {
 let shift = 0;
 function drawBack() {
   tint('back', TODAY); const days = new Set(ALL.map((t) => t.day)).size;
-  if (ALL.length < 10) { draws.back = null; body('back').innerHTML = `<div style="display:flex;align-items:baseline;justify-content:space-between;padding:12px 0 8px"><h1 class="title">The back page</h1><p style="font-size:15px;font-weight:600">2026</p></div><div class="wire"><i></i></div><div class="none">${EMPTY.back()}<h2 class="H">Too early for a crossword.</h2><p class="say">Come back when you have written ten thoughts. ${ALL.length ? WORDS[ALL.length] + ' so far.' : ''}</p></div>`; return; }
+  if (ALL.length < 10) { draws.back = null; body('back').innerHTML = `<div style="display:flex;align-items:baseline;justify-content:space-between;padding:12px 0 8px"><h1 class="title">The back page</h1><p style="font-size:15px;font-weight:600">2026</p></div><div class="wire"><i></i></div><div class="none" style="padding-top:14px">${EMPTY.back()}<h2 class="H">Too early for a crossword.</h2><p class="say">Come back when you have written ten thoughts. ${ALL.length ? WORDS[ALL.length] + ' so far.' : ''}</p></div>`; return; }
   const C = clues();
   body('back').innerHTML = `<div style="display:flex;align-items:baseline;justify-content:space-between;padding:12px 0 8px"><h1 class="title">The back page</h1><p style="font-size:15px;font-weight:600">2026</p></div><div class="wire"><i></i></div><div class="grid"><div><p class="say">Your year as a crossword. White squares are the ${days} days you wrote. Black ones kept quiet.</p><canvas id="cw" role="img" aria-label="The year in squares: ${days} days written"></canvas><p id="where">Press a white square to open that day.</p></div><div id="clues">${[0, 1, 2].map((i) => clue(C[(i + shift) % C.length], i)).join('')}</div></div>`;
   draws.back = () => cross($('#cw'));
 }
-const clue = ([q, a, n], i) => `<button class="clue${S.open[i] ? ' on' : ''}" data-clue="${i}" aria-expanded="${S.open[i]}">${i + 1}. ${q}<span><span class="boxes" role="img" aria-label="${S.open[i] ? a : a.length + ' letters'}">${[...a.toUpperCase()].map((l) => `<i><b>${l}</b></i>`).join('')}</span><em>${n}</em></span></button>`;
+const clue = ([q, a, n], i) => `<div class="clue"><p>${i + 1}. ${q}</p><span><span class="boxes" role="img" aria-label="${a}">${[...a.toUpperCase()].map((l) => `<i><b>${l}</b></i>`).join('')}</span><em>${n}</em></span></div>`;
 const YEAR = Array.from({ length: 357 }, (_, i) => { const d = new Date(2026, 0, 1 + i, 12); return `2026-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
 function cross(cv) {
   const w = cv.clientWidth, h = w * 17 / 21, k = 2, g = cv.getContext('2d'), css = getComputedStyle(cv), c = w / 21, wrote = new Set(ALL.map((t) => t.day));
@@ -171,11 +171,11 @@ function cross(cv) {
     g.strokeStyle = night ? line : ink; g.lineWidth = 1; g.beginPath(); for (let i = 0; i <= 21; i++) { const x = Math.min(w - .5, Math.max(.5, i * c)); g.moveTo(x, 0); g.lineTo(x, h); } for (let i = 0; i <= 17; i++) { const y = Math.min(h - .5, Math.max(.5, i * c)); g.moveTo(0, y); g.lineTo(w, y); } g.stroke();
   };
 }
-async function solve(i) {
-  S.open[i] = !S.open[i]; const b = $(`[data-clue="${i}"]`); b.setAttribute('aria-expanded', S.open[i]);
-  if (!S.open[i]) return b.classList.remove('on'); b.classList.add('on');
-  move($('em', b), [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], 240, 'out', $$('.boxes i', b).length * 45);
-  await Promise.all($$('.boxes b', b).map((l, k) => move(l, [{ opacity: 0, transform: 'rotateX(-90deg) translateY(-8px)' }, { opacity: 1, transform: 'none' }], 210, 'snap', k * 45)));
+/* Each time the page is come to, its clues are solved, one soon after another. */
+const unsolved = () => $('#back').classList.add('unsolved');
+async function solve() {
+  const all = $$('#back .clue').flatMap((c, i) => { const l = $$('.boxes b', c); return [move($('em', c), [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], 240, 'out', i * 160 + l.length * 45), ...l.map((e, k) => move(e, [{ opacity: 0, transform: 'rotateX(-90deg) translateY(-8px)' }, { opacity: 1, transform: 'none' }], 210, 'snap', i * 160 + k * 45))]; });
+  $('#back').classList.remove('unsolved'); await Promise.all(all);
 }
 /* Settings */
 function drawSettings() {

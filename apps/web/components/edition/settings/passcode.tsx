@@ -9,7 +9,7 @@ import { asOwner } from "@/lib/client/owner";
 import { createPasskey, passkeyAvailable } from "@/lib/client/passkey";
 import { makeVerifier } from "@/lib/client/verifier";
 import { Key } from "../parts";
-import { Switch, useSettings } from "../rows";
+import { Choice, Switch, useSettings } from "../rows";
 import { Passcode } from "../setup";
 
 const AFTER: [string, string][] = [
@@ -76,10 +76,10 @@ export function Passcodes() {
           Ask for it after
           <small>How long Feed may be out of sight</small>
         </span>
-        <select
+        <Choice
           aria-label="Ask for it after"
           disabled={!settings}
-          value={settings?.lock_after_s === null ? "never" : String(settings?.lock_after_s ?? 300)}
+          value={String(settings?.lock_after_s ?? "never")}
           onChange={(event) => {
             const lock_after_s = event.target.value === "never" ? null : Number(event.target.value);
             updateLock({ after: lock_after_s });
@@ -91,7 +91,7 @@ export function Passcodes() {
               {label}
             </option>
           ))}
-        </select>
+        </Choice>
       </label>
       {face !== undefined && (
         <Switch

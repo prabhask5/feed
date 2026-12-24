@@ -1,8 +1,8 @@
 # 12 — The back page
 
-What the thoughts of a year add up to, for fun and for nothing else. The year is a crossword: 21 squares across, one for each day so far, from the first of January. A white square is a day with a thought in it, a black one was quiet, and today's is in the day's ink. A white square opens its day.
+What the thoughts of a year add up to, for fun and for nothing else. The year is a crossword: 21 squares across, one for each day so far, from the first of January. A white square is a day with a thought in it, a black one was quiet, and today's is in the day's ink. A white square opens its day. The grid is as many rows high as the days need: from the 358th on that is eighteen.
 
-Under it are **three clues** about the owner, answered in squares: two are solved, and the third opens when it is pressed. Which three is decided by the date, so they are the same all day and others tomorrow. There are none before ten thoughts.
+Under it are **three clues** about the owner, answered in squares. They are solved in front of whoever comes to the page, each time: the letters drop into their boxes, clue after clue. Which three is decided by the date, so they are the same all day and others tomorrow. There are none before ten thoughts.
 
 | Clue                                   | Answer, and the note beside it                    |
 | -------------------------------------- | ------------------------------------------------- |
@@ -23,4 +23,5 @@ It is counted in a worker (`workers/back.worker.ts`) by one function (`packages/
 
 - [x] The numbers are right: they are counted a second time, another way, on invented years. (`tests/unit/edition.test.ts`; against the database and the API: `tests/e2e/papers.spec.ts`, `tests/e2e/client-reading.spec.ts`)
 - [x] Squares lead to their days with a finger and with the keys; quiet ones stay shut. (`tests/e2e/papers.spec.ts` "the year is a crossword")
+- [x] All three clues are solved on every arrival. (`tests/e2e/papers.spec.ts`; `tests/board/motions.spec.ts`)
 - [x] Too few thoughts have no clues, and the year is pressed to go back one. (`tests/e2e/papers.spec.ts`)

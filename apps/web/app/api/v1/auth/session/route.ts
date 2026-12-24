@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const GET = api(async (req) => {
   limit(req, "session", 120);
   try {
-    const session = await browserSession(req);
+    const { session, key, renewed } = await browserSession(req);
     const config = requireConfig();
     const answer: Session = {
       access_token: session.accessToken,
@@ -19,7 +19,8 @@ export const GET = api(async (req) => {
       supabase_url: config.supabaseUrl,
       anon_key: config.supabaseAnonKey,
     };
-    return setSessionCookies(req, json(answer), session);
+    // The cookie is the same for as long as the browser is signed in; it is only told to keep it.
+    return renewed ? setSessionCookies(req, json(answer), key) : json(answer);
   } catch (err) {
     if (!(err instanceof ApiError && err.code === "unauthorized")) throw err;
     // The session is over: the cookie goes, so that pages lead to the sign-in screen.

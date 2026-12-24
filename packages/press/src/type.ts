@@ -94,8 +94,24 @@ export const slipOut = (slip: Element): Promise<void> =>
     "fall",
   );
 
-/** A clue is solved: its letters drop into their boxes, one after another, and then its note. */
-export async function solve(letters: readonly Element[], note: Element | null): Promise<void> {
+/**
+ * The clues of the back page are solved, one soon after another: their letters drop into their
+ * boxes, and then what is noted beside them. Until then they are `data-unsolved`.
+ */
+export async function solveAll(sheet: HTMLElement): Promise<void> {
+  if (sheet.dataset.unsolved === undefined) return;
+  const solved = [...sheet.querySelectorAll(".clue")].map((clue, i) =>
+    solve([...clue.querySelectorAll(".boxes b")], clue.querySelector("em"), i * 160),
+  );
+  delete sheet.dataset.unsolved;
+  await Promise.all(solved);
+}
+
+async function solve(
+  letters: readonly Element[],
+  note: Element | null,
+  after: number,
+): Promise<void> {
   await Promise.all([
     ...letters.map((letter, i) =>
       move(
@@ -106,7 +122,7 @@ export async function solve(letters: readonly Element[], note: Element | null): 
         ],
         210,
         "snap",
-        i * 45,
+        after + i * 45,
       ),
     ),
     note &&
@@ -118,7 +134,7 @@ export async function solve(letters: readonly Element[], note: Element | null): 
         ],
         240,
         "out",
-        letters.length * 45,
+        after + letters.length * 45,
       ),
   ]);
 }

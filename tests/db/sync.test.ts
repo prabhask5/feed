@@ -788,11 +788,11 @@ describe.skipIf(!available)("places and settings", () => {
         "applied",
       );
       expect(await q("select place, weather, theme, lock_after_s from fd_settings")).toEqual([
-        { place: true, weather: false, theme: "system", lock_after_s: 300 },
+        { place: true, weather: false, theme: "system", lock_after_s: null },
       ]);
-      await apply(q, [op("settings.set", { changes: { theme: "night", lock_after_s: null } })]);
+      await apply(q, [op("settings.set", { changes: { theme: "night", lock_after_s: 3600 } })]);
       expect(await q("select place, theme, lock_after_s from fd_settings")).toEqual([
-        { place: true, theme: "night", lock_after_s: null },
+        { place: true, theme: "night", lock_after_s: 3600 },
       ]);
       expect(
         (await apply(q, [op("settings.set", { changes: { theme: "purple" } })]))[0]!.status,

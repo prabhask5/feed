@@ -146,7 +146,7 @@ test("an export is one zip of plain files; brought into an empty journal it is t
 
   await openArchive(page);
   await settings(page).getByRole("button", { name: "Export everything" }).click();
-  await expect(said(page)).toContainText("4 thoughts and 1 drawing are in the file.", {
+  await expect(said(page)).toContainText("4 thoughts and 1 old drawing are in the file.", {
     timeout: 30_000,
   });
   const link = settings(page).getByRole("link", { name: /^Save/ });

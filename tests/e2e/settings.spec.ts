@@ -92,12 +92,17 @@ test("the lock is switched in one place and timed in another, and a device learn
   await open(page);
   await toSettings(page);
   const on = settings(page).getByRole("switch", { name: "Lock" });
-  await expect(on).toBeChecked();
+  // Off, until the owner wants it.
+  await expect(on).toBeEnabled();
+  await expect(on).not.toBeChecked();
+  expect((await lock(page)).after).toBeNull();
+  await on.click();
+  expect((await lock(page)).after).toBe(300);
+  await expect.poll(async () => (await row()).lock_after_s).toBe(300);
   await on.click();
   expect((await lock(page)).after).toBeNull();
   await expect.poll(async () => (await row()).lock_after_s).toBeNull();
   await on.click();
-  expect((await lock(page)).after).toBe(300);
   await settings(page)
     .getByRole("button", { name: /^Passcode/ })
     .click();

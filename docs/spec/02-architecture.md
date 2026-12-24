@@ -13,7 +13,7 @@ iPhone Home Screen app / browser
 Next.js server (container)
   ├─ /api/v1 (setup, sign-in, and the whole journal for other clients)
   ├─ job loop: migrations at boot, place names, weather, the purge
-  └─ /data volume: encrypted configuration, secret, lockout
+  └─ /data volume: encrypted configuration, encrypted sessions, secret, lockout
 Owner's Supabase (Postgres + PostgREST + Realtime)
 ```
 

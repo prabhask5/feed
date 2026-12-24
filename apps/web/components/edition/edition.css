@@ -147,6 +147,10 @@ html {
   margin-bottom: 6px;
   font-weight: 600;
 }
+.press .text-key:disabled {
+  color: inherit;
+  cursor: default;
+}
 .press .text-key {
   display: flex;
   align-items: center;
@@ -740,10 +744,18 @@ mark::before {
   border: 3px solid var(--spot);
   pointer-events: none;
 }
+/* (As high as its rows: from the 358th day a year has an eighteenth.) */
 .crossword {
   display: block;
   width: 100%;
-  aspect-ratio: 21 / 17;
+}
+/* What is said there comes later: a line is kept for it. */
+.press :where(.note[role="status"]) {
+  min-height: 21px;
+}
+/* As far under the rule as the picture of the front page is under its own. */
+.back-sheet .nothing {
+  padding-top: 14px;
 }
 .press .note {
   margin: 8px 0 4px;
@@ -765,7 +777,7 @@ mark::before {
   align-items: center;
   gap: 14px;
 }
-.clue:not([data-solved]) :is(b, em) {
+[data-unsolved] .clue :is(b, em) {
   opacity: 0;
 }
 .boxes {
@@ -902,7 +914,27 @@ mark::before {
   flex: 1;
 }
 .press .one-line .key {
+  width: auto;
   height: 50px;
+  margin-top: 0;
+}
+/* The arrow of a list of choices is as far from its edge as the words are from theirs. */
+.choice {
+  position: relative;
+  flex: none;
+  max-width: 60%;
+}
+.press .choice select {
+  width: 100%;
+  padding-right: 46px;
+  appearance: none;
+  cursor: pointer;
+}
+.choice .icon {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  pointer-events: none;
 }
 .press .small-key {
   flex: none;
@@ -984,6 +1016,10 @@ mark::before {
   position: absolute;
   inset: 0;
   opacity: 0;
+}
+.file-key input,
+.file-key input::file-selector-button {
+  cursor: pointer;
 }
 .file-key:focus-within {
   outline: 3px solid var(--spot);
@@ -1652,6 +1688,8 @@ mark::before {
     max-width: 348px;
   }
   .slip {
+    /* The paper does not reach the foot of the stage, and the keys are on the paper. */
+    bottom: calc(100px + var(--foot-room));
     right: 64px;
     left: auto;
     width: 420px;

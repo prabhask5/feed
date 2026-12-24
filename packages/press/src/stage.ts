@@ -28,6 +28,7 @@ import {
   wait,
   type Frame,
 } from "./motion.ts";
+import { solveAll } from "./type.ts";
 
 /** A place on the stage, from its top left corner. */
 export interface Place {
@@ -252,19 +253,33 @@ export class Stage {
       this.#scrollAlike(sheet, copy);
     }
     from.style.visibility = to.style.visibility = "hidden";
-    await move(
-      card,
-      [
-        { transform: "none" },
-        { transform: `scale(.86) rotateY(${-90 * direction}deg)` },
-        { transform: `rotateY(${-180 * direction}deg)` },
-      ],
-      TIMES.paperTurns,
-      "inOut",
-    );
+    // Each side is only there for its half of the turn. That the back of a face is hidden is not left
+    // to `backface-visibility`: Firefox shows what lies in a layer of its own on it, as the keys do.
+    const half = (side: Element, there: [number, number]) =>
+      move(
+        side,
+        [0, 0.5, 0.5, 1].map((offset, i) => ({ opacity: there[i < 2 ? 0 : 1] as number, offset })),
+        TIMES.paperTurns,
+        "inOut",
+      );
+    await Promise.all([
+      half(front, [1, 0]),
+      half(back, [0, 1]),
+      move(
+        card,
+        [
+          { transform: "none" },
+          { transform: `scale(.86) rotateY(${-90 * direction}deg)` },
+          { transform: `rotateY(${-180 * direction}deg)` },
+        ],
+        TIMES.paperTurns,
+        "inOut",
+      ),
+    ]);
     this.show(name);
     if (!inked) for (const draw of drawings) draw(0);
     turning.remove();
+    void solveAll(to);
     if (!inked) await Promise.all(drawings.map((draw) => run(draw, TIMES.crossword)));
   }
 
@@ -793,6 +808,7 @@ export class Stage {
     // The roller has left the page. A large drawing may still be filling.
     blind.remove();
     roller.remove();
+    void solveAll(sheet);
     await Promise.all(drawings);
   }
 

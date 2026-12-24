@@ -115,7 +115,7 @@ export interface Settings {
 }
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
-  lock_after_s: 300,
+  lock_after_s: null,
   place: false,
   place_refine: false,
   weather: false,

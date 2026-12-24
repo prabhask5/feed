@@ -15,6 +15,7 @@ import {
   paper,
   papers,
   press,
+  sheet,
   slip,
   story,
   still,
@@ -151,7 +152,8 @@ test("the owner chooses what leads a day, and one thing leads it", async ({ page
   for (const words of ["Thought 0.", "Thought 1."]) {
     await openStory(page, words);
     await story(page).getByRole("button", { name: "Make it the lead" }).click();
-    await expect(story(page).getByRole("button", { name: "Leading" })).toBeVisible();
+    // It leads, and there is nothing more to ask for.
+    await expect(story(page).getByRole("button", { name: "Make it the lead" })).toHaveCount(0);
     await story(page).locator(".top button").click();
     await still(page);
     await expect.poll(async () => (await laidOut(page)).lead).toEqual([words]);
@@ -160,12 +162,40 @@ test("the owner chooses what leads a day, and one thing leads it", async ({ page
   expect((await db.query("select body from fd_thoughts where pinned order by body")).rows).toEqual([
     { body: "Thought 1." },
   ]);
-  // Pressed again, the newest leads again.
-  await openStory(page, "Thought 1.");
-  await story(page).getByRole("button", { name: "Leading" }).click();
-  await expect(story(page).getByRole("button", { name: "Make it the lead" })).toBeVisible();
-  await story(page).locator(".top button").click();
-  await expect.poll(async () => (await laidOut(page)).lead).toEqual(["Thought 2."]);
+});
+
+test("each side of the paper is there for its own half of the turn", async ({ page }) => {
+  await day("2024-05-06", 3);
+  await open(page, "/paper");
+  // Firefox shows what lies on the back of a face in spite of `backface-visibility`.
+  const seen = await page.evaluate(async () => {
+    const frames: [number, number][] = [];
+    const key = [...document.querySelectorAll<HTMLElement>('[data-view="paper"] .bar button')];
+    key.find((each) => each.textContent === "Back page")?.click();
+    const until = performance.now() + 5000;
+    for (let begun = false; performance.now() < until;) {
+      const faces = [...document.querySelectorAll(".turning .face")];
+      if (faces.length === 2) {
+        begun = true;
+        frames.push(faces.map((face) => Number(getComputedStyle(face).opacity)) as never);
+      } else if (begun) break;
+      await new Promise((done) => requestAnimationFrame(done));
+    }
+    return frames;
+  });
+  expect(seen.length).toBeGreaterThan(1);
+  for (const [front, behind] of seen) expect(front + behind).toBe(1);
+});
+
+test("where one is already is not somewhere to go", async ({ page }) => {
+  await open(page, "/paper");
+  const been = () => page.evaluate(() => history.length);
+  const before = await been();
+  await page.locator("body").press("t");
+  expect(await been()).toBe(before);
+  // Beside the paper, how many thoughts it has is not a way to it.
+  const count = sheet(page, "write").getByRole("button", { name: /^Paper/ });
+  if (isWide(page)) await expect(count).toBeDisabled();
 });
 
 test("thrown away it is gone from the page, and can be had back for a while", async ({ page }) => {
@@ -175,6 +205,14 @@ test("thrown away it is gone from the page, and can be had back for a while", as
   await story(page).getByRole("button", { name: "Throw away" }).click();
   await expect(paper(page)).toBeVisible();
   await expect(slip(page)).toContainText("Thrown away.");
+  // It lies over no key.
+  await still(page);
+  const [lies, keys] = await Promise.all(
+    [slip(page).locator(".slip"), paper(page).locator(".bar .key:visible").first()].map((each) =>
+      each.boundingBox(),
+    ),
+  );
+  expect(lies!.y + lies!.height).toBeLessThan(keys!.y);
   await expect(item(page, "Thought 1.")).toHaveCount(0);
   await expect(paper(page).locator(".dateline")).toContainText("Two thoughts");
   await still(page);

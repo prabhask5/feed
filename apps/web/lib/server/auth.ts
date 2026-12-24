@@ -1,11 +1,13 @@
 import { randomBytes } from "node:crypto";
 import type { ApiToken, Device, PasscodeRequest } from "@feed/shared/api";
+import type { AuthError } from "@supabase/supabase-js";
 import type { NextRequest, NextResponse } from "next/server";
 import { getConfig, type ReadyConfig, requireConfig, updateStoredConfig } from "./config";
 import { AUTH_COOKIE, DEVICE_COOKIE } from "./cookies";
 import { ApiError, clientIp, isSecure, limit } from "./http";
 import { clearLockout, readLockout, recordFailure, remainingLockMs } from "./lockout";
 import { hashPasscode, isValidPasscode, sha256, shapeOf, verifyPasscode } from "./passcode";
+import { forget, forgetAll, keep, KEPT_FOR_S, tokenOf } from "./sessions";
 import { OWNER_EMAIL, passcodeProblem, runSql } from "./setup";
 import { adminClient, type Db, decodeJwt, statelessClient, tokenClient } from "./supabase";
 
@@ -118,12 +120,9 @@ export interface Held {
 const SESSION_EXPIRED = "Your session has ended. Enter your passcode again.";
 /** A token with less than this left is replaced. */
 const FRESH_FOR_S = 300;
-const COOKIE_MAX_AGE_S = 60 * 60 * 24 * 400;
 
-/** The browsers' sessions, by the refresh token in each one's cookie, so that a page load does not spend a refresh. */
+/** The browsers' sessions, by the key in each one's cookie, so that a page load does not spend a refresh. */
 const held = new Map<string, Held>();
-/** A refresh token that was just replaced, and what replaced it: two tabs may ask at once. */
-const replaced = new Map<string, { by: string; at: number }>();
 /** Refreshes go one at a time. */
 let refreshQueue: Promise<unknown> = Promise.resolve();
 
@@ -145,30 +144,59 @@ function toHeld(session: {
 const fresh = (session: Held | undefined): session is Held =>
   session !== undefined && session.expiresAt - Date.now() / 1000 > FRESH_FOR_S;
 
-async function refresh(config: ReadyConfig, refreshToken: string): Promise<Held> {
+/** What the auth server says of a session that is over. */
+const OVER = new Set([
+  "refresh_token_not_found",
+  "refresh_token_already_used",
+  "session_not_found",
+  "session_expired",
+  "user_not_found",
+  "user_banned",
+  // What is not a refresh token at all.
+  "validation_failed",
+]);
+/**
+ * Why a session could not be renewed. Only the auth server's own word ends it. A limit that was
+ * reached, or a gateway that answers for a Supabase that is starting, is a reason to ask again.
+ */
+function unrenewed(error: AuthError | null): ApiError {
+  const over = error?.code
+    ? OVER.has(error.code)
+    : error?.status === 400 && /refresh token/i.test(error.message);
+  return over
+    ? new ApiError("unauthorized", SESSION_EXPIRED)
+    : new ApiError("upstream_error", "Could not reach Supabase. Try again in a moment.");
+}
+
+/**
+ * Renews the session of the browser with this key. A key this server does not know is a refresh
+ * token: what a browser held before the server kept them.
+ */
+async function refresh(config: ReadyConfig, key: string): Promise<Held> {
   const run = refreshQueue.then(async () => {
-    const moved = replaced.get(refreshToken);
-    const now = held.get(moved?.by ?? refreshToken);
+    const now = held.get(key);
     if (fresh(now)) return now;
     const { data, error } = await statelessClient(config).auth.refreshSession({
-      refresh_token: moved?.by ?? refreshToken,
+      refresh_token: tokenOf(key) ?? key,
     });
     if (error || !data.session) {
-      // The auth server said no, or could not be asked: only the first ends the session.
-      if (error && (error.status ?? 500) < 500) throw new ApiError("unauthorized", SESSION_EXPIRED);
-      throw new ApiError("upstream_error", "Could not reach Supabase. Try again in a moment.");
+      const why = unrenewed(error);
+      if (why.code === "unauthorized") {
+        held.delete(key);
+        forget({ key });
+      }
+      throw why;
     }
     if (data.user?.id !== config.ownerUserId) throw new ApiError("unauthorized", SESSION_EXPIRED);
-    const next = toHeld(data.session);
-    held.delete(moved?.by ?? refreshToken);
-    held.set(next.refreshToken, next);
-    replaced.set(refreshToken, { by: next.refreshToken, at: Date.now() });
-    for (const [token, entry] of replaced)
-      if (Date.now() - entry.at > 60_000) replaced.delete(token);
-    return next;
+    return hold(key, toHeld(data.session));
   });
   refreshQueue = run.catch(() => null);
   return run;
+}
+function hold(key: string, session: Held): Held {
+  keep(key, session.refreshToken, session.sessionId);
+  held.set(key, session);
+  return session;
 }
 
 /** A new session for a client that keeps its own tokens (spec 22). The refresh token it sent is spent. */
@@ -177,10 +205,7 @@ export async function refreshFor(refreshToken: string): Promise<Held> {
   const { data, error } = await statelessClient(config).auth.refreshSession({
     refresh_token: refreshToken,
   });
-  if (error || !data.session) {
-    if (error && (error.status ?? 500) < 500) throw new ApiError("unauthorized", SESSION_EXPIRED);
-    throw new ApiError("upstream_error", "Could not reach Supabase. Try again in a moment.");
-  }
+  if (error || !data.session) throw unrenewed(error);
   if (data.user?.id !== config.ownerUserId) throw new ApiError("unauthorized", SESSION_EXPIRED);
   return toHeld(data.session);
 }
@@ -199,19 +224,23 @@ export async function signOutBearer(req: NextRequest, caller: Caller): Promise<v
 }
 
 /** The session of the browser that sent this request, refreshed when it is about to run out. */
-export async function browserSession(req: NextRequest): Promise<Held> {
+export async function browserSession(
+  req: NextRequest,
+): Promise<{ session: Held; key: string; renewed: boolean }> {
   const config = requireConfig();
-  const cookie = req.cookies.get(AUTH_COOKIE)?.value;
-  if (!cookie) throw new ApiError("unauthorized", "Enter your passcode to continue.");
-  const now = held.get(cookie);
-  return fresh(now) ? now : refresh(config, cookie);
+  const key = req.cookies.get(AUTH_COOKIE)?.value;
+  if (!key) throw new ApiError("unauthorized", "Enter your passcode to continue.");
+  const now = held.get(key);
+  return fresh(now)
+    ? { session: now, key, renewed: false }
+    : { session: await refresh(config, key), key, renewed: true };
 }
 
-/** Puts the session's refresh token, and the device, in cookies that page scripts cannot read. */
+/** Puts the browser's key, and the device, in cookies that page scripts cannot read. */
 export function setSessionCookies(
   req: NextRequest,
   res: NextResponse,
-  session: Held,
+  key: string,
   deviceId?: string | null,
 ): NextResponse {
   const options = {
@@ -219,10 +248,9 @@ export function setSessionCookies(
     secure: isSecure(req),
     sameSite: "lax" as const,
     path: "/",
-    maxAge: COOKIE_MAX_AGE_S,
+    maxAge: KEPT_FOR_S,
   };
-  if (req.cookies.get(AUTH_COOKIE)?.value !== session.refreshToken)
-    res.cookies.set(AUTH_COOKIE, session.refreshToken, options);
+  res.cookies.set(AUTH_COOKIE, key, options);
   if (deviceId) res.cookies.set(DEVICE_COOKIE, deviceId, options);
   return res;
 }
@@ -287,11 +315,12 @@ async function recordDevice(
 export async function signIn(
   req: NextRequest,
   body: PasscodeRequest,
-): Promise<{ session: Held; deviceId: string | null }> {
+): Promise<{ session: Held; key: string; deviceId: string | null }> {
   const config = await checkPasscode(req, body.passcode, body.device.kind);
   const session = await ownerSignIn(config);
-  // A browser's session is held here, by its cookie; a client holds its own.
-  if (body.device.kind !== "client") held.set(session.refreshToken, session);
+  // A browser's session is held here, by its key; a client holds its own.
+  const key = randomBytes(32).toString("base64url");
+  if (body.device.kind !== "client") hold(key, session);
   const deviceId = await recordDevice(
     config,
     body.device,
@@ -299,18 +328,18 @@ export async function signIn(
     req.cookies.get(DEVICE_COOKIE)?.value ?? null,
   );
   await logEvent("passcode_success", req, body.device.kind);
-  return { session, deviceId };
+  return { session, key, deviceId };
 }
 
 /** Signs one browser out: its session ends at the auth server and its device leaves the list. */
 export async function signOut(req: NextRequest): Promise<void> {
-  const cookie = req.cookies.get(AUTH_COOKIE)?.value;
-  if (!cookie) return;
+  if (!req.cookies.has(AUTH_COOKIE)) return;
   const config = requireConfig();
   try {
-    const session = await browserSession(req);
+    const { session, key } = await browserSession(req);
     await adminClient(config).auth.admin.signOut(session.accessToken, "local");
-    held.delete(session.refreshToken);
+    held.delete(key);
+    forget({ key });
     if (session.sessionId) {
       await adminClient(config)
         .from("fd_devices")
@@ -335,7 +364,7 @@ export async function signOutEverywhere(req: NextRequest, token: string): Promis
   const ended = await admin.auth.admin.signOut(token, "global");
   if (ended.error) console.warn("[auth] could not end the sessions", ended.error.message);
   held.clear();
-  replaced.clear();
+  forgetAll();
   server = null;
   await admin
     .from("fd_devices")
@@ -393,7 +422,8 @@ export async function revokeDevice(req: NextRequest, deviceId: string): Promise<
         "Signing one device out needs the Postgres connection string. Add it to the connection, or sign out everywhere.",
       );
     }
-    for (const [token, session] of held) if (session.sessionId === sessionId) held.delete(token);
+    for (const [key, session] of held) if (session.sessionId === sessionId) held.delete(key);
+    forget({ sessionId });
   }
   await admin
     .from("fd_devices")

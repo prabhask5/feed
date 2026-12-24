@@ -2,6 +2,25 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is a website deployed from `main`, so there are no version numbers: each part is headed by its month.
 
+## December 2026: after the first days of The Edition
+
+### Fixed
+
+- **Feed no longer signs a device out by mistake.** A device that missed two answers in a row was taken for a thief, and one refusal from a busy Supabase was enough to end its session. The server now keeps each browser's session, and only the auth server's own word ends it. Nobody has to sign in again for this.
+- The back page has all of the year on it from 24 December on: its eighteenth row was squeezed in with the others, and a square opened another day than its own.
+- Turned over in Firefox, the paper no longer shows the keys of its other side, mirrored, until it has landed.
+- "Sign in to send…" no longer flashes up at the first change after signing in again.
+- On a computer a slip no longer lies on the keys of the paper.
+- The line to make a token is whole again, and choosing a file has the hand of a button.
+
+### Changed
+
+- **The lock is off until you switch it on.** A Feed that is in use keeps the lock it has.
+- The clues of the back page are always solved, and their letters drop into place every time you come to it.
+- The lead of a day no longer has a key that says so; making another thought the lead is how it changes.
+- On a computer the count above the blank page is only a count: the paper is beside it.
+- An export speaks of drawings only when you have some.
+
 ## December 2026: The Edition
 
 ### Changed

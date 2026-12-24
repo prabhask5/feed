@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session, SetupState } from "@feed/shared/api";
 import { call, thisDevice } from "@/lib/client/api";
-import { DEFAULT_AFTER_S, readLock, stampSeen, writeLock } from "@/lib/client/lock";
+import { readLock, stampSeen, writeLock } from "@/lib/client/lock";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
 import { todayHere } from "@/lib/edition/today";
@@ -56,7 +56,8 @@ export function SignIn() {
     }
     // The device keeps its own way of checking the passcode, for the lock of the app.
     writeLock({
-      after: DEFAULT_AFTER_S,
+      // Off until the owner switches it on; what they chose comes with their settings.
+      after: null,
       passkey: null,
       asked: false,
       ...readLock(),

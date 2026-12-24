@@ -357,6 +357,17 @@ describe("sending", () => {
     expect(server.thoughts.size).toBe(2);
   });
 
+  it("signed in again with nothing to send, it does not say so when something is written", async () => {
+    const server = new FakeServer();
+    server.signedOut = true;
+    const { store, sync } = await device(server);
+    await sync.kick();
+    server.signedOut = false;
+    await sync.kick();
+    await write(store, "One.");
+    expect(await store.status()).toMatchObject({ unsent: 1, signedOut: false });
+  });
+
   it("two engines on one store (two tabs) send nothing twice when only one runs at a time", async () => {
     const server = new FakeServer();
     const tab = await device(server, { name: "shared" });
