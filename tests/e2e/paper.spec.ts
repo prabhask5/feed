@@ -76,7 +76,7 @@ test("a day with nothing on it says so, and shows the paper before it", async ({
   await paper(page).getByRole("button", { name: "Monday, 6 May 2024 One thought" }).click();
   await still(page);
   expect(path(page)).toBe("/paper/2024-05-06");
-  expect((await laidOut(page)).lead).toEqual(["Written some time ago."]);
+  await expect.poll(async () => (await laidOut(page)).lead).toEqual(["Written some time ago."]);
   await page.goBack();
   await expect(
     paper(page).getByRole("heading", { name: "Nothing happened today. Yet." }),
@@ -208,7 +208,7 @@ test("what comes from another device waits behind a slip, and is laid out when a
   await slip(page).getByRole("button", { name: "Show" }).click();
   await expect(item(page, "From the desk.")).toBeVisible();
   await expect(slip(page)).toBeEmpty();
-  expect((await laidOut(page)).lead).toEqual([`And one more. ${mark}`]);
+  await expect.poll(async () => (await laidOut(page)).lead).toEqual([`And one more. ${mark}`]);
 });
 
 test("edited on two devices at once, both versions are kept and it says so", async ({ page }) => {

@@ -61,7 +61,10 @@ async function lead(): Promise<void> {
   const tabs = new BroadcastChannel("feed-sync");
   const sync = new Sync(store, supabaseTransport(access, net.fetch), {
     online: isOnline,
-    onReach: (reached) => tabs.postMessage({ kind: "reach", reached }),
+    onReach: (reached) => {
+      tabs.postMessage({ kind: "reach", reached });
+      if (reached && shown) hearing ??= listen(access, kick);
+    },
   });
   const kick = () => void sync.kick();
   let hearing: (() => void) | undefined;
@@ -110,9 +113,9 @@ async function lead(): Promise<void> {
   setInterval(() => {
     look();
     if (!pageOfflineAt || !isOnline()) return;
-    // Nobody has said that the network is back, and here it is.
+    // Nobody has said that the network is back, and it looks as if it is. Whether it is, an answer
+    // says; until there is one the server is not listened for.
     pageOfflineAt = 0;
-    if (shown) hearing ??= listen(access, kick);
     kick();
   }, 1000);
   if (isOnline()) hearing = listen(access, kick);

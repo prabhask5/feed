@@ -54,7 +54,7 @@ test("a paper for each day, under its month, the newest first; one opens and goe
   await expect(paper(page)).toBeVisible();
   await still(page);
   expect(path(page)).toBe("/paper/2023-02-01");
-  expect((await laidOut(page)).lead).toEqual(["The first paper of all."]);
+  await expect.poll(async () => (await laidOut(page)).lead).toEqual(["The first paper of all."]);
   await press(page, "paper", "Papers", "papers");
   expect(path(page)).toBe("/papers");
   await expect(tile(page, "2023-02-01")).toBeInViewport();
@@ -158,7 +158,7 @@ test("the year is a crossword: its squares are its days, and a white one opens i
   await expect(paper(page)).toBeVisible();
   await still(page);
   expect(path(page)).toBe("/paper/2024-01-22");
-  expect((await laidOut(page)).lead).toEqual(["Umbrella number 20."]);
+  await expect.poll(async () => (await laidOut(page)).lead).toEqual(["Umbrella number 20."]);
 
   // With the keys: from the last day of the year, which was written on too.
   await page.goBack();
