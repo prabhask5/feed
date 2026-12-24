@@ -2,6 +2,8 @@
 
 The look of Feed is its most important feature after its speed. The owner should open it and feel they are holding a sketchbook someone made by hand for them. This section sets the direction, the toolkit every picture is made with, the rules that keep the art fast, and the process by which the owner approves the look.
 
+The journal is moving from this look to The Edition ([spec 23](23-the-edition.md)), a screen at a time. This section holds for every screen that has not moved.
+
 ## The idea
 
 **A lifetime sketchbook.** Each day is a page. Each thought is a scrap of paper pinned, taped or clipped to that page and stamped with its moment and place. Around the thoughts live the things that collect in a sketchbook over the years: margin doodles, pencil underlines, coffee rings, pressed corners, a ribbon bookmark, little drawings of the moon that night. Years open with a hand-lettered title page. Nothing looks like a web app's card, chip, toggle or shadow.

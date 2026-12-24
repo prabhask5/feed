@@ -1,0 +1,78 @@
+# 23 — The Edition
+
+The look that takes the place of the sketchbook (spec 03), screen by screen. **The thoughts of a day are that day's newspaper**: the newest is its lead, set as a headline under a picture printed in dots, and the others are stories in two columns. It is matte, pastel and quiet, with one ink to a paper, and it is made to be written in without a second thought. Until every screen has moved over, the journal itself keeps the look of spec 03; The Edition is on screen at `/design/press`.
+
+## Papers
+
+Each day of the week has a paper and an ink of its own. By night the paper goes dark and the day's pastel becomes the ink.
+
+| Day       | Paper     | Ink       | Paper, by night | Ink, by night |
+| --------- | --------- | --------- | --------------- | ------------- |
+| Sunday    | `#e9e7e4` | `#2b4596` | `#1d1c1f`       | `#a9bbf7`     |
+| Monday    | `#c6d6e4` | `#96301f` | `#1a2028`       | `#f0a795`     |
+| Tuesday   | `#d3dfbf` | `#5a2f7a` | `#1e221a`       | `#cdabe8`     |
+| Wednesday | `#f3c9bd` | `#2b4596` | `#221922`       | `#a9bbf7`     |
+| Thursday  | `#f3e0a2` | `#1f5a56` | `#23201a`       | `#8fd3cc`     |
+| Friday    | `#d9cde8` | `#7a2e1f` | `#201c27`       | `#f0a795`     |
+| Saturday  | `#bfdfd6` | `#8a2a5b` | `#19221f`       | `#f0a6cb`     |
+
+They are in `packages/ui-tokens/papers.json`, with what follows from them (what is read second, blind type, the crossword's squares) worked out in `src/papers.ts`. `pnpm tokens` writes a class for each, `.paper-0` (Sunday) to `.paper-6`, into `css/papers.css`. A colour is a `light-dark()`, so a sheet follows the theme of the element it is in, and one can be by night on a page that is by day.
+
+## Type
+
+| Use                                    | Face           | Size                                                                                                  |
+| -------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------- |
+| The name                               | Grenze Gotisch | 86 px                                                                                                 |
+| Headlines, titles, what is written     | Gloock         | By length: 52 px up to 24 letters, 42 up to 62, 34 up to 100, 28 up to 180, and 23 while still longer |
+| Stories                                | STIX Two Text  | 18 on 23                                                                                              |
+| Everything that is pressed, and labels | Libre Franklin | Never under 13 px                                                                                     |
+
+A thought of more than 180 letters has its first sentence as its headline, if that has 12 to 140 letters, and the rest as its story. If not, all of it is story.
+
+## The picture
+
+A day's picture is dots of the day's ink. It follows from the lead thought: its hour (sun or moon, and where), the moon's phase that night, the weather, and one of five kinds of ground (roofs, towers, a train, a shop, trees) for the kind of place. The same thought always gets the same picture.
+
+**A page with nothing on it has a picture of its own**, and never the dotted one, which is earned by writing: a newsstand with one blank sheet and a cat asleep on the counter (no thoughts today), a rack of empty pigeonholes (no papers), a tail sticking out from under a newspaper (nothing found), and paw prints across an empty crossword (fewer than ten thoughts on the back page).
+
+## Motion
+
+**Paper moves between places, and ink is what arrives.** A screen one goes to is a sheet that unfolds, turns over or slides out from under another. What has to be read first is already on the page as blind type, pressed into the paper without ink, and a roller prints it.
+
+| Movement                      | ms        | Curve             |
+| ----------------------------- | --------- | ----------------- |
+| A key is pressed              | 90        | steady            |
+| A headline changes size       | 200       | quick, then soft  |
+| Print it: roller, then flight | 250 + 430 | steady, then ease |
+| A story opens; closes         | 420; 340  | ease in and out   |
+| A paper unfolds; folds away   | 560; 520  | ease in and out   |
+| The paper turns over          | 640       | ease in and out   |
+| Yesterday's paper comes up    | 480       | ease in and out   |
+| A blank sheet comes up        | 380       | quick, then soft  |
+| A page is printed             | 480       | steady            |
+| Night spreads from the moon   | 620       | ease in and out   |
+
+- **Writing never waits.** The next blank page is there the moment a thought is printed; the last sheet flies off over it.
+- **No spinner anywhere.** What is read shows its own shape, so nothing jumps when the words come.
+- **Under 120 ms, nothing shows.** Most reads are from the device.
+- **The answer is not held back.** When it is there the roller is at the top within 170 ms, and a line can be read as soon as the roller has left it.
+- **A second press wins.** What is pressed during a movement finishes that movement at once and starts the next.
+- **Only `transform`, `opacity` and `clip-path` move.** The picture and the crossword are the two exceptions: each is drawn on its own canvas, for under 0.6 s.
+- **With `prefers-reduced-motion`** the pages change at once: no roller, no press.
+- **Only the cat moves by itself**, and the sheet in the draught, on a page with nothing on it.
+
+## How it is made
+
+- `packages/press` has no React in it. `Stage` owns the sheets (which one is on show) and every way between them. What flies is always a copy, in a layer of its own, and the sheet itself is there, whole, when the copy is gone; a movement that is cut short is never half way.
+- `Stage.read(sheet, ready)` is the only loading state. The page is laid out by something of its own shape until `ready` changes it for the real words. Anyone who asks for another sheet meanwhile is not kept.
+- The sheets are in `apps/web/components/press`. Beside the stage at `/design/press` is every movement by itself, with slow motion, and under it every paper, size, picture and empty page.
+
+## Acceptance criteria
+
+- [x] Everything that is read meets WCAG AA on all seven papers, by day and by night. (`tests/unit/press.test.ts`)
+- [x] A headline's size and its split into headline and story follow from the text alone, and no text is lost in the split. (`tests/unit/press.test.ts`)
+- [x] A picture is the same every time for the same thought, and differs with the hour, the moon, the weather and the place. (`tests/unit/press.test.ts`)
+- [x] Every movement plays to its end in every browser and leaves nothing behind. (`tests/e2e/press.spec.ts` "each movement ends where it should")
+- [x] What is pressed during a movement does not wait for it. (`tests/e2e/press.spec.ts` "what is pressed during a movement")
+- [x] Nothing moves with reduced motion. (`tests/e2e/press.spec.ts` "with reduced motion")
+- [ ] The look is held to the approved design: every screen and movement is compared with it, on a phone and a desktop, by day and by night.

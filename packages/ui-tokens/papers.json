@@ -1,0 +1,76 @@
+{
+  "ink": { "ink": "#2a1a24", "soft": "#5c3f4a", "on": "#fff6f0", "square": "#fff6f0" },
+  "night": { "square": "#0c080d", "desk": "#120d13" },
+  "papers": [
+    {
+      "day": { "paper": "#e9e7e4", "spot": "#2b4596" },
+      "night": {
+        "paper": "#1d1c1f",
+        "ink": "#e9e7e4",
+        "picture": "#2b4596",
+        "spot": "#a9bbf7",
+        "on": "#141b36"
+      }
+    },
+    {
+      "day": { "paper": "#c6d6e4", "spot": "#96301f" },
+      "night": {
+        "paper": "#1a2028",
+        "ink": "#c6d6e4",
+        "picture": "#7c2a1c",
+        "spot": "#f0a795",
+        "on": "#331009"
+      }
+    },
+    {
+      "day": { "paper": "#d3dfbf", "spot": "#5a2f7a" },
+      "night": {
+        "paper": "#1e221a",
+        "ink": "#d3dfbf",
+        "picture": "#4e2a6b",
+        "spot": "#cdabe8",
+        "on": "#2a1240"
+      }
+    },
+    {
+      "day": { "paper": "#f3c9bd", "spot": "#2b4596" },
+      "night": {
+        "paper": "#221922",
+        "ink": "#f3c9bd",
+        "picture": "#2b4596",
+        "spot": "#a9bbf7",
+        "on": "#141b36"
+      }
+    },
+    {
+      "day": { "paper": "#f3e0a2", "spot": "#1f5a56" },
+      "night": {
+        "paper": "#23201a",
+        "ink": "#f3e0a2",
+        "picture": "#1f5a56",
+        "spot": "#8fd3cc",
+        "on": "#0c2a28"
+      }
+    },
+    {
+      "day": { "paper": "#d9cde8", "spot": "#7a2e1f" },
+      "night": {
+        "paper": "#201c27",
+        "ink": "#d9cde8",
+        "picture": "#6e2a1c",
+        "spot": "#f0a795",
+        "on": "#331009"
+      }
+    },
+    {
+      "day": { "paper": "#bfdfd6", "spot": "#8a2a5b" },
+      "night": {
+        "paper": "#19221f",
+        "ink": "#bfdfd6",
+        "picture": "#7b2551",
+        "spot": "#f0a6cb",
+        "on": "#380f25"
+      }
+    }
+  ]
+}

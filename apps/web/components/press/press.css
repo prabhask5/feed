@@ -1,0 +1,864 @@
+/* The Edition (spec 23): a newspaper of the day's thoughts. The colours of each paper are in
+   @feed/ui-tokens/css/papers.css; what moves is moved by @feed/press, and only `transform`,
+   `opacity` and `clip-path` ever do. */
+@font-face {
+  font-family: "Gloock";
+  src: url("/fonts/gloock-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("/fonts/stix-two-text-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("/fonts/libre-franklin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Grenze Gotisch";
+  src: url("/fonts/grenze-gotisch-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+.press {
+  --head: "Gloock", "Times New Roman", serif;
+  --text: "STIX Two Text", "Times New Roman", serif;
+  --ui: "Libre Franklin", "Franklin Gothic Medium", Arial, sans-serif;
+  /* How many times slower than real time everything moves; see `setPace`. */
+  --pace: 1;
+  min-height: 100dvh;
+  --margin: max(24px, calc(50% - 540px));
+  padding: calc(var(--inset-top) + 2.5rem) var(--margin) calc(var(--inset-bottom) + 4rem);
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 16px/1.4 var(--ui);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+.press [class*="paper-"] {
+  --line: color-mix(in srgb, var(--ink) 55%, transparent);
+  --grid: light-dark(var(--ink), color-mix(in srgb, var(--ink) 55%, transparent));
+}
+.press * {
+  min-width: 0;
+}
+.press :is(h1, h2, h3, p, dl, dd, hr) {
+  margin: 0;
+  font-weight: inherit;
+}
+.press button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.press [hidden] {
+  display: none;
+}
+.press :focus-visible {
+  outline: 3px solid var(--spot);
+  outline-offset: 3px;
+}
+.press .soft {
+  color: var(--soft);
+}
+
+/* ── The page around the stage ───────────────────────────────────────────── */
+.press > h1 {
+  font: 52px/56px var(--head);
+}
+.press > h2 {
+  margin-top: 56px;
+  font: 34px/40px var(--head);
+}
+.pressroom {
+  display: grid;
+  gap: 28px 44px;
+  margin-top: 24px;
+}
+@media (min-width: 760px) {
+  .pressroom {
+    grid-template-columns: 390px minmax(0, 1fr);
+  }
+}
+/* On a phone the stage is as wide as the phone, as the sheets will be. */
+@media (max-width: 450px) {
+  .press .stage {
+    width: 100vw;
+    margin-inline: -24px;
+    border-radius: 0;
+  }
+}
+.motions {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.press .motions h3 {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.press .motions button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 17px;
+}
+.press .motions button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.press .controls .key[aria-pressed="true"] {
+  background: var(--spot);
+  color: var(--on);
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px 12px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.swatch b {
+  font: 22px/28px var(--head);
+}
+.swatch .soft {
+  font-size: 13px;
+}
+.press .swatch .key {
+  height: 44px;
+  margin-top: 10px;
+  font-size: 16px;
+}
+.sizes {
+  display: grid;
+  gap: 18px;
+  max-width: 640px;
+  margin: 14px 0 0;
+}
+.sizes .headline {
+  line-height: 1.1;
+}
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.press .pictures .picture {
+  height: 110px;
+}
+.nothings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.nothings > div {
+  padding: 20px 18px 22px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.press .nothings .headline {
+  font-size: 34px;
+  line-height: 38px;
+}
+
+/* ── Sheets ──────────────────────────────────────────────────────────────── */
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  height: min(738px, 86dvh);
+  overflow: hidden;
+  border-radius: 14px;
+  background: light-dark(#fff, #120d13);
+}
+/* Empty until its typefaces are there, so that nothing on it moves when they come. */
+.stage:not([data-ready]) > .view {
+  visibility: hidden;
+}
+.view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+.scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+.printed {
+  padding: 44px 24px 116px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.press .text-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  font-weight: 600;
+}
+.press .icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.double-rule {
+  height: 9px;
+  border: solid var(--ink);
+  border-width: 4px 0 1px;
+}
+.press .key {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 58px;
+  padding: 0 15px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 600;
+  transition: transform calc(90ms * var(--pace));
+}
+.press .key:active {
+  transform: scale(0.97);
+}
+.press .key.main {
+  background: var(--spot);
+  color: var(--on);
+  font-size: 19px;
+  font-weight: 700;
+}
+.bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  gap: 8px;
+  padding: 16px 24px 26px;
+  background: linear-gradient(transparent, var(--paper) 16px);
+}
+.press .bar .main {
+  flex: 1;
+}
+.headline {
+  font-family: var(--head);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.press .title {
+  font: 40px/48px var(--head);
+  letter-spacing: -0.01em;
+}
+.press .say {
+  margin-block: 12px;
+  font: 18px/24px var(--text);
+  text-wrap: pretty;
+}
+.press .byline {
+  color: var(--soft);
+  font: 600 13px/18px var(--ui);
+}
+.press .byline.large {
+  font-size: 15px;
+}
+.story-text {
+  font: 19px/1.36 var(--text);
+}
+
+/* ── The blank page ──────────────────────────────────────────────────────── */
+.view.write {
+  padding: 44px 24px 26px;
+}
+.blank {
+  flex: 1;
+  min-height: 0;
+  padding-top: 24px;
+}
+.blank textarea,
+.written {
+  font-family: var(--head);
+  font-size: 42px;
+  line-height: 1.14;
+  letter-spacing: -0.01em;
+}
+.blank textarea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  caret-color: var(--spot);
+  resize: none;
+  scrollbar-width: none;
+  transform-origin: 0 0;
+}
+.blank textarea::placeholder {
+  color: var(--ink);
+  opacity: 0.42;
+}
+.press .quiet-line {
+  min-height: 21px;
+  margin: 12px 0;
+  color: var(--soft);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.letter {
+  display: inline-block;
+  white-space: pre;
+}
+.wheel {
+  display: inline-block;
+  height: 1.4em;
+  line-height: 1.4em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.face-of-wheel {
+  display: block;
+}
+
+/* ── A day's paper ───────────────────────────────────────────────────────── */
+.ears {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  height: 80px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+}
+.ears p:last-child {
+  text-align: right;
+}
+.press .name {
+  font:
+    700 86px/70px "Grenze Gotisch",
+    "Old English Text MT",
+    serif;
+}
+.dateline {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 14px;
+  padding: 6px 0;
+  border: solid var(--ink);
+  border-width: 1px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.picture {
+  display: block;
+  width: 100%;
+  height: 150px;
+}
+.press .lead {
+  display: block;
+  width: 100%;
+  margin-top: 13px;
+}
+.lead .headline {
+  line-height: 1.09;
+}
+.press .lead .byline {
+  margin-top: 6px;
+}
+.press .lead .story-text {
+  margin-top: 8px;
+}
+.columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.columns::before {
+  content: "";
+  position: absolute;
+  inset: 12px auto 0 50%;
+  width: 1px;
+  background: var(--line);
+}
+.columns.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.columns.one::before {
+  display: none;
+}
+.press .item {
+  display: block;
+  width: 100%;
+  font: 18px/23px var(--text);
+}
+.item [data-headline] {
+  display: block;
+}
+.press .item .byline {
+  margin-top: 4px;
+}
+.press .columns hr {
+  height: 1px;
+  margin: 12px 0;
+  border: 0;
+  background: var(--line);
+}
+.press .in-brief {
+  margin: 16px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.press .brief {
+  display: block;
+  width: 100%;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font: 17px/23px var(--text);
+}
+.press .beneath {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(100% + 24px);
+  height: 62px;
+  margin: 26px -12px 0;
+  padding: 0 18px;
+  border-radius: 10px 10px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ── A story ─────────────────────────────────────────────────────────────── */
+.press .whole {
+  margin: 18px 0 12px;
+  line-height: 1.1;
+  overflow-wrap: break-word;
+  transform-origin: 0 0;
+}
+.press .story-text.whole {
+  font-size: 22px;
+  line-height: 1.42;
+}
+.press .facts {
+  margin-top: 26px;
+  border-top: 1px solid var(--line);
+}
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.facts dt {
+  color: var(--soft);
+}
+.facts dd {
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ── The papers ──────────────────────────────────────────────────────────── */
+.find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  margin: 14px 0 6px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--dent);
+  color: var(--soft);
+  font-size: 17px;
+}
+.month {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 20px 0 10px;
+  font-weight: 600;
+}
+.press .month h3 {
+  font: 26px/30px var(--head);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 14px 12px;
+  isolation: isolate;
+}
+.press .tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 124px;
+  padding: 9px 10px;
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(42 26 36 / 0.28);
+}
+/* The papers under it: one more for two thoughts, two for three and over. */
+.tile::before,
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+}
+.tile::before {
+  z-index: -1;
+  background: color-mix(in srgb, var(--paper) 90%, #000);
+}
+.tile::after {
+  z-index: -2;
+  background: color-mix(in srgb, var(--paper) 80%, #000);
+}
+.tile:is([data-pile="2"], [data-pile="3"])::before {
+  transform: translate(2px, 3px);
+}
+.tile[data-pile="3"]::after {
+  transform: translate(4px, 6px);
+}
+.tile b {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font: 26px/28px var(--head);
+}
+.tile small {
+  font: 600 13px/1 var(--ui);
+}
+.tile > span {
+  display: -webkit-box;
+  margin-top: 6px;
+  overflow: hidden;
+  font: 14px/17px var(--text);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* ── The back page ───────────────────────────────────────────────────────── */
+.back-top {
+  margin-top: 6px;
+}
+.crossword {
+  display: block;
+  width: 100%;
+  aspect-ratio: 21 / 17;
+}
+.press .note {
+  margin: 8px 0 4px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.clue {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 21px;
+}
+.clue > span {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.boxes {
+  display: flex;
+  padding-left: 1.5px;
+}
+.boxes i {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 28px;
+  margin-left: -1.5px;
+  border: 1.5px solid var(--ink);
+  color: var(--spot);
+  font-style: normal;
+  font-weight: 700;
+}
+.clue em {
+  color: var(--soft);
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ── A page with nothing on it ───────────────────────────────────────────── */
+.press .nothing .headline {
+  margin-top: 18px;
+}
+.stage .nothing .headline {
+  font-size: 42px;
+  line-height: 46px;
+}
+.empty {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  height: auto;
+}
+.inked-shape {
+  fill: var(--picture);
+}
+.paper-shape {
+  fill: var(--picture-paper);
+}
+.ink-line,
+.paper-line {
+  fill: none;
+  stroke: var(--picture);
+  stroke-linecap: round;
+}
+.paper-line {
+  stroke: var(--picture-paper);
+}
+.edged {
+  stroke: var(--picture);
+}
+.outlined {
+  stroke: var(--picture-paper);
+  paint-order: stroke;
+}
+/* The cat, and a sheet in the draught. Nothing else in Feed moves by itself. */
+.sway {
+  animation: sway calc(3.4s * var(--pace)) ease-in-out infinite alternate;
+}
+@keyframes sway {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+.breathe {
+  animation: breathe calc(1.9s * var(--pace)) ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    transform: scaleY(1.045);
+  }
+}
+.flap {
+  transform-origin: 0 -4px;
+  animation: flap calc(2.7s * var(--pace)) ease-in-out infinite alternate;
+}
+@keyframes flap {
+  from {
+    transform: rotate(-2.4deg);
+  }
+  to {
+    transform: rotate(2.4deg);
+  }
+}
+.paw {
+  animation: paw calc(220ms * var(--pace)) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@keyframes paw {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* ── What the press is made of ───────────────────────────────────────────── */
+.air {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.air > *,
+.half,
+.face,
+.back,
+.flap-of-paper {
+  position: absolute;
+}
+.folding {
+  perspective: 1500px;
+  transform-origin: 0 0;
+}
+.half {
+  inset: 0 0 50%;
+  overflow: hidden;
+}
+.flap-of-paper {
+  inset: 50% 0 0;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+}
+.face,
+.back {
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+.back {
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  transform: rotateX(180deg);
+}
+.turning {
+  perspective: 1700px;
+}
+.card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.face.behind {
+  transform: rotateY(180deg);
+}
+.folding .view,
+.turning .view {
+  inset: auto;
+}
+.over {
+  inset: 0;
+}
+.roller {
+  position: absolute;
+  inset: 0 -6px auto;
+  z-index: 1;
+  height: 32px;
+  border-radius: 5px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--spot) 72%, #fff) 12%,
+    var(--spot) 12% 60%,
+    color-mix(in srgb, var(--spot) 80%, #000) 60%
+  );
+  will-change: transform;
+}
+.roller.dry {
+  background: linear-gradient(
+    color-mix(in srgb, var(--ink) 30%, var(--paper)) 12%,
+    color-mix(in srgb, var(--ink) 48%, var(--paper)) 12% 60%,
+    color-mix(in srgb, var(--ink) 62%, var(--paper)) 60%
+  );
+}
+.grain {
+  position: absolute;
+  inset: 4px 10px;
+  overflow: hidden;
+  opacity: 0.5;
+}
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: -32px 0;
+  background: repeating-linear-gradient(var(--on) 0 1.5px, transparent 1.5px 8px);
+  animation: grain calc(220ms * var(--pace)) linear infinite;
+}
+@keyframes grain {
+  to {
+    transform: translateY(16px);
+  }
+}
+.blind {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+.blind i {
+  position: absolute;
+  border-radius: 2px;
+  background: var(--dent);
+  box-shadow:
+    inset 0 1.5px 0 light-dark(rgb(42 26 36 / 0.14), rgb(0 0 0 / 0.4)),
+    0 1.5px 0 light-dark(rgb(255 255 255 / 0.38), transparent);
+}
+.flying {
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  transform-origin: 0 0;
+}
+.flying.lifted {
+  border-radius: 8px;
+  box-shadow: 0 14px 30px rgb(42 26 36 / 0.26);
+}
+.press .written {
+  position: absolute;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+.written.unprinted {
+  color: color-mix(in srgb, var(--ink) 42%, var(--paper));
+}
+.inked-words {
+  position: absolute;
+  inset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press *,
+  .press *::before,
+  .press *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

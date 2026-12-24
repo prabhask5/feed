@@ -4,7 +4,14 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
-  transpilePackages: ["@feed/shared", "@feed/paper", "@feed/db", "@feed/local", "@feed/ink"],
+  transpilePackages: [
+    "@feed/shared",
+    "@feed/paper",
+    "@feed/press",
+    "@feed/db",
+    "@feed/local",
+    "@feed/ink",
+  ],
   poweredByHeader: false,
   reactStrictMode: true,
   devIndicators: false,

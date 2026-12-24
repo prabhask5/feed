@@ -10,7 +10,7 @@ Node 24 (with Corepack, which provides the pinned pnpm), and Docker for the imag
 corepack enable
 pnpm install
 git config core.hooksPath .githooks   # format, lint, typecheck and hygiene before every push
-pnpm dev                              # http://localhost:3000; the feed at /demo, the design at /design
+pnpm dev                              # http://localhost:3000; the feed at /demo, the design at /design and /design/press
 ```
 
 The database tests and the e2e suite need the local stack: `pnpm stack:up` starts a small Supabase-compatible stack from `dev/supabase` (Postgres on 24422, the gateway on 24421), and `pnpm stack:down` stops it and deletes its data.
@@ -41,7 +41,7 @@ The database tests and the e2e suite need the local stack: `pnpm stack:up` start
 | `pnpm bake` / `bake:check`                        | Regenerate the baked art after changing `packages/paper`; check it is current                                                                                                 |
 | `pnpm fonts`                                      | Re-subset the self-hosted fonts to the characters Feed sets, and rewrite the reading face's character widths (`pnpm metrics`)                                                 |
 | `pnpm places <folder>`                            | Remake the list of places the device names spots from (`apps/web/public/geo/places.bin`) out of GeoNames' `cities500.txt`, `admin1CodesASCII.txt` and `countryInfo.txt`       |
-| `pnpm tokens`                                     | Regenerate the CSS variables from `packages/ui-tokens/tokens.json`                                                                                                            |
+| `pnpm tokens`                                     | Regenerate the CSS variables from `tokens.json` and `papers.json` in `packages/ui-tokens`                                                                                     |
 | `pnpm docs:config`                                | Regenerate `docs/configuration.md` from `packages/shared/src/configuration.ts`                                                                                                |
 | `pnpm screenshots`                                | Screenshots of the design screens                                                                                                                                             |
 

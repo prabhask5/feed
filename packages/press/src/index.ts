@@ -1,0 +1,9 @@
+// The press: how The Edition looks and moves (spec 23). Paper moves between places, and ink is
+// what arrives.
+export * from "./crossword.ts";
+export * from "./drawing.ts";
+export * from "./headline.ts";
+export * from "./motion.ts";
+export * from "./picture.ts";
+export * from "./stage.ts";
+export * from "./type.ts";
