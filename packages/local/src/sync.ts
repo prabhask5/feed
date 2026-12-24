@@ -18,6 +18,11 @@ export interface SyncOptions {
   online?: () => boolean;
   /** Told after each run whether the server could be reached. */
   onReach?: (reached: boolean) => void;
+  /**
+   * How long the first page of a first sync is left alone, in milliseconds. The next is written in
+   * one go, and whoever wants to read today's paper would have to wait until it is.
+   */
+  breath?: number;
   /** Calls `run` back after a wait; the tests' clock. */
   later?: (run: () => void, ms: number) => unknown;
 }
@@ -30,6 +35,7 @@ export class Sync {
   private page: number;
   private online: () => boolean;
   private onReach: (reached: boolean) => void;
+  private breath: number;
   private later: NonNullable<SyncOptions["later"]>;
 
   private store: Store;
@@ -41,6 +47,7 @@ export class Sync {
     this.page = options.page ?? 500;
     this.online = options.online ?? (() => true);
     this.onReach = options.onReach ?? (() => {});
+    this.breath = options.breath ?? 0;
     this.later = options.later ?? ((run, ms) => setTimeout(run, ms));
   }
 
@@ -127,6 +134,7 @@ export class Sync {
         initial.before ? this.page : Math.min(FIRST, this.page),
       );
       const last = page.thoughts?.at(-1);
+      const isFirst = initial.before === null;
       initial = {
         done: !page.more,
         before: last ? { written_at: last.written_at, id: last.id } : initial.before,
@@ -135,6 +143,8 @@ export class Sync {
       // With the last page in, the pull by seq starts from where the server stood at the first.
       if (initial.done) seq = initial.seq ?? 0;
       await this.store.ingest(page, initial.done ? { initial, seq } : { initial });
+      if (isFirst && !initial.done && this.breath > 0)
+        await new Promise((done) => setTimeout(done, this.breath));
     }
     for (let more = true; more && !this.stopped;) {
       const page = await this.transport.pull(seq, this.page);
