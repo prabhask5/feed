@@ -199,7 +199,13 @@ test("a new edition waits, says so, and comes in when it is asked for or at the 
       waiting: "installed",
       caches: [`feed-${build}`, `feed-${build}-second`],
     });
+    await first.evaluate(() => void Object.assign(window, { old: true }));
     await slip(first).getByRole("button", { name: "Open it" }).click();
+    // The page is loaded again, and stays.
+    await expect
+      .poll(() => first.evaluate(() => "old" in window).catch(() => true), { timeout: 20_000 })
+      .toBe(false);
+    await inStep(first);
     // (A page of WebKit's that was loaded as the worker took over can go on reading its state as
     // "activating". What counts is that it is in charge, and answers.)
     await expect

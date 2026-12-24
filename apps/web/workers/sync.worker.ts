@@ -29,6 +29,9 @@ async function access(fresh: boolean): Promise<Access | null> {
   return held;
 }
 
+/** How long a page's word that there is no network stands against what the worker sees itself. */
+const DOUBT_MS = 3000;
+
 async function lead(): Promise<void> {
   const store = await Store.open();
   // Whether there is a network. The worker's own `navigator.onLine` is believed when it says
@@ -36,20 +39,22 @@ async function lead(): Promise<void> {
   // it is not always kept up (in Firefox under Playwright it stays "no" after the network
   // is back), so a page's word that the network has returned is believed too, when the page
   // said so after this worker last saw the network for itself. A page's word that it has
-  // gone is believed until a page, or the worker, sees it again.
+  // gone is believed until a page, or the worker, sees it again; and for a few seconds only if
+  // the worker sees one all the while: a page is not always told that it is back (in Firefox under
+  // Playwright, one that was loaded without it is not), and nothing would ever be sent.
   // What the page knew when it made this worker is its name.
-  let [pageOnlineAt, pageOffline] = [
+  let [pageOnlineAt, pageOfflineAt] = [
     self.name === "online" ? Date.now() : 0,
-    self.name === "offline",
+    self.name === "offline" ? Date.now() : 0,
   ];
+  let shown = true;
   let seenAt = navigator.onLine ? Date.now() : 0;
   const look = () => {
     if (navigator.onLine) seenAt = Date.now();
   };
-  setInterval(look, 1000);
   const isOnline = () => {
     look();
-    if (pageOffline) return false;
+    if (pageOfflineAt > Date.now() - DOUBT_MS) return false;
     return navigator.onLine || pageOnlineAt > seenAt;
   };
   // Any tab that wrote something, came back to the screen or found the network says so here.
@@ -63,19 +68,21 @@ async function lead(): Promise<void> {
   tabs.addEventListener("message", (event: MessageEvent<{ kind: string }>) => {
     if (event.data.kind === "online") {
       // (If the worker sees the network too, its own sight is as new as this word, and is what counts.)
-      [pageOnlineAt, pageOffline] = [Date.now(), false];
+      [pageOnlineAt, pageOfflineAt] = [Date.now(), 0];
       look();
     }
     if (event.data.kind === "offline") {
-      pageOffline = true;
+      pageOfflineAt = Date.now();
       net.cut();
       hearing?.();
       hearing = undefined;
       return;
     }
+    if (event.data.kind === "visible") shown = true;
     if ((event.data.kind === "visible" || event.data.kind === "online") && isOnline())
       hearing ??= listen(access, kick);
     if (event.data.kind === "hidden") {
+      shown = false;
       // The server is listened to only while the app is on screen.
       hearing?.();
       hearing = undefined;
@@ -91,7 +98,7 @@ async function lead(): Promise<void> {
   });
   // With no network nothing is tried, and the server is not listened for.
   self.addEventListener("online", () => {
-    pageOffline = false;
+    pageOfflineAt = 0;
     hearing ??= listen(access, kick);
     kick();
   });
@@ -100,6 +107,14 @@ async function lead(): Promise<void> {
     hearing?.();
     hearing = undefined;
   });
+  setInterval(() => {
+    look();
+    if (!pageOfflineAt || !isOnline()) return;
+    // Nobody has said that the network is back, and here it is.
+    pageOfflineAt = 0;
+    if (shown) hearing ??= listen(access, kick);
+    kick();
+  }, 1000);
   if (isOnline()) hearing = listen(access, kick);
   kick();
 }

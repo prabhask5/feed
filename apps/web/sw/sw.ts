@@ -40,7 +40,8 @@ worker.addEventListener("activate", (event) => {
       // could not fetch the code of a screen it had not opened yet (Settings, on a first
       // launch). Taking them is safe: this edition becomes active only once no page of an
       // older one is open, or when the owner took it, and then every page is loaded again.
-      await worker.clients.claim();
+      // It is not waited for: the pages are loaded again once this worker is done with taking over.
+      void worker.clients.claim();
     })(),
   );
 });

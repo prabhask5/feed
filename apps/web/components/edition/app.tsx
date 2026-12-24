@@ -656,8 +656,8 @@ export function App() {
     if (it.away === away) return;
     it.away = away;
     if (root.current) root.current.toggleAttribute("data-away", away);
-    // What waited is about to go, and the line will say so.
-    if (away || it.unsent.size === 0) say(quiet());
+    // What waited is about to go, and the line will say so; or has gone, and it is just saying so.
+    if (away || (it.unsent.size === 0 && !it.said)) say(quiet());
   };
 
   // ── Writing ──────────────────────────────────────────────────────────────

@@ -1,6 +1,24 @@
 // The service worker (spec 16): registered once the page is at rest. A new edition of the app
 // waits until the owner takes it, or until Feed is next opened; it never comes in by itself.
 
+/**
+ * Once the worker in charge has done what it does on taking over. A page that is loaded again while
+ * it is still at that waits for it, and in WebKit now and then did not come back; so it is waited
+ * for here, where what is on the page goes on working, and not for long.
+ */
+function whenReady(then: () => void): void {
+  const worker = navigator.serviceWorker.controller;
+  const go = () => {
+    clearTimeout(late);
+    worker?.removeEventListener("statechange", look);
+    then();
+  };
+  const look = () => worker?.state === "activated" && go();
+  const late = setTimeout(go, 3000);
+  worker?.addEventListener("statechange", look);
+  look();
+}
+
 /** Calls back when a new edition is ready, with the way to take it. */
 export function newEditions(ready: (take: () => void) => void): () => void {
   if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return () => {};
@@ -9,7 +27,7 @@ export function newEditions(ready: (take: () => void) => void): () => void {
   // Another window took it: this one is of the old edition, and is the new one when next seen.
   const onTaken = () => {
     if (!wanted || !had) return;
-    if (taken || document.visibilityState === "hidden") location.reload();
+    if (taken || document.visibilityState === "hidden") whenReady(() => location.reload());
     else document.addEventListener("visibilitychange", () => location.reload(), { once: true });
   };
   const had = navigator.serviceWorker.controller !== null;
