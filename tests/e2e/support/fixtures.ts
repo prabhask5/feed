@@ -30,7 +30,9 @@ export const test = base.extend<{ invariants: Watch; checkInvariants: boolean }>
     await use(page);
     // A test that was skipped before it opened anything has no screen to check.
     if (checkInvariants && page.url() !== "about:blank") {
-      expect(await watching.problems(), "screen-wide invariants").toEqual([]);
+      // Said in the message itself: the first line of a failure is what a report has room for.
+      const problems = await watching.problems();
+      expect(problems, `screen-wide invariants: ${problems.join("; ")}`).toEqual([]);
     }
   },
   /** The watch on this test's page, for asking what it has seen so far. */

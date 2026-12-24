@@ -179,14 +179,15 @@ export async function watch(page: Page): Promise<Watch> {
       return false;
     }
   };
-  // Firefox's words for a file of the app's own (the page's icons, a script) that was being
-  // fetched through the service worker when the page moved on to another address. Seen only
-  // in tests that go from page to page quickly; the same worker is watched in the other two
-  // engines, which would say if it really failed.
+  // Firefox's words for a file of the app's own (the page's icons, a script, a worker) that was being
+  // fetched through the service worker when the page moved on to another address, and Playwright's
+  // own for a worker it was about to watch in a page that is gone. Seen only in tests that go from
+  // page to page quickly; the same worker is watched in the other two engines, which would say if
+  // it really failed.
   const cutOff = (text: string) =>
-    /Failed to load ‘http:\/\/127\.0\.0\.1:\d+\/(icons|_next\/static)\/\S+’\. A ServiceWorker intercepted the request and encountered an unexpected error/.test(
+    /Failed to load ‘http:\/\/127\.0\.0\.1:\d+\/(icons|_next\/static|workers)\/\S+’\. A ServiceWorker intercepted the request and encountered an unexpected error/.test(
       text,
-    );
+    ) || /"NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\//.test(text);
   page.on("console", (message) => {
     const text = message.text();
     if (
@@ -233,7 +234,10 @@ export async function watch(page: Page): Promise<Watch> {
           `layout-shift: ${measured?.shift.toFixed(4)} (${[...new Set(measured?.moved)].join(", ")})`,
         );
       }
-      const axe = await new AxeBuilder({ page }).analyze();
+      // In the page itself. The checker's other way opens a second page to put its results together,
+      // which sends the page under test behind it (the app then puts its cover on), and in Firefox now
+      // and then never comes back. That way is for frames of another origin, and there are none.
+      const axe = await new AxeBuilder({ page }).setLegacyMode().analyze();
       for (const violation of axe.violations) {
         found.push(`axe: ${violation.id} (${violation.nodes.length})`);
       }
