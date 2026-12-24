@@ -1,19 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { preload } from "react-dom";
-import { tokens } from "@feed/ui-tokens";
-import "@feed/ui-tokens/css/tokens.css";
-import "./globals.css";
-import "@/components/paper/paper.css";
-import "./sketchbook.css";
-import "./interface.css";
-import { Pwa } from "@/components/pwa/pwa";
+import { paperOf } from "@feed/ui-tokens/papers";
+import "@feed/ui-tokens/css/papers.css";
+import "@/components/edition/name.css";
+import "@/components/edition/edition.css";
 import { SCREENS, splashFile, splashMedia, THEMES } from "@/lib/pwa/screens";
 import { THEME_SCRIPT } from "@/lib/client/theme";
 
 export const metadata: Metadata = {
   title: "Feed",
-  description: "A journal of passing thoughts, kept for a lifetime.",
+  description: "A newspaper of your passing thoughts.",
   robots: { index: false, follow: false },
   icons: {
     icon: [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
@@ -37,30 +34,25 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // Until the page says what paper it is on.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: tokens.stocks.watercolour.day },
-    { media: "(prefers-color-scheme: dark)", color: tokens.stocks.black.night },
+    { media: "(prefers-color-scheme: light)", color: paperOf(0, "day").paper },
+    { media: "(prefers-color-scheme: dark)", color: paperOf(0, "night").paper },
   ],
 };
 
-/** The three faces, fetched with the page rather than when first used. */
-const FACES = [
-  "fraunces-400-normal",
-  "shadows-into-light-400-normal",
-  "barlow-condensed-500-normal",
-];
+/** The faces the first page is set in, fetched with it. The one for stories comes with the paper. */
+const FACES = ["gloock-400-normal", "libre-franklin-wght-normal"];
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  for (const face of FACES) {
+  for (const face of FACES)
     preload(`/fonts/${face}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
-  }
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>
+      <body className="press paper-0" suppressHydrationWarning>
         {/* Before anything is painted: the owner's theme, if it is not the system's. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {children}
-        <Pwa />
       </body>
     </html>
   );

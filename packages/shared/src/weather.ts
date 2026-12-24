@@ -1,4 +1,4 @@
-// The weather on a thought (spec 10), as the server writes it and the stamp draws it.
+// The weather on a thought (spec 10), as the server writes it and the app says it.
 
 /** The glyphs the toolkit can draw (`packages/paper/src/sky.ts`). */
 export type WeatherKind = "clear" | "cloud" | "rain" | "snow" | "storm" | "fog" | "wind";

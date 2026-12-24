@@ -1,0 +1,224 @@
+"use client";
+
+// A thought on its own (spec 23): all of it, what was noted when it was printed, and the three
+// things that can be done with it.
+import { memo, useLayoutEffect, useRef, useState } from "react";
+import { headlineSize, splitThought } from "@feed/shared/edition/headline";
+import { clock, longDate, skyLine, weekday } from "@feed/shared/edition/words";
+import { wallTime } from "@feed/shared/time";
+import type { Told } from "@/lib/edition/read";
+import { Drawing } from "./drawing";
+import { Icon, Key, Rule, Sheet, TextKey } from "./parts";
+import { byline } from "./paper";
+
+export interface StoryProps {
+  told: Told;
+  today: string;
+  /** What the way back is called. */
+  back: string;
+  /** Whether it is the one that leads its day now. */
+  leading: boolean;
+  onBack: () => void;
+  /** Prints new words over the old ones. Resolves when they are there. */
+  onCorrect: (body: string) => Promise<void>;
+  onLead: (leads: boolean) => void;
+  onThrowAway: () => void;
+  /** Reads the earlier versions, from the server if they are not here. */
+  onVersions: () => Promise<boolean>;
+}
+
+/** "at 11:02 pm" today, "on 24 December" on another day. */
+function when(iso: string, today: string): string {
+  const { date, minutes } = wallTime(
+    Date.parse(iso),
+    Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
+  return date === today ? `at ${clock(minutes)}` : `on ${longDate(date).split(", ")[1]}`;
+}
+
+export const StorySheet = memo(function StorySheet({
+  told: { entry, row, revisions, refused },
+  today,
+  back,
+  leading,
+  onBack,
+  onCorrect,
+  onLead,
+  onThrowAway,
+  onVersions,
+}: StoryProps) {
+  const [editing, setEditing] = useState(false);
+  const [versions, setVersions] = useState<"closed" | "open" | "away">("closed");
+  const [copied, setCopied] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const { headline, story } = splitThought(entry.body);
+  const size = headline ? headlineSize(headline.length) + 2 : 22;
+  const last = revisions.at(-1);
+
+  // The field is as tall as its words, before it is seen.
+  const fit = () => {
+    const at = field.current;
+    if (!at) return;
+    at.style.height = "auto";
+    at.style.height = `${Math.max(at.scrollHeight + 8, 160)}px`;
+  };
+  useLayoutEffect(() => {
+    if (!editing) return;
+    fit();
+    const at = field.current;
+    at?.focus({ preventScroll: true });
+    at?.setSelectionRange(at.value.length, at.value.length);
+  }, [editing]);
+
+  const print = async () => {
+    const body = field.current?.value.trim() ?? "";
+    if (!body && !entry.sketch) return field.current?.focus();
+    setEditing(false);
+    if (body !== entry.body || refused) await onCorrect(body);
+  };
+  const words = entry.body.split(/\s+/).filter(Boolean).length;
+  const facts = [
+    [
+      "Printed",
+      longDate(entry.day) +
+        (entry.day.slice(0, 4) === today.slice(0, 4) ? "" : ` ${entry.day.slice(0, 4)}`),
+    ],
+    ["Sky", skyLine(entry.day, entry.weather)],
+    ["Length", words === 1 ? "1 word" : `${words} words`],
+  ] as const;
+
+  return (
+    <Sheet
+      name="story"
+      label="A story"
+      paper={weekday(entry.day)}
+      bar={
+        editing ? (
+          <Key main onClick={() => void print()}>
+            Print the correction
+          </Key>
+        ) : (
+          <>
+            <Key main onClick={() => setEditing(true)}>
+              Edit
+            </Key>
+            <Key aria-pressed={entry.leads} onClick={() => onLead(!entry.leads)}>
+              {leading ? "Leading" : "Make it the lead"}
+            </Key>
+            <Key aria-label="Throw away" onClick={onThrowAway}>
+              <Icon name="bin" />
+            </Key>
+          </>
+        )
+      }
+    >
+      <div className="top" data-beside="">
+        <TextKey onClick={editing ? () => setEditing(false) : onBack}>
+          <Icon name="back" />
+          {editing ? "Leave it as it was" : back}
+        </TextKey>
+      </div>
+      <div data-beside="">
+        <Rule />
+      </div>
+      {entry.sketch && (
+        <div data-beside="">
+          <Drawing id={entry.sketch} className="whole-drawing" />
+        </div>
+      )}
+      {editing ? (
+        <textarea
+          ref={field}
+          className={headline ? "correction" : "correction small"}
+          style={{ fontSize: size }}
+          aria-label="The words"
+          defaultValue={entry.body}
+          onChange={fit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void print();
+          }}
+        />
+      ) : (
+        <>
+          <h2
+            className={headline ? "headline whole" : "story-text whole"}
+            data-headline
+            style={headline ? { fontSize: size } : undefined}
+          >
+            {headline || story || "A drawing"}
+          </h2>
+          {headline && story && (
+            <p className="story-text" data-beside="there">
+              {story}
+            </p>
+          )}
+        </>
+      )}
+      <p className="byline large" data-beside="">
+        {byline(entry)}
+      </p>
+      {row.revision > 1 && !editing && (
+        <p className="byline large corrected" data-beside="" data-corrected>
+          Corrected{last ? ` ${when(last.replaced_at, today)}` : ""}.{" "}
+          <button
+            type="button"
+            className="link"
+            aria-expanded={versions === "open"}
+            onClick={() => {
+              if (versions !== "closed") return setVersions("closed");
+              void onVersions().then((there) => setVersions(there ? "open" : "away"));
+            }}
+          >
+            {versions === "open" ? "Hide the first version" : "See the first version"}
+          </button>
+        </p>
+      )}
+      {row.edit_conflict && !editing && (
+        <p className="byline large" data-beside="">
+          Edited on two devices. Both versions are kept.
+        </p>
+      )}
+      {versions === "away" && (
+        <p className="say">
+          The first version is on your server. It will be here when there is signal.
+        </p>
+      )}
+      {versions === "open" && (
+        <ol className="versions" aria-label="Earlier versions">
+          {revisions.map((revision) => (
+            <li key={revision.revision}>
+              <p className="story-text">{revision.body}</p>
+              <p className="byline">
+                Until {when(revision.replaced_at, today).replace(/^(at|on) /, "")}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+      {refused && !editing && (
+        <div className="refused" role="group" aria-label="Not sent">
+          <p>Your server would not take this: {refused.message}</p>
+          <p>It is kept here. Change it and it is sent again, or take a copy.</p>
+          <Key
+            onClick={() =>
+              void navigator.clipboard?.writeText(entry.body).then(
+                () => setCopied(true),
+                () => undefined,
+              )
+            }
+          >
+            {copied ? "Copied" : "Copy"}
+          </Key>
+        </div>
+      )}
+      <dl className="facts">
+        {facts.map(([name, value]) => (
+          <div key={name} data-beside="fact">
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Sheet>
+  );
+});

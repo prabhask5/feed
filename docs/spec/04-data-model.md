@@ -11,38 +11,36 @@ All objects live in `public` with the prefix `fd_`. Every table has `user_id uui
 | `fd_sketches`                  | Stroke data for a sketch, encoded (spec 09)                                                                                                 |
 | `fd_places`                    | Resolved places, shared by thoughts written in the same spot                                                                                |
 | `fd_api_tokens`                | API tokens for integrations (spec 05): a name, the SHA-256 of the token, and its first characters. The hash is readable by the server alone |
-| `fd_embeddings`                | `vector(384)` per thought, when meaning is on (spec 14)                                                                                     |
-| `fd_settings`                  | One row: theme, place and weather switches, sparks, meaning, lock timeout                                                                   |
-| `fd_prompts`                   | Built-in and the owner's own prompts (spec 13)                                                                                              |
+| `fd_settings`                  | One row: theme, place, neighbourhood names, weather, lock timeout                                                                           |
+| `fd_prompts`                   | The cards thoughts were once written under. Nothing new points at one                                                                       |
 | `fd_devices`, `fd_auth_events` | Signed-in devices, sign-in log                                                                                                              |
-| `fd_push_subscriptions`        | Web push endpoints                                                                                                                          |
 | `fd_applied_ops`               | Outbox operation ids already applied (idempotency)                                                                                          |
 | `fd_tombstones`                | Ids of thoughts purged from the trash, so offline devices learn of it                                                                       |
 | `fd_schema_version`            | Applied migrations                                                                                                                          |
 
 ### `fd_thoughts`
 
-| Column                     | Type                    | Notes                                                                                             |
-| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
-| `id`                       | `uuid`                  | Client-made UUIDv7                                                                                |
-| `body`                     | `text`                  | Plain text, ≤ 20,000 characters; may be empty when there is a sketch                              |
-| `sketch_id`                | `uuid null`             | → `fd_sketches`                                                                                   |
-| `written_at`               | `timestamptz`           | The moment the thought was stamped (device clock at stamp time); editable for backdating          |
-| `tz`                       | `text`                  | IANA time zone of the device when stamped, e.g. `America/New_York`. All day/hour grouping uses it |
-| `local_date`               | `date`                  | Generated: `(written_at at time zone tz)::date`; the page the thought belongs to                  |
-| `lat`, `lng`               | `double precision null` | Rounded to 5 decimals (~1 m)                                                                      |
-| `accuracy_m`               | `real null`             | Reported accuracy                                                                                 |
-| `place_id`                 | `uuid null`             | → `fd_places`                                                                                     |
-| `weather`                  | `jsonb null`            | `{code, temp_c, is_day, source: "live"\|"archive"}`                                               |
-| `reply_to`                 | `uuid null`             | → `fd_thoughts`: a reply to a past thought (spec 13)                                              |
-| `prompt_id`                | `uuid null`             | The prompt that sparked it                                                                        |
-| `map_x`, `map_y`           | `real null`             | Constellation coordinates from the meaning job (spec 14); synced so the map works offline         |
-| `pinned`                   | `boolean`               | Clipped to the inside cover (spec 07)                                                             |
-| `source`                   | `text`                  | `app`, `shortcut`, `api`, `import:<format>`                                                       |
-| `revision`                 | `int`                   | Starts at 1; incremented by every edit                                                            |
-| `created_at`, `updated_at` | `timestamptz`           | Server times                                                                                      |
-| `deleted_at`               | `timestamptz null`      | In the trash                                                                                      |
-| `seq`                      | `bigint`                | Pull cursor                                                                                       |
+| Column                     | Type                    | Notes                                                                                     |
+| -------------------------- | ----------------------- | ----------------------------------------------------------------------------------------- |
+| `id`                       | `uuid`                  | Client-made UUIDv7                                                                        |
+| `body`                     | `text`                  | Plain text, ≤ 20,000 characters; may be empty when there is a drawing                     |
+| `sketch_id`                | `uuid null`             | → `fd_sketches`                                                                           |
+| `written_at`               | `timestamptz`           | The moment it was printed, by the device's clock                                          |
+| `tz`                       | `text`                  | IANA time zone of the device then, e.g. `America/New_York`. All day/hour grouping uses it |
+| `local_date`               | `date`                  | Generated: `(written_at at time zone tz)::date`; the paper it belongs to                  |
+| `lat`, `lng`               | `double precision null` | Rounded to 5 decimals (~1 m)                                                              |
+| `accuracy_m`               | `real null`             | Reported accuracy                                                                         |
+| `place_id`                 | `uuid null`             | → `fd_places`                                                                             |
+| `weather`                  | `jsonb null`            | `{code, temp_c, is_day, source: "live"\|"archive"}`                                       |
+| `reply_to`                 | `uuid null`             | → `fd_thoughts`: the thought it answered. Kept from before; nothing sets it now           |
+| `prompt_id`                | `uuid null`             | The card it was written under. Kept from before                                           |
+| `map_x`, `map_y`           | `real null`             | Not used                                                                                  |
+| `pinned`                   | `boolean`               | The lead of its day (spec 07). A day has one at most                                      |
+| `source`                   | `text`                  | `app`, `shortcut`, `api`, `import:<format>`                                               |
+| `revision`                 | `int`                   | Starts at 1; incremented by every edit                                                    |
+| `created_at`, `updated_at` | `timestamptz`           | Server times                                                                              |
+| `deleted_at`               | `timestamptz null`      | In the trash                                                                              |
+| `seq`                      | `bigint`                | Pull cursor                                                                               |
 
 Hashtags: `#word` in the body is a tag, extracted by one rule shared by SQL (`fd_tags`) and TypeScript (`packages/shared/src/tags.ts`), parity tested, and kept in the generated column `tags` (`text[]`, GIN). A tag is `#` and up to 64 characters that are neither white space nor punctuation (underscore allowed), where the `#` opens the text or follows a space, a tab, a line break or an opening bracket or quotation mark; tags are lower-cased and listed once. The character classes are spelled out in both places, because `\\s` and `\\w` mean different things in different database locales.
 
@@ -50,7 +48,7 @@ Full-text: the generated column `search`, a `tsvector` with the `simple` configu
 
 ### Time zones
 
-A thought's day, hour and weekday are always those of its own `tz`. A thought written at 11:50 pm in Tokyo belongs to that Tokyo day, even when read in New York. Statistics by hour or day use local values. Sorting uses `written_at`. A page header for a day whose thoughts span several zones shows each zone once.
+A thought's day, hour and weekday are always those of its own `tz`. A thought written at 11:50 pm in Tokyo belongs to that Tokyo day, even when read in New York. The back page counts hours and days the same way. A paper is in the order of `written_at`.
 
 ### Revisions
 
@@ -71,7 +69,7 @@ Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged b
 - `thought.purge` is an operation of `fd_apply_ops`: it deletes the thought for good, its revisions with it, and leaves a tombstone. A thought that is already gone is not refused.
 - `fd_purge(days)` empties the trash of what has been in it for that long (thirty days) and forgets older applied operations. Only the service role may call it; the server does, hourly.
 
-## Sketches (migration 0004)
+## Drawings (migration 0004)
 
 - `sketch.create` is an operation of `fd_apply_ops`: it keeps a drawing once, by id. A thought that points at a drawing that never arrived is refused (the foreign key), not saved pointing at nothing.
 - A sketch belongs to one thought: `thought.purge` and the purge job delete it with its thought.
@@ -79,24 +77,13 @@ Soft delete into the trash (`deleted_at`), restorable for 30 days, then purged b
 ## Places and settings (migration 0005)
 
 - Operations: `place.create` (once, by id), `place.rename` (the name becomes the owner's), `place.clear` (the place's coordinates and those of its thoughts), `thought.locate` (fills a thought that has no coordinates and no place), `thought.unlocate`, `settings.set`.
-- A place given to a thought that had none completes its stamp and writes no revision; changing a thought's place from one to another is an edit, as before.
+- A place given to a thought that had none completes it and writes no revision; changing a thought's place from one to another is an edit, as before.
 
-## Meaning (migrations 0009 and 0010, where the database has pgvector)
+## The Edition (migration 0012)
 
-- `fd_embeddings`: for each thought read by the model, the model's name, the thought's revision, its `vector(384)` (HNSW, cosine), and where it is on the constellation's sheet (`map_x`, `map_y`, `mapped_at`). The owner reads; only the server writes.
-- `fd_map_atlas`: one row for each owner, the sample of thoughts the sheet was laid out from and where each is.
-- For the owner: `fd_related`, `fd_search_meaning`, `fd_meaning_status`, `fd_map_page`, `fd_map_status`. For the server alone: `fd_meaning_todo`, `fd_map_sample`, `fd_map_vectors`, `fd_map_unplaced`, `fd_map_place`.
-- `fd_thoughts.map_x` and `map_y` are not used: a thought's place on the sheet is not a change to the thought.
-
-## Nudges (migration 0008)
-
-- `fd_settings.nudge_from` and `nudge_to` (hours, `from < to`), `nudge_days` (`smallint[]`, 0 is Monday), `nudge_tz` (a known time zone). `settings.set` takes them.
-
-## The prompt deck (migration 0007)
-
-- `fd_settings.prompts` (`off`, `sometimes`, `always`) and `fd_settings.retired_prompts` (`uuid[]`).
-- The two hundred built-in cards, with ids made from their words (`md5('feed prompt: ' || text)::uuid`).
-- The operation `prompt.create`; `settings.set` takes the two new settings, the list of retired cards whole.
+- `thought.pin` makes a thought the lead of its day, and takes that from the one that had it.
+- What the features that have gone kept for themselves is dropped: the vectors and the map of meaning, the push subscriptions, and the settings of nudges, meaning and prompt cards (migrations 0007 to 0010 made them). What was written is as it was: a thought keeps its drawing, the thought it answered and the card it was written under.
+- It is the one migration that drops anything. It was tested on a journal of the version before it, with all of those in use (`tests/db/migrations.test.ts`).
 
 ## The words of a text (migration 0006)
 

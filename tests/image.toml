@@ -1,6 +1,5 @@
-# What spec 18 asks of both images, run the way a host would. Checked by standards (`standards run image`,
+# What spec 18 asks of the image, run the way a host would. Checked by standards (`standards run image`,
 # needs Docker): on amd64 for every pull request, on arm64 too on main and at night.
-targets = ["full", "lite"]
 platforms = ["arm64"]
 health = "/api/v1/health"
 within = 90
@@ -41,40 +40,3 @@ env = { FEED_DEMO_ONLY = "true" }
 path = "/setup"
 status = 307
 header-matches = { Location = "/demo" }
-
-# Meaning (spec 14). The full image has the model and the runtime and asks nothing of anyone.
-[[check]]
-name = "reads a thought with its model, with no network"
-target = "full"
-network = "none"
-workdir = "/app/apps/web"
-says = "read 1x3x384"
-run = '''
-node -e 'const fs=require("fs"),kept="/app/apps/web/.next/node_modules/";
-const ort=require(kept+fs.readdirSync(kept).find((name)=>name.startsWith("onnxruntime-node")));
-const dir="/app/model";
-ort.InferenceSession.create(dir+"/model_quantized.onnx").then(async (s)=>{
-  const t=(v)=>new ort.Tensor("int64",BigInt64Array.from(v.map(BigInt)),[1,v.length]);
-  const out=await s.run({input_ids:t([101,7592,102]),attention_mask:t([1,1,1]),token_type_ids:t([0,0,0])});
-  console.log("read",out.last_hidden_state.dims.join("x"));
-}).catch((e)=>{console.error(e.message);process.exit(1)})'
-'''
-
-[[check]]
-name = "the model is the one its manifest names"
-target = "full"
-body = "as named"
-exec = '''
-node -e 'const fs=require("fs"),crypto=require("crypto"),dir="/app/model";
-const m=JSON.parse(fs.readFileSync(dir+"/model.json","utf8"));
-const bad=m.files.filter((f)=>crypto.createHash("sha256").update(fs.readFileSync(dir+"/"+f.name)).digest("hex")!==f.sha256);
-console.log(bad.length ? "changed: "+bad.map((f)=>f.name) : "as named")'
-'''
-
-[[check]]
-name = "the lite image has no model and no runtime for one"
-target = "lite"
-body = ""
-exec = '''
-sh -c 'find /app -path /app/model -o -name "*.onnx" -o -name "libonnxruntime*"'
-'''

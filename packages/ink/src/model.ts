@@ -13,7 +13,7 @@ export const SHEET: Record<Aspect, readonly [width: number, height: number]> = {
 };
 
 export const TOOLS: readonly Tool[] = ["pencil", "pen", "marker"];
-/** How many inks there are (`--sketch-0` … in the tokens, each with a night value). */
+/** How many inks there are. */
 export const INKS = 5;
 
 /** A point of a stroke: where, how hard (0 to 1), and when (milliseconds since the sketch was begun). */
@@ -37,7 +37,7 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 
 /**
  * A point at the grain a sketch is kept at: a tenth of a unit, 1/255 of pressure, a whole
- * millisecond. The pad quantizes as it draws, so what is on screen is what is saved.
+ * millisecond.
  */
 export function quantize(x: number, y: number, pressure: number, t: number): Point {
   // (`|| 0`: a hair below zero rounds to minus zero, which is not what is read back.)

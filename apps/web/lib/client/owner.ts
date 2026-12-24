@@ -1,5 +1,5 @@
 // A call to `/api/v1` made as the signed-in owner (the few things a page asks of the server
-// itself: tokens, the push subscription, meaning). Nothing when there is no network or no
+// itself: tokens, devices, the passcode). Nothing when there is no network or no
 // session, so that the caller can say so.
 export async function asOwner(
   path: string,

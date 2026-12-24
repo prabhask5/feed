@@ -4,32 +4,33 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 
 ## Install and shell
 
-- Web app manifest: `display: standalone`, name "Feed", icon drawn with the toolkit (a small sketchbook with a pencil), maskable variants, theme colours per theme; iOS launch images for sixteen iPhone and iPad screens (`apps/web/lib/pwa/screens.ts`), by day and by night, baked from the same drawing by `pnpm bake`.
-- An install hint (a sticky note) shows only in iOS Safari outside the installed app, once, dismissible.
-- `viewport-fit=cover`, safe areas via `env(safe-area-inset-*)` variables only; paper is full-bleed under the insets, content respects them. `dvh/svh`, never `100vh`.
-- The keyboard: the composer stays visible above the iOS keyboard (visualViewport), with no scroll jump when it opens or closes.
+- Web app manifest: `display: standalone`, name "Feed", an icon of the name's F on paper with maskable variants, and iOS launch images for sixteen iPhone and iPad screens (`apps/web/lib/pwa/screens.ts`), by day and by night, all drawn by `pnpm icons`. The colour of the browser's own bars is the paper's, and changes with the sheet.
+- How Feed is kept on the Home Screen is said on a slip, once, and only in Safari on an iPhone or an iPad.
+- `viewport-fit=cover`, safe areas via `env(safe-area-inset-*)` variables only; paper is full-bleed under the insets, what is written and pressed keeps clear of them. `dvh`/`svh`, never `100vh`.
+- The keyboard: what is written, and the key that prints it, stay above it (`lib/edition/keyboard.ts`, from `visualViewport`), and nothing jumps when it comes or goes.
 - No rubber-band reveal of a white background: the document background is the paper.
 
 ## Service worker
 
-- Precaches the shell (all routes' static shells, fonts, the critical paper tile) on install; the rest of the baked art, the geocoder data and the map tiles in the background after first launch.
-- Pages and files are answered from the device first. One cache holds one build (`feed-<build id>`): the shell of every page, every file of the build, the fonts, the workers, the icons and the page's paper. A new build is a new worker with a new cache; it waits until every window of the old one has closed and is in place on the next launch (never mid-session), announced by a sticky note ("a fresh edition is ready"). There is no other revalidation, so a page and its files always belong to the same build. A page that redirects is not kept. A request that is neither kept nor reachable gets a 504, not an error thrown at the page.
-- **The page that installed the worker is served by it too.** On activating, the worker takes the pages that are open (`clients.claim()`). Without it, the first page went past the worker for as long as it stayed open, and with no network could not fetch the code of a screen not yet opened: Settings, on a first launch, in WebKit. This is safe because an edition activates only when no page of an older one is open. The journal also fetches the code of Settings and the trash once it is at rest, so both open at once.
+- On install it keeps the page, the demo's, sign-in's and setup's, the fonts and every file of the build. The list of places (spec 10) is kept the first time it is used.
+- Pages and files are answered from the device first, and every address of the app with the one page (spec 02). One cache holds one build (`feed-<build id>`), so a page and its files always belong to the same one.
+- **A new edition** is a new worker with a cache of its own. It waits. A slip says "A new edition is ready", and "Open it" takes it at once, in every window; otherwise it is there the next time Feed is opened. It never comes in by itself under a thought being written. An app that is never closed asks for a new edition each time it comes back to the screen.
+- A page that redirects is not kept. A request that is neither kept nor reachable gets a 504, not an error thrown at the page.
+- **The page that installed the worker is served by it too.** On activating, the worker takes the pages that are open (`clients.claim()`). Without it, the first page went past the worker for as long as it stayed open, and with no network could not fetch the code of a screen not yet opened: Settings, on a first launch, in WebKit. This is safe because an edition activates only when no page of an older one is open, or when the owner took it, and then every page is loaded again. The code of every sheet is fetched once the blank page is at rest, so each opens at once.
 - The worker is `apps/web/sw/sw.ts`, bundled by `apps/web/scripts/build-sw.mjs` after `next build`, and registered a second and a half after `load`.
 - Never caches Supabase or API responses; data lives in IndexedDB.
-- Push handling for nudges (spec 13).
 
 ## iOS specifics
 
-- Storage: persistence is asked for when the first thought is stamped; Settings shows the storage used and whether it is persistent. If iOS evicts the store (rare for Home Screen apps), the next launch re-syncs from the server automatically; unsent outbox entries are the only data at risk, which is why the outbox is flushed eagerly whenever online.
-- Haptics: the native switch trick on iOS (as in Stellar) for the stamp, riffle landing and errors; `navigator.vibrate` elsewhere; nothing simulated where neither exists.
-- Geolocation, push and Pencil behaviours in the Home Screen app are verified on a real device and written in ARCHITECTURE.md § Outside programs.
-- Status bar tap scrolls to top; the system back swipe works on pushed screens.
+- Storage: persistence is asked for when the first thought is printed. If iOS evicts the store (rare for Home Screen apps), the next launch re-syncs from the server automatically; unsent outbox entries are the only data at risk, which is why the outbox is flushed eagerly whenever online.
+- Touch: a tick when a thought is printed and a firmer one when a passcode is wrong (`navigator.vibrate`), where there is such a thing. Safari on iOS has none for web apps.
+- What geolocation, the keyboard and the insets do in the Home Screen app is seen on a real device and written in ARCHITECTURE.md § Outside programs.
+- The system's own back swipe goes back a sheet.
 
 ## Acceptance criteria
 
 - [x] Lighthouse PWA installability checks pass; manifest and splash screens present for every listed size (unit + e2e). (the checks Lighthouse made, as tests: `tests/unit/pwa.test.ts`; `tests/e2e/pwa.spec.ts` "the page says it is an app")
-- [x] The full app works offline after one online launch: every screen opens and every local feature works with the network off (e2e suite in offline mode). (`tests/offline/journal.spec.ts`, on every screen there is so far)
-- [x] A new deployment activates on the next launch, not mid-session (e2e with two builds). (`tests/e2e/pwa.spec.ts` "a new edition waits")
-- [x] Safe areas: layouts correct with simulated insets on every screen. (The styles read the two insets through `--inset-top` and `--inset-bottom`; `tests/visual/screens.spec.ts` "insets" draws every design screen on the phone with an iPhone's 59 and 34 points, checks that nothing written or pressed is under them, and holds the pictures `*-insets-visual-phone.png`. That a real iPhone's insets are those is not measured: ARCHITECTURE.md § Outside programs.)
-- [x] Composer stays above the keyboard with no jump (WebKit iPhone e2e with visualViewport resize). (`tests/e2e/composer.spec.ts` "the keyboard coming up and going away moves nothing", on both iPhone projects. Playwright has no keyboard to raise: it is played by the window growing shorter, which is what a keyboard does to a page. The composer is at the top of the page, so it is above any keyboard; on a real iPhone this is the owner's to see)
+- [x] The full app works offline after one online launch: every screen opens and every local feature works with the network off (e2e suite in offline mode). (`tests/offline/journal.spec.ts`)
+- [x] A new edition comes in when it is asked for or on the next launch, never by itself (e2e with two builds). (`tests/e2e/pwa.spec.ts` "a new edition waits")
+- [x] Safe areas: nothing written or pressed is under an iPhone's insets. (The styles read them through `--inset-top` and `--inset-bottom`; the screens are compared with the design with an iPhone's 59 and 34 points set, `tests/board/screens.spec.ts`. That a real iPhone's insets are those is the owner's to see.)
+- [x] What is written stays above the keyboard with no jump. (`tests/e2e/write.spec.ts`. Playwright has no keyboard to raise: it is played by the window growing shorter. On a real iPhone it is the owner's to see.)

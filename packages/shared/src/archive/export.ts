@@ -89,7 +89,7 @@ const byPage = (a: ExportThought, b: ExportThought) =>
 export const thoughtLine = (thought: ExportThought): string =>
   `${JSON.stringify({ format: EXPORT_FORMAT, ...thought })}\n`;
 
-/** The five inks of a sketch, as they are by day (spec 03's tokens). */
+/** The five inks of a sketch, as they were by day. */
 export const SKETCH_INKS = ["#6a645c", "#1f1c18", "#2f5f93", "#b23a2a", "#b8862a"] as const;
 /** The paper under a sketch. */
 export const SKETCH_PAPER = "#f3efe5";

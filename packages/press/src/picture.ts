@@ -1,26 +1,11 @@
 // The picture of a day: dots of one ink, drawn from the hour of its lead thought, the moon and the
 // weather of that night, and the kind of place it was written in. The same thought always gets
 // the same picture.
+import { type Ground, GROUNDS, type Scene, SKIES } from "@feed/shared/edition/scene";
 import { sheetOf } from "./drawing.ts";
 import { type Draw } from "./motion.ts";
 
-export const SKIES = ["clear", "cloud", "rain", "snow"] as const;
-export type Sky = (typeof SKIES)[number];
-
-/** What stands along the foot of the picture. */
-export const GROUNDS = ["roofs", "towers", "train", "shop", "trees"] as const;
-export type Ground = (typeof GROUNDS)[number];
-
-export interface Scene {
-  /** The hour of the day with its minutes, 0 to 24. */
-  hour: number;
-  /** The moon's phase: 0 new, 0.5 full. */
-  moon: number;
-  sky: Sky;
-  ground: Ground;
-  /** What makes one row of roofs differ from another. */
-  seed: string;
-}
+export { GROUNDS, type Scene, SKIES };
 
 type Dot = readonly [x: number, y: number, radius: number];
 type Corner = readonly [x: number, y: number];

@@ -1,25 +1,27 @@
 # Feed
 
-A self-hosted journal of passing thoughts, kept for a lifetime. Write a line or doodle a sketch, stamp it with the moment and the place, and it joins an endless hand-made sketchbook you can scroll back through for decades, search, wander and read as a yearly almanac. It runs on your own server and your own Supabase, installs on an iPhone, and works with no network at all.
+A self-hosted home for passing thoughts. You open it to a blank page and a cursor, write a line, and press **Print it**. The thoughts of a day are that day's newspaper: the newest is its lead, under a picture of the sky it was written under. It runs on your own server and your own Supabase, sits on an iPhone's Home Screen like any app, and needs no signal.
 
-![The feed on a phone, by day and by night](.github/assets/design/feed-phone.jpg)
+![Writing a thought, a day's paper, a story, every paper so far, and the back page, on a phone](.github/assets/phone.webp)
 
-![The feed on a desktop](.github/assets/design/feed-desktop.jpg)
+![The same by night](.github/assets/phone-night.webp)
 
-More screens, phone and desktop: [`screens-phone.jpg`](.github/assets/design/screens-phone.jpg), [`screens-desktop.jpg`](.github/assets/design/screens-desktop.jpg). To see it move, run it and open `/demo`: the real interface on ten invented years, with nothing to set up.
+![On a computer the blank page stays beside the paper](.github/assets/desktop.webp)
+
+To see it move, run it and open `/demo`: the real app on ten invented years, with nothing to set up.
 
 ## What it does
 
-- **Write, or draw.** The app opens to a blank scrap of paper and a cursor. A thought is a few words, a sketch (pencil, pen and marker, with pressure), or both.
-- **Stamped.** Each thought keeps the moment and the time zone it was written in, and, if you switch it on, the place, worked out on the device itself.
-- **One endless sketchbook.** Decades scroll as smoothly as a week, with a ruler down the edge to move through time and a calendar to jump to any day.
-- **Yours offline.** Every device holds the whole journal. Writing, search and the almanac never wait on the network; what you write with none is sent when there is one, exactly once.
-- **Search and wander.** Full-text search with filters, and doorways: on this day, a riffle through the pages, a map of where you wrote, the clock, an index, a word's history, the sketchbook, threads.
-- **The almanac.** Your life in figures, and a book for each year, which prints as an A5 book with an index.
-- **Sparks.** Answer an earlier thought; draw a prompt card when the page is blank; one quiet notification a day, if you ask for it.
-- **By meaning** (optional): your own server reads the thoughts with a small model, for thoughts that echo one another, search by idea, and a constellation of everything you have thought. Nothing leaves the server, and there is no language model anywhere in Feed.
-- **In and out.** Export everything as one zip of plain files; bring in Markdown, text, CSV or Day One. A small API and an iOS Shortcut ("Hey Siri, feed thought").
-- **Private.** One owner, one passcode, Face ID or Touch ID on the device. No analytics, no third parties unless you switch one on: see [`docs/privacy.md`](docs/privacy.md).
+- **Write.** Feed opens to a blank page with the cursor on it. Printing a thought takes one press and never waits, and the next blank page is already there.
+- **A paper a day.** Your thoughts are laid out as a newspaper, by themselves. Every day of the week has its own paper and ink, and by night the paper goes dark.
+- **Every paper so far**, in a rack, by month. Type a few letters and every story with them is there: words, `"phrases"`, `#tags`, `in:march`, `at:home`.
+- **Change your mind.** Correct a story and the first version is kept. Choose what leads the day. Throw one away, and have it back for thirty days.
+- **The back page.** Your year as a crossword, a white square for each day you wrote, and three clues about you. No scores and no streaks.
+- **No signal needed.** Every device holds all of it. What you write without signal is sent when there is some, once.
+- **Where, and under what sky**, if you switch them on. The nearest town is worked out on your device; a place can have your own name for it.
+- **From anywhere.** "Hey Siri, feed thought", the Action button, a link with words in it, or any program, through [an API](docs/api.md) that does everything the app does.
+- **In and out.** Everything as one zip of plain files; Markdown, text, CSV and Day One brought in.
+- **Private.** One owner, one passcode, Face ID or Touch ID on the device. No analytics, no language model, and nobody else is asked anything unless you switch it on: [`docs/privacy.md`](docs/privacy.md).
 
 ## Run it
 
@@ -27,9 +29,9 @@ More screens, phone and desktop: [`screens-phone.jpg`](.github/assets/design/scr
 docker compose up --build
 ```
 
-Then open <http://localhost:3000>. The first visit is a setup wizard: it asks for your Supabase (its URL and two keys), prepares the database, and has you choose a passcode, which is then the way in on every device. No environment variables are needed.
+Then open <http://localhost:3000>. The first visit asks for your Supabase (its address and two keys), makes its tables, and has you choose a passcode, which is then the way in on every device. No environment variables are needed.
 
-Feed is one container with a volume at `/data`. Any host that runs a container with HTTPS in front of it will do; serverless platforms (Vercel and the like) will not, because Feed keeps its configuration on disk and runs background jobs in the server. [`docs/deploy.md`](docs/deploy.md) has the images, deploying on any container host, connecting Supabase, updating, and what to back up (the Supabase database, and `/data`).
+Feed is one container with a volume at `/data`. Any host that runs a container with HTTPS in front of it will do; serverless platforms (Vercel and the like) will not, because Feed keeps its configuration on disk and runs jobs in the server. [`docs/deploy.md`](docs/deploy.md) has the rest: hosts, Supabase, updating, and what to back up (the Supabase database, and `/data`).
 
 On an iPhone, open it in Safari and choose Share, then Add to Home Screen.
 
@@ -54,6 +56,7 @@ pnpm dev                 # the app on http://localhost:3000
 pnpm build && pnpm budgets
 pnpm test                # unit tests
 pnpm test:e2e            # Playwright, against the production build
+pnpm test:board          # the app beside its approved design, frame by frame
 ```
 
 Before pushing: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`. [`docs/development.md`](docs/development.md) has every command; [`ARCHITECTURE.md`](ARCHITECTURE.md) explains how it works; [`CLAUDE.md`](CLAUDE.md) holds the rules of the codebase.
@@ -66,4 +69,4 @@ See [`SECURITY.md`](SECURITY.md).
 
 [MIT](LICENSE) © 2026 Claude Code
 
-Place names come from [GeoNames](https://www.geonames.org/) (`cities500`), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The embedding model is [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache-2.0), fetched when the full image is built. The faces are Fraunces, Shadows Into Light and Barlow Condensed (SIL Open Font License).
+Place names come from [GeoNames](https://www.geonames.org/) (`cities500`), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The faces are Gloock, STIX Two Text, Libre Franklin and Grenze Gotisch ([SIL Open Font License](apps/web/public/fonts/LICENSES.md)).

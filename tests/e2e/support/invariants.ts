@@ -206,7 +206,15 @@ export async function watch(page: Page): Promise<Watch> {
       return;
     seen.push(`console: ${text}`);
   });
-  page.on("pageerror", (error) => seen.push(`console: uncaught ${error.message}`));
+  // Where it was thrown is worth more than what was: a build has no names to go by.
+  page.on("pageerror", (error) => {
+    const at =
+      error.stack
+        ?.split("\n")
+        .find((line) => /:\d+:\d+/.test(line))
+        ?.trim() ?? "";
+    seen.push(`console: uncaught ${error.message} ${at}`.trim());
+  });
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (/^https?:$/.test(url.protocol) && !loopback(url)) seen.push(`third-party: ${url.origin}`);

@@ -28,7 +28,6 @@ import {
 import {
   hashPasscode,
   isValidPasscode,
-  safeEqual,
   sha256,
   shapeOf,
   verifyPasscode,
@@ -245,8 +244,6 @@ describe("the passcode", () => {
     expect(await verifyPasscode(hash, "314159")).toBe(true);
     expect(await verifyPasscode(hash, "314158")).toBe(false);
     expect(await verifyPasscode("not a hash", "314159")).toBe(false);
-    expect(safeEqual("abc", "abc")).toBe(true);
-    expect(safeEqual("abc", "abd") || safeEqual("abc", "abcd")).toBe(false);
     expect(sha256("fd_token")).toMatch(/^[0-9a-f]{64}$/);
   });
 });

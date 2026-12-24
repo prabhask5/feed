@@ -16,6 +16,7 @@ export default tseslint.config(
       "tests/test-results/**",
       "tests/playwright-report/**",
       "tests/**/.tmp/**",
+      "tests/board/approved/**",
       "packages/db/src/bundle.generated.ts",
     ],
   },
@@ -45,7 +46,7 @@ export default tseslint.config(
   },
   {
     // Playwright fixtures call a callback named `use` and take `{}` when they need no fixtures.
-    files: ["tests/e2e/**", "tests/support/**"],
+    files: ["tests/e2e/**", "tests/board/**", "tests/support/**"],
     rules: { "react-hooks/rules-of-hooks": "off", "no-empty-pattern": "off" },
   },
 );

@@ -1,5 +1,5 @@
 // Bundles sw/sw.ts into public/sw.js and writes in what it keeps: the shell of every page,
-// every file of the build, the fonts, the page's paper, and (for later) the rest of the art.
+// every file of the build, the workers, the fonts and the icons.
 // Runs after `next build`.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -27,8 +27,6 @@ const statics = files(".next/static", /\.(js|css)$/).map(
 );
 const inPublic = (dir, test) =>
   files(`public/${dir}`, test).map((file) => `/${relative(resolve(web, "public"), file)}`);
-const page = /\/(watercolour-day|black-night)@/;
-const art = inPublic("art", /\.webp$/);
 
 await build({
   entryPoints: [resolve(web, "sw/sw.ts")],
@@ -47,11 +45,7 @@ await build({
       ...inPublic("workers", /\.js$/),
       "/manifest.webmanifest",
       ...inPublic("icons", /\.png$/),
-      ...art.filter((file) => page.test(file)),
     ]),
-    __LATER__: JSON.stringify(art.filter((file) => !page.test(file))),
   },
 });
-console.info(
-  `[sw] ${shells.length} shells, ${statics.length} build files, ${art.length} pieces of art`,
-);
+console.info(`[sw] ${shells.length} shells, ${statics.length} build files`);

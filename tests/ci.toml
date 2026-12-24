@@ -6,24 +6,13 @@ version = 2
 script = "pnpm build"
 files = ["apps/web/.next/standalone"]
 
-# The embedding model (spec 14), checked against the sums in its manifest.
-[build.model]
-fetch = "pnpm model"
-
 # What is generated is what its source makes: the configuration's page, the tokens' CSS.
 [generated]
 run = ["pnpm docs:config", "pnpm tokens"]
 
-[suite.baked-art]
-run = "pnpm bake:check"
-
 [suite.db]
 script = "test:db"
 services = "dev/supabase/docker-compose.yml"
-
-[suite.model]
-script = "test:model"
-needs = "build:model"
 
 [suite.static-shell]
 script = "test:build"
@@ -33,17 +22,16 @@ needs = "build:app"
 run = "pnpm budgets"
 needs = "build:app"
 
-# Every spec in every project of tests/playwright.config.ts. The server under test has the model, as
-# the full image does.
+# Every spec in every project of tests/playwright.config.ts.
 [suite.e2e]
 script = "test:e2e"
-needs = ["build:app", "build:model"]
+needs = "build:app"
 services = "dev/supabase/docker-compose.yml"
 
 # The layers of tests/layers.config.ts. The ones that measure frames and memory say little on a machine
 # that changes from run to run: they run on main and at night, and hold up no pull request.
-[suite.visual]
-script = "test:visual"
+[suite.board]
+script = "test:board"
 needs = "build:app"
 services = "dev/supabase/docker-compose.yml"
 

@@ -14,7 +14,7 @@ const MOVEMENTS = {
   "Yesterday’s paper": "The paper",
   "Night spreads from the moon": "The paper",
   "A paper": "The paper",
-  "The papers": "The papers",
+  "The papers": "Papers",
   "The back page": "The back page",
   "An empty page, then the first thought": "The paper",
 } as const;

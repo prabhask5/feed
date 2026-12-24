@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { SignIn } from "@/components/auth/sign-in";
-import { Shell } from "@/components/ui/shell";
+import { SignIn } from "@/components/edition/sign-in";
 
 export const metadata: Metadata = { title: "Feed — Sign in" };
 
 export default function Page() {
   return (
-    <Shell bare>
+    <main className="stage">
       <SignIn />
-    </Shell>
+    </main>
   );
 }

@@ -2,7 +2,7 @@
 //  - the JavaScript a first visit to `/` downloads, and that of every other page;
 //  - none of it holds code that must load later (the Supabase client, zod);
 //  - the stylesheets and preloaded fonts of each page;
-//  - the baked art and the geocoder data, when they exist.
+//  - the towns of the world, which the device names places from.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -122,8 +122,6 @@ for (const { route, bytes } of styles) {
 }
 
 console.info("Assets precached after launch:");
-const art = kb(dirBytes(resolve(web, "public/art")));
-report(art <= budgets.bakedArtKb, "baked art", art, budgets.bakedArtKb);
 const geo = kb(dirBytes(resolve(web, "public/geo")));
 report(geo <= budgets.geocoderKb, "geocoder data", geo, budgets.geocoderKb);
 

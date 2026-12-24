@@ -7,7 +7,8 @@ import type { Browser, Page } from "@playwright/test";
 import { encodeSketch } from "@feed/ink";
 import { unzip } from "@feed/shared/archive/zip";
 import { fromRoot } from "../support/paths.ts";
-import { ensureSetup, signIn, stack } from "../support/journal.ts";
+import { empty as emptied, open, papers, settingsPage, toSettings } from "../support/app.ts";
+import { ensureSetup, stack } from "../support/journal.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 let db: pg.Client;
@@ -19,9 +20,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   await db.connect();
 });
 const empty = async () => {
-  await db.query(
-    "truncate fd_thoughts, fd_sketches, fd_places, fd_settings, fd_tombstones, fd_applied_ops cascade",
-  );
+  await emptied(db);
   await db.query("delete from fd_prompts where not is_builtin");
 };
 test.beforeEach(empty);
@@ -33,22 +32,15 @@ test.afterAll(async () => {
 const OWNER = "(select id from auth.users where email = 'owner@feed.local')";
 const id = (n: number) => `018f0000-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const fixture = (name: string) => fromRoot(`tests/fixtures/import/${name}`);
-const settings = (page: Page) => page.getByRole("dialog", { name: "Settings" });
-const said = (page: Page) => settings(page).locator(".archive-said");
+const settings = settingsPage;
+const said = (page: Page) => settings(page).locator(".two-lines");
 const preview = (page: Page) =>
   settings(page).getByRole("group", { name: "What would be brought in" });
 
-async function open(page: Page): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem("fd-install-hint", "1"));
-  await signIn(page);
-  await page.goto("/");
-  await expect(page.getByLabel("what’s on your mind")).toBeFocused();
-  await expect(page.locator(".sync-note")).toHaveAttribute("data-state", "ready", {
-    timeout: 30_000,
-  });
-  await page.getByRole("button", { name: "settings" }).click();
-  await expect(settings(page).getByRole("button", { name: "export everything" })).toBeVisible();
-}
+const openArchive = async (page: Page): Promise<void> => {
+  await open(page);
+  await toSettings(page, "Bring in and take out");
+};
 /** A fresh device: nothing of the journal on it. */
 async function another(browser: Browser, page: Page): Promise<Page> {
   const context = await browser.newContext({
@@ -152,12 +144,12 @@ test("an export is one zip of plain files; brought into an empty journal it is t
   const before = await journal();
   expect(before).toHaveLength(4);
 
-  await open(page);
-  await settings(page).getByRole("button", { name: "export everything" }).click();
-  await expect(said(page)).toContainText("4 thoughts and 1 sketch are in the file.", {
+  await openArchive(page);
+  await settings(page).getByRole("button", { name: "Export everything" }).click();
+  await expect(said(page)).toContainText("4 thoughts and 1 drawing are in the file.", {
     timeout: 30_000,
   });
-  const link = said(page).getByRole("link");
+  const link = settings(page).getByRole("link", { name: /^Save/ });
   await expect(link).toHaveAttribute("download", /^feed-\d{4}-\d{2}-\d{2}\.zip$/);
   // Saved as a browser saves it.
   const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
@@ -225,7 +217,7 @@ test("an export is one zip of plain files; brought into an empty journal it is t
   // An empty journal, and a device that has never seen the old one.
   await empty();
   const fresh = await another(browser, page);
-  await open(fresh);
+  await openArchive(fresh);
   await bringIn(fresh, {
     name: "feed-export.zip",
     mimeType: "application/zip",
@@ -236,7 +228,7 @@ test("an export is one zip of plain files; brought into an empty journal it is t
   );
   // Nothing is written before the owner says so.
   expect((await db.query("select count(*)::int as n from fd_thoughts")).rows[0].n).toBe(0);
-  await preview(fresh).getByRole("button", { name: "bring them in" }).click();
+  await preview(fresh).getByRole("button", { name: "Bring them in" }).click();
   await expect(said(fresh)).toHaveText("4 thoughts brought in; 0 were here already.", {
     timeout: 30_000,
   });
@@ -248,7 +240,7 @@ test("an export is one zip of plain files; brought into an empty journal it is t
     mimeType: "application/zip",
     buffer: bytes,
   } as never);
-  await preview(fresh).getByRole("button", { name: "bring them in" }).click();
+  await preview(fresh).getByRole("button", { name: "Bring them in" }).click();
   await expect(said(fresh)).toHaveText("0 thoughts brought in; 4 were here already.");
   await fresh.waitForTimeout(1500);
   expect(await journal()).toEqual(before);
@@ -260,7 +252,7 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   page,
 }) => {
   test.slow();
-  await open(page);
+  await openArchive(page);
   const bodies = async (source: string) =>
     (
       await db.query(
@@ -283,11 +275,11 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   ) => {
     await bringIn(page, files);
     await before?.();
-    await preview(page).getByRole("button", { name: "bring them in" }).click();
+    await preview(page).getByRole("button", { name: "Bring them in" }).click();
     await expect(said(page)).toHaveText(first);
     await bringIn(page, files);
     await before?.();
-    await preview(page).getByRole("button", { name: "bring them in" }).click();
+    await preview(page).getByRole("button", { name: "Bring them in" }).click();
     await expect(said(page)).toHaveText(again);
   };
 
@@ -299,8 +291,8 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   await expect(preview(page).locator("li").first()).toHaveText(
     "The ferry was late, and nobody minded.",
   );
-  // "leave it" brings nothing.
-  await preview(page).getByRole("button", { name: "leave it" }).click();
+  // "Leave it" brings nothing.
+  await preview(page).getByRole("button", { name: "Leave it" }).click();
   await expect(preview(page)).toHaveCount(0);
   await twice(
     fixture("journal.md"),
@@ -321,15 +313,15 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   await expect(preview(page)).toContainText(
     "2 thoughts, from 2020-05-01 to 2020-05-02, read as CSV.",
   );
-  await expect(preview(page).getByLabel("the text")).toHaveValue("1");
+  await expect(preview(page).getByLabel("Which column is the text?")).toHaveValue("1");
   await expect(preview(page).locator("summary")).toHaveText("1 thing could not be read");
   // Mapped wrongly, nothing can be read; mapped back, it can.
-  await preview(page).getByLabel("the date").selectOption("2");
+  await preview(page).getByLabel("Which column is the date?").selectOption("2");
   await expect(preview(page)).toContainText("Nothing in it can be brought in.");
-  await expect(preview(page).getByRole("button", { name: "bring them in" })).toBeDisabled();
-  await preview(page).getByLabel("the date").selectOption("0");
+  await expect(preview(page).getByRole("button", { name: "Bring them in" })).toBeDisabled();
+  await preview(page).getByLabel("Which column is the date?").selectOption("0");
   await expect(preview(page)).toContainText("2 thoughts,");
-  await preview(page).getByRole("button", { name: "leave it" }).click();
+  await preview(page).getByRole("button", { name: "Leave it" }).click();
   await twice(
     fixture("rows.csv"),
     "2 thoughts brought in; 0 were here already.",
@@ -347,7 +339,7 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   await expect(preview(page)).toContainText(
     "2 thoughts, from 2021-08-09 to 2021-08-10, read as Day One.",
   );
-  await preview(page).getByRole("button", { name: "leave it" }).click();
+  await preview(page).getByRole("button", { name: "Leave it" }).click();
   await twice(
     fixture("dayone.json"),
     "2 thoughts brought in; 0 were here already.",
@@ -370,7 +362,7 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   const note = fixture("2022-02-02 shopping.txt");
   expect(readFileSync(note, "utf8")).toContain("milk");
   const asNotes = async () => {
-    const box = preview(page).getByLabel("each file is one thought (notes)");
+    const box = preview(page).getByRole("switch", { name: "One thought in each file" });
     if (!(await box.isChecked())) await box.check();
     await expect(preview(page)).toContainText(
       "1 thought, on 2022-02-02, read as notes, one thought each.",
@@ -387,7 +379,8 @@ test("each kind of file is shown before it is brought in, brought in once, and n
     .toEqual(["Shopping\n\nmilk, and the good bread"]);
 
   // And they are in the journal, on their days.
-  await settings(page).getByRole("button", { name: "close" }).click();
+  await page.goto("/papers");
+  await expect(papers(page).locator(".tile")).toHaveCount(7);
   expect((await db.query("select count(*)::int as n from fd_thoughts")).rows[0].n).toBe(8);
   expect((await db.query("select count(*)::int as n from fd_places")).rows[0].n).toBe(2);
 });

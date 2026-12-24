@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { Setup } from "@/components/auth/setup";
-import { Shell } from "@/components/ui/shell";
+import { Setup } from "@/components/edition/setup";
 
 export const metadata: Metadata = { title: "Feed — Setup" };
 
 export default function Page() {
   return (
-    <Shell bare>
+    <main>
       <Setup />
-    </Shell>
+    </main>
   );
 }

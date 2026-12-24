@@ -1,17 +1,6 @@
 // Serves the production standalone build the way the Docker image does: `node … <port>`.
 import { spawn } from "node:child_process";
-import {
-  copyFileSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, freemem } from "node:os";
 import { dirname, resolve } from "node:path";
 
@@ -31,35 +20,6 @@ if (!existsSync(copied) || readFileSync(copied, "utf8") !== build) {
   writeFileSync(copied, build);
 }
 
-// As in the full image: the embedding runtime's library for this system beside its binding
-// (Next's tracing brings the binding and not the library), and the model, when it has been
-// fetched (`pnpm model`). Without it the server is as the lite image is.
-const runtime = "node_modules/onnxruntime-node/bin/napi-v6";
-const here = `${process.platform}/${process.arch}`;
-const library = resolve(web, runtime, here);
-const traced = resolve(standalone, "../../node_modules/onnxruntime-node", "bin/napi-v6", here);
-const pnpmTraced = resolve(
-  standalone,
-  "../../node_modules/.pnpm",
-  `onnxruntime-node@${JSON.parse(readFileSync(resolve(web, "node_modules/onnxruntime-node/package.json"), "utf8")).version}`,
-  runtime,
-  here,
-);
-// Never over a file that is there: another server (each run starts two) may have it loaded, and
-// a library that is written over while it is in use loses its resolved addresses. That server
-// then ends with a segmentation fault at its next call into it.
-for (const target of [traced, pnpmTraced]) {
-  if (!existsSync(library) || !existsSync(resolve(target, "onnxruntime_binding.node"))) continue;
-  for (const name of readdirSync(library)) {
-    const [from, to] = [resolve(library, name), resolve(target, name)];
-    if (existsSync(to) && statSync(to).size === statSync(from).size) continue;
-    copyFileSync(from, `${to}.${process.pid}`);
-    renameSync(`${to}.${process.pid}`, to);
-  }
-}
-const model = resolve(web, "model");
-const withModel = existsSync(resolve(model, "model_quantized.onnx"));
-
 // How a server ended that stopped by itself, for the tests that then find nobody there
 // (fixtures.ts): in the answer of a failed test it is read, in a log of a thousand lines not.
 const port = process.argv[2] ?? "3100";
@@ -73,7 +33,6 @@ const child = spawn(process.execPath, ["server.js"], {
     ...process.env,
     PORT: port,
     HOSTNAME: "127.0.0.1",
-    ...(withModel && !process.env.FEED_MODEL_DIR ? { FEED_MODEL_DIR: model } : {}),
   },
 });
 let last = "";

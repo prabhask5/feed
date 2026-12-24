@@ -1,11 +1,11 @@
-// Fixes that come after the stamp (spec 10).
+// Fixes that come after a thought was printed (spec 10).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FIX_MAX_AGE_MS, freshFix, LATE_FIX_MS, LateFixes } from "@feed/shared/fix";
 
 beforeEach(() => vi.useFakeTimers({ now: Date.parse("2026-05-03T10:00:00Z") }));
 afterEach(() => vi.useRealTimers());
 
-describe("a fix that comes after the stamp", () => {
+describe("a fix that comes after a thought was printed", () => {
   it("is attached within 30 s, and not after", () => {
     const late = new LateFixes();
     late.stamped("early", Date.now());

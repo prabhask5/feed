@@ -37,7 +37,12 @@ async function lead(): Promise<void> {
   // is back), so a page's word that the network has returned is believed too, when the page
   // said so after this worker last saw the network for itself. A page's word that it has
   // gone is believed until a page, or the worker, sees it again.
-  let [seenAt, pageOnlineAt, pageOffline] = [navigator.onLine ? Date.now() : 0, 0, false];
+  // What the page knew when it made this worker is its name.
+  let [pageOnlineAt, pageOffline] = [
+    self.name === "online" ? Date.now() : 0,
+    self.name === "offline",
+  ];
+  let seenAt = navigator.onLine ? Date.now() : 0;
   const look = () => {
     if (navigator.onLine) seenAt = Date.now();
   };
@@ -47,10 +52,13 @@ async function lead(): Promise<void> {
     if (pageOffline) return false;
     return navigator.onLine || pageOnlineAt > seenAt;
   };
-  const sync = new Sync(store, supabaseTransport(access, net.fetch), { online: isOnline });
-  const kick = () => void sync.kick();
   // Any tab that wrote something, came back to the screen or found the network says so here.
   const tabs = new BroadcastChannel("feed-sync");
+  const sync = new Sync(store, supabaseTransport(access, net.fetch), {
+    online: isOnline,
+    onReach: (reached) => tabs.postMessage({ kind: "reach", reached }),
+  });
+  const kick = () => void sync.kick();
   let hearing: (() => void) | undefined;
   tabs.addEventListener("message", (event: MessageEvent<{ kind: string }>) => {
     if (event.data.kind === "online") {

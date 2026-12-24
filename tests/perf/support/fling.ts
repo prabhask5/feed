@@ -1,5 +1,6 @@
-// A ten-second fling down the feed, measured in the page: what each frame cost, whether the
-// window ever showed paper where the feed should be, the longest task, and what moved.
+// A ten-second fling through the papers, measured in the page: what each frame cost, whether a month
+// was ever in the window without its papers, the longest task, and what moved. And the frames of
+// whatever else is done meanwhile.
 import type { Page } from "@playwright/test";
 
 export interface Fling {
@@ -8,7 +9,7 @@ export interface Fling {
   frames: number;
   p95Ms: number;
   maxMs: number;
-  /** Frames in which the window was not covered by rows, or showed a thought not yet read. */
+  /** Frames in which a month was in the window and its papers were not. */
   blank: number;
   longestTaskMs: number;
   shift: number;
@@ -62,7 +63,7 @@ export async function measureFling(page: Page): Promise<Fling> {
     // browser had stopped giving frames did not answer at all (\`evaluate\` waited out the
     // test's two and a half minutes). A reload is the browser's to do, not the page's.
     await page.reload({ timeout: 30_000 });
-    await page.locator(".day").first().waitFor({ timeout: 30_000 });
+    await page.locator(".papers-sheet .tile").first().waitFor({ timeout: 30_000 });
     await page.waitForTimeout(1500);
   }
 }
@@ -132,25 +133,21 @@ async function measureOnce(page: Page): Promise<Fling & { dead: boolean }> {
           }
         }).observe({ type: "layout-shift" });
         let last = started;
-        const from = scrollY;
+        const scroll = document.querySelector(".papers-sheet [data-scroll]") as HTMLElement;
+        const from = scroll.scrollTop;
         const step = (now: number) => {
           intervals.push(now - last);
           frames.push({ at: now, ms: now - last });
           // A fling: 9,000 pixels a second at first, easing to 2,000.
           const speed = 2000 + 7000 * Math.max(0, 1 - (now - started) / 6000);
-          scrollBy(0, (speed * (now - last)) / 1000);
+          scroll.scrollBy(0, (speed * (now - last)) / 1000);
           last = now;
-          // Blank: paper in the window where the feed should be.
-          const feed = document.querySelector(".days")?.getBoundingClientRect();
-          const shown = document.querySelector(".days-window")?.getBoundingClientRect();
-          const covered =
-            feed && shown && shown.top <= Math.max(0, feed.top) && shown.bottom >= innerHeight;
-          // And no thought in the window still waiting to be read from the device.
-          const waiting = [...document.querySelectorAll(".thought-waiting")].some((el) => {
-            const box = el.getBoundingClientRect();
-            return box.bottom > 0 && box.top < innerHeight;
+          const window = scroll.getBoundingClientRect();
+          const empty = [...scroll.querySelectorAll(".tiles")].some((tiles) => {
+            const box = tiles.getBoundingClientRect();
+            return box.bottom > window.top && box.top < window.bottom && !tiles.firstElementChild;
           });
-          if (!covered || waiting) blank++;
+          if (empty) blank++;
           if (now - started < 10_000) requestAnimationFrame(step);
           else finish(false);
         };
@@ -161,7 +158,7 @@ async function measureOnce(page: Page): Promise<Fling & { dead: boolean }> {
             blank,
             longTasks,
             shift,
-            travelled: scrollY - from,
+            travelled: scroll.scrollTop - from,
             moved,
             dead,
           });
@@ -188,4 +185,39 @@ async function measureOnce(page: Page): Promise<Fling & { dead: boolean }> {
     moved: [...new Set(fling.moved)],
     travelled: Math.round(fling.travelled),
   };
+}
+
+/** The frames that the page makes while something is done. */
+export async function measureFrames(
+  page: Page,
+  work: () => Promise<void>,
+): Promise<{ p95Ms: number; maxMs: number; longestTaskMs: number }> {
+  await page.evaluate(() => {
+    const seen = { gaps: [] as number[], longest: 0, on: true };
+    (window as unknown as { frames: typeof seen }).frames = seen;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) seen.longest = Math.max(seen.longest, entry.duration);
+    }).observe({ type: "longtask" });
+    let last = performance.now();
+    const step = (now: number) => {
+      // Only the frames in which something moves: between them the page is at rest.
+      if (document.getAnimations().some((each) => each.playState === "running"))
+        seen.gaps.push(now - last);
+      last = now;
+      if (seen.on) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  await work();
+  return page.evaluate(() => {
+    const seen = (window as unknown as { frames: { gaps: number[]; longest: number; on: boolean } })
+      .frames;
+    seen.on = false;
+    const gaps = seen.gaps.sort((a, b) => a - b);
+    return {
+      p95Ms: Number((gaps[Math.floor(gaps.length * 0.95)] ?? 0).toFixed(1)),
+      maxMs: Number((gaps.at(-1) ?? 0).toFixed(1)),
+      longestTaskMs: Math.round(seen.longest),
+    };
+  });
 }

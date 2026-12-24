@@ -66,7 +66,8 @@ export function setupState(): SetupState {
 
 // ── the connection ─────────────────────────────────────────────────────────
 export interface Check {
-  id: "url" | "auth" | "rest" | "service";
+  /** `live`: whether changes are told as they happen. Feed works without it, and says so. */
+  id: "url" | "auth" | "rest" | "service" | "live";
   label: string;
   ok: boolean;
   message: string;
@@ -184,8 +185,47 @@ async function probeSupabase(input: {
           message: "The service role key was refused. Copy it again from your Supabase settings.",
         },
   );
+  const live = await answersLive(url, input.anonKey);
+  checks.push({
+    id: "live",
+    label: "Live updates",
+    ok: live,
+    message: live
+      ? "Changes are told as they happen."
+      : "Your Supabase does not tell of changes as they happen. Feed asks every few minutes instead.",
+  });
   return checks;
 }
+
+/** Whether Supabase Realtime lets a channel be joined. */
+function answersLive(url: string, anonKey: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = new WebSocket(
+      `${url.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(anonKey)}&vsn=1.0.0`,
+    );
+    const timer = setTimeout(() => done(false), 5000);
+    const done = (answered: boolean) => {
+      clearTimeout(timer);
+      socket.close();
+      resolve(answered);
+    };
+    socket.onopen = () =>
+      socket.send(
+        JSON.stringify({ topic: "realtime:feed-setup", event: "phx_join", payload: {}, ref: "1" }),
+      );
+    socket.onmessage = (message) => {
+      const { event, payload } = JSON.parse(String(message.data)) as {
+        event?: string;
+        payload?: { status?: string };
+      };
+      if (event === "phx_reply") done(payload?.status === "ok");
+    };
+    socket.onerror = () => done(false);
+  });
+}
+
+/** Everything Feed cannot do without. */
+const passes = (checks: Check[]) => checks.every((check) => check.ok || check.id === "live");
 
 /** Checks the connection and, when every check passes, saves it. Values set by the environment are kept. */
 export async function saveConnection(input: {
@@ -210,7 +250,7 @@ export async function saveConnection(input: {
   const databaseUrl = now.fromEnv.databaseUrl
     ? now.databaseUrl
     : input.database_url || now.databaseUrl;
-  if (databaseUrl && !now.fromEnv.databaseUrl && checks.every((check) => check.ok)) {
+  if (databaseUrl && !now.fromEnv.databaseUrl && passes(checks)) {
     try {
       const pg = await connect(databaseUrl);
       await pg.end().catch(() => {});
@@ -223,7 +263,7 @@ export async function saveConnection(input: {
       });
     }
   }
-  const ok = checks.every((check) => check.ok);
+  const ok = passes(checks);
   if (ok) {
     const stored = readStoredConfig();
     const url = normalizeSupabaseUrl(candidate.url);

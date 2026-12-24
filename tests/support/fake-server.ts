@@ -261,9 +261,10 @@ export class FakeServer {
         );
         const from = before
           ? newest.filter(
+              // (As instants: the same one may be written down in two ways.)
               (t) =>
-                t.written_at < before.written_at ||
-                (t.written_at === before.written_at && t.id < before.id),
+                Date.parse(t.written_at) < Date.parse(before.written_at) ||
+                (Date.parse(t.written_at) === Date.parse(before.written_at) && t.id < before.id),
             )
           : newest;
         const thoughts = from.slice(0, limit).map(wire);

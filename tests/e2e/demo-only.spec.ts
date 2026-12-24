@@ -9,28 +9,28 @@ test.use({ baseURL: DEMO_ONLY_URL });
 for (const path of [
   "/",
   "/setup",
-  "/lock",
+  "/paper/2024-05-06",
   "/settings",
   "/t/0190a0c0-0000-7000-8000-000000000000",
 ]) {
   test(`${path} is the demo`, async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(`${DEMO_ONLY_URL}/demo`);
-    await expect(page.locator(".thought").first()).toBeVisible();
+    await expect(page.locator(".wheel")).toHaveText(/\d/);
   });
 }
 
-test("the design's screens stay: they run on the same invented archive", async ({ page }) => {
-  await page.goto("/design/lock");
-  await expect(page).toHaveURL(`${DEMO_ONLY_URL}/design/lock`);
-  await expect(page.getByRole("button", { name: "4" })).toBeVisible();
+test("the pressroom stays: it is invented too", async ({ page }) => {
+  await page.goto("/design/press");
+  await expect(page).toHaveURL(`${DEMO_ONLY_URL}/design/press`);
+  await expect(page.getByRole("heading", { name: "The press" })).toBeVisible();
 });
 
 test("the demo talks to nothing but its own pages", async ({ page }) => {
   const requests: URL[] = [];
   page.on("request", (request) => requests.push(new URL(request.url())));
   await page.goto("/");
-  await expect(page.locator(".thought").first()).toBeVisible();
+  await expect(page.locator(".wheel")).toHaveText(/\d/);
   await page.waitForLoadState("networkidle");
   expect(requests.length).toBeGreaterThan(0);
   for (const url of requests) {

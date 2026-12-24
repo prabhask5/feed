@@ -66,7 +66,7 @@ function publicUrl(): string | null {
 }
 
 /** The app's origin as the browser sees it, through a reverse proxy or not. */
-export function requestOrigin(req: NextRequest): string {
+function requestOrigin(req: NextRequest): string {
   const configured = publicUrl();
   if (configured) return new URL(configured).origin;
   const proto =

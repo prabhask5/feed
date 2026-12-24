@@ -21,7 +21,7 @@ export interface Thought {
   sketchId: string | null;
   /** The earlier thought this one answers. */
   replyTo: string | null;
-  /** The card of the prompt deck it was written under (spec 13). */
+  /** The card of the prompt deck it was written under, before The Edition (spec 04). */
   promptId?: string | null;
   pinned: boolean;
   source: ThoughtSource;

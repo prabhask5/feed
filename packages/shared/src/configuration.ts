@@ -77,38 +77,13 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
   {
     name: "FEED_WEATHER_URL",
     description:
-      "The Open-Meteo forecast endpoint, asked for the weather of thoughts of the last two days when weather is switched on in the app. It is sent coordinates rounded to a tenth of a degree and a date.",
+      "The Open-Meteo forecast endpoint, asked for the weather of thoughts of the last seven days when weather is switched on in the app. It is sent coordinates rounded to a tenth of a degree and a date.",
     whenUnset: "`https://api.open-meteo.com/v1/forecast`. Nothing is asked while weather is off.",
   },
   {
     name: "FEED_WEATHER_ARCHIVE_URL",
     description: "The Open-Meteo archive endpoint, asked for the weather of older thoughts.",
     whenUnset: "`https://archive-api.open-meteo.com/v1/archive`.",
-  },
-  {
-    name: "FEED_PUSH_CONTACT",
-    description:
-      "Who a push service may write to about this instance's notifications: an `https://` address or a `mailto:`. It is sent to the browser's push service (Apple's, Google's or Mozilla's) with each daily nudge, and is the only thing about the instance that is.",
-    whenUnset:
-      "The address the owner switched nudges on at. Nothing is sent to any push service while nudges are off.",
-  },
-  {
-    name: "FEED_MODEL_DIR",
-    description:
-      "The folder that holds the embedding model meaning reads thoughts with (`model.json` and the files it names).",
-    whenUnset:
-      "Where the full image has it (`/app/model`). The lite image has none, and meaning is then not available.",
-  },
-  {
-    name: "FEED_MEANING_CPU",
-    description:
-      "The share of the time the meaning job may spend working, from above 0 to 1. After each batch it rests for the remainder, so that reading a large archive does not slow the app.",
-    whenUnset: "`0.5`: as long resting as working.",
-  },
-  {
-    name: "FEED_MEANING_THREADS",
-    description: "How many threads the embedding model may use.",
-    whenUnset: "Half the processors, and never fewer than one.",
   },
 ];
 

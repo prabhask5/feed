@@ -1,7 +1,7 @@
 // The sky over a thought (spec 10): the sun's rising and setting against published tables,
 // and the seasons.
 import { describe, expect, it } from "vitest";
-import { afterDark, season, sunDay } from "@feed/shared/sky";
+import { afterDark, sunDay } from "@feed/shared/sky";
 
 const utc = (date: string, time: string) => Date.parse(`${date}T${time}:00Z`);
 /** Published times are to the minute; the equations are good to about one. */
@@ -81,20 +81,5 @@ describe("sunrise and sunset", () => {
     expect(afterDark(utc("2026-06-21", "21:30"), "2026-06-21", ...london)).toBe(true);
     expect(afterDark(utc("2026-12-21", "11:00"), "2026-12-21", 69.6492, 18.9553)).toBe(true);
     expect(afterDark(utc("2026-06-21", "23:30"), "2026-06-21", 69.6492, 18.9553)).toBe(false);
-  });
-});
-
-describe("seasons", () => {
-  it("go by whole months, and are turned about south of the equator", () => {
-    expect(
-      ["2026-01-15", "2026-03-01", "2026-06-30", "2026-09-01", "2026-12-01"].map((d) =>
-        season(d, 48),
-      ),
-    ).toEqual(["winter", "spring", "summer", "autumn", "winter"]);
-    expect(
-      ["2026-01-15", "2026-04-10", "2026-07-04", "2026-10-31"].map((d) => season(d, -34)),
-    ).toEqual(["summer", "autumn", "winter", "spring"]);
-    // With no place, the north's.
-    expect(season("2026-07-04")).toBe("summer");
   });
 });

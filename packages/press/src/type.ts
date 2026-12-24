@@ -1,5 +1,5 @@
 // Small type that changes where it stands: a line set letter by letter, a number that rolls.
-import { headlineSize } from "./headline.ts";
+import { headlineSize } from "@feed/shared/edition/headline";
 import { move, TIMES } from "./motion.ts";
 
 const letterOf = (text: string): HTMLSpanElement => {
@@ -56,3 +56,123 @@ export function fitHeadline(words: HTMLTextAreaElement): void {
   words.style.fontSize = `${size}px`;
   void move(words, [{ transform: `scale(${was / size})` }, { transform: "none" }], TIMES.headline);
 }
+
+/** The double rule is the wire: a pulse of ink runs along it for each thought that is sent. */
+export async function pulse(rule: Element, times = 1): Promise<void> {
+  const ink = document.createElement("i");
+  rule.append(ink);
+  for (let i = 0; i < times; i++)
+    await move(
+      ink,
+      [
+        { transform: "translateX(-120px)" },
+        { transform: `translateX(${rule.clientWidth + 10}px)` },
+      ],
+      TIMES.pulse,
+      "inOut",
+    );
+  ink.remove();
+}
+
+/** A slip of paper comes up from the foot of the page. */
+export const slipIn = (slip: Element): Promise<void> =>
+  move(
+    slip,
+    [{ transform: "translateY(130px) rotate(2deg)" }, { transform: "none" }],
+    TIMES.slip,
+    "snap",
+  );
+
+export const slipOut = (slip: Element): Promise<void> =>
+  move(
+    slip,
+    [
+      { transform: "none", opacity: 1 },
+      { transform: "translateY(90px)", opacity: 0 },
+    ],
+    200,
+    "fall",
+  );
+
+/** A clue is solved: its letters drop into their boxes, one after another, and then its note. */
+export async function solve(letters: readonly Element[], note: Element | null): Promise<void> {
+  await Promise.all([
+    ...letters.map((letter, i) =>
+      move(
+        letter,
+        [
+          { opacity: 0, transform: "rotateX(-90deg) translateY(-8px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        210,
+        "snap",
+        i * 45,
+      ),
+    ),
+    note &&
+      move(
+        note,
+        [
+          { opacity: 0, transform: "translateX(-8px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        240,
+        "out",
+        letters.length * 45,
+      ),
+  ]);
+}
+
+/** Results rise in, one after another. */
+export const riseIn = (lines: readonly Element[]): Promise<unknown> =>
+  Promise.all(
+    lines.slice(0, 8).map((line, i) =>
+      move(
+        line,
+        [
+          { opacity: 0, transform: "translateY(10px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        200,
+        "out",
+        i * 28,
+      ),
+    ),
+  );
+
+const SHAKES = {
+  /** There is nothing to print. */
+  slight: { ms: 260, by: [0, -7, 6, -3, 0] },
+  /** That was not it. */
+  firm: { ms: 340, by: [0, -11, 9, -6, 3, 0] },
+};
+/** No: a shake of the head. */
+export const shake = (thing: Element, how: keyof typeof SHAKES = "slight"): Promise<void> =>
+  move(
+    thing,
+    SHAKES[how].by.map((x) => ({ transform: `translateX(${x}px)` })),
+    SHAKES[how].ms,
+    "steady",
+  );
+
+/** Squares turn away, one after another: the passcode was right. */
+export const turnAway = (squares: readonly Element[]): Promise<unknown> =>
+  Promise.all(
+    squares.map((square, i) =>
+      move(square, [{ transform: "none" }, { transform: "rotateX(90deg)" }], 130, "fall", i * 22),
+    ),
+  );
+
+/** A step has passed: its mark comes down on it. */
+export const stamp = (mark: Element, line: Element): Promise<unknown> =>
+  Promise.all([
+    move(
+      mark,
+      [
+        { transform: "scale(2.4)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      200,
+    ),
+    move(line, [{ transform: "translateX(5px)" }, { transform: "none" }], 200),
+  ]);

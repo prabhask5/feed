@@ -1,16 +1,16 @@
-// The page's side of the drawing engine (spec 09). A sketch's strokes come from the device,
-// or from the server the first time it is looked at on a device that did not draw it; they
-// are read and written in a worker, and what is read is kept for as long as the page is open.
-import type { Drawing, Sketch } from "@feed/ink";
+// Drawings, which thoughts had before The Edition and keep (spec 09). A drawing's strokes come
+// from the device, or from the server the first time it is looked at on a device that did not draw
+// it; they are read in a worker, and what is read is kept for as long as the page is open.
+import type { Drawing } from "@feed/ink";
 import { journal } from "./journal";
 
-type Answer = { id: string; drawing?: Drawing | null; sketch?: Sketch | null; data?: string };
+type Answer = { id: string; drawing: Drawing | null };
 
 let worker: Worker | undefined;
 let asked = 0;
 const waiting = new Map<string, (answer: Answer) => void>();
 
-function ask(message: Record<string, unknown>): Promise<Answer> {
+function draw(data: string): Promise<Answer> {
   if (!worker) {
     worker = new Worker("/workers/ink.js");
     worker.addEventListener("message", (event: MessageEvent<Answer>) => {
@@ -21,15 +21,8 @@ function ask(message: Record<string, unknown>): Promise<Answer> {
   const id = String(++asked);
   return new Promise((resolve) => {
     waiting.set(id, resolve);
-    (worker as Worker).postMessage({ ...message, id });
+    (worker as Worker).postMessage({ id, data });
   });
-}
-
-/** A sketch written down, as it is kept and sent. */
-export async function writeSketch(sketch: Sketch): Promise<string> {
-  const { data } = await ask({ kind: "write", sketch });
-  if (!data) throw new Error("The sketch could not be written down.");
-  return data;
 }
 
 /** The strokes of a sketch this device does not have: asked of the server once, and kept. */
@@ -75,7 +68,7 @@ export function drawingOf(id: string): Promise<Drawing | null> {
   if (!made) {
     made = (async () => {
       const data = await strokesOf(id);
-      return data ? ((await ask({ kind: "draw", data })).drawing ?? null) : null;
+      return data ? (await draw(data)).drawing : null;
     })();
     drawn.set(id, made);
     // One that could not be had is asked for again the next time it is wanted.
@@ -83,10 +76,4 @@ export function drawingOf(id: string): Promise<Drawing | null> {
     if (drawn.size > 300) drawn.delete(drawn.keys().next().value as string);
   }
   return made;
-}
-
-/** A sketch as its strokes, to be watched being drawn again. */
-export async function sketchOf(id: string): Promise<Sketch | null> {
-  const data = await strokesOf(id);
-  return data ? ((await ask({ kind: "strokes", data })).sketch ?? null) : null;
 }

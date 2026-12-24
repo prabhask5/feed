@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { ensureSetup, signIn } from "../support/journal.ts";
+import { field, inStep, open, slip, still, workerReady } from "../support/app.ts";
 import { fromRoot } from "../support/paths.ts";
 import { expect, test } from "./support/fixtures.ts";
 
@@ -23,9 +24,78 @@ test("the page says it is an app: a manifest, icons, launch images, the paper's 
   );
 });
 
-test("after one visit the app opens with no network at all", async ({ page, context }) => {
+test("nothing written or pressed is under an iPhone's insets", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, "a computer has none");
+  // What `env(safe-area-inset-*)` says on an iPhone with an island, before the page is drawn.
+  await page.addInitScript(() => {
+    const style = document.createElement("style");
+    style.textContent = ".press.press { --inset-top: 59px; --inset-bottom: 34px }";
+    new MutationObserver((_, watching) => {
+      if (!document.head) return;
+      document.head.append(style);
+      watching.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  for (const path of ["/demo", "/demo/paper", "/demo/papers", "/demo/back", "/demo/settings"]) {
+    await page.goto(path);
+    await still(page);
+    const found = await page.evaluate(() => {
+      const shown = (element: Element) =>
+        element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      const things = [...document.querySelectorAll(".stage button, .stage h1, .stage h2")];
+      const boxes = things.filter(shown).map((each) => ({
+        words: each.textContent,
+        barred: each.closest(".bar, .write-sheet") !== null,
+        box: each.getBoundingClientRect(),
+      }));
+      return boxes
+        .filter(({ box }) => box.width > 0 && box.bottom > 0 && box.top < innerHeight)
+        .filter(({ box, barred }) => box.top < 59 || (barred && box.bottom > innerHeight - 34))
+        .map(({ words }) => words);
+    });
+    expect(found, path).toEqual([]);
+  }
+});
+
+test("a keyboard over the page leaves the words and the key that prints them in sight", async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, "a computer's keyboard covers nothing");
   await page.goto("/demo");
-  await expect(page.locator(".thought").first()).toBeVisible();
+  await still(page);
+  await field(page).fill("The kettle sounds like rain if you do not look at it.");
+  const top = () => field(page).evaluate((each) => each.getBoundingClientRect().top);
+  const before = await top();
+  // No browser under test has a keyboard to raise. It is played the way a phone tells of one:
+  // less of the page can be seen, and the page itself is as tall as it was.
+  const covered = async (height: number) => {
+    await page.evaluate((left) => {
+      Object.defineProperty(visualViewport!, "height", {
+        value: innerHeight - left,
+        configurable: true,
+      });
+      visualViewport!.dispatchEvent(new Event("resize"));
+    }, height);
+  };
+  await covered(330);
+  const seen = await page.evaluate(() => innerHeight - 330);
+  const key = page.getByRole("button", { name: "Print it" });
+  await expect
+    .poll(
+      async () => ((await key.boundingBox())?.y ?? 0) + ((await key.boundingBox())?.height ?? 0),
+    )
+    .toBeLessThanOrEqual(seen);
+  expect(await top()).toBe(before);
+  await covered(0);
+  await expect.poll(async () => (await key.boundingBox())?.y ?? 0).toBeGreaterThan(seen);
+  expect(await top()).toBe(before);
+});
+
+test("after one visit the app opens with no network at all", async ({ page, context, request }) => {
+  await ensureSetup(request);
+  await signIn(page);
+  await page.goto("/");
+  await inStep(page);
   // The worker registers once the page is at rest, then fetches what it keeps.
   await expect
     .poll(
@@ -38,14 +108,20 @@ test("after one visit the app opens with no network at all", async ({ page, cont
     .toBe("activated");
 
   await context.setOffline(true);
-  await page.reload();
-  await expect(page.getByLabel("what’s on your mind")).toBeFocused();
-  await expect(page.locator(".thought").first()).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
-  // The page is drawn in its own faces, from the device.
-  expect(await page.evaluate(() => document.fonts.check('17px "Fraunces"'))).toBe(true);
-  await page.goto("/design/lock");
-  await expect(page.getByRole("button", { name: "4" })).toBeVisible();
+  // Every address of it is one page, and all of them are here.
+  for (const [path, words] of [
+    ["/", "Print it"],
+    ["/paper", "edition"],
+    ["/papers", "Papers"],
+    ["/back", "The back page"],
+    ["/settings/places", "Closer names"],
+    ["/demo/papers", "Papers"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByText(words).filter({ visible: true }).first(), path).toBeVisible();
+  }
+  // It is set in its own faces, from the device.
+  expect(await page.evaluate(() => document.fonts.check('42px "Gloock"'))).toBe(true);
   await context.setOffline(false);
 });
 
@@ -74,15 +150,16 @@ test("the worker keeps the app's own files and nothing of the API", async ({ pag
   expect(kept.caches).toBe(1);
   expect(kept.paths).toContain("/");
   expect(kept.paths).toContain("/demo");
-  expect(kept.paths).toContain("/workers/feed.js");
+  expect(kept.paths).toContain("/workers/back.js");
   expect(kept.paths.some((path) => path.endsWith(".woff2"))).toBe(true);
-  expect(kept.paths.some((path) => path.includes("watercolour-day"))).toBe(true);
   expect(kept.paths.some((path) => path.startsWith("/api/"))).toBe(false);
 });
 
-test("a new edition waits until the app is closed, says so, and is in place at the next launch", async ({
+test("a new edition waits, says so, and comes in when it is asked for or at the next launch", async ({
   browser,
+  request,
 }) => {
+  await ensureSetup(request);
   // The second build: the same worker, under a new edition's name, put where the server
   // serves it from, as a deployment would.
   const served = fromRoot("apps/web/.next/standalone/apps/web/public/sw.js");
@@ -99,40 +176,61 @@ test("a new edition waits until the app is closed, says so, and is in place at t
         caches: (await caches.keys()).filter((name) => name.startsWith("feed-")).sort(),
       };
     });
+  const deploy = async (page: Page, name: string) => {
+    writeFileSync(served, original.replaceAll(`feed-${build}`, `feed-${build}-${name}`));
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
+    await expect(slip(page)).toContainText("A new edition is ready", { timeout: 30_000 });
+  };
   try {
     const first = await context.newPage();
-    await first.goto("/demo");
-    await expect(first.locator(".thought").first()).toBeVisible();
-    await expect
-      .poll(async () => (await state(first)).active, { timeout: 20_000 })
-      .toBe("activated");
+    await open(first);
+    await workerReady(first);
     // Open under the first edition's worker.
     await first.reload();
-    await expect(first.locator(".thought").first()).toBeVisible();
+    await inStep(first);
     expect(await first.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 
-    writeFileSync(served, original.replaceAll(`feed-${build}`, `feed-${build}-next`));
-    await first.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
-    // Mid-session nothing changes hands: the new edition waits, and a note says it is there.
-    await expect(
-      first.getByText("A fresh edition is ready. It will be here the next time you open Feed."),
-    ).toBeVisible({ timeout: 30_000 });
+    await deploy(first, "second");
+    // While it is written on nothing changes hands, and what is being written is not lost.
+    await field(first).fill("Still the same page.");
+    await first.waitForTimeout(500);
     expect(await state(first)).toEqual({
       active: "activated",
       waiting: "installed",
-      caches: [`feed-${build}`, `feed-${build}-next`],
+      caches: [`feed-${build}`, `feed-${build}-second`],
     });
-    await first.getByLabel("what’s on your mind").fill("Still the same session.");
-    await expect(first.locator(".thought").first()).toBeVisible();
+    await slip(first).getByRole("button", { name: "Open it" }).click();
+    // (A page of WebKit's that was loaded as the worker took over can go on reading its state as
+    // "activating". What counts is that it is in charge, and answers.)
+    await expect
+      .poll(() => state(first).catch(() => null), { timeout: 20_000 })
+      .toEqual({
+        active: expect.stringMatching(/^activat(ed|ing)$/),
+        waiting: null,
+        caches: [`feed-${build}-second`],
+      });
+    expect(
+      await first.evaluate(() =>
+        Promise.race([
+          fetch("/workers/back.js").then((answer) => answer.ok),
+          new Promise((done) => setTimeout(() => done("no answer"), 10_000)),
+        ]),
+      ),
+    ).toBe(true);
+    await expect(field(first)).toHaveValue("Still the same page.");
+    await field(first).fill("");
+    await first.waitForTimeout(500);
 
-    // The app is closed, and opened again: the new edition is in charge and the old one is gone.
+    // Left alone, it is in charge the next time Feed is opened.
+    await inStep(first);
+    await deploy(first, "third");
     await first.close();
     const next = await context.newPage();
-    await next.goto("/demo");
-    await expect(next.locator(".thought").first()).toBeVisible();
+    await next.goto("/");
+    await inStep(next);
     await expect
       .poll(() => state(next), { timeout: 20_000 })
-      .toEqual({ active: "activated", waiting: null, caches: [`feed-${build}-next`] });
+      .toEqual({ active: "activated", waiting: null, caches: [`feed-${build}-third`] });
   } finally {
     writeFileSync(served, original);
     await context.close();

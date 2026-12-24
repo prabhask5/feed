@@ -78,21 +78,6 @@ export function uuidv7(moment = Date.now()): string {
 const newestFirst = (a: ThoughtRow, b: ThoughtRow) =>
   a.written_at === b.written_at ? (a.id < b.id ? 1 : -1) : a.written_at < b.written_at ? 1 : -1;
 
-/** Keeps the list of pinned thoughts in step with a row that was just written. Booleans are not keys, so there is no index of them. */
-export async function notePinned(
-  meta: IDBObjectStore,
-  changes: { id: string; pinned: boolean }[],
-): Promise<void> {
-  if (changes.length === 0) return;
-  const before = ((await request(meta.get("pinned"))) as string[] | undefined) ?? [];
-  const now = new Set(before);
-  for (const { id, pinned } of changes) {
-    if (pinned) now.add(id);
-    else now.delete(id);
-  }
-  if (now.size !== before.length || before.some((id) => !now.has(id))) meta.put([...now], "pinned");
-}
-
 const iso = (value: string | null | undefined): string | null =>
   value ? new Date(value).toISOString() : null;
 
@@ -232,7 +217,7 @@ export class Store {
 
   /**
    * Saves a new thought. Resolves when it is on the device for good. `fromDraft`: it is what
-   * was in the composer, so the draft goes in the same breath: a thought is never both.
+   * was on the blank page, so the draft goes in the same breath: a thought is never both.
    */
   async createThought(
     input: NewThought,
@@ -331,8 +316,6 @@ export class Store {
         const changed = paged({ ...next(row), updated_at: new Date().toISOString() });
         thoughts.put(changed);
         moved = changed.local_date !== row.local_date;
-        if (changed.pinned !== row.pinned)
-          await notePinned(stores[S.meta] as IDBObjectStore, [changed]);
         queue({ op_id: uuidv7(), ...op(row) } as Op, id);
         return changed;
       },
@@ -458,21 +441,6 @@ export class Store {
     );
   }
 
-  /** Adds a card of the owner's own to the deck. */
-  async createPrompt(text: string): Promise<PromptRow> {
-    const words = text.trim();
-    if (!words) throw new Error("A card needs some words.");
-    const prompt: PromptRow = { id: uuidv7(), text: words.slice(0, 300), is_builtin: false };
-    await this.write(async (stores, queue) => {
-      (stores[S.prompts] as IDBObjectStore).put(prompt);
-      queue(
-        { op_id: uuidv7(), kind: "prompt.create", prompt: { id: prompt.id, text: prompt.text } },
-        prompt.id,
-      );
-    }, []);
-    return prompt;
-  }
-
   /** Every earlier version of every thought that this device has kept. */
   allRevisions(): Promise<Revision[]> {
     return transact(
@@ -522,7 +490,6 @@ export class Store {
     await this.write(
       async (stores, queue) => {
         (stores[S.thoughts] as IDBObjectStore).delete(id);
-        await notePinned(stores[S.meta] as IDBObjectStore, [{ id, pinned: false }]);
         queue({ op_id: uuidv7(), kind: "thought.purge", id }, id);
       },
       [id],
@@ -580,34 +547,6 @@ export class Store {
     return transact(this.db, [S.thoughts], "readonly", async (stores) => {
       const index = (stores[S.thoughts] as IDBObjectStore).index("page_at");
       return ((await request(index.getAll(pages(from, to)))) as ThoughtRow[]).sort(newestFirst);
-    });
-  }
-
-  /**
-   * Some of one page's thoughts, newest first: `count` of them from the `from`th. A page is
-   * read by the piece, so that one with thousands of thoughts costs no more than one with three.
-   */
-  slice(date: string, from: number, count: number): Promise<ThoughtRow[]> {
-    return transact(this.db, [S.thoughts], "readonly", (stores) => {
-      const index = (stores[S.thoughts] as IDBObjectStore).index("page_at");
-      return new Promise<ThoughtRow[]>((resolve, reject) => {
-        const found: ThoughtRow[] = [];
-        let skipped = from === 0;
-        // Backwards through the page: the newest first, and of one moment the later id first.
-        const req = index.openCursor(pages(date, date), "prev");
-        req.onerror = () => reject(req.error);
-        req.onsuccess = () => {
-          const cursor = req.result;
-          if (!cursor) return resolve(found);
-          if (!skipped) {
-            skipped = true;
-            return cursor.advance(from);
-          }
-          found.push(cursor.value as ThoughtRow);
-          if (found.length === count) return resolve(found);
-          cursor.continue();
-        };
-      });
     });
   }
 
@@ -714,30 +653,6 @@ export class Store {
     );
   }
 
-  /** The thoughts that answer one thought, oldest first, the trash left out. */
-  repliesTo(id: string): Promise<ThoughtRow[]> {
-    return transact(this.db, [S.thoughts], "readonly", async (stores) =>
-      (
-        (await request(
-          (stores[S.thoughts] as IDBObjectStore).index("reply_to").getAll(id),
-        )) as ThoughtRow[]
-      )
-        .filter((row) => !row.deleted_at)
-        .sort((a, b) => (a.written_at < b.written_at ? -1 : 1)),
-    );
-  }
-
-  /** Every thought that answers another, the trash left out. */
-  replies(): Promise<ThoughtRow[]> {
-    return transact(this.db, [S.thoughts], "readonly", async (stores) =>
-      (
-        (await request(
-          (stores[S.thoughts] as IDBObjectStore).index("reply_to").getAll(),
-        )) as ThoughtRow[]
-      ).filter((row) => !row.deleted_at),
-    );
-  }
-
   /** How many thoughts were written at each of the owner's places, the trash included. */
   placeCounts(): Promise<Map<string, number>> {
     return transact(this.db, [S.thoughts, S.places], "readonly", async (stores) => {
@@ -827,27 +742,42 @@ export class Store {
     });
   }
 
-  /** The pinned thoughts that are not in the trash, newest first. */
-  pinned(): Promise<ThoughtRow[]> {
-    return transact(this.db, [S.thoughts, S.meta], "readonly", async (stores) => {
-      const ids =
-        ((await request((stores[S.meta] as IDBObjectStore).get("pinned"))) as
-          string[] | undefined) ?? [];
-      const rows = await Promise.all(
-        ids.map(
-          (id) =>
-            request((stores[S.thoughts] as IDBObjectStore).get(id)) as Promise<
-              ThoughtRow | undefined
-            >,
-        ),
-      );
-      return rows
-        .filter((row): row is ThoughtRow => row !== undefined && row.pinned && !row.deleted_at)
-        .sort(newestFirst);
-    });
+  /** The nearest day before (-1) or after (1) a date that has a thought, or nothing. */
+  neighbour(date: string, direction: -1 | 1): Promise<string | undefined> {
+    return transact(
+      this.db,
+      [S.thoughts],
+      "readonly",
+      (stores) =>
+        new Promise<string | undefined>((resolve, reject) => {
+          const walk = (stores[S.thoughts] as IDBObjectStore)
+            .index("page_at")
+            .openKeyCursor(
+              direction < 0
+                ? IDBKeyRange.upperBound([date, ""], true)
+                : IDBKeyRange.lowerBound([date, "\uffff"], true),
+              direction < 0 ? "prev" : "next",
+            );
+          walk.onerror = () => reject(walk.error);
+          walk.onsuccess = () => resolve((walk.result?.key as [string, string] | undefined)?.[0]);
+        }),
+    );
   }
 
-  /** What was in the composer when the app was last open: a thought begun and not yet stamped. */
+  /**
+   * Makes a thought the lead of its day, or lets the newest lead again. A day has one lead, so
+   * another thought of that day that led it no longer does.
+   */
+  async lead(id: string, leads: boolean): Promise<void> {
+    const row = await this.get(id);
+    if (!row) return;
+    if (leads)
+      for (const other of await this.day(row.local_date))
+        if (other.pinned && other.id !== id) await this.pinThought(other.id, false);
+    if (row.pinned !== leads) await this.pinThought(id, leads);
+  }
+
+  /** What was on the blank page when the app was last open: a thought begun and not yet printed. */
   draft(): Promise<string> {
     return transact(
       this.db,
@@ -875,16 +805,6 @@ export class Store {
       "readonly",
       (stores) =>
         request((stores[S.sketches] as IDBObjectStore).get(id)) as Promise<SketchRow | undefined>,
-    );
-  }
-
-  /** Keeps a drawing's strokes as they are (`keepSketch` in kept.ts is what a fetch uses). */
-  async saveSketch(sketch: SketchRow): Promise<void> {
-    await transact(
-      this.db,
-      [S.sketches],
-      "readwrite",
-      (stores) => void (stores[S.sketches] as IDBObjectStore).put(sketch),
     );
   }
 
@@ -959,22 +879,38 @@ export class Store {
     );
   }
 
-  /** Puts a refused operation back in the outbox, changed or not, to be sent again. */
-  async retryDeadLetter(n: number, op?: Op): Promise<void> {
-    const target = await transact(this.db, [S.dead, S.outbox], "readwrite", async (stores) => {
-      const dead = stores[S.dead] as IDBObjectStore;
-      const letter = (await request(dead.get(n))) as DeadLetter | undefined;
-      if (!letter) return null;
-      dead.delete(n);
-      // A new name: the server never applied the old one, and must not take this for it.
-      (stores[S.outbox] as IDBObjectStore).add({
-        op: { ...(op ?? letter.op), op_id: uuidv7() },
-        target: letter.target,
-        at: letter.at,
-      });
-      return letter.target;
-    });
-    if (target) this.emit([target]);
+  /**
+   * Sends a thought the server would not take again, with other words. The server never had it,
+   * so this is no edit: it is the thought, as it reads now.
+   */
+  async rewrite(letter: DeadLetter, body: string): Promise<void> {
+    const { op } = letter;
+    if (op.kind !== "thought.create")
+      throw new Error("Only a thought that was refused is rewritten.");
+    await this.write(
+      async (stores, queue) => {
+        const thoughts = stores[S.thoughts] as IDBObjectStore;
+        const row = (await request(thoughts.get(letter.target))) as ThoughtRow | undefined;
+        if (!row) return;
+        thoughts.put(
+          paged({ ...row, body, tags: tagsOf(body), updated_at: new Date().toISOString() }),
+        );
+        queue({ ...op, op_id: uuidv7(), thought: { ...op.thought, body } }, letter.target);
+      },
+      [letter.target],
+    );
+    await this.dropDeadLetter(letter.n);
+  }
+
+  /** Forgets a refused operation: what it was about has been changed since. */
+  async dropDeadLetter(n: number): Promise<void> {
+    await transact(
+      this.db,
+      [S.dead],
+      "readwrite",
+      (stores) => void (stores[S.dead] as IDBObjectStore).delete(n),
+    );
+    this.emit([]);
   }
 
   // ── what the sync engine does ────────────────────────────────────────────
@@ -1079,13 +1015,13 @@ export class Store {
       S.meta,
     ];
     let renamed = false;
+    let chosen = false;
     const changed = await transact(this.db, names, "readwrite", async (stores) => {
       const thoughts = stores[S.thoughts] as IDBObjectStore;
       const pending = (stores[S.outbox] as IDBObjectStore).index("target");
       const ids: string[] = [];
       // A thought that is gone cannot be asked which page it was on: everything is counted again.
       let bulk = false;
-      const pins: { id: string; pinned: boolean }[] = [];
       // Whether this device had no thoughts when its first sync began: asked once, at its first page.
       if (cursor.initial !== undefined && this.emptyAtFirstSync === undefined)
         this.emptyAtFirstSync = (await request(thoughts.count())) === 0;
@@ -1102,15 +1038,9 @@ export class Store {
         if ((await request(pending.count(row.id))) > 0) (stores[S.held] as IDBObjectStore).put(row);
         else {
           thoughts.put(row);
-          pins.push(row);
           ids.push(row.id);
         }
       }
-      await notePinned(
-        stores[S.meta] as IDBObjectStore,
-        pins.filter((row) => row.pinned),
-      );
-      const unpinned = pins.filter((row) => !row.pinned);
       for (const gone of page.tombstones ?? []) {
         const store = gone.table.replace(/^fd_/, "");
         if (store in stores && store !== S.outbox) {
@@ -1132,19 +1062,13 @@ export class Store {
         const have = (await request(sketches.get(row.id))) as SketchRow | undefined;
         sketches.put({ ...have, ...row });
       }
-      for (const row of page.settings ?? [])
-        (stores[S.settings] as IDBObjectStore).put({ ...row, key: "settings" });
+      // What was changed here and is still on its way is newer than what the server sends.
+      if (page.settings?.length && (await request(pending.count("settings"))) === 0) {
+        for (const row of page.settings)
+          (stores[S.settings] as IDBObjectStore).put({ ...row, key: "settings" });
+        chosen = true;
+      }
       const meta = stores[S.meta] as IDBObjectStore;
-      const listed = ((await request(meta.get("pinned"))) as string[] | undefined) ?? [];
-      const gone = new Set([
-        ...unpinned.map((row) => row.id),
-        ...(page.tombstones ?? []).map((t) => t.id),
-      ]);
-      if (listed.some((id) => gone.has(id)))
-        meta.put(
-          listed.filter((id) => !gone.has(id)),
-          "pinned",
-        );
       if (cursor.seq !== undefined) meta.put(cursor.seq, "seq");
       if (cursor.initial) meta.put(cursor.initial, "initial");
       return bulk || ids.length > 200 ? null : ids;
@@ -1152,7 +1076,7 @@ export class Store {
     if (renamed) this.emitPlaces();
     // A few thoughts are named; a page of a first sync is "many".
     if (changed === null || changed.length > 0) this.emit(changed);
-    else if (cursor.initial?.done) this.emit([]);
+    else if (cursor.initial?.done || chosen) this.emit([]);
   }
 
   /** Empties the device: at sign-out, once nothing is left to send or the owner has said to go on. */

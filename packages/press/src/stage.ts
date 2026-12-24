@@ -3,14 +3,31 @@
 // A sheet is an element with `data-view`, directly inside the stage; the stage alone decides
 // which of them is hidden. Beside them is an empty element with `data-air`, where copies of sheets
 // are folded, turned and thrown: what flies is always a copy, and the sheet itself is there,
-// whole, the moment the copy is gone. Inside a sheet these are looked for:
+// whole, the moment the copy is gone.
+//
+// On a wide stage a sheet with `data-always` (the blank page) stays beside whatever is on show,
+// unless that is `data-alone` (the lock).
+// Inside a sheet these are looked for:
 //
 //   data-scroll    the part that scrolls, and in it
 //   data-body      what is printed on it
 //   data-headline  the words that a story carries with it when it opens and closes
-//   data-beside    what is around those words, and is only faded
+//   data-beside    what is around those words, and is only faded: when the story opens, with its
+//                  "fact"s one after another, and what is "there" at once; all of it when it closes
+//   data-story     a story among others, by its id
+//   data-moves     something around the stories that goes along when they make room, by its name
 import { drawingOf, ink } from "./drawing.ts";
-import { hurry, isStill, keepMoving, move, run, TIMES, wait, type Frame } from "./motion.ts";
+import {
+  CURVES,
+  hurry,
+  isStill,
+  keepMoving,
+  move,
+  run,
+  TIMES,
+  wait,
+  type Frame,
+} from "./motion.ts";
 
 /** A place on the stage, from its top left corner. */
 export interface Place {
@@ -20,6 +37,8 @@ export interface Place {
   height: number;
 }
 
+/** From this width the blank page has a place of its own beside the paper. */
+export const WIDE = 900;
 const ROLLER = 34;
 /** How far a sheet behind another draws back. */
 const BEHIND: Frame = { transform: "scale(.95)", opacity: 0.5 };
@@ -56,29 +75,43 @@ interface Copy {
 export class Stage {
   readonly root: HTMLElement;
   readonly #air: HTMLElement;
+  /** A sheet that has been raised, and is not on show yet. */
+  #raised: string | undefined;
+  #on: string;
   #last: Promise<void> = Promise.resolve();
   #leave = () => {};
 
   constructor(root: HTMLElement) {
     this.root = root;
     this.#air = find(root, ":scope > [data-air]");
+    this.#on = find(root, ":scope > [data-view]:not([hidden])").dataset.view as string;
   }
 
   view(name: string): HTMLElement {
     return find(this.root, `:scope > [data-view="${name}"]`);
   }
 
-  /** The name of the sheet on show. */
+  /** Whether the blank page stays beside what is on show. */
+  get wide(): boolean {
+    return this.root.clientWidth >= WIDE;
+  }
+
+  /** The name of the sheet on show: on a wide stage, of the one beside the blank page. */
   get current(): string {
-    return find(this.root, ":scope > [data-view]:not([hidden])").dataset.view as string;
+    return this.#on;
   }
 
   /** Puts a sheet on show at once, with everything on it inked. */
   show(name: string): void {
+    if (this.#raised === name) this.#raised = undefined;
+    const alone = this.view(name).dataset.alone !== undefined;
     for (const sheet of this.root.querySelectorAll<HTMLElement>(":scope > [data-view]")) {
-      sheet.hidden = sheet.dataset.view !== name;
-      sheet.style.visibility = "";
+      if (sheet.dataset.view === this.#raised) continue;
+      const beside = this.wide && !alone && sheet.dataset.always !== undefined;
+      sheet.hidden = sheet.dataset.view !== name && !beside;
+      Object.assign(sheet.style, { visibility: "", transform: "", zIndex: "" });
     }
+    this.#on = name;
     ink(this.view(name));
   }
 
@@ -117,14 +150,24 @@ export class Stage {
 
   // ── Paper ────────────────────────────────────────────────────────────────
 
-  /** A folded paper leaves `from`, comes near and opens downwards. */
+  /**
+   * A folded paper leaves `from`, comes near and opens downwards. Out of a sheet that had the whole
+   * of a wide stage, the blank page comes with it.
+   */
   async unfold(name: string, from: Place): Promise<void> {
     const behind = this.view(this.current);
     const sheet = this.view(name);
-    sheet.hidden = false;
-    ink(sheet);
+    const beside =
+      this.wide && behind.dataset.alone !== undefined
+        ? this.root.querySelector<HTMLElement>(":scope > [data-always]")
+        : null;
+    const opening = beside && beside !== sheet ? [beside, sheet] : [sheet];
+    for (const each of opening) {
+      each.hidden = false;
+      ink(each);
+    }
     await Promise.all([
-      this.#fold(sheet, from, false),
+      ...opening.map((each) => this.#fold(each, from, false)),
       behind === sheet ? undefined : move(behind, [THERE, BEHIND], TIMES.paperOpens, "inOut"),
     ]);
     this.show(name);
@@ -187,6 +230,7 @@ export class Stage {
   async turnTo(name: string, direction: 1 | -1): Promise<void> {
     const from = this.view(this.current);
     const to = this.view(name);
+    if (from === to) return;
     to.hidden = false;
     const inked = direction < 0;
     const drawings = this.#drawings(to);
@@ -218,8 +262,8 @@ export class Stage {
       TIMES.paperTurns,
       "inOut",
     );
-    from.hidden = true;
-    from.style.visibility = to.style.visibility = "";
+    this.show(name);
+    if (!inked) for (const draw of drawings) draw(0);
     turning.remove();
     if (!inked) await Promise.all(drawings.map((draw) => run(draw, TIMES.crossword)));
   }
@@ -255,13 +299,239 @@ export class Stage {
     old.remove();
   }
 
+  /** Another sheet comes in from the side: 1 from the right, going further in; -1 back out. */
+  async slide(name: string, direction: 1 | -1): Promise<void> {
+    const old = this.view(this.current);
+    const sheet = this.view(name);
+    if (old === sheet) return;
+    sheet.hidden = false;
+    ink(sheet);
+    const [over, under] = direction > 0 ? [sheet, old] : [old, sheet];
+    over.style.zIndex = "1";
+    const away: Frame = { transform: "translateX(100%)" };
+    const aside: Frame = { transform: "translateX(-24%)" };
+    const here: Frame = { transform: "none" };
+    await Promise.all([
+      move(over, direction > 0 ? [away, here] : [here, away], TIMES.sheetSlides),
+      move(under, direction > 0 ? [here, aside] : [aside, here], TIMES.sheetSlides),
+    ]);
+    over.style.zIndex = "";
+    this.show(name);
+  }
+
+  /** What is done goes up and away, and the next sheet follows it. */
+  async follow(name: string): Promise<void> {
+    const old = this.view(this.current);
+    const sheet = this.view(name);
+    if (old === sheet) return;
+    sheet.hidden = false;
+    ink(sheet);
+    old.style.zIndex = "1";
+    await Promise.all([
+      move(
+        old,
+        [{ transform: "none" }, { transform: "translateY(-104%)" }],
+        TIMES.follows,
+        "inOut",
+      ),
+      move(
+        sheet,
+        [{ transform: "translateY(60px)" }, { transform: "none" }],
+        TIMES.follows,
+        "inOut",
+      ),
+    ]);
+    this.show(name);
+  }
+
+  /**
+   * One day's paper gives way to another: 1 to the next day, which comes from the right, -1 to
+   * the one before. `from` is how far a finger has already moved it.
+   */
+  async pass(change: () => void, direction: 1 | -1, from = 0): Promise<void> {
+    const sheet = this.view(this.current);
+    const old = this.#copy(sheet).into(this.root, sheet);
+    old.inert = true;
+    this.#scrollAlike(sheet, old);
+    change();
+    find(sheet, "[data-scroll]").scrollTop = 0;
+    ink(sheet);
+    const width = this.place(sheet).width;
+    await Promise.all([
+      move(
+        old,
+        [
+          { transform: `translateX(${from}px)` },
+          { transform: `translateX(${-direction * (width + 24)}px)` },
+        ],
+        TIMES.dayPasses,
+      ),
+      move(
+        sheet,
+        [{ transform: `translateX(${from + direction * (width + 24)}px)` }, { transform: "none" }],
+        TIMES.dayPasses,
+      ),
+    ]);
+    old.remove();
+  }
+
+  /** Stories make room: each goes from where it was to where it is now, and what is new is printed. */
+  async shuffle(name: string, change: () => void): Promise<void> {
+    const sheet = this.view(name);
+    const stories = () => [...sheet.querySelectorAll<HTMLElement>("[data-story]")];
+    // What stands around them goes along, each known by its name.
+    const around = () => [...sheet.querySelectorAll<HTMLElement>("[data-moves]")];
+    // Everything is measured before anything is moved: a long day is laid out once, not once a story.
+    const measured = (parts: HTMLElement[], name: "story" | "moves") =>
+      new Map(parts.map((part) => [part.dataset[name], { part, at: this.place(part) }]));
+    const was = measured(stories(), "story");
+    const stood = measured(around(), "moves");
+    const lead = stories()[0]?.dataset.story;
+    change();
+    const now = measured(stories(), "story");
+    const stands = measured(around(), "moves");
+    const foot = this.root.clientHeight;
+    /** Whether anyone can see something go from one place to the other. */
+    const seen = (...places: Place[]) => places.some((at) => at.y < foot && at.y + at.height > 0);
+    const inking = this.#drawings(sheet).map((draw) =>
+      stories()[0]?.dataset.story === lead ? draw(1) : run(draw, 420, 120),
+    );
+    await Promise.all([
+      ...inking,
+      ...[...stands].map(([name, { part, at }]) => {
+        const before = stood.get(name)?.at;
+        if (!before || Math.abs(before.y - at.y) < 1 || !seen(before, at)) return undefined;
+        return move(
+          part,
+          [{ transform: `translateY(${before.y - at.y}px)` }, { transform: "none" }],
+          TIMES.storiesMove,
+          "inOut",
+        );
+      }),
+      ...[...now].map(([id, { part: story, at }], i) => {
+        const before = was.get(id)?.at;
+        if (!seen(at, ...(before ? [before] : []))) return undefined;
+        if (!before)
+          return move(
+            story,
+            [{ clipPath: NOTHING }, { clipPath: "inset(0px 0px 0px 0px)" }],
+            360,
+            "inOut",
+            260,
+          );
+        if (Math.abs(before.x - at.x) + Math.abs(before.y - at.y) < 1) return undefined;
+        story.style.transformOrigin = "0 0";
+        return move(
+          story,
+          [
+            {
+              transform: `translate(${before.x - at.x}px,${before.y - at.y}px) scale(${Math.min(1.6, before.width / at.width)})`,
+              opacity: 0.9,
+            },
+            THERE,
+          ],
+          TIMES.storiesMove,
+          "inOut",
+          i * 12,
+        );
+      }),
+    ]);
+  }
+
+  /** Thrown away: the sheet tears down the middle, and the page under it closes over the gap. */
+  async tear(name: string, change: () => void): Promise<void> {
+    const sheet = this.view(this.current);
+    const at = this.place(sheet);
+    const half = (outline: string, corner: string) => {
+      const edge = element("torn-edge");
+      const copy = this.#copy(sheet).into(edge);
+      put(copy, { ...at, x: 0, y: 0 });
+      put(edge, at);
+      // The halves are thrown as far as the whole stage is wide, and turn about its corners.
+      const torn = element("torn", edge);
+      torn.style.transformOrigin = corner;
+      edge.style.clipPath = outline;
+      this.#air.append(torn);
+      this.#scrollAlike(sheet, copy);
+      return torn;
+    };
+    const left = half(TORN_LEFT, "0 100%");
+    const right = half(TORN_RIGHT, "100% 100%");
+    this.show(name);
+    const closing = this.shuffle(name, change);
+    await Promise.all([
+      move(
+        left,
+        [
+          { transform: "none" },
+          { transform: "translate(-9px,3px) rotate(-1.5deg)", offset: 0.3 },
+          { transform: "translate(-70%,34%) rotate(-24deg)" },
+        ],
+        TIMES.tear,
+        "fall",
+      ),
+      move(
+        right,
+        [
+          { transform: "none" },
+          { transform: "translate(9px,5px) rotate(1.5deg)", offset: 0.3 },
+          { transform: "translate(70%,40%) rotate(26deg)" },
+        ],
+        TIMES.tear,
+        "fall",
+      ),
+    ]);
+    left.remove();
+    right.remove();
+    await closing;
+  }
+
+  /** What has changed on a sheet is printed over what was there. */
+  async correct(name: string, change: () => void): Promise<void> {
+    change();
+    const sheet = this.view(name);
+    await Promise.all([
+      move(
+        find(sheet, "[data-headline]"),
+        [{ clipPath: NOTHING }, { clipPath: "inset(0px 0px 0px 0px)" }],
+        260,
+        "steady",
+      ),
+      ...[...sheet.querySelectorAll("[data-corrected]")].map((line) =>
+        move(
+          line,
+          [
+            { opacity: 0, transform: "translateY(8px)" },
+            { opacity: 1, transform: "none" },
+          ],
+          240,
+          "out",
+          240,
+        ),
+      ),
+    ]);
+  }
+
+  /**
+   * Has a sheet ready below the foot of the stage. It can be written on from this moment: a phone
+   * brings its keyboard up only for a field that is given the cursor by the press itself.
+   */
+  raise(name: string): void {
+    const sheet = this.view(name);
+    if (!sheet.hidden) return;
+    this.#raised = name;
+    sheet.style.transform = "translateY(102%)";
+    sheet.style.zIndex = "1";
+    sheet.hidden = false;
+  }
+
   /** A blank sheet comes up over whatever is there. */
   async freshSheet(name: string): Promise<void> {
     const old = this.view(this.current);
     const sheet = this.view(name);
     if (old === sheet) return;
-    sheet.hidden = false;
-    sheet.style.zIndex = "1";
+    this.raise(name);
+    sheet.style.transform = "";
     await Promise.all([
       move(
         old,
@@ -287,16 +557,19 @@ export class Stage {
     const headline = find(sheet, "[data-headline]");
     await Promise.all([
       move(old, [THERE, { transform: "scale(.94)", opacity: 0.35 }], TIMES.storyOpens, "inOut"),
-      ...[...sheet.querySelectorAll("[data-beside]")].map((part, i) =>
+      ...[...sheet.querySelectorAll('[data-beside=""]')].map((part) =>
+        move(part, [{ opacity: 0 }, { opacity: 1 }], 200, "out", 240),
+      ),
+      ...[...sheet.querySelectorAll('[data-beside="fact"]')].map((part, i) =>
         move(
           part,
           [
             { opacity: 0, transform: "translateY(16px)" },
             { opacity: 1, transform: "none" },
           ],
-          240,
+          260,
           "out",
-          220 + i * 30,
+          230 + i * 45,
         ),
       ),
       move(
@@ -329,7 +602,11 @@ export class Stage {
           // Gone early, and gone until the sheet is.
           move(
             part,
-            [{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0 }],
+            [
+              { opacity: 1, easing: CURVES.out },
+              { opacity: 0, offset: 110 / TIMES.storyCloses },
+              { opacity: 0 },
+            ],
             TIMES.storyCloses,
             "steady",
           ),
@@ -381,13 +658,20 @@ export class Stage {
     const y = at.y + at.height * 0.39;
     const far = Math.hypot(Math.max(x, stage.width - x), Math.max(y, stage.height - y));
 
-    const copy = this.#copy(sheet);
-    const over = element("over", copy.sheet);
+    // The desk around the sheets changes too: a paper's colours are worked out where its class is.
+    const over = element(`over ${this.root.className.match(/paper-\d/)?.[0] ?? ""}`);
     over.dataset.theme = theme;
     this.#air.append(over);
-    this.#scrollAlike(sheet, copy.sheet);
-    const drawn = sheet.querySelectorAll("canvas");
-    copy.sheet.querySelectorAll("canvas").forEach((canvas, i) => drawingOf(canvas, drawn[i])?.(1));
+    // Every sheet that is seen: on a wide stage there are two.
+    for (const seen of this.root.querySelectorAll<HTMLElement>(
+      ":scope > [data-view]:not([hidden])",
+    )) {
+      const copy = this.#copy(seen).into(over);
+      put(copy, this.place(seen));
+      this.#scrollAlike(seen, copy);
+      const drawn = seen.querySelectorAll("canvas");
+      copy.querySelectorAll("canvas").forEach((canvas, i) => drawingOf(canvas, drawn[i])?.(1));
+    }
     await move(
       over,
       [
@@ -409,9 +693,9 @@ export class Stage {
    * their own shape until `ready`, which changes them for the real ones. A short wait is not
    * shown. In a longer one the page is there in blind type, pressed into the paper without ink,
    * and a dry roller goes over it; when the words are there it takes ink at the top and prints
-   * them. A line can be read as soon as the roller has left it.
+   * them. A line can be read as soon as the roller has left it. `waited`: the short wait is over.
    */
-  async read(name: string, ready: Promise<void>): Promise<void> {
+  async read(name: string, ready: Promise<void>, waited = false): Promise<void> {
     const sheet = this.view(name);
     this.show(name);
     const scroll = find(sheet, "[data-scroll]");
@@ -427,7 +711,7 @@ export class Stage {
     sheet.setAttribute("aria-busy", "true");
     body.style.clipPath = NOTHING;
     try {
-      const soon = isStill() ? await until() : await until(wait(TIMES.unseen));
+      const soon = isStill() ? await until() : !waited && (await until(wait(TIMES.unseen)));
       if (soon) {
         uncover();
         ink(sheet);
@@ -475,11 +759,12 @@ export class Stage {
     const drawings = [...sheet.querySelectorAll("canvas")].map(async (canvas) => {
       const share = Math.max(0, this.place(canvas).y - top) / height;
       const draw = drawingOf(canvas);
-      if (draw) await run(draw, 300, ms * share * 0.9);
+      // A crossword fills from its corner, and takes longer over it than the picture of a day.
+      const inked = canvas.classList.contains("crossword") ? 560 : 300;
+      if (draw) await run(draw, inked, ms * share * 0.9);
     });
     body.style.clipPath = "";
     await Promise.all([
-      ...drawings,
       move(
         blind,
         [
@@ -505,6 +790,10 @@ export class Stage {
         "steady",
       ),
     ]);
+    // The roller has left the page. A large drawing may still be filling.
+    blind.remove();
+    roller.remove();
+    await Promise.all(drawings);
   }
 
   /** The page's own shape in blind type: a bar for each line of small print, drawing and tile. */
@@ -545,8 +834,15 @@ export class Stage {
    * What was just written is inked by the roller and flies into the paper. `taken` is called as
    * soon as a copy has been made, to empty the sheet: the next thought never waits for this one.
    */
-  async printThought(words: HTMLTextAreaElement, into: Element, taken: () => void): Promise<void> {
-    const sheet = this.view(this.current);
+  async printThought(
+    name: string,
+    words: HTMLTextAreaElement,
+    into: Element,
+    /** What gives way a little when it lands. */
+    lands: Element,
+    taken: () => void,
+  ): Promise<void> {
+    const sheet = this.view(name);
     const at = this.place(sheet);
     const box = this.place(words);
     const icon = this.place(into);
@@ -605,8 +901,9 @@ export class Stage {
       );
     }
     flying.remove();
-    await move(
-      into,
+    // What comes next does not wait for this.
+    void move(
+      lands,
       [{ transform: "none" }, { transform: "scale(1.35) rotate(-6deg)" }, { transform: "none" }],
       320,
       "snap",
@@ -631,7 +928,10 @@ export class Stage {
       if (from && from.width > 0) canvas.getContext("2d")?.drawImage(from, 0, 0);
     });
     const typed = sheet.querySelectorAll("textarea");
-    copy.querySelectorAll("textarea").forEach((area, i) => (area.value = typed[i]?.value ?? ""));
+    copy.querySelectorAll("textarea").forEach((area, i) => {
+      area.value = typed[i]?.value ?? "";
+      area.autofocus = false;
+    });
     return {
       sheet: copy,
       into: (parent, before) => {
@@ -651,3 +951,11 @@ export class Stage {
 
 const WHOLE = "inset(0px 0px 0px 0px round 0px)";
 const NOTHING = "inset(0px 0px 100% 0px)";
+
+/** Where a sheet tears: down the middle, unevenly. */
+const TEAR = Array.from({ length: 15 }, (_, i) => {
+  const x = 50 + (i % 2 ? 1 : -1) * (1.5 + ((i * 7) % 5));
+  return `${x}% ${(i / 14) * 100}%`;
+}).join(",");
+const TORN_LEFT = `polygon(0% 0%,${TEAR},0% 100%)`;
+const TORN_RIGHT = `polygon(100% 0%,${TEAR},100% 100%)`;

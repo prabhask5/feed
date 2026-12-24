@@ -6,8 +6,6 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { NUDGE_TEXT } from "@feed/shared/nudge";
-import { BUILTIN_PROMPTS } from "@feed/shared/prompts";
 import { fromRoot } from "../support/paths.ts";
 
 /** Words of getting things done, which a journal of passing thoughts does not use. */
@@ -77,13 +75,13 @@ describe("the copy", () => {
     .filter((file) => file.endsWith(".tsx"));
 
   it("is read from every component and page", () => {
-    expect(files.length).toBeGreaterThan(40);
+    expect(files.length).toBeGreaterThan(20);
     // The reader finds what is there: text, a label, and the strings of a choice.
     const all = files.flatMap((file) => shown(file).map(([, text]) => text));
-    expect(all).toContain("watch it drawn");
+    expect(all).toContain("Make it the lead");
     expect(all).toContain("A name for a new token");
-    expect(all).toContain("find thoughts by meaning");
-    expect(all.length).toBeGreaterThan(400);
+    expect(all).toContain("Nothing happened today. Yet.");
+    expect(all.length).toBeGreaterThan(150);
   });
 
   it("has no exclamation marks and no productivity language, on any screen", () => {
@@ -93,11 +91,6 @@ describe("the copy", () => {
       ),
     );
     expect(found).toEqual([]);
-  });
-
-  it("nor in the prompt deck, nor in the nudge", () => {
-    for (const { text } of BUILTIN_PROMPTS) expect(problems(text), text).toEqual([]);
-    expect(problems(NUDGE_TEXT)).toEqual([]);
   });
 
   it("would catch them", () => {

@@ -1,6 +1,5 @@
 // From a stroke to its shape (spec 09): the outline of a line whose width follows the
-// pressure it was drawn with, as an SVG path. The same outline is filled on the pad's canvas
-// while drawing and drawn as SVG in the feed, so a sketch looks the same in both.
+// pressure it was drawn with, as an SVG path.
 import { getStroke } from "perfect-freehand";
 import { type Aspect, SHEET, type Sketch, type Stroke, type Tool } from "./model.ts";
 
