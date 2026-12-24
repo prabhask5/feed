@@ -9,15 +9,14 @@ import { encodeSketch } from "@feed/ink";
 import { unzip } from "@feed/shared/archive/zip";
 import { ensureSetup, signIn, stack } from "../support/journal.ts";
 import { fromRoot } from "../support/paths.ts";
+import { empty as emptied } from "../support/app.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 let db: pg.Client;
 let program: APIRequestContext;
 const OWNER = "(select id from auth.users where email = 'owner@feed.local')";
 const empty = async () => {
-  await db.query(
-    "truncate fd_thoughts, fd_sketches, fd_places, fd_tombstones, fd_applied_ops cascade",
-  );
+  await emptied(db);
 };
 test.beforeAll(async ({ playwright, baseURL, browser }) => {
   const request = await playwright.request.newContext({ baseURL });

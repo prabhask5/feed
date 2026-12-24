@@ -1,0 +1,129 @@
+/* The pressroom (spec 23): the page at /design/press, around the stage. */
+.press-page {
+  --margin: max(24px, calc(50% - 540px));
+  min-height: 100dvh;
+  padding: calc(var(--inset-top) + 2.5rem) var(--margin) calc(var(--inset-bottom) + 4rem);
+}
+.press-page .stage {
+  position: relative;
+  max-width: 390px;
+  height: min(738px, 86dvh);
+  border-radius: 14px;
+}
+/* ── The page around the stage ───────────────────────────────────────────── */
+.press-page > h1 {
+  font: 52px/56px var(--head);
+}
+.press-page > h2 {
+  margin-top: 56px;
+  font: 34px/40px var(--head);
+}
+.pressroom {
+  display: grid;
+  gap: 28px 44px;
+  margin-top: 24px;
+}
+@media (min-width: 760px) {
+  .pressroom {
+    grid-template-columns: 390px minmax(0, 1fr);
+  }
+}
+/* On a phone the stage is as wide as the phone, as the sheets will be. */
+@media (max-width: 450px) {
+  .press-page .stage {
+    width: 100vw;
+    margin-inline: -24px;
+    border-radius: 0;
+  }
+}
+.motions {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.press .motions h3 {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.press .motions button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 17px;
+}
+.press .motions button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.press .controls .key[aria-pressed="true"] {
+  background: var(--spot);
+  color: var(--on);
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px 12px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.swatch b {
+  font: 22px/28px var(--head);
+}
+.swatch .soft {
+  font-size: 13px;
+}
+.press .swatch .key {
+  height: 44px;
+  margin-top: 10px;
+  font-size: 16px;
+}
+.sizes {
+  display: grid;
+  gap: 18px;
+  max-width: 640px;
+  margin: 14px 0 0;
+}
+.sizes .headline {
+  line-height: 1.1;
+}
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.press .pictures .picture {
+  height: 110px;
+}
+.nothings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.nothings > div {
+  padding: 20px 18px 22px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.press .nothings .headline {
+  font-size: 34px;
+  line-height: 38px;
+}

@@ -1,11 +1,10 @@
 import { type Metadata } from "next";
-import { preload } from "react-dom";
-import { GROUNDS, HEADLINES, SKIES } from "@feed/press";
+import { GROUNDS, SKIES } from "@feed/press";
+import { HEADLINES } from "@feed/shared/edition/headline";
 import { WEEKDAYS } from "@feed/ui-tokens/papers";
 import { Pressroom } from "@/components/press/pressroom";
-import { Nothing, Picture } from "@/components/press/sheets";
-import "@feed/ui-tokens/css/papers.css";
-import "@/components/press/press.css";
+import { Nothing, Picture } from "@/components/edition/drawn";
+import "@/components/press/pressroom.css";
 
 export const metadata: Metadata = { title: "Feed — the press" };
 
@@ -31,13 +30,8 @@ const SAMPLES = [
 
 /** The press (spec 23): every movement, paper, size, picture and empty page of The Edition. */
 export default function Press() {
-  preload("/fonts/gloock-400-normal.woff2", {
-    as: "font",
-    type: "font/woff2",
-    crossOrigin: "anonymous",
-  });
   return (
-    <main className="press paper-0">
+    <main className="press-page paper-0">
       <h1>The press</h1>
       <p className="say">How The Edition looks and moves.</p>
       <h2>Motion</h2>

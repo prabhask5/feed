@@ -5,48 +5,59 @@
 One Next.js (App Router) server in one container, on Node 24. Pages are **static shells**: no thought is ever server-rendered, so every page can be precached by the service worker and opened offline. All data reaches the screen from the local store (spec 06).
 
 ```
-iPhone PWA / browser
-  ├─ UI (React, App Router shells)
-  ├─ packages/local  ── IndexedDB: thoughts, sketches, outbox, search index, settings
+iPhone Home Screen app / browser
+  ├─ components/edition ── the sheets (React), moved by packages/press (no React)
+  ├─ packages/local     ── IndexedDB: thoughts, places, settings, outbox, search index
   │      └─ sync engine (Web Worker) ──► Supabase PostgREST / RPC / Realtime  (direct, RLS)
-  ├─ packages/paper  ── baked art + memoized sketchy geometry
-  └─ packages/ink    ── drawing canvas
+  └─ packages/shared    ── how a day is laid out, search, the back page, time zones
 Next.js server (container)
-  ├─ /api/v1 (auth, setup, import/export, integrations, place refine proxy)
-  ├─ job loop: migrations at boot, place/weather backfill, embeddings, nudges, trash purge
-  └─ /data volume: encrypted config, secret, lockout
-Owner's Supabase (Postgres + PostgREST + Realtime + pgvector)
+  ├─ /api/v1 (setup, sign-in, and the whole journal for other clients)
+  ├─ job loop: migrations at boot, place names, weather, the purge
+  └─ /data volume: encrypted configuration, secret, lockout
+Owner's Supabase (Postgres + PostgREST + Realtime)
 ```
+
+## One page
+
+Every address of the app is answered with the same page (`next.config.ts` rewrites them to `/`), which is the blank page to write on. The browser reads the address (`lib/edition/address.ts`) and puts the sheet it names on show. So a screen is never fetched from the server, a move from one to another is a movement and not a page load, and the server's log never holds a day or a thought's id. The demo is the same page at `/demo` on another store.
 
 ## Threads on the client
 
-- **Main thread**: rendering and input only. It must never parse a sync page, build a search index, compute statistics over the archive, or encode a sketch.
-- **Sync worker** (`packages/local/src/worker.ts`): owns the network side of sync and writes pulled rows into IndexedDB in batches.
-- **Query worker**: runs search, statistics and the explore queries over IndexedDB and the in-memory index, and answers the main thread with small results. A query is cancellable; a new keystroke cancels the old search.
-- Workers live in `apps/web/workers`, are built into `public/workers/` by `apps/web/scripts/build-workers.mjs`, and are started after `load`. They are bundled with esbuild outside Next (Stellar's lesson: WebKit strips the URL fragment Turbopack's worker bootstrap needs).
+The main thread draws and listens, and nothing else. Whatever grows with the journal is done in a worker, each fetched when it is first needed:
+
+| Worker           | What it does                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `sync.worker`    | The network side of sync: sends the outbox, writes what is pulled into IndexedDB (spec 06)   |
+| `search.worker`  | Opens and keeps the search index, and answers each letter (spec 11)                          |
+| `back.worker`    | Counts the days for the papers and a year for the back page; keeps the counts (specs 11, 12) |
+| `lock.worker`    | argon2id, for the lock (spec 05)                                                             |
+| `places.worker`  | The list of places, and the name of a spot (spec 10)                                         |
+| `ink.worker`     | Reads a drawing's strokes into paths (spec 09)                                               |
+| `archive.worker` | Export and import (spec 15)                                                                  |
+| `demo.worker`    | Invents the demo's journal                                                                   |
+
+They live in `apps/web/workers` and are bundled with esbuild outside Next by `apps/web/scripts/build-workers.mjs` into `public/workers/` (WebKit strips the URL fragment Turbopack's own worker loader needs).
 
 ## Server jobs
 
-One loop started from `instrumentation.ts`, every 5 s, each job idempotent and resumable:
+One loop started from `instrumentation.ts`, each job idempotent and resumable:
 
-| Job     | What it does                                                                                      | Spec |
-| ------- | ------------------------------------------------------------------------------------------------- | ---- |
-| migrate | applies embedded migrations at boot (retried, never throws)                                       | 04   |
-| place   | refines places for thoughts that have coordinates but only a city-level name, if refinement is on | 10   |
-| weather | fills weather for thoughts with coordinates and none yet (live or historical), if weather is on   | 10   |
-| meaning | embeds new or edited thoughts, if meaning is on                                                   | 14   |
-| nudge   | sends the day's nudge push at its random time, if nudges are on                                   | 13   |
-| purge   | hard-deletes thoughts in the trash for more than 30 days                                          | 08   |
+| Job     | What it does                                                          | Spec |
+| ------- | --------------------------------------------------------------------- | ---- |
+| migrate | Applies the embedded migrations at boot (tried again, never throws)   | 04   |
+| place   | Neighbourhood names for the places a device named, if that is on      | 10   |
+| weather | The weather for thoughts with coordinates and none yet, if that is on | 10   |
+| purge   | Deletes for good what was thrown away more than thirty days ago       | 07   |
 
 ## Configuration
 
 Stellar's model: the setup wizard writes `config.json` (AES-256-GCM, key from `APP_SECRET`, generated into `/data/secret` when not set). Environment variables override the wizard: `APP_SECRET`, `PUBLIC_APP_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `RESET_PASSCODE`, `FEED_DEMO_ONLY` (spec 18), and `FEED_DATA_DIR` for running outside the container. A saved configuration that cannot be decrypted (another `APP_SECRET`) is reported by the health check as `config: failing` and explained by the setup page.
 
-The wizard has three steps. **Connect**: the Supabase URL and its two keys are checked one by one (the address answers, each key is the key it should be and is accepted) and saved only when every check passes. **Database**: migrations run over the Postgres connection string when there is one, otherwise through the pg-meta endpoint a self-hosted Supabase offers the service role; with neither, the wizard offers the SQL to paste and checks that it was run. The same happens at every start, beside the server starting, so an update needs no step from the owner. **Passcode** (spec 05). The full table is generated into `docs/configuration.md` from one source.
+Setting up goes by three things (spec 18 has the sheets). **Connect**: the Supabase URL and its two keys are checked one by one (the address answers, each key is the key it should be and is accepted) and saved only when every check passes. **Database**: migrations run over the Postgres connection string when there is one, otherwise through the pg-meta endpoint a self-hosted Supabase offers the service role; with neither, it offers the SQL to paste and checks that it was run. The same happens at every start, beside the server starting, so an update needs no step from the owner. **Passcode** (spec 05). The full table is generated into `docs/configuration.md` from one source.
 
 ## Acceptance criteria
 
 - [x] Every page is a static shell: a test builds the app and asserts no page's HTML contains thought text from the seed. (`tests/build/static-shell.test.ts`)
-- [x] A long-task observer in the e2e suite fails any test in which the main thread runs a task over 50 ms once the page has loaded: during scroll, typing, search or navigation (spec 17). (`tests/e2e/support/invariants.ts`; `tests/e2e/invariants.spec.ts` "a long task fails")
-- [x] Each server job is idempotent: running it twice over the same state changes nothing the second time (db tests per job). (migrations: `tests/db/migrations.test.ts` "running them again changes nothing"; the purge: `tests/db/sync.test.ts` (a second run finds nothing); place and weather: `tests/db/jobs.test.ts` "…once"; the nudge: `tests/db/jobs.test.ts`, `tests/unit/nudge.test.ts`; meaning and the constellation: `tests/db/meaning.test.ts`, `tests/unit/meaning-job.test.ts`)
+- [x] A long-task observer in the e2e suite fails any test in which the main thread runs a task over 50 ms once the page has loaded: while reading, typing, searching or moving between sheets (spec 17). (`tests/e2e/support/invariants.ts`; `tests/e2e/invariants.spec.ts` "a long task fails")
+- [x] Each server job is idempotent: running it twice over the same state changes nothing the second time (db tests per job). (migrations: `tests/db/migrations.test.ts` "running them again changes nothing"; the purge: `tests/db/sync.test.ts` (a second run finds nothing); place and weather: `tests/db/jobs.test.ts`)
 - [x] `docs/configuration.md` matches the configuration source (unit test). (`tests/unit/configuration.test.ts`)

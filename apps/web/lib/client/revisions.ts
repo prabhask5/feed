@@ -1,4 +1,4 @@
-// The earlier versions of a thought (spec 08). They are on the server; a device fetches them
+// The earlier versions of a thought (spec 07). They are on the server; a device fetches them
 // when they are looked at and keeps them, since a version never changes.
 import type { Revision } from "@feed/local";
 import { journal } from "./journal";

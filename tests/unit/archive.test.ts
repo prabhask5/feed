@@ -1,14 +1,11 @@
 // The journal as files, and files as a journal (spec 15): what an export holds, and what
 // each kind of file an import reads becomes.
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   dayPage,
   EXPORT_FORMAT,
   exportFiles,
   type ExportThought,
-  SKETCH_INKS,
-  SKETCH_PAPER,
   sketchSvg,
 } from "@feed/shared/archive/export";
 import {
@@ -108,12 +105,7 @@ describe("an export", () => {
     expect(dayPage("2026-03-14", [])).toBe("# 14 March 2026\n");
   });
 
-  it("draws a sketch as a file any program opens, in the inks of the design", () => {
-    const tokens = JSON.parse(
-      readFileSync(new URL("../../packages/ui-tokens/tokens.json", import.meta.url), "utf8"),
-    ) as { color: Record<string, { day: string }> };
-    expect(SKETCH_INKS).toEqual([0, 1, 2, 3, 4].map((ink) => tokens.color[`sketch-${ink}`]!.day));
-    expect(SKETCH_PAPER).toBe(tokens.color.paper!.day);
+  it("draws a sketch as a file any program opens, in its own inks", () => {
     expect(
       sketchSvg({
         width: 1000,

@@ -26,34 +26,35 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 /** Signs out as the app does: from the page, so that the browser itself drops the cookie. */
 const signOut = (page: Page) =>
   page.evaluate(async () => (await fetch("/api/v1/auth/signout", { method: "POST" })).json());
+/** The keys rest until the screen knows what kind of passcode it is asking for. */
+const awake = (page: Page) => expect(page.locator(".keys")).not.toHaveAttribute("data-resting");
 const type = async (page: Page, digits: string) => {
   for (const digit of digits) await page.getByRole("button", { name: digit, exact: true }).click();
 };
 
-test("the passcode opens the sketchbook, and the page never holds the refresh token", async ({
+test("the passcode opens Feed, and the page never holds the refresh token", async ({
   page,
   context,
 }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/signin$/);
-  const dots = page.locator(".lock-dots");
-  await expect(dots).toHaveAccessibleName("no of six digits entered");
-  // The keys rest until the screen knows what kind of passcode it is asking for.
-  await expect(page.getByRole("button", { name: "1", exact: true })).toBeEnabled();
+  const dots = page.locator(".slots");
+  await expect(dots).toHaveAccessibleName("0 of 6 digits");
+  await awake(page);
 
   await type(page, "000000");
   await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toHaveText(
-    "That passcode didn't work. Try again.",
+    "Not that one.",
   );
-  await expect(dots).toHaveAccessibleName("no of six digits entered");
+  await expect(dots).toHaveAccessibleName("0 of 6 digits");
 
   await type(page, PASSCODE.slice(0, 3));
-  await expect(dots).toHaveAccessibleName("three of six digits entered");
+  await expect(dots).toHaveAccessibleName("3 of 6 digits");
   await page.getByRole("button", { name: "Delete" }).click();
-  await expect(dots).toHaveAccessibleName("two of six digits entered");
+  await expect(dots).toHaveAccessibleName("2 of 6 digits");
   await type(page, PASSCODE.slice(2));
   await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
-  await expect(page.getByLabel("what’s on your mind")).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Your thought" })).toBeFocused();
 
   const cookie = (await context.cookies()).find((c) => c.name === "fd-auth");
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
@@ -65,17 +66,16 @@ test("the passcode opens the sketchbook, and the page never holds the refresh to
 });
 
 test("a page asked for before signing in is where signing in leads", async ({ page, context }) => {
-  // (Not `/?text=…`: that is the composer being handed words, and tidies its own address.)
-  await page.goto("/search?q=thought");
-  await expect(page).toHaveURL(/\/signin\?next=%2Fsearch%3Fq%3Dthought$/);
-  await expect(page.getByRole("button", { name: "1", exact: true })).toBeEnabled();
+  await page.goto("/paper/2024-05-06");
+  await expect(page).toHaveURL(/\/signin\?next=%2Fpaper%2F2024-05-06$/);
+  await awake(page);
   await page.keyboard.type(PASSCODE);
-  await expect(page).toHaveURL(/\/search\?q=thought$/);
+  await expect(page).toHaveURL(/\/paper\/2024-05-06$/);
   // Nowhere but this app: an address on another site is not followed.
   expect(await signOut(page)).toEqual({ ok: true });
   const again = await context.newPage();
   await again.goto("/signin?next=//elsewhere.example.com/");
-  await expect(again.getByRole("button", { name: "1", exact: true })).toBeEnabled();
+  await awake(again);
   await again.keyboard.type(PASSCODE);
   await expect(again).toHaveURL(/127\.0\.0\.1:\d+\/$/);
 });
@@ -105,12 +105,12 @@ test("five wrong passcodes lock sign-in for everyone, and the lock is kept on di
 
   // The screen says how long, and counts down.
   await page.goto("/signin");
-  await expect(page.getByRole("button", { name: "1", exact: true })).toBeEnabled();
+  await awake(page);
   await page.keyboard.type(PASSCODE);
   await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toHaveText(
-    /^Too many attempts\. Try again in \d+ seconds\.$/,
+    /^Too many tries\. Again in \d+ seconds\.$/,
   );
-  await expect(page.getByRole("button", { name: "1", exact: true })).toBeDisabled();
+  await expect(page.locator(".keys")).toHaveAttribute("data-resting", "true");
 
   // When the wait is over the passcode works, and the count starts again.
   clearLockout();
@@ -153,7 +153,7 @@ test("signing out ends the session at once, and leads back to the passcode", asy
     page.request.get("/api/v1/devices", { headers: bearer(session.access_token) });
   expect((await devices()).status()).toBe(200);
   await page.goto("/");
-  await expect(page.getByLabel("what’s on your mind")).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Your thought" })).toBeFocused();
 
   expect(await signOut(page)).toEqual({ ok: true });
   expect((await context.cookies()).some((cookie) => cookie.name === "fd-auth")).toBe(false);
@@ -382,7 +382,7 @@ test("the passcode can be changed, to a phrase too, and the sign-in screen asks 
     const fresh = await context.newPage();
     await fresh.goto("/signin");
     await expect(fresh.getByRole("button", { name: "4", exact: true })).toHaveCount(0);
-    await fresh.getByLabel("your passcode").fill(phrase);
+    await fresh.getByLabel("Your passcode").fill(phrase);
     await fresh.getByRole("button", { name: "Open" }).click();
     await expect(fresh).toHaveURL(/127\.0\.0\.1:\d+\/$/);
     await context.close();
@@ -460,8 +460,8 @@ test("the policy and the other headers are on every answer", async ({ page, requ
   for (const path of [
     "/signin",
     "/api/v1/health",
-    "/fonts/fraunces-400-normal.woff2",
-    "/art/manifest.json",
+    "/fonts/gloock-400-normal.woff2",
+    "/icons/icon-192.png",
     "/sw.js",
   ]) {
     const headers = (await request.get(path)).headers();
@@ -472,7 +472,7 @@ test("the policy and the other headers are on every answer", async ({ page, requ
   }
   // And a page lives within it: nothing it does is refused by the policy.
   await page.goto("/demo");
-  await expect(page.locator(".thought").first()).toBeVisible();
+  await expect(page.locator(".wheel")).toHaveText(/\d/);
 });
 
 test("the API describes itself, route for route", async ({ request }) => {

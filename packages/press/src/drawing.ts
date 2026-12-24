@@ -5,20 +5,42 @@ import { type Draw } from "./motion.ts";
 
 type Maker = (canvas: HTMLCanvasElement) => Draw;
 const makers = new WeakMap<HTMLCanvasElement, Maker>();
+/** What each canvas has all of on it: at which size, and in which colours. */
+const whole = new WeakMap<HTMLCanvasElement, string>();
+const lookOf = (canvas: HTMLCanvasElement): string =>
+  [
+    canvas.clientWidth,
+    canvas.clientHeight,
+    colourOf(canvas, "ink"),
+    colourOf(canvas, "paper"),
+  ].join();
 
 /** Says how a canvas is drawn. Its size and colours are read when a drawing starts. */
 export function drawsWith(canvas: HTMLCanvasElement, make: Maker): void {
   makers.set(canvas, make);
+  whole.delete(canvas);
 }
 
 /** A drawing of the canvas as it now is, or nothing for one that is hidden or unknown. */
 export function drawingOf(canvas: HTMLCanvasElement, like = canvas): Draw | undefined {
-  return canvas.clientWidth > 0 ? makers.get(like)?.(canvas) : undefined;
+  const draw = canvas.clientWidth > 0 ? makers.get(like)?.(canvas) : undefined;
+  if (!draw) return undefined;
+  whole.delete(canvas);
+  return (progress) => {
+    draw(progress);
+    if (progress === 1) whole.set(canvas, lookOf(canvas));
+    else whole.delete(canvas);
+  };
+}
+
+/** Draws all of a canvas, unless all of it is there as it should be. */
+export function inkWhole(canvas: HTMLCanvasElement): void {
+  if (canvas.clientWidth > 0 && whole.get(canvas) !== lookOf(canvas)) drawingOf(canvas)?.(1);
 }
 
 /** Inks every canvas in `root`, all at once. */
 export function ink(root: Element): void {
-  for (const canvas of root.querySelectorAll("canvas")) drawingOf(canvas)?.(1);
+  for (const canvas of root.querySelectorAll("canvas")) inkWhole(canvas);
 }
 
 /** Two pixels to a point: finer than that, a dot of a halftone looks the same. */

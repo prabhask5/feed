@@ -1,10 +1,11 @@
 // One movement, one drawing that runs, and the pace they all share.
 
 /** The four curves. `snap` goes a little past and comes back; `fall` is let go of. */
-const CURVES = {
+export const CURVES = {
   out: "cubic-bezier(.2,.8,.2,1)",
   inOut: "cubic-bezier(.6,0,.2,1)",
   snap: "cubic-bezier(.3,1.5,.5,1)",
+  fall: "cubic-bezier(.5,0,.9,.4)",
   steady: "linear",
 } as const;
 export type Curve = keyof typeof CURVES;
@@ -22,6 +23,15 @@ export const TIMES = {
   crossword: 520,
   under: 480,
   freshSheet: 380,
+  sheetSlides: 360,
+  dayPasses: 340,
+  follows: 460,
+  tear: 560,
+  storiesMove: 460,
+  slip: 380,
+  /** The rotary press lets a paper go this often, and it falls for this long. */
+  pressBeats: 260,
+  paperFalls: 300,
   pagePrinted: 480,
   night: 620,
   pulse: 460,
@@ -30,7 +40,14 @@ export const TIMES = {
 } as const;
 
 /** The only properties that ever move: the ones a browser can move without laying out the page. */
-export type Frame = { transform?: string; opacity?: number; clipPath?: string; offset?: number };
+export type Frame = {
+  transform?: string;
+  opacity?: number;
+  clipPath?: string;
+  offset?: number;
+  /** The curve from here to the next one, where it is not the movement's own. */
+  easing?: string;
+};
 
 let pace = 1;
 /** 1 is real time; 5 is five times slower. For looking closely, in the pressroom. */

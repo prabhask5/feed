@@ -2,12 +2,17 @@
 // a picture follows from its thought, and only what a browser can move cheaply is ever moved.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { compose, GROUNDS, headlineSize, type Scene, SKIES, splitThought } from "@feed/press";
-import { contrast } from "@feed/ui-tokens";
-import { blend, paperOf, renderPapers, WEEKDAYS } from "@feed/ui-tokens/papers";
+import { compose, GROUNDS, type Scene, SKIES } from "@feed/press";
+import { headlineSize, splitThought } from "@feed/shared/edition/headline";
+import { blend, contrast, paperOf, renderPapers, WEEKDAYS } from "@feed/ui-tokens/papers";
 import { fromRoot } from "../support/paths.ts";
 
 describe("the papers", () => {
+  it("measures contrast as WCAG does", () => {
+    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
+    expect(contrast("#777777", "#ffffff")).toBeCloseTo(4.48, 1);
+  });
+
   it("css/papers.css is generated from papers.json", () => {
     expect(
       readFileSync(fromRoot("packages/ui-tokens/css/papers.css"), "utf8"),
@@ -119,9 +124,15 @@ describe("what moves", () => {
     .join("\n");
 
   it("goes through one place, whose frames can only hold what is cheap to move", () => {
-    expect(source.match(/\.animate\(/g)).toHaveLength(2);
-    expect(source).toContain(
-      "export type Frame = { transform?: string; opacity?: number; clipPath?: string; offset?: number };",
-    );
+    // One movement, what goes on until it is told to stop, and the two that turn in the rotary press.
+    expect(source.match(/\.animate\(/g)).toHaveLength(4);
+    const frame = /export type Frame = \{([^}]*)\}/.exec(source)?.[1] ?? "";
+    expect([...frame.matchAll(/^\s*(\w+)\?:/gm)].map((field) => field[1])).toEqual([
+      "transform",
+      "opacity",
+      "clipPath",
+      "offset",
+      "easing",
+    ]);
   });
 });

@@ -4,7 +4,7 @@ Feed takes a thought from any program that can make a web request. On an iPhone 
 
 ## 1. Make a token
 
-In Feed, open **settings**, and under **Other programs** give a token a name ("my Shortcut") and press **make a token**. The token (it begins `fd_`) is shown once: copy it. You can revoke it there at any time, and the Shortcut stops working at once.
+In Feed, open **Settings**, then **Write from anywhere**. Under **Tokens**, give one a name ("My Shortcut") and press **Make a token**. It begins `fd_` and is shown once: copy it. **Stop it**, there, ends it at once, and the Shortcut with it. The page has the steps below too, with your own address already in them.
 
 ## 2. Make the Shortcut
 
@@ -26,7 +26,11 @@ In the Shortcuts app, make a new Shortcut named **Feed thought** (its name is wh
      | `lat`    | Number | the _Latitude_ of step 2 (only if you kept step 2)  |
      | `lng`    | Number | the _Longitude_ of step 2 (only if you kept step 2) |
 
-That is all of it. The thought is stamped with the moment the request arrives, and is on your other devices the next time they sync (within a quarter of a minute while the app is open).
+That is all of it. To have it on the Action button, choose the Shortcut under Settings → Action Button on the iPhone. The thought has the moment the request arrives, and is on your other devices the next time they sync (within a quarter of a minute while the app is open).
+
+## From a link
+
+`https://feed.example.com/new?text=The%20ferry%20was%20late` opens Feed with those words already on the page, to be printed or gone on with. Anything that opens an address can use it.
 
 ## What the request is
 
@@ -44,4 +48,4 @@ The answer is `201` with the thought. Other fields the route takes: `written_at`
 
 ## Checked, and not
 
-The request above is what `tests/e2e/shortcut.spec.ts` sends, with a token made in Settings as in step 1, and the thought is then seen in the app. The Shortcut itself (its actions as named here, Siri's dictation, the location permission) has not been run on an iPhone by the test suite: that is the owner's to do, and what is found belongs in `CLAUDE.md` §5.
+The request above is what `tests/e2e/shortcut.spec.ts` sends, with a token made in Settings as in step 1, and the thought is then seen in the app. The Shortcut itself (its actions as named here, Siri's dictation, the location permission) has not been run on an iPhone by the test suite: that is the owner's to do, and what is found belongs in `ARCHITECTURE.md` § Outside programs.

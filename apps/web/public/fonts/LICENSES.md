@@ -6,9 +6,6 @@ The files in this directory are subsets of open typefaces, taken from the Fontso
 
 | File | Typeface | Licence |
 | --- | --- | --- |
-| `fraunces-400-normal.woff2` | Fraunces | SIL Open Font License 1.1 |
-| `shadows-into-light-400-normal.woff2` | Shadows Into Light | SIL Open Font License 1.1 |
-| `barlow-condensed-500-normal.woff2` | Barlow Condensed | SIL Open Font License 1.1 |
 | `gloock-400-normal.woff2` | Gloock | SIL Open Font License 1.1 |
 | `stix-two-text-400-normal.woff2` | STIX Two Text | SIL Open Font License 1.1 |
 | `libre-franklin-wght-normal.woff2` | Libre Franklin | SIL Open Font License 1.1 |

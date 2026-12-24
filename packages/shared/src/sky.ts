@@ -69,16 +69,3 @@ export function afterDark(moment: number, date: string, lat: number, lng: number
   if (day.kind !== "day") return day.kind === "down";
   return moment < day.sunrise || moment > day.sunset;
 }
-
-export type Season = "spring" | "summer" | "autumn" | "winter";
-const NORTH: Season[] = ["winter", "spring", "summer", "autumn"];
-
-/**
- * The season of a calendar day at a latitude, by whole months (March to May is the north's
- * spring), turned about for the south. With no place, the north's.
- */
-export function season(date: string, lat: number | null = null): Season {
-  const month = Number(date.slice(5, 7));
-  const quarter = Math.floor((month % 12) / 3);
-  return NORTH[(quarter + (lat !== null && lat < 0 ? 2 : 0)) % 4] as Season;
-}

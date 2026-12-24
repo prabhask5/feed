@@ -1,28 +1,19 @@
 // Two invented weeks of thoughts, for the pressroom.
-import { type Ground, type Sky, type Square } from "@feed/press";
+import { type BackPage } from "@feed/shared/edition/back-page";
+import { type Entry, newestFirst } from "@feed/shared/edition/paper";
 import { rng } from "@feed/shared/rng";
+import { type WeatherKind } from "@feed/shared/weather";
+import { type Month, type Told } from "@/lib/edition/read";
 
-export interface Story {
-  id: string;
-  /** `YYYY-MM-DD`. */
-  day: string;
-  hour: number;
-  minute: number;
-  where: string;
-  ground: Ground;
-  sky: Sky;
-  text: string;
-}
+const PLACES = { home: "Home", train: "Train", out: "Out", work: "Work", bakery: "Bakery" };
 
-const PLACES = {
-  home: ["at home", "roofs"],
-  train: ["on the train", "train"],
-  out: ["out", "trees"],
-  work: ["at work", "towers"],
-  bakery: ["at the bakery", "shop"],
-} as const satisfies Record<string, readonly [string, Ground]>;
-
-const WRITTEN: [day: string, time: string, place: keyof typeof PLACES, sky: Sky, text: string][] = [
+const WRITTEN: [
+  day: string,
+  time: string,
+  place: keyof typeof PLACES,
+  sky: WeatherKind,
+  text: string,
+][] = [
   ["2026-12-08", "0:59", "home", "cloud", "Gloves are socks that went to college."],
   [
     "2026-12-08",
@@ -157,36 +148,101 @@ const WRITTEN: [day: string, time: string, place: keyof typeof PLACES, sky: Sky,
 
 export const TODAY = "2026-12-23";
 
-const story = ([day, time, place, sky, text]: (typeof WRITTEN)[number], i: number): Story => {
+const entry = ([day, time, place, weather, body]: (typeof WRITTEN)[number], i: number): Entry => {
   const [hour, minute] = time.split(":").map(Number) as [number, number];
-  const [where, ground] = PLACES[place];
-  return { id: `s${i}`, day, hour, minute, where, ground, sky, text };
+  return {
+    id: `s${i}`,
+    body,
+    day,
+    minutes: hour * 60 + minute,
+    writtenAt: Date.parse(`${day}T00:00Z`) + (hour * 60 + minute) * 60_000,
+    place: PLACES[place],
+    weather,
+    leads: false,
+    sketch: null,
+  };
 };
 
-export const STORIES: Story[] = WRITTEN.map(story);
+export const ENTRIES: Entry[] = WRITTEN.map(entry);
 
 /** A thought written now. */
-export const written = (text: string): Story =>
-  story([TODAY, "23:02", "home", "clear", text], STORIES.length);
+export const written = (text: string): Entry =>
+  entry([TODAY, "23:02", "home", "clear", text], ENTRIES.length);
 
 /** The thoughts of a day, the newest first. */
-export const onDay = (day: string, from = STORIES): Story[] =>
-  from.filter((s) => s.day === day).sort((a, b) => b.hour * 60 + b.minute - a.hour * 60 - a.minute);
+export const onDay = (day: string, from = ENTRIES): Entry[] =>
+  from.filter((each) => each.day === day).sort(newestFirst);
 
-/** What a page is laid out with until its words have been read: a usual day, and no words. */
-export const GUESS: Story[] = [58, 66, 40, 70, 46].map((letters, i) => ({
-  ...story([TODAY, `${20 - i * 3}:30`, "home", "clear", "nnnn ".repeat(letters / 5).trim()], i),
-  id: `guess-${i}`,
-}));
+/** A story as it is read from the device. */
+export const told = (of: Entry): Told => ({
+  entry: of,
+  revisions: [],
+  row: {
+    id: of.id,
+    body: of.body,
+    sketch_id: null,
+    written_at: new Date(of.writtenAt).toISOString(),
+    tz: "UTC",
+    local_date: of.day,
+    lat: null,
+    lng: null,
+    accuracy_m: null,
+    place_id: null,
+    weather: null,
+    reply_to: null,
+    prompt_id: null,
+    map_x: null,
+    map_y: null,
+    pinned: false,
+    source: "app",
+    revision: 1,
+    tags: [],
+    created_at: "",
+    updated_at: "",
+    deleted_at: null,
+    edit_conflict: false,
+    seq: 1,
+  },
+});
+
+/** The month's papers, the newest first, and what leads each. */
+export function months(from: Entry[]): Month[] {
+  const days = [...new Set(from.map((each) => each.day))].sort().reverse();
+  if (days.length === 0) return [];
+  return [
+    {
+      month: "2026-12",
+      count: from.length,
+      days: days.map((day) => ({ day, count: onDay(day, from).length })),
+    },
+  ];
+}
+export const leadsOf = (from: Entry[]): Map<string, string> =>
+  new Map(from.map((each) => [each.day, onDay(each.day, from)[0]?.body ?? ""]));
 
 /** The year up to today, a square a day; about two days in three have a thought in them. */
 const chance = rng(2026);
-export const YEAR: Square[] = Array.from({ length: 357 }, (_, day) =>
-  day === 356 ? "today" : chance.chance(0.64) ? "written" : "quiet",
+const squares: BackPage["squares"] = Array.from({ length: 357 }, (_, day) =>
+  day === 356 || chance.chance(0.64) ? "written" : "quiet",
 );
-
-export const CLUES = [
-  ["Your busiest day of the week", "Wednesday", "77 of 406"],
-  ["The hour your head is loudest", "Eleven", "51 came after 11 pm"],
-  ["Where most of it happens", "Home", ""],
-] as const;
+export const YEAR: BackPage = {
+  year: 2026,
+  thoughts: 406,
+  squares,
+  written: squares.filter((square) => square === "written").length,
+  clues: [
+    {
+      kind: "weekday",
+      clue: "Your busiest day of the week",
+      answer: "WEDNESDAY",
+      note: "77 of 406",
+    },
+    {
+      kind: "hour",
+      clue: "The hour your head is loudest",
+      answer: "ELEVEN",
+      note: "51 came after 11 pm",
+    },
+    { kind: "place", clue: "Where most of it happens", answer: "HOME", note: "204 of 406" },
+  ],
+};

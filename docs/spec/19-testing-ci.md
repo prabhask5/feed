@@ -1,40 +1,51 @@
 # 19 — Testing and CI
 
-All tests live in `tests/` (CI fails on a test file anywhere else), found by glob, as in Stellar.
+All tests live in `tests/` (CI fails on a test file anywhere else), found by glob.
 
 ## Layers
 
-| Layer           | Tool                              | Covers                                                                                                                                                                                                 |
-| --------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tests/unit`    | Vitest                            | `packages/shared`, `packages/local` (with fake-indexeddb), `packages/paper` (determinism, geometry), `packages/ink` (encoding, outline), search, stats, geocoder, sky maths                            |
-| `tests/build`   | Vitest                            | Assertions over the output of `pnpm build`: every page is a static shell                                                                                                                               |
-| `tests/db`      | Vitest + the local Supabase stack | Migrations, RLS, RPCs, `seq` ordering under concurrency, jobs, TS ↔ SQL parity                                                                                                                         |
-| `tests/e2e`     | Playwright                        | Every feature, against the standalone build and the local stack; projects: WebKit iPhone (primary), Chromium iPhone (real touch), Chromium desktop, Firefox desktop, WebKit iPad (Pencil-like pointer) |
-| `tests/visual`  | Playwright screenshots            | The baselines of spec 03: fixed demo seed, frozen clock, fonts loaded, both themes, phone and desktop                                                                                                  |
-| `tests/perf`    | Playwright traces + worker timers | The budgets of spec 17, on the large seed                                                                                                                                                              |
-| `tests/offline` | Playwright                        | The e2e suite's offline-capable specs re-run with the network off after one online launch                                                                                                              |
-| `tests/image`   | Shell + Docker                    | A built image run the way a host runs it: not root, healthy, `/data` kept across a restart, demo-only mode                                                                                             |
+| Layer           | Tool                              | Covers                                                                                                                                                                                 |
+| --------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit`    | Vitest                            | The shared logic (how a day is laid out, the back page, search, time zones, the sky, import and export), the device's store and sync (with fake-indexeddb), papers, pictures and type  |
+| `tests/build`   | Vitest                            | What `pnpm build` made: the page is a static shell, with nothing written in it                                                                                                         |
+| `tests/db`      | Vitest + the local Supabase stack | Migrations, also from the version before; row level security; operations; `seq` under concurrency; jobs; TypeScript and SQL agreeing                                                   |
+| `tests/e2e`     | Playwright                        | Every feature, against the standalone build and the local stack, in WebKit on an iPhone (the primary one), Chromium on an iPhone, Chromium and Firefox on a desktop, WebKit on an iPad |
+| `tests/board`   | Playwright                        | The app beside its approved design: every screen and every movement                                                                                                                    |
+| `tests/perf`    | Playwright, Chromium              | The budgets of spec 17                                                                                                                                                                 |
+| `tests/soak`    | Playwright, Chromium              | Twenty minutes of use in one page                                                                                                                                                      |
+| `tests/offline` | Playwright, WebKit                | The whole app with no signal, after one launch with it                                                                                                                                 |
+| `image.toml`    | Docker, by standards              | The image run the way a host runs it (`tests/image.toml`)                                                                                                                              |
 
-Every e2e test ends with the screen-wide invariants (no console errors, no long task over 50 ms after the page has loaded, no request to a third-party origin, no layout shift, axe clean), checked by the `page` fixture of `tests/e2e/support/fixtures.ts` on whatever is on screen when the test ends. Long tasks and layout shifts are measured with the Long Tasks and Layout Instability APIs, which only Chromium implements, so the Chromium projects check all five and the WebKit and Firefox projects check the other three. A layout shift is excused only by a real input event in the half second before it; the browser's own `hadRecentInput` flag is not used, because device emulation sets it on every navigation. A third party is any host that is not loopback. The API refusing a caller (400, 401, 403, 423, 429 from `/api/v1/`) is an answer the page shows, not a console error, though Chromium logs it as one; a 5xx, a missing file, or a refusal from anywhere else still fails the test. Two more messages are the network's doing and not the app's, and are let through: a request that fails while the test has the network switched off (or in the moment it changes), and WebKit's words for a request to the Supabase that was cut off by the page being reloaded. Each test calls from an address of its own (`X-Forwarded-For`), because the API's limits are per address and per minute. The layers that need thoughts on a server (the journal's time to cursor and the first sync of a large archive in `tests/perf`, both in the `sync` layer, the journal with the network off in `tests/offline`) use the same journal instance, so the layers stage starts the stack too. The device's side of sync is also tested without a database, against a server in memory that keeps the real one's rules (`tests/support/fake-server.ts`); the SQL tests hold the real one to them. The journal instance keeps its configuration in `tests/.tmp/journal`, which the specs empty and set up again against the local stack (`tests/support/journal.ts`). Traces are recorded only on a retry: the recorder runs inside the page and breaks the long-task invariant by itself.
+## The app beside its design
 
-## Seed archives
+The Edition was designed as a working prototype, which the owner approved. It is in `tests/board/approved` and is never edited. `tests/board` opens it and the app side by side in the same browser, at the same moment, with the same thoughts, and compares what they draw:
 
-The generator lives in `packages/shared/src/seed/` (it also runs in the browser, for the demo) and `tests/support/seed.ts` is its command line (`pnpm dev:seed`). It makes invented archives from a seed and a last day: `small` (2 years, ~1,500 thoughts), `demo` (10 years, ~12,000 thoughts, written to look good) for the demo and baselines, `large` (40 years, 200,000 thoughts, several time zones, DST, places across the world, 5% sketches, replies, edits) for performance. Text comes from a curated invented corpus and templated variety, never from real people's writing. The same generator powers demo mode.
+- **Screens** (`screens.spec.ts`): each screen in each state it was drawn in, by day and by night, and a paper of each day of the week. At most one picture element in two hundred may differ.
+- **Movements** (`motions.spec.ts`): both pages run on a clock of the test's own (`support/clock.ts`). The same thing is pressed in both, the clock is moved a step at a time, and every frame is compared. At most one in a hundred may differ in any frame. A movement that is allowed more says why beside its number.
 
-An archive is a pure function of its specification, and so is each of its days: `generateDay(spec, date)` returns one page without building the rest, which is how the demo opens a ten-year archive without a long task. The invented life is lived in three homes in turn (Portland, Edinburgh, Kyoto), with trips elsewhere, so the archive crosses time zones and clock changes.
+Because both are drawn by the same browser on the same machine, nothing but the app can make them differ, and there are no pictures to keep. Where the app differs on purpose, what differs is made the same in the approved copy by the test, in a line that says why.
 
-## Visual baselines
+**Changing the look** means changing the approved copy: it is a design change, shown in the pull request, and needs the owner's approval.
 
-`tests/visual/screens.spec.ts` photographs every screen by day and by night, on a phone (WebKit) and a desktop (Chromium), and compares each with its baseline in `tests/visual/baselines/`. Baselines are drawn on Linux, where CI compares them: a failed `visual` suite leaves the screens as it drew them in the run's artifacts (`standards-job-visual`), and the baseline of a new or changed screen is taken from there and committed with the change (the steps are in `docs/development.md`).
+## Invariants
+
+Every e2e test ends by checking whatever is on screen (`tests/e2e/support/invariants.ts`): no error in the console, no request to a third party, no accessibility violation (axe), and, in Chromium, the only one that can tell, no task over 50 ms after the page has loaded and no layout shift. A shift is excused only by a real input event in the half second before it. The API refusing a caller (400, 401, 403, 423, 429) is an answer the page shows and not an error; so is a request that fails while the test has the network off, or that is cut off by the page being left. Traces are recorded only on a retry: the recorder runs inside the page and makes long tasks of its own.
+
+Each test calls from an address of its own (`X-Forwarded-For`), because the API's limits are by address. The journal's configuration is in `tests/.tmp/journal`, which the specs empty and set up again (`tests/support/journal.ts`). The device's side of sync is also tested without a database, against a server in memory that keeps the real one's rules (`tests/support/fake-server.ts`); the SQL tests hold the real one to them.
+
+## Invented journals
+
+The generator is in `packages/shared/src/seed/` (it also makes the demo) and `tests/support/seed.ts` is its command line (`pnpm dev:seed`): `small` (2 years, about 1,500 thoughts), `demo` (10 years, about 12,000), `large` (40 years, 200,000 thoughts, several time zones and clock changes, drawings, replies, edits). The words are invented, never real people's writing. A journal is a pure function of its specification, and so is each of its days (`generateDay`), which is how the demo opens on today without making ten years first. The invented life is lived in three homes in turn, with trips between.
 
 ## CI
 
-CI is [prabhask5/standards](https://github.com/prabhask5/standards), called by `.github/workflows/ci.yml` on pull requests, pushes to `main` and every night. It finds the unit tests, format, lint, types, unused code, links, hygiene and the images from the code; `tests/ci.toml` declares the rest: `db`, `model`, `static-shell`, `bundle-size`, `e2e` (every project of the Playwright config), `visual`, `offline`, `baked-art`, what is generated, and `perf`, `sync-perf` and `soak`, which run on `main` and at night because what they measure depends on the machine. A test file no suite runs fails the build, and **`ci / required`** is the only check the ruleset needs. A test that fails runs once more by itself; one that then passes is reported as flaky. `.githooks/pre-push` runs `standards check` before a push.
+CI is [prabhask5/standards](https://github.com/prabhask5/standards), called by `.github/workflows/ci.yml` on pull requests, on pushes to `main` and every night. It finds the unit tests, format, lint, types, unused code, links, hygiene and the image by itself; `tests/ci.toml` declares the rest. `perf`, `sync-perf` and `soak` run on `main` and at night, because what they measure depends on the machine. A test file no suite runs fails the build, and **`ci / required`** is the only check the ruleset needs. A test that fails runs once more by itself; one that then passes is reported as flaky. `.githooks/pre-push` runs `standards check` before a push.
 
-Never make CI green by weakening a test, a baseline or a budget.
+Never make CI green by weakening a test, the comparison with the design, or a budget.
 
 ## Acceptance criteria
 
-- [x] Every layer above exists and runs in CI; `ci / required` aggregates them. (`tests/ci.toml`; standards fails a test file no suite runs)
-- [x] Seeds are deterministic (same seed, identical archive) and the large seed meets its shape (counts, zones, DST, sketch share) (unit). (`tests/unit/seed.test.ts`)
-- [x] The invariants run after every e2e test (a meta-test that a deliberately bad page fails each invariant). (`tests/e2e/invariants.spec.ts`)
+- [x] Every layer above exists and runs in CI; `ci / required` holds them together. (`tests/ci.toml`; standards fails a test file no suite runs)
+- [x] Every screen and movement is compared with the approved design, on a phone and a computer. (`tests/board/screens.spec.ts`, `tests/board/motions.spec.ts`)
+- [x] Invented journals are deterministic, and the large one has the shape it should. (`tests/unit/seed.test.ts`)
+- [x] The invariants run after every e2e test, and a bad page fails each of them. (`tests/e2e/invariants.spec.ts`)

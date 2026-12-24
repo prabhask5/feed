@@ -80,10 +80,11 @@ test("RESET_PASSCODE clears the passcode at start; choosing a new one signs ever
   await expect(page).toHaveURL(/\/setup$/);
   await expect(page.getByRole("heading", { name: "Choose a passcode" })).toBeVisible();
 
-  await page.getByLabel("Passcode").fill(PASSCODE);
-  await page.getByLabel("Once more").fill(PASSCODE);
-  await page.getByRole("button", { name: "Keep it" }).click();
-  await expect(page).toHaveURL(/\/signin$/);
+  await page.getByLabel("Passcode", { exact: true }).fill(PASSCODE);
+  await page.getByRole("button", { name: "Set it" }).click();
+  await expect(page.getByRole("heading", { name: "Two small things" })).toBeVisible({
+    timeout: 20_000,
+  });
 
   // The session from before the reset is over, on the token and on the cookie.
   expect(
@@ -93,9 +94,8 @@ test("RESET_PASSCODE clears the passcode at start; choosing a new one signs ever
       })
     ).status(),
   ).toBe(401);
-  expect((await page.request.get("/api/v1/auth/session")).status()).toBe(401);
-  // The new passcode opens it, with one device: this one.
-  const after = await signIn(page);
+  // The new passcode opened it, with one device: this one.
+  const after = await (await page.request.get("/api/v1/auth/session")).json();
   const devices = await (
     await page.request.get("/api/v1/devices", {
       headers: { Authorization: `Bearer ${after.access_token}` },

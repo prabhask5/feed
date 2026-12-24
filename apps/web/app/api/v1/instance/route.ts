@@ -1,8 +1,6 @@
 import type { Instance } from "@feed/shared/api";
 import { getConfig } from "@/lib/server/config";
 import { api, json } from "@/lib/server/http";
-import { modelAt } from "@/lib/server/meaning/embed";
-import { vapidKeys } from "@/lib/server/push";
 import { setupState } from "@/lib/server/setup";
 import { VERSION } from "@/lib/server/version";
 
@@ -31,8 +29,6 @@ export const GET = api(() => {
     passcode: done ? state.passcode : null,
     supabase_url: done ? (config?.supabaseUrl ?? null) : null,
     anon_key: done ? (config?.supabaseAnonKey ?? null) : null,
-    features: { meaning: modelAt() !== null, push: true },
-    vapid_public_key: done ? vapidKeys().publicKey : null,
     limits: {
       thought_characters: 20_000,
       ops_per_push: 100,

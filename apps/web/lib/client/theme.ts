@@ -1,4 +1,4 @@
-// The owner's theme (spec 03): as the system has it, or always day, or always night. It is a
+// The owner's theme (spec 05): as the system has it, or always day, or always night. It is a
 // setting of the journal, and so goes to every device; each device also keeps it in
 // localStorage, where a script reads it before the first paint, so that a page opened at
 // night is never day for a frame.

@@ -1,0 +1,156 @@
+"use client";
+
+// Settings (spec 23): one list, and a page of its own for what needs more than a switch.
+import { memo, useEffect, useState } from "react";
+import type { Device } from "@feed/shared/api";
+import { weekday } from "@feed/shared/edition/words";
+import { DEFAULT_AFTER_S, updateLock } from "@/lib/client/lock";
+import { asOwner } from "@/lib/client/owner";
+import type { SettingsPage } from "@/lib/edition/address";
+import { Icon, Sheet, TextKey } from "./parts";
+import { PlaceSwitch, Row, Switch, useSettings, WeatherSwitch } from "./rows";
+import { PAGES } from "./settings/pages";
+
+const AFTER: Record<number, string> = {
+  0: "at once",
+  60: "after a minute away",
+  300: "after five minutes away",
+  3600: "after an hour away",
+};
+
+/** "This phone and one computer", or how many there are. */
+function devicesInWords(devices: Device[]): string {
+  const others = devices.filter((device) => !device.current).length;
+  return others === 0
+    ? "Only this one"
+    : `This one and ${others === 1 ? "one other" : `${others} others`}`;
+}
+
+export const SettingsSheet = memo(function SettingsSheet({
+  today,
+  night,
+  demo,
+  onNight,
+  onClose,
+  onPage,
+}: {
+  today: string;
+  night: boolean;
+  /** The demo has no server and nobody to sign out. */
+  demo: boolean;
+  onNight: (night: boolean) => void;
+  onClose: () => void;
+  onPage: (page: SettingsPage) => void;
+}) {
+  const [settings, change] = useSettings();
+  const [devices, setDevices] = useState<Device[]>();
+  useEffect(() => {
+    if (demo) return;
+    let wanted = true;
+    void asOwner("/devices").then(async (answer) => {
+      if (!answer?.ok) return;
+      const { devices: found } = (await answer.json()) as { devices: Device[] };
+      if (wanted) setDevices(found);
+    });
+    return () => {
+      wanted = false;
+    };
+  }, [demo]);
+  const after = settings?.lock_after_s;
+  return (
+    <Sheet name="settings" label="Settings" paper={weekday(today)}>
+      <div className="top">
+        <TextKey onClick={onClose}>
+          <Icon name="back" />
+          Papers
+        </TextKey>
+      </div>
+      <h2 className="title">Settings</h2>
+      <Switch
+        name="Night edition"
+        about="Dark paper. Follows your phone unless you change it."
+        on={night}
+        onSwitch={onNight}
+      />
+      <PlaceSwitch />
+      <WeatherSwitch />
+      {!demo && (
+        <Switch
+          name="Lock"
+          about={`Asks for your passcode ${AFTER[after ?? DEFAULT_AFTER_S] ?? AFTER[DEFAULT_AFTER_S]}.`}
+          on={settings && after !== null}
+          onSwitch={(on) => {
+            const lock_after_s = on ? DEFAULT_AFTER_S : null;
+            updateLock({ after: lock_after_s });
+            void change({ lock_after_s });
+          }}
+        />
+      )}
+      {!demo && (
+        <>
+          <Row
+            name="Devices"
+            about={devices ? devicesInWords(devices) : "Where you are signed in"}
+            onPress={() => onPage("devices")}
+          />
+          <Row
+            name="Write from anywhere"
+            about="Shortcut, Action button and API tokens"
+            onPress={() => onPage("write-from-anywhere")}
+          />
+        </>
+      )}
+      <Row
+        name="Bring in and take out"
+        about="Export everything as plain files"
+        onPress={() => onPage("bring-in-and-take-out")}
+      />
+      <Row name="Thrown away" about="Kept for thirty days" onPress={() => onPage("thrown-away")} />
+      <Row name="Places" about="Your own names for them" onPress={() => onPage("places")} />
+      {!demo && (
+        <Row
+          name="Passcode"
+          about="Change it, and how soon it is asked for"
+          onPress={() => onPage("passcode")}
+        />
+      )}
+      <p className="note">
+        Place names are from <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.
+      </p>
+    </Sheet>
+  );
+});
+
+const TITLES: Record<SettingsPage, string> = {
+  devices: "Devices",
+  "write-from-anywhere": "Write from anywhere",
+  "bring-in-and-take-out": "Bring in and take out",
+  "thrown-away": "Thrown away",
+  places: "Places",
+  passcode: "Passcode",
+};
+
+/** One of the pages behind the settings. */
+export function SettingsPageSheet({
+  page,
+  today,
+  onClose,
+}: {
+  page: SettingsPage;
+  today: string;
+  onClose: () => void;
+}) {
+  const Page = PAGES[page];
+  return (
+    <Sheet name="page" label={TITLES[page]} paper={weekday(today)}>
+      <div className="top">
+        <TextKey onClick={onClose}>
+          <Icon name="back" />
+          Settings
+        </TextKey>
+      </div>
+      <h2 className="title">{TITLES[page]}</h2>
+      <Page key={page} />
+    </Sheet>
+  );
+}

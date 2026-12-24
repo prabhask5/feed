@@ -5,11 +5,12 @@ import { JOURNAL_URL } from "./playwright.config.ts";
 const here = import.meta.dirname;
 /** These layers have a server of their own, which nobody sets up. */
 const serve = `node ${path.join(here, "e2e/support/serve-standalone.mjs")}`;
-const LAYERS_URL = `http://127.0.0.1:${Number(new URL(JOURNAL_URL).port) + 5}`;
+/** Where nobody has set Feed up yet. */
+export const LAYERS_URL = `http://127.0.0.1:${Number(new URL(JOURNAL_URL).port) + 5}`;
 
 /**
- * The Playwright layers beside the e2e suite: visual baselines, performance traces and the
- * offline run. Each is one project over its own directory, against the production build.
+ * The Playwright layers beside the e2e suite: the app beside its design, performance traces and
+ * the offline run. Each is one project over its own directory, against the production build.
  */
 export default defineConfig({
   outputDir: path.join(here, "test-results"),
@@ -18,18 +19,18 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: [["list"]],
   use: { baseURL: LAYERS_URL },
-  snapshotPathTemplate: path.join(here, "visual/baselines/{arg}-{projectName}{ext}"),
   projects: [
-    // The baselines are made on Linux, where CI compares them; WebKit there paints at 1×.
+    // Both are drawn by the same browser, one after the other, so that nothing but the app can
+    // make them differ.
     {
-      name: "visual-phone",
-      testDir: path.join(here, "visual"),
-      use: { ...devices["iPhone 15 Pro"], deviceScaleFactor: 1 },
+      name: "board-phone",
+      testDir: path.join(here, "board"),
+      use: { baseURL: JOURNAL_URL, viewport: { width: 390, height: 844 } },
     },
     {
-      name: "visual-desktop",
-      testDir: path.join(here, "visual"),
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+      name: "board-desktop",
+      testDir: path.join(here, "board"),
+      use: { baseURL: JOURNAL_URL, viewport: { width: 1280, height: 800 } },
     },
     {
       // Chromium, because only it can slow the processor, report long tasks and weigh the heap.
@@ -75,8 +76,8 @@ export default defineConfig({
       url: `${LAYERS_URL}/api/v1/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      // An instance nobody has set up: the baselines and the feed's measures look at the demo
-      // and at the first step of setup.
+      // An instance nobody has set up: the measures look at the demo, and the design's comparison
+      // at the first step of setup.
       env: { FEED_DATA_DIR: path.join(here, ".tmp/layers") },
     },
     {

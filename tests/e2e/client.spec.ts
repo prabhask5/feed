@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import type { APIRequestContext } from "@playwright/test";
 import { clearLockout, ensureSetup, PASSCODE, stack } from "../support/journal.ts";
+import { empty } from "../support/app.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 let db: pg.Client;
@@ -17,9 +18,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
 });
 test.beforeEach(async () => {
   clearLockout();
-  await db.query(
-    "truncate fd_thoughts, fd_sketches, fd_places, fd_tombstones, fd_applied_ops cascade",
-  );
+  await empty(db);
 });
 test.afterAll(() => db.end());
 
@@ -64,12 +63,10 @@ test("given only the address: what the server is, signing in, renewing, signing 
     stage: "complete",
     passcode: { kind: "digits", length: 6 },
     supabase_url: stack().url,
-    features: { push: true },
     limits: { thought_characters: 20_000, ops_per_push: 100 },
   });
   expect(instance.version).toMatch(/^\d+\.\d+\.\d+/);
   expect(typeof instance.anon_key).toBe("string");
-  expect(Buffer.from(instance.vapid_public_key, "base64url")).toHaveLength(65);
   // Nothing in it is a secret.
   expect(JSON.stringify(instance)).not.toContain(stack().serviceRoleKey);
 

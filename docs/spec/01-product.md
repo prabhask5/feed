@@ -2,41 +2,46 @@
 
 ## Who it is for
 
-One person who wants to keep what they think about, in passing, for the rest of their life, and wants a place that is a pleasure to write into and to wander back through. It is a private object, like a pocket sketchbook carried for decades, not a productivity tool and not a social feed. There are no streak guilt mechanics, no scores, no reminders that nag.
+One person who has passing thoughts and wants to keep them: without deciding anything, without waiting, and without being asked for more than the words. It is a private object, not a productivity tool and not a social feed. There are no scores, no reminders and nothing that nags.
 
 ## The experience in one paragraph
 
-You tap the icon on your phone, and before your thumb leaves the glass there is a blank scrap of paper and a blinking pencil cursor. You write a line, or switch to the pencil and doodle, and tap the stamp: a rubber stamp presses the date, time and place onto the scrap with a small thump, and it is pinned to today's page. Scroll down and you are walking backwards through your own life, day by day, page by page, each year opening with a hand-lettered title page and closing with its last thought. You can riffle the pages to a random moment, ask what you were thinking on this day in other years, look up every time you wrote about "moving", see where on a hand-drawn map your thoughts came from, or read the almanac of a year. All of it works on a plane.
+You tap the icon, and there is a blank sheet and a cursor. You write a line and press **Print it**. A roller inks it, it flies into today's paper, and the next blank sheet is already there. That is all there is to do. Whenever you like, today's paper is one press away: the thoughts of a day are that day's newspaper, the newest as its lead under a picture of the sky it was written under. Yesterday's shows beneath it. Every paper so far lies in a rack, where a story is found as you type. On the back page your year is a crossword, with a clue or two about you. All of it works with no signal.
 
 ## Screens
 
-| Screen   | Route                              | What it is                                                                                  | Spec          |
-| -------- | ---------------------------------- | ------------------------------------------------------------------------------------------- | ------------- |
-| Feed     | `/`                                | The endless sketchbook, newest first, with the composer on top                              | 07, 08        |
-| Compose  | sheet over Feed (`/new` deep link) | Write and/or sketch, then stamp                                                             | 08, 09        |
-| Thought  | `/t/:id`                           | One thought, its revisions, replies to it, related thoughts, replay of its sketch           | 08, 13, 14    |
-| Search   | `/search`                          | The finder: full text, filters, and the explore doorways                                    | 11            |
-| Explore  | `/explore/*`                       | On this day, riffle, places map, the clock, the index, word lens, sketchbook, constellation | 11, 14        |
-| Almanac  | `/almanac`, `/almanac/:year`       | Statistics across the life and the year book of each year                                   | 12            |
-| Settings | `/settings`                        | Passcode, lock, place and weather, sparks, meaning, import and export, devices, theme       | 05, 10, 13–15 |
-| Lock     | `/lock`                            | Passcode entry                                                                              | 05            |
-| Setup    | `/setup`                           | First-run wizard                                                                            | 05, 18        |
-| Demo     | `/demo`                            | The real interface on an invented archive, in memory                                        | 18            |
+Everything is one page of the browser, and each screen is a sheet on it (spec 23). The addresses are served the same page, which reads them on the device: the server is never told which day or story is looked at.
 
-Navigation is a desk metaphor rather than a tab bar: on the phone, a slim tool tray at the bottom (pencil = compose, magnifier = search, compass = explore, almanac = book, gear = settings) drawn as hand-drawn objects; on a wide screen, the sketchbook lies open on a desk, with the same tools beside it. Spec 03 has the exact form.
+| Screen         | Address                       | What it is                                                       | Spec           |
+| -------------- | ----------------------------- | ---------------------------------------------------------------- | -------------- |
+| Write          | `/`, `/new?text=…`            | The blank page. What Feed opens to                               | 08             |
+| The paper      | `/paper`, `/paper/2026-12-23` | A day's thoughts, laid out as a newspaper                        | 07             |
+| A story        | `/t/:id`                      | One thought: correcting it, making it the lead, throwing it away | 07             |
+| Papers         | `/papers`                     | Every day that has a paper, and search                           | 11             |
+| The back page  | `/back`, `/back/2025`         | The year as a crossword                                          | 12             |
+| Settings       | `/settings`, `/settings/…`    | Night, place, weather, the lock; and a page each for the rest    | 05, 10, 13, 15 |
+| The lock       | over whatever was opened      | The passcode, in squares                                         | 05             |
+| Sign-in, setup | `/signin`, `/setup`           | The same squares; and three sheets, once                         | 05, 18         |
+| Demo           | `/demo`, `/demo/…`            | The real app on ten invented years, with nothing to set up       | 18             |
 
-As built, three of these are not addresses of their own. **Settings** is a sheet over the journal (the gear's place is taken by "settings" beside the composer), as is the trash. **The lock** is a cover drawn over whatever page is open, not `/lock`. **Explore**'s doorways are `/explore?door=<name>` and a year's book is `/almanac?year=<year>`, so that each is one static page kept for when there is no network; a year to print is `/almanac/<year>/print`. On the journal's own pages the way from one screen to another is a line of written links (search, explore, almanac, settings, trash) and "back to the journal"; the drawn tool tray is on the demo and the design pages, and putting it on the journal is part of the polish pass with the owner.
+On a computer (from 900 px) the blank page stays on the left, beside whatever is on the right.
+
+Getting about: each sheet has a bar with the ways on from it. A swipe to the side on a paper goes to the day before or after, pulling a paper down brings a blank sheet, and the browser's own back works everywhere. With a keyboard: `N` a new thought, `T` today's paper, `P` papers, `B` the back page, `/` finds a story, the arrows go a day, `Escape` goes back.
 
 ## Words
 
-- A **thought**: one entry; text, a sketch, or both.
-- A **page**: one day of thoughts, in the time zone the day's thoughts were written in.
-- A **stamp**: the date, time and place printed on a thought.
-- A **year book**: the almanac of one year.
+- A **thought** is what is written. On a paper it is a **story**, and the newest, or the one chosen, is the **lead**.
+- A **paper** is one day of thoughts, in the time zone they were written in.
+- To **print** is to keep a thought. An **edition** is also a version of the app: "A new edition is ready."
 
-Copy voice: warm, quiet, first-person-friendly, sentence case, no exclamation marks, no productivity language ("streak", "goal", "crush"). Empty states get one line in pencil.
+Copy voice: short, calm, sentence case, no exclamation marks and no productivity language ("streak", "goal"). What went wrong is said in a sentence, with what to do about it.
+
+## What it does not do
+
+Pictures and other attachments, more than one user, sharing, comments, reminders, summaries or anything else made by a language model. Thoughts are words.
 
 ## Acceptance criteria
 
-- [x] Every screen in the table exists, is reachable from the navigation, and has an end-to-end test of its main path (named in the section that owns it). (feed, compose and `/new`: `tests/e2e/journal.spec.ts`, `composer.spec.ts`, `sparks.spec.ts`; thought: `thought.spec.ts`; search: `search.spec.ts`; explore: `explore.spec.ts`, `meaning.spec.ts`; almanac: `almanac.spec.ts`, `print.spec.ts`; settings: `settings.spec.ts`, `place.spec.ts`, `archive.spec.ts`, `nudge.spec.ts`, `shortcut.spec.ts`; lock: `lock.spec.ts`; setup: `setup.spec.ts`; demo: `feed.spec.ts`, `demo-only.spec.ts`. The ways between them: `tests/offline/journal.spec.ts` opens each from the journal)
-- [x] The copy rules are checked by a lint over the message catalogue (no `!`, no banned words). (`tests/unit/copy.test.ts`. There is no message catalogue: the lint reads every component and page and checks every piece of text that can be shown, the prompt deck and the nudge)
+- [x] Every screen in the table is reachable from the others and has an end-to-end test of its main path. (write: `tests/e2e/write.spec.ts`; the paper and a story: `paper.spec.ts`; papers, search, the back page: `papers.spec.ts`; settings: `settings.spec.ts`, `place.spec.ts`, `archive.spec.ts`, `shortcut.spec.ts`; the lock, sign-in and setup: `lock.spec.ts`, `auth.spec.ts`, `setup.spec.ts`; the demo: `demo-only.spec.ts`)
+- [x] The keys do what is said above. (`tests/e2e/paper.spec.ts`)
+- [x] The copy rules are checked over every piece of text that can be shown. (`tests/unit/copy.test.ts`)

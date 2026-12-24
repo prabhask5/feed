@@ -1,4 +1,4 @@
-// Spec 22's parity, for what is read: search, the doorways and the almanac through the API
+// Spec 22's parity, for what is read: search, a day's paper and the back page through the API
 // answer exactly what the app's own code works out on a device holding the same journal.
 // The "device" here is this test: it pulls every row through the API and runs the shared
 // code on them, as the app's workers do.
@@ -6,15 +6,17 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import type { APIRequestContext } from "@playwright/test";
 import type { ThoughtRow } from "@feed/local";
-import { statRow } from "@feed/local/almanac";
 import { searchRow } from "@feed/local/search";
-import { definingWords, lifeStats, newPlaces, yearStats } from "@feed/shared/almanac";
-import { drawDay } from "@feed/shared/riffle";
+import { backPage } from "@feed/shared/edition/back-page";
+import { headlineSize, splitThought } from "@feed/shared/edition/headline";
+import { type Entry, entryOf, layOut } from "@feed/shared/edition/paper";
+import { sceneOf } from "@feed/shared/edition/scene";
 import { SearchIndex } from "@feed/shared/search/index";
 import { highlights } from "@feed/shared/search/match";
 import { parseQuery } from "@feed/shared/search/query";
 import { archive, generateArchive } from "@feed/shared/seed";
 import { clearLockout, ensureSetup, PASSCODE, stack } from "../support/journal.ts";
+import { empty } from "../support/app.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 let db: pg.Client;
@@ -63,9 +65,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   db = new pg.Client({ connectionString: stack().databaseUrl });
   await db.connect();
   clearLockout();
-  await db.query(
-    "truncate fd_thoughts, fd_sketches, fd_places, fd_tombstones, fd_applied_ops cascade",
-  );
+  await empty(db);
   const answer = await client.post("/api/v1/auth/passcode", {
     data: { passcode: PASSCODE, device: { name: "A client", kind: "client" } },
   });
@@ -107,7 +107,8 @@ test.beforeAll(async ({ playwright, baseURL }) => {
         lng: thought.lng,
         place_id: thought.place ? placeIds.get(thought.place) : null,
         reply_to: thought.replyTo && known.has(thought.replyTo) ? thought.replyTo : null,
-        pinned: thought.pinned,
+        // One of them leads its day, though it is not the last of it.
+        pinned: thought === invented[400],
       },
     });
   }
@@ -116,9 +117,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   expect(rows.length).toBeGreaterThan(500);
 });
 test.afterAll(async () => {
-  await db.query(
-    "truncate fd_thoughts, fd_sketches, fd_places, fd_tombstones, fd_applied_ops cascade",
-  );
+  await empty(db);
   await db.end();
   await client.dispose();
 });
@@ -146,16 +145,12 @@ test("search answers as the device's index does, in the whole query language", a
     for (const order of ["newest", "oldest", "best"] as const) {
       const query = parseQuery(q);
       const expected = index.search(query, { order, limit: 20 });
-      const answer = await get(
-        `/search?q=${encodeURIComponent(q)}&order=${order}&limit=20&when=true`,
-      );
+      const answer = await get(`/search?q=${encodeURIComponent(q)}&order=${order}&limit=20`);
       expect([answer.total, ids(answer.thoughts)], `${q} (${order})`).toEqual([
         expected.total,
         expected.ids,
       ]);
       expect(answer.per_year).toEqual([...expected.perYear].sort(([a], [b]) => a - b));
-      const when = index.when(query);
-      expect(answer.when).toEqual(json({ ...when, months: [...when.months] }));
       const byId = new Map(rows.map((row) => [row.id, row]));
       expect(answer.marks).toEqual(expected.ids.map((id) => highlights(query, byId.get(id)!.body)));
     }
@@ -167,101 +162,70 @@ test("search answers as the device's index does, in the whole query language", a
   expect((await client.get("/api/v1/search?q=x")).status()).toBe(401);
 });
 
-test("the doorways: on this day, the riffle, the clock, the index, the threads", async () => {
-  const index = indexOf();
-  // On this day: a date that has thoughts in an earlier year.
-  const earlier = rows.at(-1)!.local_date;
-  const date = `2026${earlier.slice(4)}`;
-  const today = (await get(`/explore/today?date=${date}`)).years as {
-    year: number;
-    thoughts: { id: string }[];
-  }[];
-  const expected = new Map<number, string[]>();
-  for (const row of rows) {
-    if (row.local_date.slice(4) !== date.slice(4) || row.local_date >= date) continue;
-    const year = Number(row.local_date.slice(0, 4));
-    expected.set(year, [...(expected.get(year) ?? []), row.id]);
+test("a day’s paper is laid out as the app lays it out, and says which days are beside it", async () => {
+  const days = [...new Set(rows.map((row) => row.local_date))].sort();
+  const written = (day: string) => rows.filter((row) => row.local_date === day);
+  const fullest = [...days].sort((a, b) => written(b).length - written(a).length)[0]!;
+  const led = rows.find((row) => row.pinned)!.local_date;
+  for (const day of [days[0]!, days.at(-1)!, fullest, led]) {
+    const { lead, columns, brief } = layOut(written(day).map((row) => entryOf(row, places)));
+    const story = (entry: Entry) => {
+      const { headline, story } = splitThought(entry.body);
+      return {
+        thought: { id: entry.id, body: entry.body },
+        place: entry.place,
+        minutes: entry.minutes,
+        headline: headline ? { text: headline, size: headlineSize(headline.length) } : null,
+        story,
+      };
+    };
+    const at = days.indexOf(day);
+    const answer = await get(`/papers/${day}`);
+    expect(answer, day).toMatchObject(
+      json({
+        day,
+        thoughts: written(day).length,
+        lead: story(lead!),
+        columns: columns.map((column) => column.map(story)),
+        brief: brief.map(story),
+        picture: sceneOf(lead!),
+        before: at > 0 ? { day: days[at - 1], thoughts: written(days[at - 1]!).length } : null,
+        after: days[at + 1] ?? null,
+      }),
+    );
+    expect(answer.lead.thought).toEqual(await get(`/thoughts/${answer.lead.thought.id}`));
   }
-  expect(today.length).toBeGreaterThan(0);
-  expect(today.map((each) => each.year)).toEqual([...expected.keys()].sort((a, b) => b - a));
-  for (const each of today)
-    expect(ids(each.thoughts).sort()).toEqual(expected.get(each.year)!.sort());
-  expect((await client.get("/api/v1/explore/today", { headers })).status()).toBe(400);
-
-  // The riffle: the same seed, the same thought the device would draw.
-  const counts = new Map<string, number>();
-  for (const row of rows) counts.set(row.local_date, (counts.get(row.local_date) ?? 0) + 1);
-  for (const seed of [1, 7, 42, 2026]) {
-    const drawn = drawDay(counts, seed, "2026-07-01")!;
-    const day = rows
-      .filter((row) => row.local_date === drawn.day)
-      .sort((a, b) =>
-        a.written_at === b.written_at
-          ? a.id < b.id
-            ? 1
-            : -1
-          : a.written_at < b.written_at
-            ? 1
-            : -1,
-      );
-    const answer = await get(`/explore/riffle?seed=${seed}&date=2026-07-01`);
-    expect(answer.thought.id).toBe(day[drawn.index]!.id);
-  }
-
-  const when = index.when(parseQuery(""));
-  expect(await get("/explore/clock")).toEqual(json({ ...when, months: [...when.months] }));
-  const nights = index.when(parseQuery("hour:22-4"));
-  expect(await get("/explore/clock?q=hour%3A22-4")).toEqual(
-    json({ ...nights, months: [...nights.months] }),
-  );
-  expect(await get("/explore/index")).toEqual(json(index.contents()));
-
-  // Threads: each chain from its first thought on, the longest first.
-  const threads = (await get("/explore/threads")).threads as {
-    id: string;
-    reply_to: string | null;
-  }[][];
-  const replies = rows.filter((row) => row.reply_to);
-  expect(threads.flat().length).toBeGreaterThan(0);
-  expect(
-    new Set(
-      threads
-        .flat()
-        .filter((t) => t.reply_to)
-        .map((t) => t.id),
-    ),
-  ).toEqual(new Set(replies.map((row) => row.id)));
-  for (const chain of threads) expect(chain[0]!.reply_to).toBeNull();
-  expect(threads.map((chain) => chain.length)).toEqual(
-    [...threads.map((chain) => chain.length)].sort((a, b) => b - a),
-  );
+  expect(await get("/papers/1999-01-01")).toMatchObject({
+    thoughts: 0,
+    lead: null,
+    picture: null,
+    before: null,
+    after: days[0],
+  });
+  expect((await client.get("/api/v1/papers/yesterday", { headers })).status()).toBe(400);
+  expect((await client.get(`/api/v1/papers/${fullest}`)).status()).toBe(401);
 });
 
-test("the almanac and a year's book are the figures the device works out", async () => {
-  const byYear = new Map<number, ThoughtRow[]>();
-  for (const row of rows) {
-    const year = Number(row.local_date.slice(0, 4));
-    byYear.set(year, [...(byYear.get(year) ?? []), row]);
-  }
-  const years = [...byYear].map(([year, of]) =>
-    yearStats(
-      year,
-      of.map((row) => statRow(row, places)),
-    ),
-  );
-  expect(await get("/almanac")).toEqual(json(lifeStats(years)));
-  const year = years.sort((a, b) => b.thoughts - a.thoughts)[0]!;
-  expect(await get(`/almanac/${year.year}`)).toEqual(
-    json({
-      year,
-      defining: definingWords(
+test("the back page of a year is what the device counts, with the clues of the date asked for", async () => {
+  const years = [...new Set(rows.map((row) => Number(row.local_date.slice(0, 4))))].sort();
+  for (const year of years)
+    for (const today of ["2026-07-01", "2026-07-02"]) {
+      const counted = backPage(
         year,
-        years.filter((each) => each !== year),
-      ),
-      new_places: newPlaces(year, years),
-    }),
-  );
-  expect((await client.get("/api/v1/almanac/1950", { headers })).status()).toBe(404);
+        rows
+          .filter((row) => row.local_date.startsWith(String(year)))
+          .map((row) => entryOf(row, places)),
+        today,
+      );
+      expect(await get(`/back-page/${year}?today=${today}`), `${year}, ${today}`).toEqual(
+        json({
+          ...counted,
+          squares: counted.squares.map((square) => (square === "written" ? "#" : ".")).join(""),
+          before: years[years.indexOf(year) - 1] ?? null,
+        }),
+      );
+    }
+  expect((await client.get("/api/v1/back-page/2026", { headers })).status()).toBe(400);
 });
 
 test("what changes is in the next answer: an edit, a thought thrown away, a place renamed", async () => {
@@ -291,5 +255,4 @@ test("what changes is in the next answer: an edit, a thought thrown away, a plac
   expect(ids(all.thoughts)).toEqual(
     index.search(parseQuery(""), { order: "oldest", limit: 200 }).ids,
   );
-  expect(await get("/explore/index")).toEqual(json(index.contents()));
 });

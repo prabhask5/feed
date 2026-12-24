@@ -6,7 +6,7 @@ import { tokens } from "@feed/shared/search/fold";
 import { SearchIndex } from "@feed/shared/search/index";
 import { archive, generateArchive } from "@feed/shared/seed";
 import { highlights, matches, oneAway, type SearchDoc } from "@feed/shared/search/match";
-import { filterOf, isEmpty, parseQuery, withFilter } from "@feed/shared/search/query";
+import { parseQuery } from "@feed/shared/search/query";
 
 const doc = (over: Partial<SearchDoc> = {}): SearchDoc => ({
   id: "a",
@@ -92,48 +92,6 @@ describe("the query language", () => {
     expect(terms('"long wa')).toEqual([{ kind: "phrase", words: ["long", "wa"] }]);
     expect(terms("night")).toEqual([{ kind: "word", word: "night" }]);
     expect(terms(' - "" # -- :: ')).toEqual([]);
-    expect([
-      isEmpty(parseQuery("")),
-      isEmpty(parseQuery("-rain")),
-      isEmpty(parseQuery("rain")),
-    ]).toEqual([true, true, false]);
-  });
-});
-
-describe("a filter put into a query by a control", () => {
-  it("is set in place of the one that was there, quoted when it has a space, and taken out again", () => {
-    expect(withFilter("", "weather", "rain")).toBe("weather:rain");
-    expect(withFilter("heron weather:rain #walk", "weather", "snow")).toBe(
-      "heron #walk weather:snow",
-    );
-    expect(withFilter("heron weather:rain", "weather", undefined)).toBe("heron");
-    expect(withFilter("heron", "at", "New York")).toBe('heron at:"New York"');
-    expect(withFilter('at:"New York" heron hour:22-4', "at", "Home")).toBe(
-      "heron hour:22-4 at:Home",
-    );
-    expect(withFilter("after:2029 before:2031-05", "after", "2030-01-02")).toBe(
-      "before:2031-05 after:2030-01-02",
-    );
-    // Other words that only look like it are left alone.
-    expect(withFilter("that: at:home what:ever", "at", undefined)).toBe("that: what:ever");
-  });
-
-  it("is read back as the control shows it, and means what the language says", () => {
-    expect(filterOf('heron at:"New York" hour:22-4', "at")).toBe("New York");
-    expect(filterOf('heron at:"New York" hour:22-4', "hour")).toBe("22-4");
-    expect(filterOf("heron", "weather")).toBeUndefined();
-    for (const [key, value] of [
-      ["at", "The old yard"],
-      ["hour", "5-11"],
-      ["weather", "storm"],
-      ["before", "2030-05-01"],
-      ["after", "2029-12-31"],
-    ] as const) {
-      const query = withFilter("heron", key, value);
-      expect(filterOf(query, key)).toBe(value);
-      // The language takes it as one clause beside the word, not as words.
-      expect(parseQuery(query).clauses).toHaveLength(2);
-    }
   });
 });
 
@@ -476,78 +434,15 @@ describe("the index", { timeout: 30_000 }, () => {
     expect([...back.chunks().chunks.keys()]).toEqual([2]);
   });
 
-  it("counts the answers by hour, by weekday and by month, and knows the first and the last", () => {
-    const index = built(docs);
-    for (const text of ["rain", "#walk", "", "at:kyoto -rain"]) {
-      const answering = docs.filter((each) => matches(parseQuery(text), each));
-      const when = index.when(parseQuery(text));
-      expect(when.total, text).toBe(answering.length);
-      expect(when.hours, text).toEqual(
-        Array.from(
-          { length: 24 },
-          (_, hour) => answering.filter((each) => each.hour === hour).length,
-        ),
-      );
-      expect(when.weekdays, text).toEqual(
-        Array.from(
-          { length: 7 },
-          (_, day) =>
-            answering.filter(
-              (each) => (new Date(`${each.localDate}T00:00:00Z`).getUTCDay() + 6) % 7 === day,
-            ).length,
-        ),
-      );
-      const months = new Map<string, number>();
-      for (const each of answering)
-        months.set(each.localDate.slice(0, 7), (months.get(each.localDate.slice(0, 7)) ?? 0) + 1);
-      expect(new Map([...when.months].sort()), text).toEqual(new Map([...months].sort()));
-      const byTime = [...answering].sort((a, b) => a.writtenAt - b.writtenAt);
-      expect([when.first, when.last], text).toEqual([
-        byTime[0]?.id ?? null,
-        byTime.at(-1)?.id ?? null,
-      ]);
-    }
-    expect(index.when(parseQuery("zebra"))).toMatchObject({ total: 0, first: null, last: null });
-  });
-
   it("answers the same whatever order the thoughts were added and changed in", () => {
     const index = built(docs);
     const other = built([...docs].reverse());
     for (const each of docs.filter((_, i) => i % 7 === 0)) other.add(each);
     for (const text of ["", "rain", "hour:22-4"]) {
-      const [a, b] = [index, other].map((each) => each.when(parseQuery(text)));
-      expect({ ...b, months: [...b!.months] }, text).toEqual({ ...a, months: [...a!.months] });
       for (const order of ["newest", "oldest", "best"] as const)
         expect(other.search(parseQuery(text), { order }).ids).toEqual(
           index.search(parseQuery(text), { order }).ids,
         );
     }
-    expect(other.contents()).toEqual(index.contents());
-  });
-
-  it("makes the back-of-the-book index: every tag and place by the alphabet, with its days", () => {
-    const contents = built(docs).contents(4);
-    const tags = [...new Set(docs.flatMap((each) => each.tags))].sort((a, b) =>
-      a.localeCompare(b, "en"),
-    );
-    expect(contents.tags.map((line) => line.name)).toEqual(tags);
-    for (const line of contents.tags) {
-      const days = [
-        ...new Set(
-          docs.filter((each) => each.tags.includes(line.name)).map((each) => each.localDate),
-        ),
-      ].sort();
-      expect(line.count).toBe(docs.filter((each) => each.tags.includes(line.name)).length);
-      // The first three days and the last, and how many are between.
-      expect(line.days).toEqual(days.length > 4 ? [...days.slice(0, 3), days.at(-1)] : days);
-      expect(line.more).toBe(Math.max(0, days.length - 4));
-    }
-    const places = [...new Set(docs.flatMap((each) => (each.place ? [each.place] : [])))].sort(
-      (a, b) => a.localeCompare(b, "en"),
-    );
-    expect(contents.places.map((line) => line.name)).toEqual(places);
-    expect(contents.places.reduce((sum, line) => sum + line.count, 0)).toBe(
-      docs.filter((each) => each.place).length,
-    );
   });
 });

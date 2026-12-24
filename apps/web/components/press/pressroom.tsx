@@ -5,8 +5,16 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { fitHeadline, roll, setPace, Stage, typeset, wait } from "@feed/press";
-import { GUESS, onDay, STORIES, type Story, TODAY, written } from "./sample";
-import { BackSheet, PaperSheet, PapersSheet, StorySheet, WriteSheet } from "./sheets";
+import { type Entry } from "@feed/shared/edition/paper";
+import {
+  BackSheet,
+  guessPaper,
+  PaperSheet,
+  PapersSheet,
+  StorySheet,
+} from "@/components/edition/sheets";
+import { WriteSheet } from "@/components/edition/write";
+import { ENTRIES, leadsOf, months, onDay, TODAY, told, written, YEAR } from "./sample";
 
 const YESTERDAY = "2026-12-22";
 const HERE = "11:02 pm, at home, full moon";
@@ -35,20 +43,24 @@ type Motion = { [G in keyof Groups]: keyof Groups[G] }[keyof Groups];
 
 /** What is on the sheets. */
 interface Shown {
-  stories: Story[];
+  stories: Entry[];
   day: string;
-  story: Story;
+  story: Entry;
   theme: "day" | "night";
   /** The words of the paper have not been read yet. */
   guessing: boolean;
 }
 const atFirst = (): Shown => ({
-  stories: STORIES,
+  stories: ENTRIES,
   day: TODAY,
-  story: onDay(TODAY)[1] as Story,
+  story: onDay(TODAY)[1] as Entry,
   theme: "day",
   guessing: false,
 });
+
+/** What is on the stage is to be looked at, and does nothing. */
+const nothing = (): never => undefined as never;
+const NONE: ReadonlySet<string> = new Set();
 
 export function Pressroom() {
   const [shown, setShown] = useState(atFirst);
@@ -86,7 +98,7 @@ export function Pressroom() {
     const quiet = line.current as HTMLParagraphElement;
     const number = count.current as HTMLSpanElement;
 
-    let storiesNow = STORIES;
+    let storiesNow = ENTRIES;
 
     /** Changes what is on the sheets, at once. */
     const set = (change: Partial<Shown>) =>
@@ -120,7 +132,9 @@ export function Pressroom() {
       let said: Promise<void> | undefined;
       await step(() =>
         on.printThought(
+          "write",
           area,
+          on.view("write").querySelector("[data-paper-icon]") as Element,
           on.view("write").querySelector("[data-paper-icon]") as Element,
           () => {
             storiesNow = [...storiesNow, written(text)];
@@ -138,7 +152,7 @@ export function Pressroom() {
     };
     /** Shows a sheet at once, with nothing on its way. */
     const begin = (view: string, change: Partial<Shown> = {}) => {
-      storiesNow = change.stories ?? STORIES;
+      storiesNow = change.stories ?? ENTRIES;
       set({ ...atFirst(), ...change });
       area.value = "";
       area.style.fontSize = "";
@@ -184,7 +198,7 @@ export function Pressroom() {
       story: async () => {
         begin("paper");
         await pause(700);
-        const id = (onDay(TODAY)[1] as Story).id;
+        const id = (onDay(TODAY)[1] as Entry).id;
         const item = () => inPaper(`[data-story="${id}"]`);
         await step(() => on.openStory("story", item()));
         await pause(1200);
@@ -230,7 +244,7 @@ export function Pressroom() {
       "read-papers": () => read("papers"),
       "read-back": () => read("back"),
       first: async () => {
-        begin("paper", { stories: STORIES.filter((story) => story.day !== TODAY) });
+        begin("paper", { stories: ENTRIES.filter((story) => story.day !== TODAY) });
         await pause(3000);
         await step(() => on.freshSheet("write"));
         await write("Somebody’s cat has a job at the newsstand.");
@@ -263,20 +277,77 @@ export function Pressroom() {
       <div>
         {/* What is on the stage is to be looked at: its buttons are pressed by the movements. */}
         <div className="stage" ref={stage} data-theme={theme} data-ready={ready || undefined} inert>
-          <WriteSheet day={TODAY} words={words} count={count} line={line} />
-          <PaperSheet
-            day={day}
-            stories={guessing ? GUESS : onDay(day, stories)}
-            before={
-              day === TODAY
-                ? { day: YESTERDAY, label: "Yesterday, Tuesday", count: onDay(YESTERDAY).length }
-                : undefined
-            }
-            edition={day !== TODAY ? "Final" : theme === "night" ? "Night" : "Late"}
+          <WriteSheet
+            today={TODAY}
+            words={words}
+            count={count}
+            line={line}
+            rule={null}
+            onChange={nothing}
+            onPrint={nothing}
+            onPaper={nothing}
           />
-          <StorySheet story={story} />
-          <PapersSheet today={TODAY} stories={stories} />
-          <BackSheet today={TODAY} />
+          <PaperSheet
+            paper={
+              guessing
+                ? guessPaper(day)
+                : {
+                    day,
+                    entries: onDay(day, stories),
+                    ...(day === TODAY
+                      ? {
+                          before: {
+                            day: YESTERDAY,
+                            label: "Yesterday, Tuesday",
+                            count: onDay(YESTERDAY).length,
+                          },
+                        }
+                      : {}),
+                  }
+            }
+            guess={guessing}
+            today={TODAY}
+            night={theme === "night"}
+            waiting={NONE}
+            onWrite={nothing}
+            onPapers={nothing}
+            onBack={nothing}
+            onStory={nothing}
+            onBeneath={nothing}
+          />
+          <StorySheet
+            told={told(story)}
+            today={TODAY}
+            back="Today"
+            leading={false}
+            onBack={nothing}
+            onCorrect={nothing}
+            onLead={nothing}
+            onThrowAway={nothing}
+            onVersions={nothing}
+          />
+          <PapersSheet
+            months={months(stories)}
+            leads={leadsOf(stories)}
+            today={TODAY}
+            across={3}
+            reveal={TODAY}
+            onWrite={nothing}
+            onToday={nothing}
+            onBack={nothing}
+            onSettings={nothing}
+            onDay={nothing}
+            onStory={nothing}
+          />
+          <BackSheet
+            page={YEAR}
+            year={2026}
+            today={TODAY}
+            onWrite={nothing}
+            onPapers={nothing}
+            onFront={nothing}
+            onDay={nothing}
+          />
           <div className="air" data-air aria-hidden="true" />
         </div>
         <div className="controls">

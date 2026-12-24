@@ -1,0 +1,1373 @@
+"use client";
+
+// Feed, the app (spec 23): one page, on which everything is a sheet of the stage. The blank page is
+// in it as sent; the rest is fetched once that can be written on. The address says where one is,
+// and is read here: the server is never told.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import {
+  fitHeadline,
+  move,
+  type Place as Spot,
+  pulse,
+  roll,
+  shake,
+  Stage,
+  TIMES,
+  typeset,
+  wait,
+} from "@feed/press";
+import type { SetupState } from "@feed/shared/api";
+import { layOut } from "@feed/shared/edition/paper";
+import { clock, moonName, number, weekday, where } from "@feed/shared/edition/words";
+import type { CountedYear } from "@/lib/client/back";
+import { isDemo, journal, kick, onReach, startSync } from "@/lib/client/journal";
+import { isLocked, readLock, stampSeen, updateLock } from "@/lib/client/lock";
+import { atRest } from "@/lib/client/rest";
+import { applyTheme, type Theme } from "@/lib/client/theme";
+import type * as Whereabouts from "@/lib/client/where";
+import { addressOf, type Place, placeAt, samePlace } from "@/lib/edition/address";
+import { arrivedFrom } from "@/lib/edition/arrive";
+import { minds } from "@/lib/edition/keyboard";
+import { newEditions, wantsHomeScreen } from "@/lib/edition/new-edition";
+import type * as Reading from "@/lib/edition/read";
+import { minutesHere, todayHere } from "@/lib/edition/today";
+import type * as SheetsOf from "./sheets";
+import { Slip, type SlipOf, UNDO_MS } from "./slip";
+import { WriteSheet } from "./write";
+
+type Sheets = typeof SheetsOf;
+type Read = typeof Reading;
+type Paper = Reading.Paper;
+
+/** What is on the sheets. A sheet that has not been needed yet has nothing, and is not there. */
+interface Shown {
+  paper?: Paper;
+  told?: Reading.Told;
+  /** Where the story was opened from, in words. */
+  back?: string;
+  months?: Reading.Month[];
+  reveal?: string;
+  year?: { year: number } & Partial<CountedYear>;
+  settings?: boolean;
+  page?: Extract<Place, { view: "settings" }>["page"];
+  first?: boolean;
+}
+
+/** How something was asked for. */
+interface By {
+  /** What was pressed: what a sheet opens out of. */
+  from?: Element | Spot;
+  /** A finger has pushed the paper this far already. */
+  hand?: number;
+  direction?: 1 | -1;
+  history?: "push" | "replace" | "none";
+  /** It has moved already, by the browser's own hand. */
+  still?: boolean;
+  /** The story is thrown away on the way back. */
+  tear?: boolean;
+  /** Told when it is there. */
+  arrived?: () => void;
+}
+
+/** How long a draft waits for the next letter before it is kept. */
+const DRAFT_MS = 250;
+/** What was said about a printed thought stays this long before the quiet line is back. */
+const SAID_MS = 1600;
+/** A first sync shorter than this shows nothing. */
+const FIRST_MS = 300;
+
+/** The same functions for as long as the page lives, each doing what the newest one does. */
+function useHands<T extends Record<string, (...args: never[]) => unknown>>(hands: T): T {
+  const latest = useRef(hands);
+  latest.current = hands;
+  const [stable] = useState(
+    () =>
+      Object.fromEntries(
+        Object.keys(hands).map((name) => [
+          name,
+          (...args: never[]) => latest.current[name]?.(...args),
+        ]),
+      ) as T,
+  );
+  return stable;
+}
+
+/** The sheet a place is shown on. */
+const sheetOf = (place: Place): string =>
+  place.view === "settings" && place.page ? "page" : place.view;
+
+export function App() {
+  const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage>(null);
+  const words = useRef<HTMLTextAreaElement>(null);
+  const count = useRef<HTMLSpanElement>(null);
+  const line = useRef<HTMLParagraphElement>(null);
+  const rule = useRef<HTMLDivElement>(null);
+
+  const [today, setToday] = useState<string>();
+  const [sheets, setSheets] = useState<Sheets>();
+  const [shown, setShown] = useState<Shown>({});
+  const [waiting, setWaiting] = useState<ReadonlySet<string>>(new Set());
+  const [locked, setLocked] = useState<"yes" | "opening" | "no">("no");
+  const [slip, setSlip] = useState<SlipOf>();
+  const [night, setNight] = useState(false);
+  const [wide, setWide] = useState(false);
+  const [across, setAcross] = useState(3);
+  const [demo, setDemo] = useState(false);
+
+  /** What an event has to know at once, and what the page does not show. */
+  const now = useRef({
+    today: "",
+    /** Where one is going, or is. */
+    place: { view: "write" } as Place,
+    /** Counts what is asked for: an answer to an older question is not shown. */
+    asked: 0,
+    /** Thoughts written or changed on this page: their coming is no news. */
+    mine: new Set<string>(),
+    /** Sheets on their way into the paper: what they carry is not in it before they land. */
+    flying: 0,
+    away: false,
+    unsent: new Set<string>(),
+    /** Those that waited for a signal: that they have gone is said once, of all of them. */
+    owed: undefined as Set<string> | undefined,
+    refused: 0,
+    said: undefined as ReturnType<typeof setTimeout> | undefined,
+    drafting: undefined as ReturnType<typeof setTimeout> | undefined,
+    by: undefined as By | undefined,
+    started: false,
+    whereabouts: undefined as typeof Whereabouts | undefined,
+    place_name: undefined as string | undefined,
+    slips: [] as SlipOf[],
+    unpackingSince: undefined as number | undefined,
+    unpackingShown: false,
+  });
+  const latest = useRef({ shown, today, sheets });
+  latest.current = { shown, today, sheets };
+
+  const show = (change: Partial<Shown>) =>
+    flushSync(() => setShown((was) => ({ ...was, ...change })));
+  const on = () => stage.current as Stage;
+
+  // ── Slips ────────────────────────────────────────────────────────────────
+
+  /** Shows a slip, or keeps it until the one that is there has been answered. */
+  const give = (next: SlipOf) => {
+    const { slips } = now.current;
+    const same = slips.findIndex((each) => each.about === next.about);
+    if (same >= 0) slips[same] = next;
+    // What can be undone is said at once, over whatever was being said.
+    else if (next.stays !== undefined) slips.unshift(next);
+    else slips.push(next);
+    setSlip(slips[0]);
+  };
+  const take = (about: string) => {
+    now.current.slips = now.current.slips.filter((each) => each.about !== about);
+    setSlip(now.current.slips[0]);
+  };
+
+  // ── The quiet line ───────────────────────────────────────────────────────
+
+  const quiet = () =>
+    now.current.away
+      ? "No signal. Your thoughts are kept here."
+      : [
+          clock(minutesHere()),
+          now.current.place_name && where(now.current.place_name),
+          moonName(now.current.today).toLowerCase(),
+        ]
+          .filter(Boolean)
+          .join(", ");
+  /** How many thoughts today has. The key it is on makes room for every figure after the first. */
+  const counted = (thoughts: number) => {
+    const wheel = count.current;
+    if (!wheel) return;
+    const text = String(thoughts);
+    const key = wheel.closest("button") as HTMLElement;
+    key.style.transform = text.length > 1 ? `translateX(${1 - text.length}ch)` : "";
+    if (wheel.textContent) return void roll(wheel, text);
+    // The first time, it is there and not on its way.
+    key.style.transition = "none";
+    wheel.textContent = text;
+    void key.offsetWidth;
+    key.style.transition = "";
+  };
+  const say = (text: string, stays?: number) => {
+    clearTimeout(now.current.said);
+    now.current.said = undefined;
+    if (line.current) void typeset(line.current, text);
+    if (stays !== undefined)
+      now.current.said = setTimeout(() => {
+        now.current.said = undefined;
+        say(quiet());
+      }, stays);
+  };
+  /** The minute has changed, or the place: the line is right again, without a movement. */
+  const tick = () => {
+    const day = todayHere();
+    if (day !== now.current.today) {
+      now.current.today = day;
+      setToday(day);
+      again();
+    }
+    if (!now.current.said && line.current) line.current.textContent = quiet();
+  };
+
+  // ── Reading ──────────────────────────────────────────────────────────────
+
+  const loading = useRef<Promise<[Sheets, Read]>>(undefined);
+  /** Everything but the blank page, and what reads for it. */
+  const rest = () =>
+    (loading.current ??= Promise.all([
+      import("./sheets"),
+      import("@/lib/edition/read"),
+      faces(),
+    ]).then(([parts, read]): [Sheets, Read] => {
+      if (!latest.current.sheets) flushSync(() => setSheets(parts));
+      return [parts, read];
+    }));
+
+  /**
+   * Reads something, and while a first sync is bringing the papers in, goes on reading until it is
+   * among them: what is not here yet is not shown as if it were not there at all.
+   */
+  const brought = async <T,>(read: () => Promise<T>, there: (found: T) => boolean): Promise<T> => {
+    const store = await journal();
+    for (;;) {
+      const found = await read();
+      if (there(found) || now.current.away || !(await store.status()).unpacking) return found;
+      await new Promise<void>((resolve) => {
+        const stop = store.onChange(() => {
+          stop();
+          resolve();
+        });
+        setTimeout(() => {
+          stop();
+          resolve();
+        }, 1000);
+      });
+    }
+  };
+
+  /** Reads what a place shows. Gives what puts it on its sheet. */
+  const prepare = async (to: Place): Promise<() => void> => {
+    const [, read] = await rest();
+    if (to.view === "write" || to.view === "paper") {
+      const day = (to.view === "paper" && to.day) || now.current.today;
+      const paper = await brought(
+        () => read.readPaper(day, now.current.today),
+        (found) => found.entries.length > 0,
+      );
+      return () => show({ paper });
+    }
+    if (to.view === "story") {
+      const told = await brought(() => read.readStory(to.id), Boolean);
+      return () => show({ told });
+    }
+    if (to.view === "papers") {
+      const months = await read.readMonths();
+      return () => show({ months });
+    }
+    if (to.view === "back") {
+      const { countYear } = await import("@/lib/client/back");
+      const year = to.year ?? Number(now.current.today.slice(0, 4));
+      // A year is counted once it is all here: half of one is another crossword.
+      const counted = await brought(
+        () => countYear(year, now.current.today),
+        () => false,
+      );
+      return () => show({ year: { year, ...counted } });
+    }
+    return () => show(to.page ? { page: to.page, settings: true } : { settings: true });
+  };
+  /** The shape of a place whose words are still being read. */
+  const guess = (to: Place) => {
+    if (to.view === "write" || to.view === "paper") show({ paper: undefined });
+    else if (to.view === "papers" && !latest.current.shown.months)
+      show({
+        months: latest.current.sheets?.guessMonths(now.current.today),
+        reveal: now.current.today,
+      });
+    else if (to.view === "back")
+      show({ year: { year: to.year ?? Number(now.current.today.slice(0, 4)) } });
+  };
+
+  // ── Getting about ────────────────────────────────────────────────────────
+
+  /** Colours what is around the page like the sheet on it. */
+  const tint = (name: string) => {
+    const sheet = on().view(name);
+    const paper = [...sheet.classList].find((each) => /^paper-\d$/.test(each));
+    if (paper)
+      for (const at of [document.body, on().root])
+        at.className = at.className.replace(/paper-\d/, paper);
+    const colour = getComputedStyle(on().wide ? on().root : sheet).backgroundColor;
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]'))
+      meta.setAttribute("content", colour);
+  };
+  /** Whoever reads the page aloud, or moves in it with keys, is on the sheet that is on show. */
+  const attend = (name: string) => {
+    if (name === "write") return;
+    const sheet = on().view(name);
+    if (!sheet.contains(document.activeElement) && document.activeElement !== words.current)
+      (sheet.querySelector<HTMLElement>("[data-scroll]") ?? sheet).focus({ preventScroll: true });
+  };
+
+  const go = async (asked: Place, by: By = {}): Promise<void> => {
+    const it = now.current;
+    const mine = ++it.asked;
+    const from = it.place;
+    // Beside the paper the blank page is always there: going to it is putting the cursor on it.
+    if (asked.view === "write" && on().wide && it.started && sheetOf(from) !== "write") {
+      words.current?.focus({ preventScroll: true });
+      if (["paper", "papers", "back"].includes(on().current)) return;
+    }
+    if (by.history !== "none") {
+      const state = history.state as { from?: Place } | null;
+      if (!by.history && state?.from && samePlace(state.from, asked)) {
+        // The way there is the way back. The browser says when it has gone there.
+        return new Promise((arrived) => {
+          it.by = { ...by, arrived };
+          history.back();
+        });
+      }
+      if (by.history === "replace")
+        history.replaceState({ ...history.state, from: state?.from }, "", addressOf(asked));
+      else history.pushState({ from }, "", addressOf(asked));
+    }
+    it.place = asked;
+    if (asked.view === "write" && !on().wide) {
+      await on().next(async () => {
+        if (by.still) on().show("write");
+        else if (on().current !== "write") await on().freshSheet("write");
+      });
+      printedIn();
+      tint("write");
+      return;
+    }
+    if (asked.view !== "write") words.current?.blur();
+    const name = asked.view === "write" ? "paper" : sheetOf(asked);
+    if (asked.view === "story") show({ back: backWords(from) });
+
+    const ready = prepare(asked);
+    // A paper, the papers and the back page have a shape to wait in; what else there is comes with
+    // its words.
+    const soon = await (["paper", "papers", "back"].includes(name)
+      ? Promise.race([ready, wait(TIMES.unseen)])
+      : ready);
+    if (mine !== it.asked) return;
+    if (asked.view === "story" && soon && !latestTold(asked.id, soon)) {
+      // Thrown away since, or never here: the paper is what there is.
+      return go({ view: "paper" }, { history: "replace", still: true });
+    }
+    if (!soon) {
+      await rest();
+      guess(asked);
+      if (name === "papers") measure();
+      await on().next(() =>
+        on().read(
+          name,
+          ready.then((apply) => {
+            if (mine === it.asked) apply();
+          }),
+          true,
+        ),
+      );
+    } else
+      await on().next(async () => {
+        if (mine !== it.asked) return;
+        await travel(name, asked, by, soon);
+      });
+    if (mine !== it.asked) return;
+    printedIn();
+    tint(name);
+    attend(name);
+    // What changed on the way here was not looked for.
+    again();
+  };
+  /** The press of the first time is left behind: it does not go on turning where nobody sees it. */
+  const printedIn = () =>
+    setShown((was) => (was.first && on().current !== "first" ? { ...was, first: false } : was));
+  /** Whether a story was found. It is put on its sheet by asking. */
+  const latestTold = (id: string, apply: () => void): boolean => {
+    apply();
+    return latest.current.shown.told?.row.id === id && !latest.current.shown.told.row.deleted_at;
+  };
+  const backWords = (from: Place): string =>
+    from.view === "papers"
+      ? "Papers"
+      : from.view === "paper" && from.day && from.day !== now.current.today
+        ? "The paper"
+        : "Today";
+
+  const icon = () => on().view("write").querySelector("[data-paper-icon]") as Element;
+  /** Where a day lies among the papers, brought into sight if it is not. */
+  const tileOf = (day: string): HTMLElement | null => {
+    const sheet = on().view("papers");
+    const tile = sheet.querySelector<HTMLElement>(`[data-day="${day}"]`);
+    const scroll = sheet.querySelector<HTMLElement>("[data-scroll]") as HTMLElement;
+    if (!tile) return null;
+    const [box, seen] = [tile.getBoundingClientRect(), scroll.getBoundingClientRect()];
+    if (box.top < seen.top || box.bottom > seen.bottom - 100)
+      scroll.scrollTop += box.top - seen.top - seen.height / 3;
+    return tile;
+  };
+  const spotOf = (from: Element | Spot): Spot =>
+    from instanceof Element ? on().place(from) : from;
+  const top = (name: string) => {
+    const scroll = on().view(name).querySelector("[data-scroll]");
+    if (scroll) scroll.scrollTop = 0;
+  };
+  const story = (name: string, id: string) =>
+    on()
+      .view(name)
+      .querySelector(`[data-story="${CSS.escape(id)}"]`);
+
+  /** The movement from the sheet on show to another. `apply` puts on it what it shows. */
+  const travel = async (
+    name: string,
+    to: Place,
+    { from, hand, direction, still, tear }: By,
+    apply: () => void,
+  ): Promise<void> => {
+    const press = on();
+    const was = press.current;
+    const wasDay = latest.current.shown.paper?.day;
+    if (was === name) {
+      if (still || !press.root.isConnected) return apply();
+      if (name === "paper") {
+        const day = (to.view === "paper" && to.day) || now.current.today;
+        if (day === wasDay) return apply();
+        if (from instanceof Element) return press.bringUp(apply, from);
+        return press.pass(apply, direction ?? (day > (wasDay ?? "") ? 1 : -1), hand);
+      }
+      if (name === "back" && to.view === "back") {
+        const before = latest.current.shown.year?.year ?? 0;
+        return press.pass(
+          apply,
+          (to.year ?? Number(now.current.today.slice(0, 4))) > before ? 1 : -1,
+        );
+      }
+      return apply();
+    }
+    if (was === "story" && tear) return press.tear(name, apply);
+    // A sheet that was not in the page yet is put there first.
+    apply();
+    if (name === "papers") measure();
+    // Laying it out is one piece of work and moving it another: the page breathes between them.
+    await new Promise((done) => setTimeout(done));
+    if (still) return press.show(name);
+    if (name === "story") {
+      if (from instanceof Element) {
+        top("story");
+        return press.openStory("story", from);
+      }
+      return press.slide("story", 1);
+    }
+    if (was === "story") {
+      const id = latest.current.shown.told?.row.id ?? "";
+      if (name === "paper" || name === "papers")
+        return press.closeStory(name, () => story(name, id));
+    }
+    if (name === "paper") {
+      if (was === "write") {
+        top("paper");
+        return press.unfold("paper", press.place(icon()));
+      }
+      if (was === "papers") {
+        const day = latest.current.shown.paper?.day ?? "";
+        const tile = from instanceof Element && from.matches("[data-day]") ? from : tileOf(day);
+        if (!tile) return press.slide("paper", -1);
+        top("paper");
+        return press.unfold("paper", press.place(tile));
+      }
+      if (was === "back") return press.turnTo("paper", -1);
+      if (from) return press.unfold("paper", spotOf(from));
+      return press.slide("paper", -1);
+    }
+    if (name === "papers" && was === "paper") {
+      const day = latest.current.shown.paper?.day ?? "";
+      show({ reveal: day });
+      const lies = press.view("papers").querySelector(`[data-day="${day}"]`);
+      if (!lies) return press.slide("papers", 1);
+      return press.foldOnto("papers", () => press.place(tileOf(day) ?? lies));
+    }
+    if (name === "back" && was === "paper") {
+      top("back");
+      return press.turnTo("back", 1);
+    }
+    const deeper = ["write", "paper", "back", "papers", "settings", "page"];
+    return press.slide(name, deeper.indexOf(name) > deeper.indexOf(was) ? 1 : -1);
+  };
+
+  /** How many papers lie side by side: asked of the sheet, which is shown for the moment of asking. */
+  const measure = () => {
+    const sheet = root.current?.querySelector<HTMLElement>(':scope > [data-view="papers"]');
+    if (!sheet) return;
+    const was = sheet.hidden;
+    sheet.hidden = false;
+    const box = sheet.querySelector<HTMLElement>("[data-body]") as HTMLElement;
+    const style = getComputedStyle(box);
+    const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    sheet.hidden = was;
+    const least = on().wide ? 112 : 98;
+    flushSync(() => setAcross(Math.max(1, Math.floor((room + 12) / (least + 12)))));
+  };
+
+  // ── What changes while it is looked at ───────────────────────────────────
+
+  /** Reads again what is on show, after something changed on this device or came from another. */
+  const refresh = async (): Promise<void> => {
+    const it = now.current;
+    if (!it.started) return;
+    const store = await journal();
+    const status = await store.status();
+    await adopt(true);
+    // For whoever has to know when the device and the server are in step: the tests.
+    root.current?.setAttribute("data-sync", status.unpacking ? "first" : "done");
+    root.current?.setAttribute("data-unsent", it.flying > 0 ? "" : String(status.unsent));
+    await news(status);
+    if (status.unpacking && !it.away) void firstTime();
+    if (it.flying > 0) return;
+    counted((await store.idsOf(it.today)).length);
+    if (!latest.current.sheets) return;
+    const [, read] = await rest();
+    const { shown: seen } = latest.current;
+    const current = on().current;
+    if (seen.paper && (current === "paper" || current === "story")) {
+      const paper = await read.readPaper(seen.paper.day, it.today);
+      if (latest.current.shown.paper?.day !== paper.day || it.flying > 0) return;
+      const had = new Set(seen.paper.entries.map((entry) => entry.id));
+      const has = new Set(paper.entries.map((entry) => entry.id));
+      const come = paper.entries.filter((entry) => !had.has(entry.id) && !it.mine.has(entry.id));
+      const gone = seen.paper.entries.filter((e) => !has.has(e.id) && !it.mine.has(e.id));
+      // Nothing on the page moves under whoever is reading it: they are told, and choose.
+      if (current === "paper" && had.size > 0 && come.length + gone.length > 0 && !status.unpacking)
+        give({
+          about: "more",
+          text:
+            come.length > 0
+              ? `${number(come.length)} more from another device`
+              : "This paper has changed on another device",
+          action: { name: "Show", run: () => void bring(true, true) },
+        });
+      // Their own, printed faster than it could be laid out, make room for themselves.
+      else await bring(had.size !== has.size, false, paper);
+    }
+    if (current === "back" && seen.year) {
+      const { countYear } = await import("@/lib/client/back");
+      const { year } = seen.year;
+      const counted = await countYear(year, it.today);
+      if (latest.current.shown.year?.year === year) show({ year: { year, ...counted } });
+    }
+    if (current === "papers") {
+      const months = await read.readMonths();
+      if (JSON.stringify(months) !== JSON.stringify(latest.current.shown.months)) show({ months });
+    }
+    if (current === "story" && seen.told) {
+      const told = await read.readStory(seen.told.row.id);
+      if (told && latest.current.shown.told?.row.id === told.row.id) show({ told });
+    }
+  };
+  /** Many changes at once, as in a first sync, are read as one. */
+  const reading = useRef<{ busy: boolean; again: boolean }>({ busy: false, again: false });
+  const again = () => {
+    const state = reading.current;
+    if (state.busy) return void (state.again = true);
+    state.busy = true;
+    void fresh.current().finally(() => {
+      state.busy = false;
+      if (state.again) {
+        state.again = false;
+        again();
+      }
+    });
+  };
+  const fresh = useRef(refresh);
+  fresh.current = refresh;
+  /** Lays the paper on show out again. The stories that were there make room for those that were not. */
+  const bring = async (
+    moved: boolean,
+    asked = false,
+    /** What was found when it was decided to lay it out: read again, there might be more in it. */
+    found?: Reading.Paper,
+  ) => {
+    const day = latest.current.shown.paper?.day;
+    if (!day) return;
+    const [, read] = await rest();
+    const paper = found ?? (await read.readPaper(day, now.current.today));
+    if (latest.current.shown.paper?.day !== day) return;
+    // The slip that was pressed goes by itself.
+    if (!asked) take("more");
+    const change = () => show({ paper });
+    if (moved && on().current === "paper") await on().next(() => on().shuffle("paper", change));
+    else change();
+  };
+
+  /** What the sending of thoughts has to say: ink along the rule for each that went, and slips. */
+  const news = async (status: { refused: number; signedOut: boolean; unsent: number }) => {
+    const it = now.current;
+    const store = await journal();
+    const entries = status.unsent > 0 ? await store.outbox(300) : [];
+    const created = new Set(
+      entries.flatMap((entry) => (entry.op.kind === "thought.create" ? [entry.target] : [])),
+    );
+    const about = new Set(
+      entries.flatMap((entry) => (entry.op.kind.startsWith("thought.") ? [entry.target] : [])),
+    );
+    const sent = [...it.unsent].filter((id) => !created.has(id)).length;
+    it.unsent = created;
+    // Some may have been waiting since Feed was last open.
+    if (it.away || !it.owed) it.owed = new Set([...(it.owed ?? []), ...created]);
+    setWaiting((was) => (was.size + about.size === 0 ? was : about));
+    if (sent > 0 && status.refused <= it.refused) {
+      const wire = root.current?.querySelector("[data-view]:not([hidden]) [data-rule]");
+      if (wire && document.visibilityState === "visible") void pulse(wire, Math.min(sent, 5));
+      if (it.owed.size > 0 && ![...it.owed].some((id) => created.has(id))) {
+        say(`${number(it.owed.size)} sent`, SAID_MS);
+        it.owed.clear();
+      }
+    }
+    if (status.signedOut)
+      give({
+        about: "signed out",
+        text: `Sign in to send ${created.size > 1 ? `${number(created.size).toLowerCase()} thoughts` : created.size === 1 ? "one thought" : "what you changed"}`,
+        action: {
+          name: "Sign in",
+          run: () => location.assign(`/signin?next=${encodeURIComponent(location.pathname)}`),
+        },
+      });
+    else take("signed out");
+    if (status.refused > it.refused) {
+      it.owed.clear();
+      const [letter] = (await store.deadLetters()).slice(-1);
+      if (letter)
+        give({
+          about: "refused",
+          text: "Your server would not take a thought. It is kept here.",
+          action: { name: "Look", run: () => void go({ view: "story", id: letter.target }) },
+        });
+    } else if (status.refused === 0) take("refused");
+    it.refused = status.refused;
+  };
+
+  const signal = (away: boolean) => {
+    const it = now.current;
+    if (it.away === away) return;
+    it.away = away;
+    if (root.current) root.current.toggleAttribute("data-away", away);
+    // What waited is about to go, and the line will say so; or has gone, and it is just saying so.
+    if (away || (it.unsent.size === 0 && !it.said)) say(quiet());
+  };
+
+  // ── Writing ──────────────────────────────────────────────────────────────
+
+  const keepDraft = async () => {
+    clearTimeout(now.current.drafting);
+    const area = words.current;
+    if (area) await (await journal()).saveDraft(area.value);
+  };
+  const onWords = () => {
+    if (words.current) fitHeadline(words.current);
+    clearTimeout(now.current.drafting);
+    now.current.drafting = setTimeout(() => void keepDraft(), DRAFT_MS);
+  };
+  /** Puts words on the blank page, before those that are there. */
+  const putBack = (text: string) => {
+    const area = words.current;
+    if (!area) return;
+    area.value = area.value ? `${text}\n${area.value}` : text;
+    fitHeadline(area);
+  };
+
+  const print = () => {
+    const it = now.current;
+    const area = words.current as HTMLTextAreaElement;
+    const body = area.value.trim();
+    if (!body) {
+      area.focus({ preventScroll: true });
+      return void shake(area.parentElement as Element);
+    }
+    clearTimeout(it.drafting);
+    const press = on();
+    const beside =
+      press.wide && press.current === "paper" && latest.current.shown.paper?.day === it.today;
+    const lead = beside && press.view("paper").querySelector(".lead, .nothing svg");
+    it.flying++;
+    void move(
+      press.view("write").querySelector("[data-print]") as Element,
+      [{ transform: "none" }, { transform: "scale(.96)" }, { transform: "none" }],
+      200,
+    );
+    root.current?.setAttribute("data-unsent", "");
+    let saved: Promise<string | undefined> = Promise.resolve(undefined);
+    void press
+      .next(() =>
+        press.printThought("write", area, lead || icon(), icon(), () => {
+          area.value = "";
+          area.style.fontSize = "";
+          // The keyboard stays up: the next page is already there.
+          area.focus({ preventScroll: true });
+          say(it.away ? "Printed, and kept here." : "Printed. Page one.", SAID_MS);
+          saved = save(body);
+        }),
+      )
+      .then(async () => {
+        const id = await saved;
+        it.flying--;
+        if (!id) return;
+        if (it.flying === 0) {
+          const store = await journal();
+          counted((await store.idsOf(it.today)).length);
+          if (beside) await bring(true);
+          again();
+        }
+      });
+  };
+
+  /** Keeps a thought. It is on the device for good when this resolves. */
+  const save = async (body: string): Promise<string | undefined> => {
+    const it = now.current;
+    try {
+      const store = await journal();
+      const place = it.whereabouts?.whereNow();
+      const row = await store.createThought(
+        { body, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, where: place },
+        { fromDraft: true },
+      );
+      it.mine.add(row.id);
+      // No fix yet: one that comes within thirty seconds completes it.
+      if (!place && it.whereabouts?.allowedHere()) it.whereabouts.stampedWithout(row.id);
+      kick();
+      // From the first thought on, the device is asked to keep them for good (spec 16).
+      void navigator.storage?.persist?.();
+      return row.id;
+    } catch {
+      putBack(body);
+      say("This device has no room to keep it. It is still on the page.", 8000);
+      return undefined;
+    }
+  };
+
+  // ── A story ──────────────────────────────────────────────────────────────
+
+  const correct = async (body: string) => {
+    const told = latest.current.shown.told;
+    if (!told) return;
+    const store = await journal();
+    now.current.mine.add(told.row.id);
+    const { refused } = told;
+    if (refused?.op.kind === "thought.create")
+      // The server never had it: it is sent again as it now reads, and is no correction.
+      await store.rewrite(refused, body);
+    else {
+      if (refused) await store.dropDeadLetter(refused.n);
+      await store.editThought(told.row.id, { body });
+    }
+    kick();
+    const apply = await prepare({ view: "story", id: told.row.id });
+    await on().next(() => on().correct("story", apply));
+    take("refused");
+  };
+  const lead = async (leads: boolean) => {
+    const id = latest.current.shown.told?.row.id;
+    if (!id) return;
+    now.current.mine.add(id);
+    await (await journal()).lead(id, leads);
+    kick();
+    (await prepare({ view: "story", id }))();
+  };
+  const throwAway = async () => {
+    const told = latest.current.shown.told;
+    if (!told) return;
+    const { id, local_date: day } = told.row;
+    const it = now.current;
+    it.mine.add(id);
+    const store = await journal();
+    it.flying++;
+    await store.deleteThought(id);
+    kick();
+    const from = (history.state as { from?: Place } | null)?.from;
+    const to: Place =
+      from?.view === "papers" ? from : { view: "paper", ...(day === it.today ? {} : { day }) };
+    if (from && samePlace(from, to)) await go(to, { tear: true });
+    else await go(to, { tear: true, history: "replace" });
+    give({
+      about: "thrown away",
+      text: "Thrown away.",
+      stays: UNDO_MS,
+      action: {
+        name: "Undo",
+        run: () =>
+          void store.restoreThought(id).then(async () => {
+            kick();
+            if (on().current === "paper") await bring(true);
+            again();
+          }),
+      },
+    });
+    it.flying--;
+    again();
+  };
+
+  const hands = useHands({
+    write: () => {
+      // A phone brings its keyboard up only for a field that is given the cursor by the press
+      // itself: the sheet is there, below the foot of the page, before it comes up.
+      if (!on().wide) on().raise("write");
+      words.current?.focus({ preventScroll: true });
+      void go({ view: "write" });
+    },
+    paper: () => void go({ view: "paper" }),
+    papers: () => void go({ view: "papers" }),
+    back: () => void go({ view: "back" }),
+    settings: () => void go({ view: "settings" }),
+    page: (page: NonNullable<Shown["page"]>) => void go({ view: "settings", page }),
+    day: (day: string, from?: Element) =>
+      void go({ view: "paper", ...(day === now.current.today ? {} : { day }) }, { from }),
+    story: (id: string, from: Element) => void go({ view: "story", id }, { from }),
+    leaveStory: () => {
+      const from = (history.state as { from?: Place } | null)?.from;
+      const day = latest.current.shown.told?.row.local_date;
+      void go(
+        from ?? { view: "paper", ...(day && day !== now.current.today ? { day } : {}) },
+        from ? {} : { history: "replace" },
+      );
+    },
+    year: () => {
+      const year = latest.current.shown.year;
+      const newest = Number(now.current.today.slice(0, 4));
+      const to: Place =
+        year?.before != null ? { view: "back", year: year.before } : { view: "back" };
+      if (year?.before != null || year?.year !== newest) void go(to, { history: "replace" });
+    },
+    night: (dark: boolean) => void turnNight(dark),
+    correct,
+    lead: (leads: boolean) => void lead(leads),
+    throwAway: () => void throwAway(),
+    versions: async () => {
+      const id = latest.current.shown.told?.row.id;
+      if (!id) return false;
+      const { revisionsOf } = await import("@/lib/client/revisions");
+      const { revisions } = await revisionsOf(id);
+      const told = latest.current.shown.told;
+      if (told?.row.id === id) show({ told: { ...told, revisions } });
+      return revisions.length > 0;
+    },
+    opened: (from: Element) => void open(from),
+    cameIn: (from: Element) => {
+      if (on().current === "first") void go({ view: "paper" }, { from });
+      else setShown((was) => ({ ...was, first: false }));
+    },
+  });
+
+  // ── Night ────────────────────────────────────────────────────────────────
+
+  const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+  /** Shows a theme. It spreads over the page from the moon, unless nothing is there to see it. */
+  const wear = async (night: boolean, seen: boolean) => {
+    const at = root.current;
+    if (!at) return;
+    const theme = night ? "night" : "day";
+    const change = () => {
+      at.dataset.theme = theme;
+      flushSync(() => setNight(night));
+      tint(on().current);
+    };
+    if (at.dataset.theme === theme) return;
+    if (seen && document.visibilityState === "visible")
+      await on().next(async () => {
+        if (at.dataset.theme !== theme) await on().spread(theme, change);
+      });
+    else change();
+  };
+  const turnNight = async (night: boolean) => {
+    // The phone's own choice is not written down: it is followed again.
+    const theme: Theme = night === dark() ? "system" : night ? "night" : "day";
+    applyTheme(theme);
+    await (await journal()).setSettings({ theme });
+    kick();
+    await wear(night, true);
+  };
+  const themed = useRef<Theme>("system");
+  /** The theme and the lock are the journal's: what was chosen elsewhere is this device's too. */
+  const adopt = async (seen: boolean) => {
+    const settings = await (await journal()).settings();
+    themed.current = settings.theme;
+    applyTheme(settings.theme);
+    if (readLock()?.after !== settings.lock_after_s) updateLock({ after: settings.lock_after_s });
+    await wear(settings.theme === "system" ? dark() : settings.theme === "night", seen);
+  };
+
+  // ── The lock ─────────────────────────────────────────────────────────────
+
+  /** Puts the lock on. What was behind it is taken out of the page. */
+  const lock = async () => {
+    const html = document.documentElement;
+    html.dataset.lock = "locked";
+    // The page that the address is of arrives later; the lock is here now.
+    delete html.dataset.arriving;
+    const it = now.current;
+    it.asked++;
+    if (it.started) await keepDraft();
+    if (words.current) {
+      words.current.value = "";
+      words.current.blur();
+    }
+    flushSync(() => {
+      setLocked("yes");
+      setShown({});
+      setSlip(undefined);
+    });
+    it.slips = [];
+    await rest();
+    await new Promise((done) => requestAnimationFrame(done));
+    if (html.dataset.lock !== "locked") return;
+    on().show("lock");
+    tint("lock");
+    html.dataset.lock = "asking";
+  };
+  /** The passcode was right: the page opens out of the squares. */
+  const open = async (from: Element) => {
+    const press = on();
+    stampSeen();
+    const spot = press.place(from);
+    flushSync(() => setLocked("opening"));
+    delete document.documentElement.dataset.lock;
+    await begin(spot);
+    setLocked("no");
+    void start.passcode();
+    if (readLock()?.passkey === null && readLock()?.asked === false) void offerFace();
+  };
+  const offerFace = async () => {
+    const { passkeyAvailable, createPasskey } = await import("@/lib/client/passkey");
+    if (!(await passkeyAvailable())) return;
+    updateLock({ asked: true });
+    give({
+      about: "face",
+      text: "Open with Face ID or Touch ID next time?",
+      action: {
+        name: "Yes",
+        run: () => void createPasskey().then((passkey) => updateLock({ passkey })),
+      },
+    });
+  };
+
+  // ── Beginning ────────────────────────────────────────────────────────────
+
+  /** Reads the journal and shows where the address says one is. `out`: what the page opens from. */
+  const begin = async (out?: Spot | "fresh") => {
+    const it = now.current;
+    const store = await journal();
+    // A draft, and words handed over in the address (`/new?text=…`, spec 13).
+    const handed = new URLSearchParams(location.search).get("text")?.trim();
+    const draft = await store.draft();
+    if (draft && words.current && !words.current.value) putBack(draft);
+    if (handed) putBack(handed);
+    if (handed || location.pathname === "/new") {
+      history.replaceState(history.state, "", "/");
+      void keepDraft();
+    }
+    if (!it.started) {
+      it.started = true;
+      store.onChange(again);
+      store.onPlaces(again);
+    }
+    await adopt(false);
+    counted((await store.idsOf(it.today)).length);
+    const place = placeAt(location.pathname);
+    it.place = place;
+    // A page that opens out of something is seen doing it; another is seen once it is there. The
+    // cursor is on the blank page either way: a field that cannot be seen is not given it.
+    const arrives = () => {
+      delete document.documentElement.dataset.arriving;
+      if (place.view === "write" && !document.querySelector("[data-lock]"))
+        words.current?.focus({ preventScroll: true });
+    };
+    if (out || place.view === "write") arrives();
+    if (place.view === "write" && !on().wide) {
+      if (out === "fresh")
+        await on().next(() =>
+          move(
+            on().view("write"),
+            [{ transform: "translateY(102%)" }, { transform: "none" }],
+            TIMES.freshSheet,
+          ),
+        );
+      else if (out) await on().next(() => on().unfold("write", out));
+      else on().show("write");
+      tint("write");
+    } else
+      await go(place, {
+        history: "none",
+        ...(out && out !== "fresh" ? { from: out } : { still: true }),
+      });
+    arrives();
+    say(quiet());
+    again();
+    // Today's paper is read before it is asked for: it is there the moment it is.
+    if (place.view === "write")
+      void prepare(place).then((apply) => !latest.current.shown.paper && apply());
+  };
+
+  /**
+   * The first time on a device the papers have to be brought: a wait worth watching. Whoever is
+   * writing is not interrupted, and a short wait is not shown.
+   */
+  const firstTime = async () => {
+    const it = now.current;
+    it.unpackingSince ??= performance.now();
+    if (it.unpackingShown || performance.now() - it.unpackingSince < FIRST_MS) return;
+    if (words.current?.value || !["write", "paper"].includes(on().current)) return;
+    it.unpackingShown = true;
+    await rest();
+    show({ first: true });
+    await on().next(() => on().freshSheet("first"));
+    tint("first");
+  };
+
+  const start = useHands({
+    begin,
+    tick,
+    lock: () => void lock(),
+    signal,
+    give,
+    dark: () => themed.current === "system" && void wear(dark(), true),
+    pop: (event: PopStateEvent) => {
+      const by = now.current.by;
+      now.current.by = undefined;
+      void go(placeAt(location.pathname), {
+        ...by,
+        history: "none",
+        still: (event as { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true,
+      }).finally(by?.arrived);
+    },
+    whereabouts: async () => {
+      const found = await import("@/lib/client/where");
+      now.current.whereabouts = found;
+      const read = async () => {
+        const here = found.whereNow();
+        now.current.place_name = here && (await ownName(here));
+        tick();
+      };
+      found.onWhere(() => void read());
+      await found.seek();
+      await read();
+    },
+    passcode: async () => {
+      // Open, and with a network, the device asks whether the passcode it knows is still the one.
+      const known = readLock();
+      if (!known || known.stale || !navigator.onLine) return;
+      const { call } = await import("@/lib/client/api");
+      const answer = await call<SetupState>("/setup/state");
+      if (answer.ok && answer.data.passcode && answer.data.passcode_version !== known.version)
+        updateLock({ stale: true, shape: answer.data.passcode });
+    },
+    keepDraft: () => void keepDraft(),
+    sized: () => {
+      const press = on();
+      const isWide = press.wide;
+      if (isWide !== wide) {
+        setWide(isWide);
+        // The blank page has a place of its own now, or has to give the one it had back.
+        if (now.current.started && locked === "no" && ["write", "paper"].includes(press.current))
+          void go(now.current.place, { history: "none", still: true });
+      }
+      if (latest.current.shown.months) measure();
+    },
+    key: (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
+      if (locked !== "no") return;
+      const target = event.target as Element;
+      if (target.closest("input,textarea,select")) {
+        if (event.key === "Escape") (target as HTMLElement).blur();
+        return;
+      }
+      const act = (
+        {
+          n: hands.write,
+          t: hands.paper,
+          p: hands.papers,
+          b: hands.back,
+          "/": () =>
+            void go({ view: "papers" }).then(() =>
+              on().view("papers").querySelector("input")?.focus({ preventScroll: true }),
+            ),
+          Escape: () =>
+            on().current === "story"
+              ? hands.leaveStory()
+              : (history.state as { from?: Place } | null)?.from && history.back(),
+          ArrowLeft: () => passTo(-1),
+          ArrowRight: () => passTo(1),
+        } as Record<string, () => void>
+      )[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+      if (!act) return;
+      event.preventDefault();
+      act();
+    },
+  });
+
+  const beyond = (direction: 1 | -1): string | undefined => {
+    const paper = latest.current.shown.paper;
+    return direction > 0 ? paper?.after : paper?.before?.day;
+  };
+  const passTo = (direction: 1 | -1, hand = 0) => {
+    const day = beyond(direction);
+    if (on().current !== "paper" || !day) return;
+    void go(
+      { view: "paper", ...(day === now.current.today ? {} : { day }) },
+      { direction, hand, history: "replace" },
+    );
+  };
+  const paperHands = useHands({
+    canPass: (direction: 1 | -1) => beyond(direction) !== undefined,
+    onPass: (direction: 1 | -1, from: number) => passTo(direction, from),
+    onPull: () => hands.write(),
+  });
+
+  useLayoutEffect(() => {
+    const at = root.current as HTMLDivElement;
+    const press = (stage.current = new Stage(at));
+    const day = todayHere();
+    now.current.today = day;
+    setToday(day);
+    setDemo(isDemo());
+    setNight(
+      document.documentElement.dataset.theme === "night" ||
+        (!document.documentElement.dataset.theme && dark()),
+    );
+    setWide(press.wide);
+    at.dataset.theme =
+      document.documentElement.dataset.theme === "night" ||
+      (!document.documentElement.dataset.theme && dark())
+        ? "night"
+        : "day";
+    at.dataset.ready = "";
+    const undo: (() => void)[] = [minds(at)];
+    const listen = <K extends string>(
+      target: EventTarget,
+      name: K,
+      run: (event: never) => void,
+    ) => {
+      target.addEventListener(name, run as EventListener);
+      undo.push(() => target.removeEventListener(name, run as EventListener));
+    };
+
+    // The lock (spec 05): put on before anything here has read a thought.
+    const guard = !isDemo();
+    const isShut = guard && isLocked();
+    if (isShut) start.lock();
+    else {
+      if (guard) stampSeen();
+      void start.begin(arrivedFrom());
+    }
+    const html = document.documentElement;
+    listen(document, "visibilitychange", () => {
+      const seen = document.visibilityState === "visible";
+      if (!seen) start.keepDraft();
+      if (guard) {
+        if (!seen) {
+          // Out of sight, the cover goes on at once: it is what the app switcher shows.
+          if (!html.dataset.lock) stampSeen();
+          if (readLock()) html.dataset.cover = "";
+        } else {
+          if (!html.dataset.lock) {
+            if (isLocked()) start.lock();
+            else stampSeen();
+          }
+          delete html.dataset.cover;
+        }
+      }
+      if (seen) start.tick();
+    });
+    // While it is on screen and open, the app keeps saying so: a page that is closed without a
+    // word was still seen a moment ago.
+    const beat = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      if (guard && !html.dataset.lock) stampSeen();
+      start.tick();
+    }, 10_000);
+    undo.push(() => clearInterval(beat));
+    listen(window, "pagehide", () => {
+      start.keepDraft();
+      if (guard && !html.dataset.lock) stampSeen();
+    });
+    listen(window, "popstate", start.pop as (event: never) => void);
+    listen(document, "keydown", start.key as (event: never) => void);
+    listen(matchMedia("(prefers-color-scheme: dark)"), "change", start.dark);
+    listen(window, "online", () => start.signal(false));
+    listen(window, "offline", () => start.signal(true));
+    if (!navigator.onLine && guard) start.signal(true);
+    const sizes = new ResizeObserver(() => start.sized());
+    sizes.observe(at);
+    undo.push(() => sizes.disconnect());
+
+    // What is not on the way to the cursor.
+    undo.push(
+      atRest(() => {
+        if (guard) {
+          undo.push(
+            startSync(),
+            onReach((reached) => start.signal(!reached)),
+          );
+          void start.whereabouts();
+          if (!isLocked()) void start.passcode();
+          undo.push(
+            newEditions((take) =>
+              start.give({
+                about: "new edition",
+                text: "A new edition is ready",
+                action: { name: "Open it", run: take },
+              }),
+            ),
+          );
+          if (wantsHomeScreen())
+            start.give({
+              about: "home screen",
+              text: "To keep Feed as an app: Share, then Add to Home Screen.",
+            });
+        }
+        void rest();
+        // So is how many thoughts each day has, which takes a moment when there are many days.
+        void import("@/lib/client/back").then(({ countDays }) => countDays());
+      }),
+    );
+    return () => {
+      for (const each of undo) each();
+    };
+    // Once: everything it starts asks for the newest of what it needs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The hands are on the paper whenever it is in the page.
+  const paperThere = sheets !== undefined && locked !== "yes";
+  useEffect(() => {
+    if (!paperThere || !sheets) return;
+    return sheets.takesHands(on().view("paper"), paperHands);
+  }, [paperThere, sheets, paperHands]);
+
+  const date = today ?? "2000-01-05";
+  const paper = shown.paper ?? sheets?.guessPaper(date);
+  const leading = shown.told
+    ? shown.told.entry.leads ||
+      (shown.paper?.day === shown.told.entry.day &&
+        layOut(shown.paper.entries).lead?.id === shown.told.entry.id)
+    : false;
+
+  return (
+    // (Its paper is the paper of the sheet on it: see `tint`.)
+    <div className="stage paper-0" ref={root} suppressHydrationWarning>
+      <WriteSheet
+        today={today}
+        words={words}
+        count={count}
+        line={line}
+        rule={rule}
+        onChange={onWords}
+        onPrint={print}
+        onPaper={hands.paper}
+      />
+      {sheets && locked !== "yes" && paper && (
+        <sheets.PaperSheet
+          paper={paper}
+          guess={!shown.paper}
+          today={date}
+          night={night}
+          waiting={waiting}
+          onWrite={hands.write}
+          onPapers={hands.papers}
+          onBack={hands.back}
+          onStory={hands.story}
+          onBeneath={hands.day}
+        />
+      )}
+      {sheets && locked !== "yes" && shown.told && (
+        <sheets.StorySheet
+          key={shown.told.row.id}
+          told={shown.told}
+          today={date}
+          back={shown.back ?? "Today"}
+          leading={leading}
+          onBack={hands.leaveStory}
+          onCorrect={hands.correct}
+          onLead={hands.lead}
+          onThrowAway={hands.throwAway}
+          onVersions={hands.versions}
+        />
+      )}
+      {sheets && locked !== "yes" && shown.months && (
+        <sheets.PapersSheet
+          months={shown.months}
+          today={date}
+          across={across}
+          reveal={shown.reveal}
+          onWrite={hands.write}
+          onToday={hands.paper}
+          onBack={hands.back}
+          onSettings={hands.settings}
+          onDay={hands.day}
+          onStory={hands.story}
+        />
+      )}
+      {sheets && locked !== "yes" && shown.year && (
+        <sheets.BackSheet
+          page={shown.year.page}
+          year={shown.year.year}
+          today={date}
+          onYear={
+            shown.year.before != null || shown.year.year !== Number(date.slice(0, 4))
+              ? hands.year
+              : undefined
+          }
+          onWrite={hands.write}
+          onPapers={hands.papers}
+          onFront={hands.paper}
+          onDay={hands.day}
+        />
+      )}
+      {sheets && locked !== "yes" && shown.settings && (
+        <sheets.SettingsSheet
+          today={date}
+          night={night}
+          demo={demo}
+          onNight={hands.night}
+          onClose={hands.papers}
+          onPage={hands.page}
+        />
+      )}
+      {sheets && locked !== "yes" && shown.page && (
+        <sheets.SettingsPageSheet page={shown.page} today={date} onClose={hands.settings} />
+      )}
+      {sheets && locked !== "yes" && shown.first && (
+        <sheets.First today={date} onWrite={hands.write} onDone={hands.cameIn} />
+      )}
+      {sheets && locked !== "no" && <sheets.Lock today={date} onOpen={hands.opened} />}
+      <div className="air" data-air aria-hidden="true" />
+      <div className="slips" role="status">
+        {slip && locked === "no" && (
+          <Slip key={slip.about + slip.text} slip={slip} onGone={() => take(slip.about)} />
+        )}
+      </div>
+      <div className="cover" aria-hidden="true">
+        <p className={`name paper-${weekday(date)}`}>Feed</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The face that only the other sheets are set in. It is there before one is shown, or everything
+ * on it would move when it came; a network that is slow is not waited for.
+ */
+const faces = () => Promise.race([document.fonts.load('19px "STIX Two Text"'), wait(1500)]);
+
+/** What the owner calls where they are: their own place nearby, or the nearest town. */
+async function ownName(here: { lat: number; lng: number; name: string }): Promise<string> {
+  const [store, { placesNear }, { SAME_PLACE_M }] = await Promise.all([
+    journal(),
+    import("@feed/local/places"),
+    import("@feed/local"),
+  ]);
+  const [near] = await placesNear(store, here.lat, here.lng, SAME_PLACE_M);
+  return near?.name ?? here.name;
+}

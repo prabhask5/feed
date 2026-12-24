@@ -5,6 +5,8 @@ import type { Store } from "./store.ts";
 import { type OutboxEntry, type Transport, TransportError } from "./types.ts";
 
 const BATCH = 100;
+/** The first page of a first sync is a short one: it is what is waited for. */
+const FIRST = 100;
 /** A second, doubling to five minutes. */
 export const backoffMs = (failures: number): number =>
   Math.min(1000 * 2 ** Math.max(0, failures - 1), 300_000);
@@ -14,6 +16,8 @@ export interface SyncOptions {
   page?: number;
   /** Whether there is a network at all. Without one nothing is tried; the app says when it is back. */
   online?: () => boolean;
+  /** Told after each run whether the server could be reached. */
+  onReach?: (reached: boolean) => void;
   /** Calls `run` back after a wait; the tests' clock. */
   later?: (run: () => void, ms: number) => unknown;
 }
@@ -25,6 +29,7 @@ export class Sync {
   private stopped = false;
   private page: number;
   private online: () => boolean;
+  private onReach: (reached: boolean) => void;
   private later: NonNullable<SyncOptions["later"]>;
 
   private store: Store;
@@ -35,6 +40,7 @@ export class Sync {
     this.transport = transport;
     this.page = options.page ?? 500;
     this.online = options.online ?? (() => true);
+    this.onReach = options.onReach ?? (() => {});
     this.later = options.later ?? ((run, ms) => setTimeout(run, ms));
   }
 
@@ -69,14 +75,17 @@ export class Sync {
       // What was written while pulling goes at once.
       await this.send();
       this.failures = 0;
+      this.onReach(true);
     } catch (error) {
       if (error instanceof TransportError && error.kind === "auth") {
         // Nobody is signed in. The outbox is kept, and the app says how much is waiting.
         await this.store.setSignedOut(true);
+        this.onReach(true);
         return;
       }
       // No network, or the server is unwell: again later, in the same order.
       this.failures++;
+      this.onReach(false);
       this.later(() => void this.kick(), backoffMs(this.failures));
     }
   }
@@ -113,7 +122,10 @@ export class Sync {
   private async pull(): Promise<void> {
     let { seq, initial } = await this.store.cursor();
     while (!initial.done && !this.stopped) {
-      const page = await this.transport.pullInitial(initial.before, this.page);
+      const page = await this.transport.pullInitial(
+        initial.before,
+        initial.before ? this.page : Math.min(FIRST, this.page),
+      );
       const last = page.thoughts?.at(-1);
       initial = {
         done: !page.more,

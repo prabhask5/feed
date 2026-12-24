@@ -1,4 +1,4 @@
-// The theme before the first paint (spec 03): the script in the page's head does what
+// The theme before the first paint (spec 05): the script in the page's head does what
 // `applyTheme` left for it, and nothing when the theme is the system's.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyTheme, THEME_KEY, THEME_SCRIPT } from "@web/lib/client/theme.ts";

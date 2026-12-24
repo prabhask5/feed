@@ -72,6 +72,11 @@ export const UPGRADES: readonly Upgrade[] = [
   (_db, tx) => {
     tx.objectStore(STORES.thoughts).createIndex("changed", "changed");
   },
+  // 5: what the almanac and the list of pinned thoughts kept, which nothing reads any more.
+  (_db, tx) => {
+    tx.objectStore(STORES.search).delete(IDBKeyRange.bound("almanac", "almanac\uffff"));
+    tx.objectStore(STORES.meta).delete("pinned");
+  },
 ];
 
 export const DB_VERSION = UPGRADES.length;

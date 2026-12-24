@@ -1,4 +1,4 @@
-// Where the device is (spec 10), for the stamp: asked of the browser only when the owner has
+// Where the device is (spec 10): asked of the browser only when the owner has
 // switched place on and has allowed this device to ask, named on the device from the list of
 // towns, and sent nowhere but to the owner's own journal.
 import type { Where } from "@feed/local";

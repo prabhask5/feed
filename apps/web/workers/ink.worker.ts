@@ -1,31 +1,15 @@
-// The drawing engine off the main thread (spec 09): a sketch is written down here when it is
-// stamped, and read here when it is shown, either as the paths that draw it or as its strokes
-// (to be watched being drawn again). A sketch never changes, so each is read once.
+// Drawings, off the main thread (spec 09): the strokes of one are read here into the paths that
+// draw it. A drawing never changes, so each is read once.
 /// <reference lib="webworker" />
-import { decodeSketch, drawing, encodeSketch, type Drawing, type Sketch } from "@feed/ink";
+import { decodeSketch, drawing, type Drawing } from "@feed/ink";
 
-type Ask =
-  | { id: string; kind: "draw"; data: string }
-  | { id: string; kind: "strokes"; data: string }
-  | { id: string; kind: "write"; sketch: Sketch };
-export type InkAnswer = {
-  id: string;
-  drawing?: Drawing | null;
-  sketch?: Sketch | null;
-  data?: string;
-};
-
-self.addEventListener("message", (event: MessageEvent<Ask>) => {
-  const ask = event.data;
-  const answer: InkAnswer = { id: ask.id };
+self.addEventListener("message", (event: MessageEvent<{ id: string; data: string }>) => {
+  const { id, data } = event.data;
+  let drawn: Drawing | null = null;
   try {
-    if (ask.kind === "write") answer.data = encodeSketch(ask.sketch);
-    else if (ask.kind === "strokes") answer.sketch = decodeSketch(ask.data);
-    else answer.drawing = drawing(decodeSketch(ask.data));
+    drawn = drawing(decodeSketch(data));
   } catch {
-    // A sketch written by an edition newer than this one, or damaged: there is nothing to draw.
-    if (ask.kind === "strokes") answer.sketch = null;
-    else if (ask.kind === "draw") answer.drawing = null;
+    // Written by an edition newer than this one, or damaged: there is nothing to draw.
   }
-  self.postMessage(answer);
+  self.postMessage({ id, drawing: drawn });
 });

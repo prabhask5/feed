@@ -3,11 +3,28 @@
 import { Store } from "@feed/local";
 import { LOCK_KEY, SEEN_KEY } from "./lock";
 
+/** The demo's store: the same app on an invented journal, which nothing is ever sent from. */
+const DEMO_STORE = "feed-demo";
+export const isDemo = (): boolean => /^\/demo(\/|$)/.test(location.pathname);
+/** The name of the store this page reads and writes; nothing for the journal's own. */
+export const storeName = (): string | undefined => (isDemo() ? DEMO_STORE : undefined);
+
 let opened: Promise<Store> | undefined;
 let tabs: BroadcastChannel | undefined;
 
 export function journal(): Promise<Store> {
-  return (opened ??= Store.open());
+  return (opened ??= isDemo()
+    ? import("@/lib/demo/store").then((demo) => demo.openDemo(DEMO_STORE))
+    : Store.open());
+}
+
+/** Whether the server could be reached the last time something was asked of it. */
+export function onReach(listener: (reached: boolean) => void): () => void {
+  const hear = new BroadcastChannel("feed-sync");
+  hear.addEventListener("message", (event: MessageEvent<{ kind: string; reached?: boolean }>) => {
+    if (event.data.kind === "reach") listener(event.data.reached === true);
+  });
+  return () => hear.close();
 }
 
 /** Tells the sync worker there may be something to do. */
@@ -18,9 +35,19 @@ export function kick(kind: "wrote" | "visible" | "hidden" | "online" | "offline"
 /** Starts this tab's sync worker. Once the page has loaded: it is never on the way to the cursor. */
 export function startSync(): () => void {
   tabs = new BroadcastChannel("feed-sync");
-  const worker = new Worker("/workers/sync.js");
+  // A worker is not always told whether there is a network when it starts; the page says so.
+  let away = !navigator.onLine;
+  const begin = () => new Worker("/workers/sync.js", { name: away ? "offline" : "online" });
+  let worker = begin();
   const onVisibility = () => kick(document.visibilityState === "visible" ? "visible" : "hidden");
-  const onOnline = () => kick("online");
+  const onOnline = () => {
+    if (!away) return kick("online");
+    // One that began with no network is not told of one either: not while it is still starting, and
+    // in some browsers never. Another takes its place.
+    away = false;
+    worker.terminate();
+    worker = begin();
+  };
   const onOffline = () => kick("offline");
   document.addEventListener("visibilitychange", onVisibility);
   addEventListener("online", onOnline);

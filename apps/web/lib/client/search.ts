@@ -1,24 +1,20 @@
 // The page's side of search (spec 11): one worker, asked as the owner types. An answer to a
 // question that has since been replaced is dropped.
-import type { Contents, Order, When } from "@feed/shared/search/index";
+import { storeName } from "./journal";
+import type { Order } from "@feed/shared/search/index";
 
 export interface SearchResult {
   total: number;
   ids: string[];
-  /** How many answers in each year. */
-  years: Map<number, number>;
 }
 type Answer =
   | { type: "ready"; size: number; opened: "read" | "made" }
   | { type: "changed"; size: number }
-  | { type: "found"; id: number; total: number; ids: string[]; years: [number, number][] }
-  | { type: "when"; id: number; when: Omit<When, "months"> & { months: [string, number][] } }
-  | { type: "contents"; id: number; contents: Contents };
+  | { type: "found"; id: number; total: number; ids: string[] };
 
 let worker: Worker | undefined;
 let asked = 0;
 const waiting = new Map<number, (result: SearchResult) => void>();
-const counting = new Map<number, (answer: When | Contents) => void>();
 const changed = new Set<() => void>();
 const ready: ((opened: "read" | "made") => void)[] = [];
 
@@ -31,19 +27,12 @@ function start(): Worker {
       waiting.get(answer.id)?.({
         total: answer.total,
         ids: answer.ids,
-        years: new Map(answer.years),
       });
       waiting.delete(answer.id);
-    } else if (answer.type === "when") {
-      counting.get(answer.id)?.({ ...answer.when, months: new Map(answer.when.months) });
-      counting.delete(answer.id);
-    } else if (answer.type === "contents") {
-      counting.get(answer.id)?.(answer.contents);
-      counting.delete(answer.id);
     } else if (answer.type === "changed") for (const listener of changed) listener();
     else for (const told of ready.splice(0)) told(answer.opened);
   });
-  worker.postMessage({ type: "open", source: { kind: "journal" } });
+  worker.postMessage({ type: "open", name: storeName() });
   return worker;
 }
 
@@ -63,24 +52,6 @@ export function searchFor(text: string, order: Order, limit: number): Promise<Se
   return new Promise((resolve) => {
     waiting.set(id, resolve);
     start().postMessage({ type: "query", id, text, order, limit });
-  });
-}
-
-/** When the thoughts that answer a query were written: by hour, by weekday, by month. */
-export function whenFor(text: string): Promise<When> {
-  const id = ++asked;
-  return new Promise((resolve) => {
-    counting.set(id, resolve as (answer: When | Contents) => void);
-    start().postMessage({ type: "when", id, text });
-  });
-}
-
-/** Every tag and every place, by the alphabet, with its days. */
-export function contentsOf(): Promise<Contents> {
-  const id = ++asked;
-  return new Promise((resolve) => {
-    counting.set(id, resolve as (answer: When | Contents) => void);
-    start().postMessage({ type: "contents", id });
   });
 }
 

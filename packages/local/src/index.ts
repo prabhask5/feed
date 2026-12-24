@@ -3,7 +3,6 @@ export { SAME_PLACE_M, Store, uuidv7, type Initial, type NewThought } from "./st
 export { bringIn, type Incoming } from "./bring.ts";
 export { backoffMs, Sync, type SyncOptions } from "./sync.ts";
 export { SearchKeeper, searchRow } from "./search.ts";
-export { AlmanacKeeper, statRow } from "./almanac.ts";
 export { DB_NAME, DB_VERSION, STORES, upgrade, UPGRADES } from "./schema.ts";
 export { openDatabase, request, transact } from "./idb.ts";
 export {

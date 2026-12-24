@@ -2,7 +2,8 @@
 // shown once, another program writes a thought with it, the thought reaches the app, and a
 // revoked token is refused.
 import pg from "pg";
-import { ensureSetup, signIn, stack } from "../support/journal.ts";
+import { empty as emptied, inStep, open, paper, settingsPage, toSettings } from "../support/app.ts";
+import { ensureSetup, stack } from "../support/journal.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 let db: pg.Client;
@@ -14,7 +15,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   await db.connect();
 });
 const empty = async () => {
-  await db.query("truncate fd_thoughts, fd_places, fd_tombstones, fd_applied_ops cascade");
+  await emptied(db);
   await db.query("delete from fd_api_tokens where name = 'my Shortcut'");
 };
 test.beforeEach(empty);
@@ -29,23 +30,20 @@ test("a token made in Settings lets the Shortcut write a thought, which reaches 
   baseURL,
 }) => {
   test.slow();
-  await page.addInitScript(() => localStorage.setItem("fd-install-hint", "1"));
-  await signIn(page);
-  await page.goto("/");
-  await expect(page.locator(".sync-note")).toHaveAttribute("data-state", "ready", {
-    timeout: 30_000,
-  });
-  const settings = page.getByRole("dialog", { name: "Settings" });
-  await page.getByRole("button", { name: "settings" }).click();
-  await settings.getByLabel("A name for a new token").fill("my Shortcut");
-  await settings.getByRole("button", { name: "make a token" }).click();
-  const token = (await settings.getByLabel("The new token").textContent()) as string;
+  await open(page);
+  await toSettings(page, "Write from anywhere");
+  const own = settingsPage(page);
+  await own.getByLabel("A name for a new token").fill("my Shortcut");
+  await own.getByRole("button", { name: "Make a token" }).click();
+  const token = (await own
+    .getByRole("group", { name: "The new token" })
+    .locator("code")
+    .textContent()) as string;
   expect(token).toMatch(/^fd_[\w-]{43}$/);
-  const listed = settings.getByRole("list", { name: "API tokens" }).getByRole("listitem");
-  await expect(listed).toHaveText([
-    new RegExp(`^my Shortcut \\(${token.slice(0, 7)}…, never used\\)`),
-  ]);
-  await settings.getByRole("button", { name: "close" }).click();
+  const listed = own.getByRole("list", { name: "Tokens" }).getByRole("listitem");
+  await expect(listed).toContainText([`${token.slice(0, 7)}…, never used`]);
+  await page.goto("/paper");
+  await inStep(page);
 
   // The request of docs/shortcut.md, from a program that has nothing but the token.
   const shortcut = await playwright.request.newContext({
@@ -69,25 +67,15 @@ test("a token made in Settings lets the Shortcut write a thought, which reaches 
     tags: ["shortcut"],
   });
   // It reaches the app without anything being done there.
-  const show = page.getByRole("button", { name: /from another device: show/ });
-  const arrived = page.locator(".days .thought", { hasText: "Said to Siri on the way home." });
-  await expect
-    .poll(
-      async () => {
-        if (await show.isVisible()) await show.click({ timeout: 1000 }).catch(() => {});
-        return arrived.count();
-      },
-      { timeout: 40_000 },
-    )
-    .toBe(1);
+  await expect(paper(page).locator(".lead")).toContainText("Said to Siri on the way home.", {
+    timeout: 40_000,
+  });
 
-  // The token has been used; revoked, it is refused at once.
-  await page.getByRole("button", { name: "settings" }).click();
-  await expect(
-    settings.getByRole("list", { name: "API tokens" }).getByRole("listitem"),
-  ).toContainText(["last used"]);
-  await settings.getByRole("button", { name: "Revoke: my Shortcut" }).click();
-  await expect(settings.getByRole("list", { name: "API tokens" })).toHaveCount(0);
+  // The token has been used; stopped, it is refused at once.
+  await toSettings(page, "Write from anywhere");
+  await expect(listed).toContainText(["last used"]);
+  await own.getByRole("button", { name: "Stop: my Shortcut" }).click();
+  await expect(listed).toHaveCount(0);
   const refused = await shortcut.post("/api/v1/thoughts", { data: { body: "After.", tz: "UTC" } });
   expect(refused.status()).toBe(401);
   expect((await db.query("select count(*)::int as n from fd_thoughts")).rows[0].n).toBe(1);

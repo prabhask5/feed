@@ -1,5 +1,8 @@
 // The setup wizard (spec 02, 05) on an instance nobody has set up, against the local stack.
 import { existsSync, readFileSync } from "node:fs";
+import pg from "pg";
+import type { Locator } from "@playwright/test";
+import { empty, inStep, print, sheet, still } from "../support/app.ts";
 import {
   DATA_DIR,
   ensureSetup,
@@ -17,49 +20,62 @@ test.afterAll(async ({ playwright, baseURL }) => {
   await request.dispose();
 });
 
-test("an instance nobody has set up leads every page to the wizard, which sets it up", async ({
-  page,
-}) => {
+test("a new server leads to setting up, which ends with a page to write on", async ({ page }) => {
   resetInstance();
   await page.goto("/");
   await expect(page).toHaveURL(/\/setup$/);
-  await expect(page.getByRole("heading", { name: "Connect your Supabase" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Steps" }).locator("[aria-current]")).toHaveText(
-    /1\. Connect/,
-  );
+  const [one, two, three] = ["one", "two", "three"].map((name) => sheet(page, name)) as [
+    Locator,
+    Locator,
+    Locator,
+  ];
+  await expect(one.getByRole("heading", { name: "Where do your papers live?" })).toBeVisible();
+  const done = one.locator(".checks li[data-done]");
 
-  // The two keys the wrong way round: each check says what is wrong, and nothing is saved.
+  // The two keys the wrong way round: what passed is ticked, what is wrong is said, and nothing is saved.
   const { url, anonKey, serviceRoleKey, databaseUrl } = stack();
-  await page.getByLabel("Supabase URL").fill(`${url}/rest/v1/`);
-  await page.getByLabel("Anon key").fill(serviceRoleKey);
-  await page.getByLabel("Service role key").fill(anonKey);
-  await page.getByRole("button", { name: "Check and save" }).click();
-  await expect(
-    page.getByText("That is the service_role key. The anon key goes here."),
-  ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Connect your Supabase" })).toBeVisible();
-
-  await page.getByLabel("Anon key").fill(anonKey);
-  await page.getByLabel("Service role key").fill(serviceRoleKey);
-  await page.getByLabel("Postgres connection string (optional)").fill(databaseUrl);
-  await page.getByRole("button", { name: "Check and save" }).click();
-
-  await expect(page.getByRole("heading", { name: "Prepare the database" })).toBeVisible();
-  await page.getByRole("button", { name: "Prepare it" }).click();
-
-  await expect(page.getByRole("heading", { name: "Choose a passcode" })).toBeVisible();
-  await page.getByLabel("Passcode").fill(PASSCODE);
-  await page.getByLabel("Once more").fill("271828");
-  await page.getByRole("button", { name: "Keep it" }).click();
-  await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toHaveText(
-    "The two passcodes are not the same.",
+  await one.getByLabel("Supabase address").fill(`${url}/rest/v1/`);
+  await one.getByLabel("Anon key").fill(serviceRoleKey);
+  await one.getByLabel("Service role key").fill(anonKey);
+  await one.getByRole("button", { name: "Connect" }).click();
+  await expect(one.getByRole("alert")).toHaveText(
+    "That is the service_role key. The anon key goes here.",
   );
-  await page.getByLabel("Once more").fill(PASSCODE);
-  await page.getByRole("button", { name: "Keep it" }).click();
+  await expect(done).toHaveText([/Reached it/]);
 
-  // Set up: the wizard is over, and the way in is the passcode.
-  await expect(page).toHaveURL(/\/signin$/);
-  await expect(page.locator(".lock-dots")).toHaveAccessibleName("no of six digits entered");
+  await one.getByLabel("Anon key").fill(anonKey);
+  await one.getByLabel("Service role key").fill(serviceRoleKey);
+  await one.getByText("The tables can’t be made with the keys alone?").click();
+  await one.getByLabel("Postgres connection string").fill(databaseUrl);
+  await one.getByRole("button", { name: "Connect" }).click();
+  await expect(two.getByRole("heading", { name: "Choose a passcode" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(one).toBeHidden();
+
+  await two.getByLabel("Passcode", { exact: true }).fill("12");
+  await two.getByRole("button", { name: "Set it" }).click();
+  await expect(two.getByRole("alert")).not.toHaveText("");
+  await two.getByLabel("Passcode", { exact: true }).fill(PASSCODE);
+  await two.getByRole("button", { name: "Set it" }).click();
+  await expect(three.getByRole("heading", { name: "Two small things" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await three.getByRole("switch", { name: "Note the weather" }).click();
+  await expect(three.getByRole("switch", { name: "Note the weather" })).toBeChecked();
+  await three.getByRole("button", { name: "Print the first edition" }).click();
+
+  // Signed in already, on a page that can be written on; and what was chosen was kept.
+  await inStep(page);
+  await still(page);
+  await print(page, "The first thought of all.");
+  await expect(page.locator(".wheel")).toHaveText(/\d/);
+  await inStep(page);
+  const db = new pg.Client({ connectionString: databaseUrl });
+  await db.connect();
+  expect((await db.query("select weather from fd_settings")).rows).toEqual([{ weather: true }]);
+  await empty(db);
+  await db.end();
 });
 
 test("the configuration is kept encrypted, and holds no key or passcode in the clear", async ({

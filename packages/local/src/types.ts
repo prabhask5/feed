@@ -65,7 +65,7 @@ export type Op = { op_id: string } & (
   | { kind: "place.rename"; id: string; name: string }
   /** Forgets where a place is, and where its thoughts were written. The name stays. */
   | { kind: "place.clear"; id: string }
-  /** A fix that came just after the stamp: it completes the thought, and is not an edit. */
+  /** A fix that came just after it was printed: it completes the thought, and is not an edit. */
   | {
       kind: "thought.locate";
       id: string;
@@ -77,7 +77,7 @@ export type Op = { op_id: string } & (
   /** Forgets a thought's coordinates. Its place stays. */
   | { kind: "thought.unlocate"; id: string }
   | { kind: "settings.set"; changes: Partial<Settings> }
-  /** A card of the owner's own for the deck. */
+  /** A prompt card a brought-in thought was written under. */
   | { kind: "prompt.create"; prompt: { id: string; text: string } }
   /** A drawing, sent before the thought that carries it. */
   | { kind: "sketch.create"; sketch: SketchRow }
@@ -97,7 +97,7 @@ export interface PlaceRow {
   seq?: number;
 }
 
-/** A card of the prompt deck (spec 13): one of the built-in ones, or the owner's own. */
+/** A card of the prompt deck, from before The Edition (spec 04): one of the built-in ones, or the owner's own. */
 export interface PromptRow {
   id: string;
   text: string;
@@ -112,17 +112,6 @@ export interface Settings {
   place: boolean;
   place_refine: boolean;
   weather: boolean;
-  nudges: boolean;
-  meaning: boolean;
-  /** The day's nudge (spec 13): the hours of the window, the weekdays (0 is Monday), and whose clock. */
-  nudge_from: number;
-  nudge_to: number;
-  nudge_days: number[];
-  nudge_tz: string;
-  /** How often the composer shows a card from the deck (spec 13). */
-  prompts: "off" | "sometimes" | "always";
-  /** The cards the owner does not want shown again: their own, or the deck's. */
-  retired_prompts: string[];
 }
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -130,14 +119,6 @@ export const DEFAULT_SETTINGS: Settings = {
   place: false,
   place_refine: false,
   weather: false,
-  nudges: false,
-  meaning: false,
-  nudge_from: 9,
-  nudge_to: 21,
-  nudge_days: [0, 1, 2, 3, 4, 5, 6],
-  nudge_tz: "UTC",
-  prompts: "off",
-  retired_prompts: [],
 };
 
 /** Where a thought was written: a fix, and the name the device gave the spot. */

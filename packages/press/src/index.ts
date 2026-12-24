@@ -2,8 +2,9 @@
 // what arrives.
 export * from "./crossword.ts";
 export * from "./drawing.ts";
-export * from "./headline.ts";
 export * from "./motion.ts";
 export * from "./picture.ts";
 export * from "./stage.ts";
 export * from "./type.ts";
+export * from "./hands.ts";
+export * from "./rotary.ts";

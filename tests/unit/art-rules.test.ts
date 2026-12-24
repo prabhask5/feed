@@ -1,4 +1,4 @@
-// Keeping the art fast (spec 03): nothing in the app's styles or markup runs a live filter.
+// Keeping what moves fast (spec 17): nothing in the app's styles or markup runs a live filter.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -33,7 +33,11 @@ describe("the art is cooked, not simmered", () => {
   });
 
   it.each(BANNED)("no file uses %s", (_what, pattern) => {
-    const found = files.filter((file) => pattern.test(readFileSync(fromRoot(file), "utf8")));
+    // One is allowed: along the tear of a page that is thrown away, whose halves are drawn once and
+    // then only moved.
+    const read = (file: string) =>
+      readFileSync(fromRoot(file), "utf8").replace(/^\.torn \{[^}]*\}/m, "");
+    const found = files.filter((file) => pattern.test(read(file)));
     expect(found).toEqual([]);
   });
 

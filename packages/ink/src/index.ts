@@ -1,4 +1,5 @@
-// The drawing engine for sketches: the stroke model, its encoding, and its outlines.
+// Drawings, which thoughts had before The Edition and keep: strokes, how they are written down, and
+// their outlines.
 export {
   INKS,
   quantize,
@@ -20,7 +21,3 @@ export {
   TOOL_LOOK,
   type Drawing,
 } from "./outline.ts";
-export { InputFilter, pressureOf, tiltOf, type PointerKind } from "./input.ts";
-export { History } from "./history.ts";
-export { eraseArea, eraseStrokes } from "./erase.ts";
-export { replay, REPLAY_CAP_MS, type Replay } from "./replay.ts";

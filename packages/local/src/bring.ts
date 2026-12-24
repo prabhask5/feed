@@ -3,7 +3,7 @@
 import { tagsOf } from "@feed/shared/tags";
 import { localDate } from "@feed/shared/time";
 import { request } from "./idb.ts";
-import { notePinned, paged, round5, S, type Store, uuidv7 } from "./store.ts";
+import { paged, round5, S, type Store, uuidv7 } from "./store.ts";
 import type { PlaceRow, SketchRow, ThoughtRow } from "./types.ts";
 
 /** Thoughts read from a file, and what they point at (spec 15). A thought that answers another comes after it. */
@@ -48,7 +48,6 @@ export async function bringIn(store: Store, batch: Incoming): Promise<number> {
       byName.set(place.name, place);
     const sketches = new Map((batch.sketches ?? []).map((sketch) => [sketch.id, sketch]));
     const cards = new Map((batch.prompts ?? []).map((card) => [card.id, card]));
-    const pins: { id: string; pinned: boolean }[] = [];
     const now = new Date().toISOString();
     for (const one of batch.thoughts) {
       if (await request(thoughts.getKey(one.id))) continue;
@@ -110,7 +109,6 @@ export async function bringIn(store: Store, batch: Incoming): Promise<number> {
         seq: 0,
       });
       thoughts.add(row);
-      if (row.pinned) pins.push({ id: row.id, pinned: true });
       const {
         id,
         body,
@@ -150,7 +148,6 @@ export async function bringIn(store: Store, batch: Incoming): Promise<number> {
       );
       added.push(id);
     }
-    await notePinned(stores[S.meta] as IDBObjectStore, pins);
   }, []);
   if (added.length > 0) store.emit(null);
   if (placed) store.emitPlaces();

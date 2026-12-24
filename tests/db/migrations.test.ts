@@ -1,23 +1,20 @@
 // Migrations (spec 04): they create everything, and running them again changes nothing.
+import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fullMigrationSql, LATEST_SCHEMA_VERSION, MIGRATIONS, runMigrations } from "@feed/db";
 import { renderBundle } from "@feed/db/bundle-render";
 import { fromRoot } from "../support/paths.ts";
-import { available, DATABASE_URL, open } from "./support/helpers.ts";
+import { available, createUser, DATABASE_URL, dropUser, open } from "./support/helpers.ts";
 
 const TABLES = [
   "fd_api_tokens",
   "fd_applied_ops",
   "fd_auth_events",
   "fd_devices",
-  // (With pgvector, which the local stack has: meaning, spec 14.)
-  "fd_embeddings",
-  "fd_map_atlas",
   "fd_places",
   "fd_prompts",
-  "fd_push_subscriptions",
   "fd_schema_version",
   "fd_settings",
   "fd_sketches",
@@ -91,5 +88,56 @@ describe.skipIf(!available)("migrations", () => {
     await db.query(fullMigrationSql());
     await db.query(fullMigrationSql());
     expect(await snapshot(db)).toBe(before);
+  });
+
+  it("a journal that used what The Edition removed keeps everything that was written", async () => {
+    const owner = await createUser(db);
+    await db.query("begin");
+    try {
+      // As it was the release before: every migration but the last, on nothing, and all of it in use.
+      await db.query(`do $$ declare t text; begin
+        for t in select tablename from pg_tables where schemaname = 'public' and tablename like 'fd\\_%'
+        loop execute format('drop table public.%I cascade', t); end loop; end $$`);
+      for (const each of MIGRATIONS.filter((m) => m.version < 12)) await db.query(each.sql);
+      const [asked, answer, card] = [randomUUID(), randomUUID(), randomUUID()];
+      await db.query("insert into fd_prompts (id, user_id, text) values ($1, $2, 'A card.')", [
+        card,
+        owner,
+      ]);
+      await db.query(
+        `insert into fd_thoughts (id, user_id, body, written_at, tz, reply_to, prompt_id, map_x, map_y, pinned)
+         values ($1, $3, 'Asked.', now(), 'UTC', null, $4, 0.5, 0.5, true), ($2, $3, 'Answered.', now(), 'UTC', $1, null, null, null, false)`,
+        [asked, answer, owner, card],
+      );
+      await db.query(
+        "insert into fd_push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, 'https://push.example.com/a', 'k', 'a')",
+        [owner],
+      );
+      await db.query(
+        `insert into fd_settings (user_id, theme, lock_after_s, place, nudges, meaning)
+         values ($1, 'night', 60, true, true, true)`,
+        [owner],
+      );
+      const written = () =>
+        db
+          .query("select * from fd_thoughts where user_id = $1 order by body", [owner])
+          .then((found) => found.rows);
+      const before = await written();
+      await db.query(MIGRATIONS.find((m) => m.version === 12)!.sql);
+      expect(await written()).toEqual(before);
+      expect(
+        (await db.query("select * from fd_settings where user_id = $1", [owner])).rows,
+      ).toMatchObject([{ theme: "night", lock_after_s: 60, place: true }]);
+      expect(
+        (
+          await db.query(
+            "select to_regclass('fd_push_subscriptions') as push, to_regclass('fd_embeddings') as vectors",
+          )
+        ).rows,
+      ).toEqual([{ push: null, vectors: null }]);
+    } finally {
+      await db.query("rollback");
+      await dropUser(db, owner);
+    }
   });
 });

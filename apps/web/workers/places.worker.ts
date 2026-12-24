@@ -19,22 +19,10 @@ const places = () =>
 
 self.addEventListener(
   "message",
-  (
-    event: MessageEvent<
-      | { id: string; lat: number; lng: number; box?: undefined }
-      // The towns a map of this box would name (spec 11): south, west, north, east.
-      | { id: string; box: [number, number, number, number]; most: number }
-    >,
-  ) => {
-    const asked = event.data;
+  ({ data }: MessageEvent<{ id: string; lat: number; lng: number }>) => {
     void places().then(
-      (found) =>
-        self.postMessage(
-          asked.box
-            ? { id: asked.id, towns: found.within(...asked.box, asked.most) }
-            : { id: asked.id, name: found.nameAt(asked.lat, asked.lng) },
-        ),
-      () => self.postMessage({ id: asked.id }),
+      (found) => self.postMessage({ id: data.id, name: found.nameAt(data.lat, data.lng) }),
+      () => self.postMessage({ id: data.id }),
     );
   },
 );

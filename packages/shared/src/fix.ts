@@ -1,6 +1,6 @@
 // A fix on where the device is, and the thoughts stamped just before one arrived (spec 10).
 // A fix is good for ten minutes. A thought stamped with none is completed by a fix that
-// arrives within thirty seconds of the stamp, and by no later one.
+// arrives within thirty seconds of its being printed, and by no later one.
 
 /** How old a fix may be and still be where the owner is. */
 export const FIX_MAX_AGE_MS = 10 * 60_000;

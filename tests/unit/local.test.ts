@@ -1,7 +1,7 @@
 // The on-device store and the sync engine (spec 06), against a server in memory that keeps
 // the real one's rules and fails the way a network does.
 import { keepSketch } from "@feed/local/kept";
-import { placesNear, placeThought } from "@feed/local/places";
+import { placesNear } from "@feed/local/places";
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it } from "vitest";
@@ -319,15 +319,11 @@ describe("sending", () => {
     expect(await store.status()).toMatchObject({ unsent: 0, refused: 1 });
 
     // Put right and sent again, under a new name, it goes through.
-    const op = letter!.op as Extract<Op, { kind: "thought.create" }>;
-    await store.retryDeadLetter(letter!.n, {
-      ...op,
-      thought: { ...op.thought, body: "With words this time." },
-    });
+    await store.rewrite(letter!, "With words this time.");
     expect(await store.deadLetters()).toEqual([]);
     await sync.kick();
     expect(server.thoughts.has(bad.id)).toBe(true);
-    expect(server.received.at(-1)!.op_id).not.toBe(op.op_id);
+    expect(server.received.at(-1)!.op_id).not.toBe(letter!.op.op_id);
   });
 
   it("a call that is not accepted at all is taken apart to find the operation to blame", async () => {
@@ -597,7 +593,7 @@ describe("a thought with a drawing", () => {
       aspect: "landscape",
     });
     // Fetched when it is looked at, and kept.
-    await desk.store.saveSketch({
+    await keepSketch(desk.store, {
       id: row.sketch_id as string,
       data: "1AAEAAAUyAQ",
       aspect: "landscape",
@@ -671,7 +667,7 @@ describe("places", () => {
       "Up the road",
     ]);
     expect(server.thoughts.get(near.id)).toMatchObject({ place_id: first.place_id, lat: near.lat });
-    // Another device has the places, and so the names on the stamps.
+    // Another device has the places, and so the names on the thoughts.
     const desk = await device(server);
     await desk.sync.kick();
     expect((await desk.store.places()).map((p) => p.name).sort()).toEqual([
@@ -687,7 +683,7 @@ describe("places", () => {
     expect(await phone.store.places()).toEqual([]);
   });
 
-  it("a fix that comes after the stamp completes the thought: not an edit, and only once", async () => {
+  it("a fix that comes after it was printed completes the thought: not an edit, and only once", async () => {
     const server = new FakeServer();
     const phone = await device(server);
     const row = await write(phone.store, "Stamped before the fix.");
@@ -789,7 +785,7 @@ describe("places", () => {
       where: { lat: 51.5074, lng: -0.1278, name: "London, England" },
     });
     // Standing by the café: both are near, the nearer first; London is not.
-    const near = await placesNear(phone.store, brooklyn.lat, brooklyn.lng);
+    const near = await placesNear(phone.store, brooklyn.lat, brooklyn.lng, 1000);
     expect(near.map((place) => place.id)).toEqual([cafe.place_id, park.place_id]);
     // The park is chosen, though the café is the nearer: the thought is at the park, where the device is.
     const chosen = await phone.store.createThought({
@@ -808,54 +804,6 @@ describe("places", () => {
     expect(fallen.place_id).toBe(cafe.place_id);
     await phone.sync.kick();
     expect(server.thoughts.get(chosen.id)).toMatchObject({ place_id: park.place_id });
-  });
-
-  it("a thought is moved to another place by hand: an edit that keeps the version before; one with no place is simply given it", async () => {
-    const server = new FakeServer();
-    const [phone, desk] = [await device(server), await device(server)];
-    const here = await phone.store.createThought({ body: "Here.", tz: "UTC", where: brooklyn });
-    const there = await phone.store.createThought({
-      body: "There.",
-      tz: "UTC",
-      where: { lat: 51.5074, lng: -0.1278, name: "London, England" },
-    });
-    const nowhere = await write(phone.store, "Nowhere yet.");
-    await phone.sync.kick();
-    const moved = await placeThought(phone.store, here.id, there.place_id as string);
-    // It takes the place and the place's own position: where the device was is not kept.
-    expect(moved).toMatchObject({
-      place_id: there.place_id,
-      lat: 51.5074,
-      lng: -0.1278,
-      accuracy_m: null,
-      revision: 2,
-    });
-    // The same place again is no change at all.
-    expect(await placeThought(phone.store, here.id, there.place_id as string)).toMatchObject({
-      revision: 2,
-    });
-    const given = await placeThought(phone.store, nowhere.id, there.place_id as string);
-    expect(given).toMatchObject({ place_id: there.place_id, lat: 51.5074, revision: 1 });
-    await expect(
-      placeThought(phone.store, here.id, "00000000-0000-7000-8000-000000000000"),
-    ).rejects.toThrow("There is no such place on this device.");
-    await phone.sync.kick();
-    await desk.sync.kick();
-    expect(server.thoughts.get(here.id)).toMatchObject({ place_id: there.place_id, revision: 2 });
-    expect(server.thoughts.get(nowhere.id)).toMatchObject({
-      place_id: there.place_id,
-      revision: 1,
-    });
-    expect(server.revisions.map((kept) => kept.id)).toEqual([here.id]);
-    expect(await desk.store.get(here.id)).toMatchObject({ place_id: there.place_id, lat: 51.5074 });
-    // A place that has forgotten where it is gives its name and no position.
-    await phone.store.clearPlace(there.place_id as string);
-    const bare = await write(phone.store, "At a place with no position.");
-    expect(await placeThought(phone.store, bare.id, there.place_id as string)).toMatchObject({
-      place_id: there.place_id,
-      lat: null,
-      lng: null,
-    });
   });
 
   it("coordinates can be forgotten for a thought, or for a place and every thought there; the name stays", async () => {
@@ -910,62 +858,6 @@ describe("places", () => {
       where: brooklyn,
     });
     expect(next.place_id).not.toBe(one.place_id);
-  });
-});
-
-describe("the prompt deck", () => {
-  it("comes with the first sync; the owner adds cards, retires any, and a thought keeps its card", async () => {
-    const server = new FakeServer();
-    const [phone, desk] = [await device(server), await device(server)];
-    expect(await phone.store.prompts()).toEqual([]);
-    await phone.sync.kick();
-    const deck = await phone.store.prompts();
-    expect(deck.map((card) => [card.text, card.is_builtin])).toEqual([
-      ["What can you hear right now?", true],
-      ["What was warm?", true],
-    ]);
-    const mine = await phone.store.createPrompt("  What did the harbour look like this morning?  ");
-    expect(mine).toMatchObject({
-      text: "What did the harbour look like this morning?",
-      is_builtin: false,
-    });
-    await expect(phone.store.createPrompt("   ")).rejects.toThrow("A card needs some words.");
-    const row = await phone.store.createThought({
-      body: "Grey, and very still.",
-      tz: "UTC",
-      prompt_id: mine.id,
-    });
-    await phone.store.setSettings({ prompts: "always", retired_prompts: [deck[0]!.id] });
-    expect(await phone.store.settings()).toMatchObject({
-      prompts: "always",
-      retired_prompts: [deck[0]!.id],
-    });
-    // The card is sent before the thought that was written under it.
-    expect((await phone.store.outbox(10)).map((entry) => entry.op.kind)).toEqual([
-      "prompt.create",
-      "thought.create",
-      "settings.set",
-    ]);
-    await phone.sync.kick();
-    expect(server.thoughts.get(row.id)?.prompt_id).toBe(mine.id);
-    await desk.sync.kick();
-    expect((await desk.store.prompts()).map((card) => card.text).sort()).toEqual([
-      "What can you hear right now?",
-      "What did the harbour look like this morning?",
-      "What was warm?",
-    ]);
-    expect(await desk.store.settings()).toMatchObject({
-      prompts: "always",
-      retired_prompts: [deck[0]!.id],
-    });
-    expect(DEFAULT_SETTINGS).toMatchObject({ prompts: "off", retired_prompts: [] });
-    // And the nudge (spec 13): off, nine to nine, every day.
-    expect(DEFAULT_SETTINGS).toMatchObject({
-      nudges: false,
-      nudge_from: 9,
-      nudge_to: 21,
-      nudge_days: [0, 1, 2, 3, 4, 5, 6],
-    });
   });
 });
 
@@ -1045,7 +937,6 @@ describe("bringing thoughts in from a file", () => {
     });
     // What the file did not bring is not pointed at.
     expect(c).toMatchObject({ place_id: null, sketch_id: null, prompt_id: null });
-    expect((await phone.store.pinned()).map((row) => row.id)).toEqual([A]);
     expect((await phone.store.outbox(20)).map((entry) => entry.op.kind)).toEqual([
       "place.create",
       "thought.create",
@@ -1127,13 +1018,11 @@ describe("the trash, and earlier versions", () => {
     await phone.store.purgeThought(two.id);
     expect((await phone.store.trash()).map((row) => row.id)).toEqual([]);
     expect(await phone.store.get(two.id)).toBeUndefined();
-    expect(await phone.store.pinned()).toEqual([]);
 
     await phone.sync.kick();
     await desk.sync.kick();
     expect([...server.thoughts.keys()]).toEqual([one.id]);
     expect(ids(await desk.store.all())).toEqual([one.id]);
-    expect(await desk.store.pinned()).toEqual([]);
     // Purged twice, from a device that had not heard, it is still just gone.
     await desk.store.purgeThought(two.id);
     await desk.sync.kick();
@@ -1223,7 +1112,7 @@ describe("the local store's versions", () => {
         ["2026-01-01", 2],
       ]);
       expect(
-        (await store.slice("2026-01-01", 0, 5)).map((row) => row.body),
+        (await store.day("2026-01-01")).map((row) => row.body),
         `from version ${version}`,
       ).toEqual(["Kept 2.", "Kept 1."]);
     }
@@ -1295,20 +1184,9 @@ describe("what the feed reads", () => {
     const whole = (await store.day("2022-02-02")).map((row) => row.body);
     expect(whole).toHaveLength(29);
     expect(whole).not.toContain(middle.body);
-    expect((await store.slice("2022-02-02", 0, 3)).map((row) => row.body)).toEqual(
-      whole.slice(0, 3),
-    );
-    expect((await store.slice("2022-02-02", 5, 6)).map((row) => row.body)).toEqual(
-      whole.slice(5, 11),
-    );
-    expect((await store.slice("2022-02-02", 27, 10)).map((row) => row.body)).toEqual(
-      whole.slice(27),
-    );
-    expect(await store.slice("2022-02-02", 40, 5)).toEqual([]);
     await store.restoreThought(middle.id);
-    expect((await store.slice("2022-02-02", 7, 1)).map((row) => row.id)).toEqual([middle.id]);
-    for (let i = 0; i < 30; i++)
-      await store.deleteThought((await store.slice("2022-02-02", 0, 1))[0]!.id);
+    expect((await store.idsOf("2022-02-02"))[7]).toBe(middle.id);
+    for (const id of await store.idsOf("2022-02-02")) await store.deleteThought(id);
 
     // Backdated, a thought changes pages, and everyone listening is told to count again.
     const heard: (string[] | null)[] = [];
@@ -1319,32 +1197,58 @@ describe("what the feed reads", () => {
     expect((await store.dayCounts()).get("2026-05-01")).toBe(1);
   });
 
-  it("the pinned thoughts, kept in step with what is written here and what arrives", async () => {
+  it("the nearest page before a date and after it, however far away", async () => {
+    const { store } = await device(new FakeServer());
+    for (const day of ["2019-03-01", "2026-01-05", "2026-01-05", "2026-01-09"])
+      await write(store, `On ${day}.`, Date.parse(`${day}T12:00:00Z`));
+    expect(await store.neighbour("2026-01-09", -1)).toBe("2026-01-05");
+    expect(await store.neighbour("2026-01-05", -1)).toBe("2019-03-01");
+    expect(await store.neighbour("2026-01-05", 1)).toBe("2026-01-09");
+    // From a day with no page of its own, and past either end.
+    expect(await store.neighbour("2026-01-07", 1)).toBe("2026-01-09");
+    expect(await store.neighbour("2019-03-01", -1)).toBeUndefined();
+    expect(await store.neighbour("2026-01-09", 1)).toBeUndefined();
+    // What is in the trash is on no page.
+    for (const row of await store.day("2026-01-05")) await store.deleteThought(row.id);
+    expect(await store.neighbour("2026-01-09", -1)).toBe("2019-03-01");
+  });
+
+  it("a day has one lead, and any number of days have one", async () => {
+    const { store } = await device(new FakeServer());
+    const at = (day: string, body: string) => write(store, body, Date.parse(`${day}T12:00:00Z`));
+    const [one, two] = [await at("2026-01-05", "One."), await at("2026-01-05", "Two.")];
+    const other = await at("2026-01-06", "Another day.");
+    const leads = async () =>
+      (await store.all()).filter((row) => row.pinned).map((row) => row.body);
+    await store.lead(one.id, true);
+    await store.lead(other.id, true);
+    expect(await leads()).toEqual(["One.", "Another day."]);
+    await store.lead(two.id, true);
+    expect((await leads()).sort()).toEqual(["Another day.", "Two."]);
+    await store.lead(two.id, false);
+    expect(await leads()).toEqual(["Another day."]);
+  });
+
+  it("a thought the server would not take is sent again with other words, and is no edit", async () => {
     const server = new FakeServer();
-    const phone = await device(server);
-    const desk = await device(server);
-    const one = await write(
-      phone.store,
-      "Pinned on the phone.",
-      Date.parse("2026-01-01T00:00:00Z"),
+    const { store, sync } = await device(server);
+    const row = await write(store, "Refused.");
+    const [entry] = await store.outbox(1);
+    await store.settle(
+      [entry!],
+      [{ op_id: entry!.op.op_id, status: "refused", code: "23514", message: "Too long." }],
     );
-    const two = await write(phone.store, "Pinned too.", Date.parse("2026-02-01T00:00:00Z"));
-    await write(phone.store, "Not pinned.");
-    await phone.store.pinThought(one.id, true);
-    await phone.store.pinThought(two.id, true);
-    expect((await phone.store.pinned()).map((row) => row.body)).toEqual([
-      "Pinned too.",
-      "Pinned on the phone.",
-    ]);
-    await phone.sync.kick();
-    await desk.sync.kick();
-    expect((await desk.store.pinned()).map((row) => row.id)).toEqual([two.id, one.id]);
-    // Unpinned on one, thrown away on the other: gone from both lists.
-    await desk.store.pinThought(two.id, false);
-    await phone.store.deleteThought(one.id);
-    await Promise.all([desk.sync.kick(), phone.sync.kick()]);
-    await Promise.all([desk.sync.kick(), phone.sync.kick()]);
-    expect(await phone.store.pinned()).toEqual([]);
-    expect(await desk.store.pinned()).toEqual([]);
+    const [letter] = await store.deadLetters();
+    expect(letter).toMatchObject({ target: row.id, message: "Too long." });
+    await store.rewrite(letter!, "Shorter. #better");
+    expect(await store.deadLetters()).toEqual([]);
+    expect(await store.get(row.id)).toMatchObject({
+      body: "Shorter. #better",
+      tags: ["better"],
+      revision: 1,
+    });
+    expect((await store.outbox(5)).map((each) => each.op.kind)).toEqual(["thought.create"]);
+    await sync.kick();
+    expect(server.thoughts.get(row.id)).toMatchObject({ body: "Shorter. #better", revision: 1 });
   });
 });
