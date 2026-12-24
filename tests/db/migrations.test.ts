@@ -140,4 +140,27 @@ describe.skipIf(!available)("migrations", () => {
       await dropUser(db, owner);
     }
   });
+
+  it("whoever had the lock without choosing it keeps it, and a new owner starts without", async () => {
+    const [old, chose, fresh] = [await createUser(db), await createUser(db), await createUser(db)];
+    await db.query("begin");
+    try {
+      await db.query("alter table fd_settings alter column lock_after_s set default 300");
+      for (const owner of [old, chose])
+        await db.query("insert into fd_devices (user_id, name, kind) values ($1, 'A', 'web')", [
+          owner,
+        ]);
+      await db.query("insert into fd_settings (user_id, lock_after_s) values ($1, null)", [chose]);
+      await db.query(MIGRATIONS.find((m) => m.version === 13)!.sql);
+      await db.query("insert into fd_settings (user_id) values ($1)", [fresh]);
+      const after = async (owner: string) =>
+        (await db.query("select lock_after_s from fd_settings where user_id = $1", [owner])).rows;
+      expect(await after(old)).toEqual([{ lock_after_s: 300 }]);
+      expect(await after(chose)).toEqual([{ lock_after_s: null }]);
+      expect(await after(fresh)).toEqual([{ lock_after_s: null }]);
+    } finally {
+      await db.query("rollback");
+      for (const owner of [old, chose, fresh]) await dropUser(db, owner);
+    }
+  });
 });

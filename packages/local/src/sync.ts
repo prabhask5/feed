@@ -82,6 +82,8 @@ export class Sync {
       // What was written while pulling goes at once.
       await this.send();
       this.failures = 0;
+      // Whoever could ask is signed in, whether or not there was anything to send.
+      await this.store.setSignedOut(false);
       this.onReach(true);
     } catch (error) {
       if (error instanceof TransportError && error.kind === "auth") {

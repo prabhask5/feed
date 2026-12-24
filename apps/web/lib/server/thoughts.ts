@@ -292,7 +292,7 @@ export async function clearPlace(caller: Caller, id: string): Promise<ApiPlace> 
 // ── settings ───────────────────────────────────────────────────────────────
 const DEFAULTS: ApiSettings = {
   theme: "system",
-  lock_after_s: 300,
+  lock_after_s: null,
   place: false,
   place_refine: false,
   weather: false,

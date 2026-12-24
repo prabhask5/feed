@@ -18,7 +18,7 @@ Every story has its time and, when it is known, where: "6:15 pm, on the train". 
 Pressed, a story lifts out of the page and becomes a page of its own: all of its words, when it was printed, the moon and the sky, its length. From there:
 
 - **Edit**: the words can be corrected where they stand. "Print the correction" keeps the version before (spec 04), and the story says that and when it was corrected, with a way to see the versions before. Nothing changed is no correction.
-- **Make it the lead**: a day has one lead. Pressed again, the newest leads.
+- **Make it the lead**: a day has one lead. The one that leads is not asked.
 - **Throw away**: the page tears, the paper closes over the gap, and a slip offers to undo it for six seconds. It is kept for thirty days under Settings, "Thrown away", where it is brought back, or deleted for good by pressing twice.
 - **A thought the server would not take** says so here, with the reason: it can be corrected and sent again, or copied. It is never dropped.
 - **Edited on two devices** (spec 06): both versions are kept, and the story says so.

@@ -7,7 +7,7 @@ import { shake, stamp, Stage, wait } from "@feed/press";
 import type { ConnectResponse, MigrateResponse, Session, SetupState } from "@feed/shared/api";
 import { weekday } from "@feed/shared/edition/words";
 import { call, thisDevice } from "@/lib/client/api";
-import { DEFAULT_AFTER_S, stampSeen, writeLock } from "@/lib/client/lock";
+import { stampSeen, writeLock } from "@/lib/client/lock";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
 import { todayHere } from "@/lib/edition/today";
@@ -120,7 +120,8 @@ export function Setup() {
     const session = await call<Session>("/auth/passcode", { passcode, device: thisDevice() });
     if (!session.ok) return fail(session.message);
     writeLock({
-      after: DEFAULT_AFTER_S,
+      // Off until the owner switches it on; what they chose comes with their settings.
+      after: null,
       passkey: null,
       asked: false,
       verifier: await makeVerifier(passcode),

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { kick } from "@/lib/client/journal";
 import { Key } from "../parts";
+import { Choice } from "../rows";
 import type { ArchiveAnswer, ArchiveAsk, Preview } from "@/workers/archive.worker";
 
 const FORMATS: Record<Preview["format"], string> = {
@@ -54,7 +55,8 @@ export function Archive() {
           const name = `feed-${new Date().toISOString().slice(0, 10)}.zip`;
           setLink({ href: URL.createObjectURL(answer.file), name });
           setSaid(
-            `${count(answer.thoughts, "thought")} and ${count(answer.sketches, "drawing")} are in the file.` +
+            // Drawings are from an earlier Feed: most journals have none, and hear nothing of them.
+            `${count(answer.thoughts, "thought")}${answer.sketches > 0 ? ` and ${count(answer.sketches, "old drawing")}` : ""} ${answer.thoughts === 1 && answer.sketches === 0 ? "is" : "are"} in the file.` +
               (answer.missing > 0
                 ? ` ${count(answer.missing, "drawing")} could not be fetched.`
                 : ""),
@@ -82,8 +84,8 @@ export function Archive() {
   return (
     <>
       <p className="say">
-        One zip of plain files that read without Feed: every thought, its places, its versions and
-        your old drawings.
+        One zip of plain files that read without Feed: every thought, with its place and its
+        versions.
       </p>
       <Key disabled={busy !== undefined} onClick={() => ask({ type: "export" })}>
         Export everything
@@ -144,7 +146,7 @@ export function Archive() {
             COLUMNS.map(([key, label]) => (
               <label key={key} className="row">
                 <span>Which column is {label}?</span>
-                <select
+                <Choice
                   value={preview.columns?.[key] ?? -1}
                   disabled={busy !== undefined}
                   onChange={(event) => {
@@ -165,7 +167,7 @@ export function Archive() {
                       {cell || `Column ${i + 1}`}
                     </option>
                   ))}
-                </select>
+                </Choice>
               </label>
             ))}
           {preview.notable && (

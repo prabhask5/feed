@@ -21,7 +21,7 @@ export interface StoryProps {
   onBack: () => void;
   /** Prints new words over the old ones. Resolves when they are there. */
   onCorrect: (body: string) => Promise<void>;
-  onLead: (leads: boolean) => void;
+  onLead: () => void;
   onThrowAway: () => void;
   /** Reads the earlier versions, from the server if they are not here. */
   onVersions: () => Promise<boolean>;
@@ -102,9 +102,7 @@ export const StorySheet = memo(function StorySheet({
             <Key main onClick={() => setEditing(true)}>
               Edit
             </Key>
-            <Key aria-pressed={entry.leads} onClick={() => onLead(!entry.leads)}>
-              {leading ? "Leading" : "Make it the lead"}
-            </Key>
+            {!leading && <Key onClick={onLead}>Make it the lead</Key>}
             <Key aria-label="Throw away" onClick={onThrowAway}>
               <Icon name="bin" />
             </Key>

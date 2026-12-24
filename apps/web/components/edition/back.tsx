@@ -1,8 +1,7 @@
 "use client";
 
 // The back page (spec 23): the year as a crossword, and three clues.
-import { memo, useRef, useState } from "react";
-import { solve } from "@feed/press";
+import { memo, useState } from "react";
 import { type BackPage, ENOUGH } from "@feed/shared/edition/back-page";
 import { longDate, number, weekday } from "@feed/shared/edition/words";
 import { dateOfDay, dayNumber } from "@feed/shared/time";
@@ -103,7 +102,9 @@ export const BackSheet = memo(function BackSheet({
           <div>
             <p className="say">
               {year === Number(today.slice(0, 4)) ? "Your year" : year} as a crossword. White
-              squares are the {page?.written ?? "many"} days you wrote. Black ones kept quiet.
+              squares are{" "}
+              {page?.written === 1 ? "the one day" : `the ${page?.written ?? "many"} days`} you
+              wrote. Black ones kept quiet.
             </p>
             <div
               className="year-grid"
@@ -148,7 +149,7 @@ export const BackSheet = memo(function BackSheet({
           </div>
           <div>
             {(page?.clues ?? WAITING).map((clue, i) => (
-              <ClueLine key={`${year}${clue.clue}`} clue={clue} at={i} open={i < 2} />
+              <ClueLine key={`${year}${clue.clue}`} clue={clue} at={i} />
             ))}
           </div>
         </div>
@@ -164,54 +165,35 @@ const WAITING = [
   { clue: "Where most of it happens", answer: "HOME", note: "" },
 ];
 
-function ClueLine({
+/** A clue, and its answer in boxes. The letters drop in each time the page is come to: `solveAll`. */
+const ClueLine = ({
   clue: { clue, answer, note },
   at,
-  open,
 }: {
   clue: { clue: string; answer: string; note: string };
   at: number;
-  open: boolean;
-}) {
-  const [solved, setSolved] = useState(open);
-  const line = useRef<HTMLButtonElement>(null);
-  const press = () => {
-    setSolved(!solved);
-    const button = line.current;
-    if (!solved && button)
-      requestAnimationFrame(
-        () => void solve([...button.querySelectorAll(".boxes b")], button.querySelector("em")),
-      );
-  };
-  const letters = answer.replace(/ /g, "").length;
-  return (
-    <button
-      type="button"
-      ref={line}
-      className="clue"
-      aria-expanded={solved}
-      data-solved={solved || undefined}
-      onClick={press}
-    >
+}) => (
+  <div className="clue">
+    <p>
       {at + 1}. {clue}
-      <span>
-        <span
-          className={answer.length > 9 ? "boxes long" : "boxes"}
-          role="img"
-          aria-label={solved ? answer.toLowerCase() : `${letters} letters`}
-        >
-          {[...answer].map((letter, i) => (
-            <i
-              key={i}
-              className={letter === " " ? "gap" : undefined}
-              data-solid={letter === " " ? undefined : true}
-            >
-              <b>{letter}</b>
-            </i>
-          ))}
-        </span>
-        <em>{note}</em>
+    </p>
+    <span>
+      <span
+        className={answer.length > 9 ? "boxes long" : "boxes"}
+        role="img"
+        aria-label={answer.toLowerCase()}
+      >
+        {[...answer].map((letter, i) => (
+          <i
+            key={i}
+            className={letter === " " ? "gap" : undefined}
+            data-solid={letter === " " ? undefined : true}
+          >
+            <b>{letter}</b>
+          </i>
+        ))}
       </span>
-    </button>
-  );
-}
+      <em>{note}</em>
+    </span>
+  </div>
+);

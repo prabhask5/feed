@@ -13,7 +13,7 @@ iOS gives a page the keyboard only for a press. The first tap anywhere on the sh
 - Plain text on as many lines as are wanted. No toolbar and no markup; `#word` is a tag (spec 04) and is only text to look at.
 - The words are set as the headline they will be: 42 px, and larger or smaller as they grow (spec 23).
 - The line under them says what is noted by itself: the time, the place when that is on, and the moon. With no signal the double rule at the top is dotted, and the line says "No signal. Your thoughts are kept here."
-- The key at the top right has today's count, and leads to today's paper.
+- The key at the top right has today's count, and leads to today's paper. On a computer the paper lies beside the page, and there it only says how many.
 - `⌘` or `Ctrl` with `Enter` prints. So does the key **Print it**. With nothing written it shakes its head.
 
 ## Printing

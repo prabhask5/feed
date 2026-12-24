@@ -974,14 +974,15 @@ export class Store {
     this.emit(touched.length ? touched : []);
   }
 
+  /** Says whether the server takes this device for the owner's. Nobody hears what has not changed. */
   async setSignedOut(value: boolean): Promise<void> {
-    await transact(
-      this.db,
-      [S.meta],
-      "readwrite",
-      (stores) => void (stores[S.meta] as IDBObjectStore).put(value, "signed-out"),
-    );
-    this.emit([]);
+    const changed = await transact(this.db, [S.meta], "readwrite", async (stores) => {
+      const meta = stores[S.meta] as IDBObjectStore;
+      if (((await request(meta.get("signed-out"))) === true) === value) return false;
+      meta.put(value, "signed-out");
+      return true;
+    });
+    if (changed) this.emit([]);
   }
 
   cursor(): Promise<{ seq: number; initial: Initial }> {

@@ -313,6 +313,12 @@ export function App() {
       (sheet.querySelector<HTMLElement>("[data-scroll]") ?? sheet).focus({ preventScroll: true });
   };
 
+  /** What a place comes to: on a wide stage the blank page and today's paper are one. */
+  const sees = (place: Place): string =>
+    (place.view === "write" && on().wide) || (place.view === "paper" && !place.day)
+      ? "today"
+      : addressOf(place);
+
   const go = async (asked: Place, by: By = {}): Promise<void> => {
     const it = now.current;
     const mine = ++it.asked;
@@ -322,6 +328,9 @@ export function App() {
       words.current?.focus({ preventScroll: true });
       if (["paper", "papers", "back"].includes(on().current)) return;
     }
+    // To where one is already: nothing moves, and there is nothing new to go back from.
+    // (The press of the first time is no place: it is left for the one it stands before.)
+    if (!by.history && it.started && on().current !== "first" && sees(asked) === sees(from)) return;
     if (by.history !== "none") {
       const state = history.state as { from?: Place } | null;
       if (!by.history && state?.from && samePlace(state.from, asked)) {
@@ -363,6 +372,7 @@ export function App() {
     if (!soon) {
       await rest();
       guess(asked);
+      unsolved(name);
       if (name === "papers") measure();
       await on().next(() =>
         on().read(
@@ -376,14 +386,22 @@ export function App() {
     } else
       await on().next(async () => {
         if (mine !== it.asked) return;
-        await travel(name, asked, by, soon);
+        await travel(name, asked, by, () => {
+          soon();
+          unsolved(name);
+        });
       });
+    if (name === "back") void latest.current.sheets?.solveAll(on().view("back"));
     if (mine !== it.asked) return;
     printedIn();
     tint(name);
     attend(name);
     // What changed on the way here was not looked for.
     again();
+  };
+  /** The clues of the back page are solved in front of whoever comes to them, each time. */
+  const unsolved = (name: string) => {
+    if (name === "back") on().view("back").dataset.unsolved = "";
   };
   /** The press of the first time is left behind: it does not go on turning where nobody sees it. */
   const printedIn = () =>
@@ -769,11 +787,11 @@ export function App() {
     await on().next(() => on().correct("story", apply));
     take("refused");
   };
-  const lead = async (leads: boolean) => {
+  const lead = async () => {
     const id = latest.current.shown.told?.row.id;
     if (!id) return;
     now.current.mine.add(id);
-    await (await journal()).lead(id, leads);
+    await (await journal()).lead(id, true);
     kick();
     (await prepare({ view: "story", id }))();
   };
@@ -843,7 +861,7 @@ export function App() {
     },
     night: (dark: boolean) => void turnNight(dark),
     correct,
-    lead: (leads: boolean) => void lead(leads),
+    lead: () => void lead(),
     throwAway: () => void throwAway(),
     versions: async () => {
       const id = latest.current.shown.told?.row.id;
@@ -1266,6 +1284,7 @@ export function App() {
         onChange={onWords}
         onPrint={print}
         onPaper={hands.paper}
+        beside={wide}
       />
       {sheets && locked !== "yes" && paper && (
         <sheets.PaperSheet

@@ -3,7 +3,15 @@
 // What is drawn on the sheets (spec 23): the picture of a day, the crossword, and what stands where
 // there is nothing.
 import { type ReactNode, useEffect, useRef } from "react";
-import { crossword, type Draw, drawsWith, inkWhole, picture, type Square } from "@feed/press";
+import {
+  ACROSS,
+  crossword,
+  type Draw,
+  drawsWith,
+  inkWhole,
+  picture,
+  type Square,
+} from "@feed/press";
 import { type Scene } from "@feed/shared/edition/scene";
 import { EMPTY_ART } from "./empty-art";
 
@@ -13,8 +21,11 @@ function Drawn({
   label,
   subject,
   make,
+  shape,
 }: {
   className: string;
+  /** Its width by its height, where the drawing itself says so. */
+  shape?: string;
   /** Left out when what is around it says what it is. */
   label?: string;
   /** What it is a drawing of, in a word: the same word is the same drawing. */
@@ -55,6 +66,7 @@ function Drawn({
     <canvas
       ref={canvas}
       className={className}
+      style={shape ? { aspectRatio: shape } : undefined}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     />
   );
@@ -72,6 +84,7 @@ export const Picture = ({ scene, label }: { scene: Scene; label: string }) => (
 export const Crossword = ({ squares }: { squares: readonly Square[] }) => (
   <Drawn
     className="crossword"
+    shape={`${ACROSS} / ${Math.ceil(squares.length / ACROSS)}`}
     subject={squares.map((square) => square[0]).join("")}
     make={(canvas) => crossword(canvas, squares)}
   />

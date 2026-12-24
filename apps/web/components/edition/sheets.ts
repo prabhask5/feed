@@ -7,4 +7,4 @@ export { guessPaper, PaperSheet } from "./paper";
 export { guessMonths, PapersSheet } from "./papers";
 export { SettingsPageSheet, SettingsSheet } from "./settings";
 export { StorySheet } from "./story";
-export { takesHands } from "@feed/press";
+export { solveAll, takesHands } from "@feed/press";

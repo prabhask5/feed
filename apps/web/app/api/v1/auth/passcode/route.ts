@@ -5,7 +5,7 @@ import { api, body, json } from "@/lib/server/http";
 
 export const POST = api(async (req) => {
   const asked = await body(req, passcodeRequestSchema);
-  const { session, deviceId } = await signIn(req, asked);
+  const { session, key, deviceId } = await signIn(req, asked);
   const config = requireConfig();
   const answer: Session = {
     access_token: session.accessToken,
@@ -18,5 +18,5 @@ export const POST = api(async (req) => {
   // A client that is not a browser keeps its own tokens, and is sent no cookie (spec 22).
   if (asked.device.kind === "client")
     return json({ ...answer, refresh_token: session.refreshToken } satisfies ClientSession);
-  return setSessionCookies(req, json(answer), session, deviceId);
+  return setSessionCookies(req, json(answer), key, deviceId);
 });

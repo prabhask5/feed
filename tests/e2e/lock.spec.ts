@@ -2,12 +2,14 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { JOURNAL_URL } from "../playwright.config.ts";
 import { clearLockout, PASSCODE, post } from "../support/journal.ts";
-import { emptyJournal, inStep, paper, sheet, slip, still } from "../support/app.ts";
+import { emptyJournal, inStep, OWNER, paper, sheet, slip, still } from "../support/app.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 test.beforeAll(async ({ playwright, baseURL }) => {
-  // With nothing chosen in the settings, whatever ran before.
-  await (await emptyJournal(playwright, baseURL)).end();
+  // With the lock on, and nothing else chosen in the settings, whatever ran before.
+  const db = await emptyJournal(playwright, baseURL);
+  await db.query(`insert into fd_settings (user_id, lock_after_s) values (${OWNER}, 300)`);
+  await db.end();
 });
 test.beforeEach(() => clearLockout());
 

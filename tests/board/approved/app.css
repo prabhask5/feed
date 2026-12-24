@@ -137,7 +137,7 @@ mark::before{content:"";position:absolute;inset:8% -2px 2%;background:var(--spot
 .boxes{display:flex;padding-left:1.5px;perspective:300px}
 .boxes i{width:25px;height:28px;border:1.5px solid var(--ink);margin-left:-1.5px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:var(--spot)}
 .clue em{white-space:nowrap;font-style:normal;font-size:15px;font-weight:500;color:var(--soft)}
-.clue:not(.on) :is(b,em){opacity:0}
+.unsolved .clue :is(b,em){opacity:0}
 #where{min-height:21px;margin:8px 0 4px;font-size:15px;color:var(--soft)}
 
 /* Settings and setup */
@@ -230,7 +230,7 @@ body.all #ctl{background:none}
   .tiles{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
   #back .grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:40px;align-items:start}
   #lock,#setup,#first{inset:26px;padding-inline:max(24px,calc(50% - 200px))}
-  .slip{left:auto;right:64px;width:420px}
+  .slip{left:auto;right:64px;bottom:126px;width:420px}
   #story .body,#settings .body{max-width:760px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

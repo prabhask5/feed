@@ -1,7 +1,7 @@
 "use client";
 
 // The rows of the settings (spec 23). Setting up has two of the same.
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, type SelectHTMLAttributes, useEffect, useState } from "react";
 import type { Settings } from "@feed/local";
 import { journal, kick } from "@/lib/client/journal";
 import { allowedHere, switchPlaceOff, switchPlaceOn } from "@/lib/client/where";
@@ -57,6 +57,14 @@ export const Row = ({
     </span>
     <Icon name="on" />
   </button>
+);
+
+/** One of a few, from a list of them. */
+export const Choice = (props: SelectHTMLAttributes<HTMLSelectElement>) => (
+  <span className="choice">
+    <select {...props} />
+    <Icon name="down" />
+  </span>
 );
 
 /** The owner's settings as the device has them, and a way to change them. */

@@ -144,7 +144,8 @@ const MOVEMENTS: Record<string, Movement> = {
     hash: "s-paper",
     app: (app) => key(app, "paper", "Back page"),
     board: `void go("back")`,
-    ms: 1250,
+    // To the last letter of the last clue.
+    ms: 1900,
   },
   "and back to its front": {
     at: "/back",
@@ -181,13 +182,6 @@ const MOVEMENTS: Record<string, Movement> = {
     app: (app) => of(app, "paper").locator(".beneath").dispatchEvent("click"),
     board: `void under("2026-12-22", $("#paper .under"))`,
     ms: 680,
-  },
-  "a clue is solved": {
-    at: "/back",
-    hash: "s-back",
-    app: (app) => of(app, "back").locator(".clue").nth(2).dispatchEvent("click"),
-    board: "void solve(2)",
-    ms: 500,
   },
   "a thought is thrown away": {
     at: "/paper",
@@ -303,7 +297,7 @@ const MOVEMENTS: Record<string, Movement> = {
     hash: "s-paper",
     before: late,
     app: (app) => goes(app, "Back page"),
-    board: `drawBack(); show("back"); void press("back", wait(${WAITING}))`,
+    board: `drawBack(); unsolved(); show("back"); void press("back", wait(${WAITING})).then(solve)`,
     ms: 1700,
   },
   "the papers are counted": {

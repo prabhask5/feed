@@ -46,7 +46,7 @@ async function flip(name, dir = 1) {
   const s1 = snap(cur).put(f), s2 = snap(name).put(b); for (const s of [s1, s2]) Object.assign(s.style, { left: 0, top: 0 });
   old.style.visibility = nw.style.visibility = 'hidden'; if (wide()) $('#write').style.visibility = '';
   await move(card, [{ transform: 'none' }, { transform: `scale(.86) rotateY(${-90 * dir}deg)` }, { transform: `rotateY(${-180 * dir}deg)` }], 640, 'io');
-  show(name); w.remove(); if (name === 'back') run(d, 520);
+  show(name); w.remove(); if (name === 'back') { solve(); run(d, 520); }
 }
 /* A story lifts out of its place on the page */
 async function openStory(id, from) {
@@ -185,7 +185,7 @@ async function go(name, how) {
     if (name === cur && !(name === 'paper' && S.day !== TODAY)) { if (name === 'write') ta.focus(); return; }
     if (name === 'paper') { const same = cur === 'back' && S.day === TODAY; drawPaper(TODAY); $('#paper .scroll').scrollTop = 0; if (same || cur === 'back') await flip('paper', -1); else if (cur === 'stand') await unfold('paper', tileRect(TODAY)); else if (cur === 'paper') { show('paper'); await press('paper'); } else await unfold('paper', rel($('#toPaper svg').getBoundingClientRect())); }
     else if (name === 'write') { await fresh(); meta(); }
-    else if (name === 'back') { drawBack(); await flip('back', 1); }
+    else if (name === 'back') { drawBack(); unsolved(); await flip('back', 1); }
     else if (name === 'stand') { if (!$('#stand .tile')) drawStand(); else { const y = $('#stand .scroll').scrollTop; drawStand(); $('#stand .scroll').scrollTop = y; } if (cur === 'paper') await foldTo('stand', () => tileRect(S.day)); else if (cur === 'back') await flip('stand', -1); else await slide('stand', -1); }
     else if (name === 'settings') { drawSettings(); await slide('settings', 1); }
   } finally { busy--; }
@@ -196,8 +196,8 @@ async function openDay(day, from) { await settle(); busy++; try { drawPaper(day)
 async function correct() { const t = ALL.find((x) => x.id === S.story), e = $('#ed'), text = e.value.trim(); if (text && text !== t.text) { t.text = text; t.fixed = clock(23, S.min); } const k = e.getBoundingClientRect(); drawStory(); if (t.fixed) { const h = $('#story .H'), n = $('#story .fixed'); move(h, [{ clipPath: 'inset(0px 0px 100% 0px)' }, { clipPath: 'inset(0px 0px 0px 0px)' }], 260, 'lin'); move(n, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 240, 'out', 240); wire(); } }
 
 document.addEventListener('click', async (ev) => {
-  const b = ev.target.closest('[data-go],[data-story],[data-day],[data-close],[data-clue],[data-key],[data-next],[data-edit],[data-save],[data-lead],[data-del],#print,#toPaper,#cw,.sw'); if (!b || b.closest('#fx')) return; const d = b.dataset;
-  if (d.go) return go(d.go); if (b.id === 'print') return print(); if (b.id === 'toPaper') return go('paper'); if (d.key) return key(d.key); if ('next' in d) return next(); if (d.clue) return solve(+d.clue);
+  const b = ev.target.closest('[data-go],[data-story],[data-day],[data-close],[data-key],[data-next],[data-edit],[data-save],[data-lead],[data-del],#print,#toPaper,#cw,.sw'); if (!b || b.closest('#fx')) return; const d = b.dataset;
+  if (d.go) return go(d.go); if (b.id === 'print') return print(); if (b.id === 'toPaper') return go('paper'); if (d.key) return key(d.key); if ('next' in d) return next();
   if (d.story) { await settle(); busy++; await openStory(d.story, b); return void busy--; } if ('close' in d) { await settle(); busy++; await closeStory(); return void busy--; }
   if (d.day) { if (b.classList.contains('under')) { await settle(); return under(d.day, b); } return openDay(d.day, rel(b.getBoundingClientRect())); }
   if ('edit' in d) { const t = ALL.find((x) => x.id === S.story), h = $('#story .H,#story .long'), e = document.createElement('textarea'); e.id = 'ed'; e.value = t.text; e.style.fontSize = getComputedStyle(h).fontSize; e.style.height = Math.max(h.offsetHeight + 60, 160) + 'px'; $('#story .long')?.remove(); ($('#story .H') || h).replaceWith(e); e.focus(); $('#sbar').innerHTML = '<button class="btn" data-save style="display:flex">Print the correction</button>'; return; }
@@ -222,13 +222,13 @@ const PLAY = {
   turn: ['Front page to back page', async () => { start.paper(); await wait(700); await go('back'); await wait(1500); await go('paper'); await wait(700); }],
   fold: ['The paper goes on the pile', async () => { start.stand(); start.paper(); await wait(700); await go('stand'); await wait(1000); await openDay('2026-12-21', tileRect('2026-12-21')); await wait(1100); }],
   under: ['Yesterday’s paper', async () => { start.paper(); const s = $('#paper .scroll'); await wait(500); s.scrollTo({ top: 9999, behavior: 'smooth' }); await wait(800); await under('2026-12-22', $('#paper .under')); await wait(1300); }],
-  clue: ['A clue is solved', async () => { S.open = [false, false, false]; start.back(); $('#back .scroll').scrollTop = 200; await wait(600); await solve(0); await wait(350); await solve(1); await wait(350); await solve(2); await wait(1200); }],
+  clue: ['The clues are solved', async () => { start.back(); unsolved(); await wait(600); await solve(); await wait(1400); }],
   tear: ['Thrown away, and back', async () => { start.story(); await wait(800); await tear(); await wait(1000); $('.slip button').click(); await wait(1500); }],
   edit: ['A correction', async () => { start.story(); await wait(600); $('[data-edit]').click(); await wait(400); $('#ed').value = 'Overheard on the platform: “I’m not late, I’m very early for the next one.”'; await wait(700); await correct(); await wait(1600); }],
   night: ['Night spreads from the moon', async () => { start.paper(); await wait(800); await night(true); await wait(1300); await night(false); await wait(700); }],
   load: ['While a paper is read', async () => { drawPaper(TODAY); show('paper'); await press('paper', wait(3300)); await wait(1500); }],
   loadstand: ['While the papers are read', async () => { drawStand(); show('stand'); await press('stand', wait(2500)); await wait(1300); }],
-  loadback: ['While the back page is worked out', async () => { drawBack(); show('back'); await press('back', wait(2500)); await wait(1500); }],
+  loadback: ['While the back page is worked out', async () => { drawBack(); unsolved(); show('back'); await press('back', wait(2500)); await solve(); await wait(1500); }],
   first: ['The first time on a device', async () => { show('first'); await firstSync(); await wait(250); drawPaper(TODAY); await unfold('paper', rel($('.room').lastElementChild.getBoundingClientRect())); await wait(1400); }],
   empty: ['An empty page, then the first thought', async () => { STILL.none(); $('#cnt').innerHTML = '<span>0</span>'; await wait(3600); await go('write'); await type('Somebody’s cat has a job at the newsstand.'); await wait(350); await print(); await wait(500); await go('paper'); await wait(1800); }],
   offline: ['No signal, then signal', async () => { await signal(false); await wait(900); await type('Somebody taped a mitten to a lamp post.'); await wait(300); await print(); await wait(900); await type('It is still there.'); await wait(200); await print(); await wait(900); await signal(true); await wait(1800); }],

@@ -141,16 +141,17 @@ test("the year is a crossword: its squares are its days, and a white one opens i
   const grid = back(page).getByRole("slider", { name: "The year in squares: 6 days written" });
   await expect(grid).toHaveAttribute("aria-valuemax", "365");
   await expect(back(page)).toContainText("2024 as a crossword. White squares are the 6 days");
-  // Two clues are solved and the third is asked.
-  const clues = back(page).locator(".clue");
-  await expect(clues).toHaveCount(3);
-  await expect(clues.nth(2)).toHaveAttribute("aria-expanded", "false");
-  await clues.nth(2).click();
-  await expect(clues.nth(2)).toHaveAttribute("aria-expanded", "true");
+  // All three clues are solved, for whoever has just come.
+  const letters = back(page).locator(".clue .boxes b");
+  await expect(back(page).locator(".clue")).toHaveCount(3);
+  await still(page);
+  for (const letter of await letters.all()) await expect(letter).toHaveCSS("opacity", "1");
 
   // The 22nd of January is the first square of the second row.
   const box = (await grid.boundingBox())!;
   const side = box.width / 21;
+  // A square is a square, in a year of eighteen rows too.
+  expect(box.height).toBeCloseTo(side * 18, 0);
   // A black one stays shut.
   await page.mouse.click(box.x + side * 1.5, box.y + side * 1.5);
   await expect(paper(page)).toBeHidden();
@@ -168,6 +169,13 @@ test("the year is a crossword: its squares are its days, and a white one opens i
   await page.keyboard.press("ArrowRight");
   await expect(grid).toHaveAttribute("aria-valuetext", "Tuesday, 31 December");
   await page.keyboard.press("Enter");
+  await expect(paper(page)).toBeVisible();
+  expect(path(page)).toBe("/paper/2024-12-31");
+  // And pressed: it is the ninth of the last row.
+  await page.goBack();
+  await expect(back(page)).toBeVisible();
+  await still(page);
+  await grid.click({ position: { x: side * 8.5, y: side * 17.5 } });
   await expect(paper(page)).toBeVisible();
   expect(path(page)).toBe("/paper/2024-12-31");
 });

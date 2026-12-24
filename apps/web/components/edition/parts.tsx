@@ -7,6 +7,7 @@ import { type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
 const PATHS = {
   pen: "M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19zM14.500 6l3.500 3.500",
   back: "M15 5l-7 7 7 7",
+  down: "M6 9.500l6 6 6-6",
   on: "M9 5l7 7-7 7",
   paper: "M4 4h13v16H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-2 2h-1M7.500 8h6M7.500 12h6M7.500 16h4",
   find: "M11 4.500a6.500 6.500 0 1 0 0 13a6.500 6.500 0 1 0 0-13M16 16l4.500 4.500",

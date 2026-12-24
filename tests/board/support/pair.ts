@@ -1,6 +1,7 @@
 // The app and the design it was approved from, side by side: the same thoughts, the same minute of
 // the same evening, the same size of screen (spec 23). `approved/` is the prototype on the board, as
-// it was approved, and is never edited.
+// it was approved, and changes only when the owner approves
+// another design.
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type pg from "pg";
@@ -40,7 +41,9 @@ async function fill(db: pg.Client, samples: Sample[]): Promise<void> {
      from unnest($1::text[]) name`,
     [[...new Set(SAMPLES.map((each) => each[3]))], HOME.latitude, HOME.longitude],
   );
-  await db.query(`insert into fd_settings (user_id, place, weather) values (${OWNER}, true, true)`);
+  await db.query(
+    `insert into fd_settings (user_id, place, weather, lock_after_s) values (${OWNER}, true, true, 300)`,
+  );
   await db.query(
     `insert into fd_thoughts (id, user_id, body, written_at, tz, place_id, weather)
      select gen_random_uuid(), ${OWNER}, t->>5, ((t->>0)::date + make_interval(hours => (t->>1)::int, mins => (t->>2)::int)) at time zone 'UTC', 'UTC',
