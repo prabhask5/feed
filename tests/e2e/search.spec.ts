@@ -71,7 +71,7 @@ test("answers as it is typed: words by their beginning, the matches marked, by y
     THOUGHTS[4]![0],
   ]);
   // The words that answered, as they were written: "Rain", "rain" and the beginning of "raincoat".
-  expect(await marked(page)).toEqual(["Rain", "rain", "rain", "raincoat"]);
+  await expect.poll(() => marked(page)).toEqual(["Rain", "rain", "rain", "raincoat"]);
   // The query is in the address.
   expect(new URL(page.url()).searchParams.get("q")).toBe("rai");
 
@@ -93,7 +93,8 @@ test("answers as it is typed: words by their beginning, the matches marked, by y
       count === 1 ? "1 thought found" : `${count} thoughts found`,
     );
     await expect(results(page), query).toHaveCount(count);
-    expect(await marked(page), query).toEqual(marks);
+    // (Two questions in a row can have as many answers: the marks say which one is answered.)
+    await expect.poll(() => marked(page), query).toEqual(marks);
   }
 });
 
@@ -218,6 +219,6 @@ test("the index is made once and read back after; it learns what is written, and
   await expect(page.locator(".search")).toHaveAttribute("data-index", "read");
   await expect(field(page)).toHaveValue("heron");
   await expect(found(page)).toHaveText("2 thoughts found");
-  expect(await marked(page)).toEqual(["heron", "heron"]);
+  await expect.poll(() => marked(page)).toEqual(["heron", "heron"]);
   await context.setOffline(false);
 });

@@ -510,6 +510,21 @@ describe("the index", { timeout: 30_000 }, () => {
     expect(index.when(parseQuery("zebra"))).toMatchObject({ total: 0, first: null, last: null });
   });
 
+  it("answers the same whatever order the thoughts were added and changed in", () => {
+    const index = built(docs);
+    const other = built([...docs].reverse());
+    for (const each of docs.filter((_, i) => i % 7 === 0)) other.add(each);
+    for (const text of ["", "rain", "hour:22-4"]) {
+      const [a, b] = [index, other].map((each) => each.when(parseQuery(text)));
+      expect({ ...b, months: [...b!.months] }, text).toEqual({ ...a, months: [...a!.months] });
+      for (const order of ["newest", "oldest", "best"] as const)
+        expect(other.search(parseQuery(text), { order }).ids).toEqual(
+          index.search(parseQuery(text), { order }).ids,
+        );
+    }
+    expect(other.contents()).toEqual(index.contents());
+  });
+
   it("makes the back-of-the-book index: every tag and place by the alphabet, with its days", () => {
     const contents = built(docs).contents(4);
     const tags = [...new Set(docs.flatMap((each) => each.tags))].sort((a, b) =>

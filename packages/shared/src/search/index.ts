@@ -104,6 +104,10 @@ interface Entry {
   alive: boolean;
 }
 
+/** Whether one thought comes after another: thoughts of the same moment by id, as the feed has them. */
+const later = (a: Entry, b: Entry) =>
+  a.writtenAt === b.writtenAt ? a.id > b.id : a.writtenAt > b.writtenAt;
+
 export class SearchIndex {
   private vocabulary: string[] = [];
   private numbers = new Map<string, number>();
@@ -351,9 +355,7 @@ export class SearchIndex {
     this.newest ??= Uint32Array.from(this.entries.keys())
       .filter((at) => (this.entries[at] as Entry).alive)
       .sort((a, b) => {
-        const [x, y] = [this.entries[a] as Entry, this.entries[b] as Entry];
-        // Newest first; thoughts of the same moment by id, as the feed has them.
-        return y.writtenAt - x.writtenAt || (x.id < y.id ? 1 : -1);
+        return later(this.entries[a] as Entry, this.entries[b] as Entry) ? -1 : 1;
       });
     const found: number[] = [];
     const perYear = new Map<number, number>();
@@ -424,9 +426,11 @@ export class SearchIndex {
       (when.weekdays[(new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7] as number)++;
       const key = `${year}-${String(month).padStart(2, "0")}`;
       when.months.set(key, (when.months.get(key) ?? 0) + 1);
-      if (!first || entry.writtenAt < first.writtenAt) first = entry;
-      if (!last || entry.writtenAt > last.writtenAt) last = entry;
+      if (!first || later(first, entry)) first = entry;
+      if (!last || later(entry, last)) last = entry;
     }
+    // In the order of the calendar, whatever was added or changed when.
+    when.months = new Map([...when.months].sort(([a], [b]) => (a < b ? -1 : 1)));
     when.first = first?.id ?? null;
     when.last = last?.id ?? null;
     return when;
