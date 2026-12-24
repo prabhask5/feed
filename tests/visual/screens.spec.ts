@@ -141,6 +141,21 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   },
 };
 
+/** The Edition's own page (spec 23), at the heading of one of its parts. */
+const press = (heading: string) => async (page: Page) => {
+  await page.goto("/design/press");
+  await expect(page.locator(".stage")).toHaveAttribute("data-ready", "true");
+  await page
+    .getByRole("heading", { name: heading, exact: true })
+    .evaluate((title) => title.scrollIntoView());
+};
+Object.assign(SCREENS, {
+  "press-motion": press("Motion"),
+  "press-papers": press("Papers"),
+  "press-pictures": press("Pictures"),
+  "press-nothing": press("Nothing yet"),
+});
+
 // Safe areas (spec 16): every screen again on the phone, by day, as on an iPhone held upright
 // with its island and its home indicator: 59 points kept clear at the top, 34 at the bottom.
 // A browser under test has no such areas, so the two lengths the styles read are set here.

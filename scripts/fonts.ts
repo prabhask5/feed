@@ -42,6 +42,17 @@ const FACES: Face[] = [
   face("fraunces", "Fraunces", "400-normal", TEXT),
   face("shadows-into-light", "Shadows Into Light", "400-normal", LABEL),
   face("barlow-condensed", "Barlow Condensed", "500-normal", LABEL),
+  // The Edition (spec 23): headlines, stories, everything that is pressed, and the name.
+  face("gloock", "Gloock", "400-normal", TEXT),
+  face("stix-two-text", "STIX Two Text", "400-normal", TEXT),
+  {
+    family: "Libre Franklin",
+    from: "node_modules/@fontsource-variable/libre-franklin/files/libre-franklin-latin-wght-normal.woff2",
+    to: "libre-franklin-wght-normal.woff2",
+    keep: TEXT,
+    licence: "SIL Open Font License 1.1",
+  },
+  face("grenze-gotisch", "Grenze Gotisch", "700-normal", "Fed"),
 ];
 
 const lines = [

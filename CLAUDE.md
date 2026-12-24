@@ -27,8 +27,9 @@ pnpm workspaces + Turborepo, the same shape as the owner's Stellar Planner. Inte
 | `packages/db`        | SQL migrations, the embedded migration bundle and runner, generated table types                                                                                                         | 04            |
 | `packages/local`     | The on-device store: IndexedDB schema, outbox, sync engine, local search index                                                                                                          | 06, 11        |
 | `packages/paper`     | The art toolkit: paper and texture generation, the sketchy-stroke engine, hatching, lettering helpers, stamps, ornaments; pure functions that output SVG path data or baked image tiles | 03            |
+| `packages/press`     | How The Edition looks and moves: the picture, the crossword, and the stage with every movement between its sheets. No React                                                             | 23            |
 | `packages/ink`       | The drawing engine for sketches: input, stroke model, rendering, encoding, replay                                                                                                       | 09            |
-| `packages/ui-tokens` | `tokens.json` → CSS variables                                                                                                                                                           | 03            |
+| `packages/ui-tokens` | `tokens.json` and `papers.json` → CSS variables                                                                                                                                         | 03            |
 | `dev/`               | Local Supabase stack                                                                                                                                                                    | 19            |
 | `tests/`             | Every test                                                                                                                                                                              | 19            |
 | `scripts/`           | `check-budgets.mjs`, the asset bakers                                                                                                                                                   | 17, 21        |
@@ -51,7 +52,7 @@ pnpm dev                 # web app on :3000; /setup with the keys in dev/supabas
 pnpm dev:seed            # a realistic invented archive (spec 19); --years 40 --per-day 6 for a large one
 pnpm build && pnpm budgets
 pnpm bake                # regenerate the baked art, icons and launch images after changing packages/paper
-pnpm tokens              # regenerate the CSS variables after changing tokens.json
+pnpm tokens              # regenerate the CSS variables after changing tokens.json or papers.json
 pnpm perf                # the performance harness, as a table against budgets.json
 ```
 
@@ -66,6 +67,7 @@ Rules:
 - **Nothing the owner touches waits on the network.** Screens read the local store. A write returns when IndexedDB commits. The only screens allowed a network wait are setup, sign-in and the optional meaning features, and they show it.
 - **Art is cooked, not simmered.** Anything procedural (paper grain, sketchy outlines, hatching, ornaments, stamps) is computed once: at build time into baked assets in `apps/web/public/art/`, or at first use and memoized by a stable seed. Nothing artistic is recomputed per frame or per scroll, and no SVG filter (`feTurbulence`, `feDisplacementMap`) runs live in a scrolling view. Spec 03 lists the techniques allowed in each context.
 - **Animate only `transform` and `opacity`** in anything that can run during scroll or typing. Larger effects run once, are interruptible, and stop for `prefers-reduced-motion`.
+- **The look is moving to The Edition** (spec 23), a newspaper of the day's thoughts, a screen at a time. New screens are made of `packages/press` and the papers in `packages/ui-tokens`, never of the sketchbook; a screen that has not moved keeps spec 03. A movement goes through `Stage`, and nothing else calls `animate`.
 - **The look is fixed by the visual baselines** once approved (spec 03). Changing them is a design change, called out in the pull request with before and after images, and needs the owner's approval.
 - **The main thread is never held.** Anything that formats or computes per thought is cached or moved to a worker; an `Intl.DateTimeFormat` is built once per time zone, never per row (building one costs about a millisecond, and twenty of them made a long task).
 - **Nothing moves after it is painted.** Content that arrives later (a scan of the archive, a restored draft) goes into room that was kept for it, or arrives in one piece below what is already there. A placeholder that grows is a layout shift.

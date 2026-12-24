@@ -22,6 +22,7 @@ COPY packages/db/package.json packages/db/
 COPY packages/ink/package.json packages/ink/
 COPY packages/local/package.json packages/local/
 COPY packages/paper/package.json packages/paper/
+COPY packages/press/package.json packages/press/
 COPY packages/shared/package.json packages/shared/
 COPY packages/ui-tokens/package.json packages/ui-tokens/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
