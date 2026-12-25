@@ -80,4 +80,5 @@ As spec 15: `/api/v1`; JSON; a failure is `{ error: { code, message, retry_after
 | Take out, bring in                                                 | `/export`, `/import`                                                                   |
 | The passcode, devices, signing out here and everywhere, tokens     | `/auth/*`, `/devices`, `/tokens`                                                       |
 | With no signal, and in step again                                  | `/sync/push`, `/sync/pull`                                                             |
+| How the connection to Supabase is, and testing it                  | `GET /connection`, `POST /connection/test`                                             |
 | Set up a new server                                                | `/instance`, `/setup/*`                                                                |

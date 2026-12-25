@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 import type { SettingsPage } from "@/lib/edition/address";
 import { Anywhere } from "./anywhere";
 import { Archive } from "./archive";
+import { Connection } from "./connection";
 import { Devices } from "./devices";
 import { NewPasscode } from "./new-passcode";
 import { Passcodes } from "./passcode";
@@ -22,6 +23,7 @@ export interface PageProps {
 
 export const PAGES: Record<SettingsPage, ComponentType<PageProps>> = {
   devices: Devices,
+  connection: Connection,
   "write-from-anywhere": Anywhere,
   "bring-in-and-take-out": Archive,
   "thrown-away": ThrownAway,

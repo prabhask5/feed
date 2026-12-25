@@ -107,6 +107,8 @@ export function listen(
   access: GetAccess,
   onChange: () => void,
   Socket: typeof WebSocket = WebSocket,
+  /** Told how the channel is, and of each change it carries. */
+  heard: (what: "open" | "lost" | "change") => void = () => {},
 ): () => void {
   let socket: WebSocket | undefined;
   let beat: ReturnType<typeof setInterval> | undefined;
@@ -145,6 +147,8 @@ export function listen(
       };
       // A change; or the subscription is in place, which takes a few seconds in which a
       // change may have gone by.
+      if (event === "postgres_changes") heard("change");
+      if (event === "system" && payload?.status === "ok") heard("open");
       if (event === "postgres_changes" || (event === "system" && payload?.status === "ok"))
         onChange();
       else if (event === "phx_reply" && payload?.status === "ok") failures = 0;
@@ -154,7 +158,10 @@ export function listen(
       // The channel was closed from the other end (a token that ran out): start again.
       else if (event === "phx_close" || event === "phx_error") ws.close();
     };
-    ws.onclose = retry;
+    ws.onclose = () => {
+      heard("lost");
+      retry();
+    };
     ws.onerror = () => ws.close();
     // A token lasts an hour; the channel is rejoined with a new one before that.
     clearTimeout(renew);
@@ -175,6 +182,7 @@ export function listen(
     clearTimeout(renew);
     const ws = socket;
     if (!ws) return;
+    heard("lost");
     ws.onclose = null;
     ws.onmessage = null;
     // A socket still on its way is left to arrive and then closed: closing it before it is

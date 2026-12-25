@@ -198,6 +198,26 @@ export const changePasscodeRequestSchema = z.object({
   confirm: z.string().min(1).max(200),
 });
 
+// ── the connection to Supabase (spec 24) ───────────────────────────────────
+export const connectionSchema = z.object({
+  supabase_url: z.string(),
+  /** Whether it answers this server. */
+  reachable: z.boolean(),
+  answered_ms: z.number().int().nullable(),
+  /** The version of Feed's tables there. Null when there are none, or it does not answer. */
+  schema_version: z.number().int().nullable(),
+  latest_version: z.number().int(),
+  /** How its tables are brought up to date: over Postgres, through pg-meta, or by the owner. */
+  updates: z.enum(["connection", "pg-meta", "manual"]),
+  /** Where the key is from that the saved configuration is locked with. */
+  secret_from: z.enum(["env", "file"]),
+  /** `RESET_PASSCODE` is still set, and would clear the passcode at the next start. */
+  reset_passcode_set: z.boolean(),
+});
+export type Connection = z.infer<typeof connectionSchema>;
+export const connectionTestSchema = z.object({ ok: z.boolean(), checks: z.array(checkSchema) });
+export type ConnectionTest = z.infer<typeof connectionTestSchema>;
+
 // ── devices and API tokens ─────────────────────────────────────────────────
 const deviceSchema = z.object({
   id: uuid,
@@ -605,6 +625,20 @@ export const ROUTES: readonly Route[] = [
     auth: "owner",
     request: changePasscodeRequestSchema,
     response: okSchema,
+  },
+  {
+    method: "GET",
+    path: "/connection",
+    summary: "How the server's connection to Supabase is, and how its tables are. No keys.",
+    auth: "owner",
+    response: connectionSchema,
+  },
+  {
+    method: "POST",
+    path: "/connection/test",
+    summary: "Checks the saved connection again, one thing at a time. Changes nothing.",
+    auth: "owner",
+    response: connectionTestSchema,
   },
   {
     method: "GET",

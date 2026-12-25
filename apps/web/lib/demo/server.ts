@@ -43,6 +43,14 @@ export const server = {
   /** It cannot be reached. */
   away: false,
   stage: "complete" as SetupState["stage"],
+  /** Its tables are as many versions behind. */
+  behind: 0,
+  /** It has a way in to bring them up to date by itself. */
+  byItself: true,
+  /** `RESET_PASSCODE` was left in its environment. */
+  reset: false,
+  /** What its own check of the connection finds wrong. */
+  wrong: undefined as "service" | "live" | undefined,
   /** Setting up goes wrong once, in one of the ways it can. */
   trouble: undefined as "key" | "tables" | "quiet" | undefined,
   fails: 0,
@@ -89,6 +97,19 @@ const locked = () => {
 };
 
 type Said = Record<string, string>;
+/** The newest version of Feed's tables, as the demo has it. */
+const LATEST = 13;
+const KEY_REFUSED = "The service role key was refused. Copy it again from your Supabase settings.";
+const NOT_LIVE =
+  "Your Supabase does not tell of changes as they happen. Feed asks every few minutes instead.";
+const SQL = `-- Feed: the tables, and what guards them. An invented script: the real one is longer.
+create table if not exists public.fd_thoughts (
+  id uuid primary key,
+  body text not null,
+  written_at timestamptz not null
+);
+alter table public.fd_thoughts enable row level security;
+`.repeat(9);
 const check = (id: string, ok: boolean, message = "") => ({ id, label: id, ok, message });
 
 const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
@@ -130,18 +151,57 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
       check("url", true),
       check("auth", true),
       check("rest", true),
-      check(
-        "service",
-        !wrong,
-        "The service role key was refused. Copy it again from your Supabase settings.",
-      ),
+      check("service", !wrong, KEY_REFUSED),
       check("live", server.trouble !== "quiet"),
     ];
     if (wrong) server.trouble = undefined;
     else server.stage = "database";
     return said({ ok: !wrong, checks, state: state() });
   },
+  "GET /connection": () =>
+    said(
+      {
+        supabase_url: "https://supabase.example",
+        reachable: server.wrong !== "service",
+        answered_ms: server.wrong === "service" ? null : 38 + Math.floor(Math.random() * 30),
+        schema_version: LATEST - server.behind,
+        latest_version: LATEST,
+        updates: server.byItself ? "pg-meta" : "manual",
+        secret_from: "file",
+        reset_passcode_set: server.reset,
+      },
+      200,
+      { date: new Date().toUTCString() },
+    ),
+  "POST /connection/test": () => {
+    const { wrong } = server;
+    const checks = [
+      check("url", true),
+      check("auth", true),
+      check("rest", true),
+      check("service", wrong !== "service", KEY_REFUSED),
+      ...(wrong === "service" ? [] : [check("live", wrong !== "live", NOT_LIVE)]),
+    ];
+    return said({ ok: !wrong, checks });
+  },
+  "GET /setup/sql": () => new Response(SQL),
   "POST /setup/migrate": () => {
+    // The tables of a Feed that is in use, which are brought up to date.
+    if (server.stage === "complete") {
+      const ok = server.byItself || server.trouble !== "tables";
+      const applied = ok ? Array.from({ length: server.behind }, (_, i) => LATEST - i) : [];
+      if (ok) server.behind = 0;
+      else server.trouble = undefined;
+      return said({
+        ok,
+        method: server.byItself ? "pg-meta" : "manual",
+        applied,
+        schema_version: LATEST - server.behind,
+        latest_version: LATEST,
+        message: ok ? "" : "The tables are not up to date yet. Run the SQL again.",
+        state: state(),
+      });
+    }
     const manual = server.trouble === "tables";
     if (manual) server.trouble = undefined;
     else server.stage = "passcode";

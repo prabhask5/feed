@@ -2,11 +2,12 @@
 // runs the engine, so that there is one sender for one outbox however many tabs are open.
 // When the leader's tab closes the lock passes on and another worker takes over.
 /// <reference lib="webworker" />
-import { type Access, listen, mortal, Store, supabaseTransport, Sync } from "@feed/local";
+import { type Access, listen, mortal, Store, supabaseTransport, Sync, Wire } from "@feed/local";
 
 let held: Access | null = null;
 /** What every request of this worker goes through, so that each of them ends. */
-const net = mortal();
+const wire = new Wire();
+const net = mortal(wire.counted(fetch));
 
 /** The owner's session, from this server: the refresh token is in a cookie no script can read. */
 async function access(fresh: boolean): Promise<Access | null> {
@@ -59,17 +60,20 @@ async function lead(): Promise<void> {
   };
   // Any tab that wrote something, came back to the screen or found the network says so here.
   const tabs = new BroadcastChannel("feed-sync");
-  const sync = new Sync(store, supabaseTransport(access, net.fetch), {
+  const sync = new Sync(store, wire.over(supabaseTransport(access, net.fetch)), {
     breath: 300,
     online: isOnline,
     onReach: (reached) => {
       tabs.postMessage({ kind: "reach", reached });
-      if (reached && shown) hearing ??= listen(access, kick);
+      if (reached && shown) hearing ??= hear();
     },
   });
   const kick = () => void sync.kick();
+  const hear = () => listen(access, kick, WebSocket, wire.heard);
   let hearing: (() => void) | undefined;
   tabs.addEventListener("message", (event: MessageEvent<{ kind: string }>) => {
+    // Settings → Connection looks at the wire: nothing has happened.
+    if (event.data.kind === "look") return tabs.postMessage({ kind: "wire", wire: wire.look() });
     if (event.data.kind === "online") {
       // (If the worker sees the network too, its own sight is as new as this word, and is what counts.)
       [pageOnlineAt, pageOfflineAt] = [Date.now(), 0];
@@ -84,7 +88,7 @@ async function lead(): Promise<void> {
     }
     if (event.data.kind === "visible") shown = true;
     if ((event.data.kind === "visible" || event.data.kind === "online") && isOnline())
-      hearing ??= listen(access, kick);
+      hearing ??= hear();
     if (event.data.kind === "hidden") {
       shown = false;
       // The server is listened to only while the app is on screen.
@@ -103,7 +107,7 @@ async function lead(): Promise<void> {
   // With no network nothing is tried, and the server is not listened for.
   self.addEventListener("online", () => {
     pageOfflineAt = 0;
-    hearing ??= listen(access, kick);
+    hearing ??= hear();
     kick();
   });
   self.addEventListener("offline", () => {
@@ -119,7 +123,7 @@ async function lead(): Promise<void> {
     pageOfflineAt = 0;
     kick();
   }, 1000);
-  if (isOnline()) hearing = listen(access, kick);
+  if (isOnline()) hearing = hear();
   kick();
 }
 

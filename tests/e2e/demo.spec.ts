@@ -186,7 +186,7 @@ test.describe("Show me", () => {
     await openDemo(page);
     await demoSlip(page).getByRole("button", { name: "Show me" }).click();
     const scenes = await page.locator("button.demo-scene").allTextContents();
-    expect(scenes.length).toBeGreaterThan(40);
+    expect(scenes.length).toBeGreaterThan(50);
     await demoSlip(page).getByRole("button", { name: "Close" }).click();
     /** What says that a scene has come to what it is about. */
     const comesTo: Record<string, () => Promise<void>> = {
@@ -218,6 +218,22 @@ test.describe("Show me", () => {
       "A token is cut out": () => expect(page.getByText("Shown this once")).toBeVisible(),
       "The device will not say where it is": () =>
         expect(page.getByText("This device would not say.")).toBeVisible(),
+      "The wire, on a busy minute": () =>
+        expect(sheet(page, "page").locator(".times i").nth(5)).toBeVisible(),
+      "The wire goes dead, and comes back": () =>
+        expect(page.locator(".dials > div", { hasText: "Database" })).toContainText("Answers"),
+      "Your Supabase does not answer": () =>
+        expect(page.getByRole("heading", { name: "What went wrong" })).toBeVisible(),
+      "The connection is tested": () => expect(page.getByText("All of it works.")).toBeVisible(),
+      "Tested: a key is refused": () =>
+        expect(page.locator(".checks li[data-wrong]")).toHaveText(/service role key/),
+      "Tested: no live updates": () =>
+        expect(page.locator(".checks li[data-wrong]")).toHaveText(/tells of changes/),
+      "The tables are brought up to date": () =>
+        expect(page.getByText("2 changes were made to the tables.")).toBeVisible(),
+      "The tables, by hand": () => expect(page.getByText("Setup SQL")).toBeVisible(),
+      "A reset that was left on": () =>
+        expect(page.getByRole("alert").filter({ hasText: "RESET_PASSCODE" })).toBeVisible(),
       "A file to bring in": () => expect(page.getByText(/^2 thoughts, from 2020/)).toBeVisible(),
     };
     for (const scene of scenes) {

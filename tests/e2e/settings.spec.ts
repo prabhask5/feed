@@ -317,3 +317,68 @@ test("what was thrown away is kept for thirty days, and is brought back or delet
   await page.goto("/paper/2024-05-06");
   await expect(paper(page).locator(".lead")).toContainText("Thrown away by mistake.");
 });
+
+test("the connection shows what goes over the wire, and that Supabase tells of changes", async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  await toSettings(page, "Connection");
+  const connection = settingsPage(page);
+  const dial = (name: string) => connection.locator(".dials > div", { hasText: name });
+  await expect(dial("Database")).toContainText("Answers");
+  await expect(dial("Live updates")).toContainText("Listening", { timeout: 20_000 });
+  await expect(dial("To send")).toContainText("Nothing");
+  const tape = connection.getByRole("region", { name: "The last requests" }).getByRole("listitem");
+  await expect(tape.filter({ hasText: "fd_pull" }).first()).toContainText("200");
+  // One that comes from somewhere else is heard of, and is asked for.
+  const before = await tape.count();
+  await insert(db, "Written on another device.", new Date().toISOString());
+  await expect(dial("Live updates")).toContainText(/[1-9]\d* heard, last/, { timeout: 20_000 });
+  await expect.poll(() => tape.count()).toBeGreaterThan(before);
+  await expect(connection.locator(".facts > div", { hasText: "Thoughts" })).toContainText("1");
+
+  await context.setOffline(true);
+  await expect(dial("Database")).toContainText("No signal");
+  await expect(connection.locator(".wire")).toHaveAttribute("data-away", "");
+  await context.setOffline(false);
+  await expect(dial("Database")).toContainText("Answers");
+});
+
+test("the connection is tested one thing at a time, and the tables are brought up to date", async ({
+  page,
+}) => {
+  await open(page);
+  await toSettings(page, "Connection");
+  const connection = settingsPage(page);
+  const fact = (name: string) => connection.locator(".facts > div", { hasText: name });
+  await expect(fact("From your server")).toContainText(/Answers in \d+ ms/);
+  await expect(fact("Its tables")).toContainText("the newest");
+  await connection.getByRole("button", { name: "Test it" }).click();
+  await expect(connection.getByRole("status")).toHaveText("All of it works.", { timeout: 30_000 });
+  await expect(connection.locator(".checks li[data-done]")).toHaveCount(5);
+  await connection.getByRole("button", { name: "Update the tables" }).click();
+  await expect(connection.getByRole("status")).toHaveText("The tables were up to date already.");
+  await expect(connection.locator(".checks li[data-done]")).toHaveCount(0);
+});
+
+test("the wire is looked at only while its page is", async ({ page }) => {
+  await open(page);
+  await toSettings(page, "Connection");
+  const looks = () =>
+    page.evaluate(async () => {
+      let many = 0;
+      const tabs = new BroadcastChannel("feed-sync");
+      tabs.onmessage = (event: MessageEvent<{ kind: string }>) => {
+        if (event.data.kind === "look") many++;
+      };
+      await new Promise((done) => setTimeout(done, 2500));
+      tabs.close();
+      return many;
+    });
+  expect(await looks()).toBeGreaterThan(0);
+  await settingsPage(page).getByRole("button", { name: "Settings" }).click();
+  await expect(settings(page)).toBeVisible();
+  await still(page);
+  expect(await looks()).toBe(0);
+});

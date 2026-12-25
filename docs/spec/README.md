@@ -25,5 +25,6 @@ What Feed must do, and the tests that prove it. Each section ends with **accepta
 | 21  | [Public readiness](21-public-readiness.md)        | The state of the repository                                                   |
 | 22  | [The API, whole](22-client-api.md)                | Everything the app does, for any client given only the server's address       |
 | 23  | [The Edition](23-the-edition.md)                  | The look: papers, type, pictures, motion, and how it is held to its design    |
+| 24  | [The connection](24-the-connection.md)            | The page that watches what goes between a device and Supabase                 |
 
 Conventions: "must" is a requirement with a test; "should" is a default that may change with a reason written here. "The owner" is the one person who uses an instance. Times are shown in the time zone the thought was written in unless a section says otherwise.

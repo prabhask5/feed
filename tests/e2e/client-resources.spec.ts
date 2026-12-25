@@ -182,3 +182,19 @@ test("every setting is read and changed, and only what is named changes", async 
   // A token made for one program reads them too.
   expect((await client.get("/api/v1/settings")).status()).toBe(401);
 });
+
+test("the connection to Supabase is told and tested, for the owner alone and without a key", async () => {
+  expect((await client.get("/api/v1/connection")).status()).toBe(401);
+  expect((await client.post("/api/v1/connection/test")).status()).toBe(401);
+  const told = await get("/connection");
+  expect(told).toMatchObject({ reachable: true, reset_passcode_set: false });
+  expect(told.schema_version).toBe(told.latest_version);
+  // A key of Supabase is a token of three parts, or says what it is.
+  expect(JSON.stringify(told)).not.toMatch(/eyJ|sb_|service_role/);
+  const { status, body } = await send("post", "/connection/test");
+  expect(status).toBe(200);
+  expect(body.ok).toBe(true);
+  expect(body.checks.map((check: { id: string }) => check.id)).toEqual(
+    expect.arrayContaining(["url", "auth", "rest", "service"]),
+  );
+});

@@ -93,6 +93,11 @@ export const SettingsSheet = memo(function SettingsSheet({
         onPress={() => onPage("write-from-anywhere")}
       />
       <Row
+        name="Connection"
+        about="Your Supabase, and what goes over the wire"
+        onPress={() => onPage("connection")}
+      />
+      <Row
         name="Bring in and take out"
         about="Export everything as plain files"
         onPress={() => onPage("bring-in-and-take-out")}
@@ -120,6 +125,7 @@ export const SettingsSheet = memo(function SettingsSheet({
 
 const TITLES: Record<SettingsPage, string> = {
   devices: "Devices",
+  connection: "Connection",
   "write-from-anywhere": "Write from anywhere",
   "bring-in-and-take-out": "Bring in and take out",
   "thrown-away": "Thrown away",

@@ -6,6 +6,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 ### Added
 
+- **Connection**, in Settings: a wire room for your Supabase. Ink runs along the wire for each request, a tape prints what was asked and how it was answered, dials say whether the database answers and live updates are heard, and one key tests all of it. Its tables can be brought up to date from there. Every state of it is in the demo.
 - **Demo mode is a switch**, in Settings, and is the whole app: devices, tokens, the passcode, the lock and the sync are in it, on an invented server. A slip at the head of the page says that it is the demo and leads out of it.
 - **"Show me"** in the demo has every screen, movement and message that nobody comes by just by looking around: setting up, signing in, the first time on a device, the lock, no signal, what comes from another device, the empty pages and more, as often as wanted and in slow motion.
 - On a Home Screen the demo is an app of its own.

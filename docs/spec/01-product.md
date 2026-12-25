@@ -12,17 +12,17 @@ You tap the icon, and there is a blank sheet and a cursor. You write a line and 
 
 Everything is one page of the browser, and each screen is a sheet on it (spec 23). The addresses are served the same page, which reads them on the device: the server is never told which day or story is looked at.
 
-| Screen         | Address                       | What it is                                                       | Spec           |
-| -------------- | ----------------------------- | ---------------------------------------------------------------- | -------------- |
-| Write          | `/`, `/new?text=…`            | The blank page. What Feed opens to                               | 08             |
-| The paper      | `/paper`, `/paper/2026-12-23` | A day's thoughts, laid out as a newspaper                        | 07             |
-| A story        | `/t/:id`                      | One thought: correcting it, making it the lead, throwing it away | 07             |
-| Papers         | `/papers`                     | Every day that has a paper, and search                           | 11             |
-| The back page  | `/back`, `/back/2025`         | The year as a crossword                                          | 12             |
-| Settings       | `/settings`, `/settings/…`    | Night, place, weather, the lock; and a page each for the rest    | 05, 10, 13, 15 |
-| The lock       | over whatever was opened      | The passcode, in squares                                         | 05             |
-| Sign-in, setup | `/signin`, `/setup`           | The same squares; and three sheets, once                         | 05, 18         |
-| Demo           | `/demo`, `/demo/…`            | Demo mode: the whole app on invented things, and "Show me"       | 18             |
+| Screen         | Address                       | What it is                                                       | Spec               |
+| -------------- | ----------------------------- | ---------------------------------------------------------------- | ------------------ |
+| Write          | `/`, `/new?text=…`            | The blank page. What Feed opens to                               | 08                 |
+| The paper      | `/paper`, `/paper/2026-12-23` | A day's thoughts, laid out as a newspaper                        | 07                 |
+| A story        | `/t/:id`                      | One thought: correcting it, making it the lead, throwing it away | 07                 |
+| Papers         | `/papers`                     | Every day that has a paper, and search                           | 11                 |
+| The back page  | `/back`, `/back/2025`         | The year as a crossword                                          | 12                 |
+| Settings       | `/settings`, `/settings/…`    | Night, place, weather, the lock; and a page each for the rest    | 05, 10, 13, 15, 24 |
+| The lock       | over whatever was opened      | The passcode, in squares                                         | 05                 |
+| Sign-in, setup | `/signin`, `/setup`           | The same squares; and three sheets, once                         | 05, 18             |
+| Demo           | `/demo`, `/demo/…`            | Demo mode: the whole app on invented things, and "Show me"       | 18                 |
 
 On a computer (from 900 px) the blank page stays on the left, beside whatever is on the right.
 

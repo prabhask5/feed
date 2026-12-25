@@ -148,6 +148,30 @@ const onPaper =
     await then();
   };
 
+/** The page of the connection, opened: also when it is what is shown already. */
+const atConnection = async ({ go }: Hands) => {
+  if (location.pathname.endsWith("/settings/connection")) await go(settings());
+  await go(settings("connection"));
+};
+/** The keys at the end of the page of the connection. */
+const testKeys = async (to: Hands): Promise<HTMLElement[]> => {
+  await atConnection(to);
+  await to.pause(1400);
+  const keys = await there<HTMLElement>(".page-sheet .checks + .two-lines + .two-keys", true);
+  keys.scrollIntoView({ block: "center", behavior: "smooth" });
+  await to.pause(700);
+  return [...keys.querySelectorAll("button")];
+};
+const tested =
+  (wrong?: typeof server.wrong): Scene =>
+  async (to) => {
+    server.wrong = wrong;
+    (await testKeys(to))[0]?.click();
+  };
+const atTables = async (to: Hands) => {
+  (await testKeys(to))[1]?.click();
+};
+
 const PHRASE = "two boats";
 const TOO_MANY = 30_000;
 /** Scenes that begin on a page opened anew, so that nothing of it has been read before. */
@@ -277,6 +301,48 @@ export const SCENES: Record<string, Record<string, Scene>> = {
       });
     },
   },
+  "The connection": {
+    "The wire, on a busy minute": async (to) => {
+      await atConnection(to);
+      for (let i = 0; i < 14; i++) {
+        await to.pause(300 + 900 * Math.random());
+        void happens("one more");
+      }
+    },
+    "The wire goes dead, and comes back": async (to) => {
+      await atConnection(to);
+      await to.pause(2500);
+      signal(false);
+      await to.pause(4500);
+      signal(true);
+    },
+    "Your Supabase does not answer": async (to) => {
+      await atConnection(to);
+      await to.pause(1500);
+      for (let i = 0; i < 4; i++) {
+        await happens("stumbles");
+        await to.pause(1300);
+      }
+      await to.pause(2500);
+      await happens("recovers");
+    },
+    "The connection is tested": tested(),
+    "Tested: a key is refused": tested("service"),
+    "Tested: no live updates": tested("live"),
+    "The tables are brought up to date": async (to) => {
+      server.behind = 2;
+      await atTables(to);
+    },
+    "The tables, by hand": async (to) => {
+      Object.assign(server, { behind: 1, byItself: false, trouble: "tables" });
+      await atTables(to);
+    },
+    "A reset that was left on": async (to) => {
+      server.reset = true;
+      await atConnection(to);
+      (await there(".alarm")).scrollIntoView({ block: "center" });
+    },
+  },
   Slips: {
     "A new edition is ready": ({ give }) =>
       give({
@@ -393,6 +459,10 @@ async function newest() {
  */
 export async function clear(still: () => void): Promise<void> {
   Object.assign(server, {
+    behind: 0,
+    byItself: true,
+    reset: false,
+    wrong: undefined,
     slow: 140,
     away: !navigator.onLine,
     stage: "complete",
@@ -401,6 +471,7 @@ export async function clear(still: () => void): Promise<void> {
   whereabouts.refuse = false;
   if (!navigator.onLine) signal(true);
   void happens("takes back");
+  void happens("recovers");
   freshLock();
   const store = await journal();
   for (const letter of await store.deadLetters()) await store.dropDeadLetter(letter.n);

@@ -172,7 +172,7 @@ export function requireConfig(): ReadyConfig {
   return c as ReadyConfig;
 }
 
-function resetPasscodeRequested(): boolean {
+export function resetPasscodeRequested(): boolean {
   return /^(1|true|yes)$/i.test(process.env.RESET_PASSCODE ?? "");
 }
 

@@ -3,7 +3,17 @@
 // it is done here and not on the page.
 /// <reference lib="webworker" />
 import { encodeSketch } from "@feed/ink";
-import { type Op, type Settings, Store, Sync, type ThoughtRow, uuidv7 } from "@feed/local";
+import {
+  type Op,
+  type PullPage,
+  type Settings,
+  Store,
+  Sync,
+  type ThoughtRow,
+  type Transport,
+  uuidv7,
+  Wire,
+} from "@feed/local";
 import { MemoryServer } from "@feed/local/memory";
 import { type Thought } from "@feed/shared";
 import { archive, generateArchive } from "@feed/shared/seed";
@@ -18,7 +28,14 @@ import { type WeatherKind } from "@feed/shared/weather";
  */
 export type Journal = "years" | "arriving" | "few" | "empty";
 /** What another device of the owner's does, or the server. */
-export type Happening = "one more" | "refuses" | "signs out" | "takes back";
+export type Happening =
+  | "one more"
+  | "refuses"
+  | "signs out"
+  | "takes back"
+  /** It is asked, and does not answer; and is itself again. */
+  | "stumbles"
+  | "recovers";
 export type DemoAsk =
   | { kind: "open"; name: string; today: string; journal: Journal; settings: Partial<Settings> }
   | { kind: "signal"; there: boolean }
@@ -99,6 +116,44 @@ function invent(today: string, years: "demo" | "large") {
 const server = new MemoryServer();
 let sync: Sync | undefined;
 let online = true;
+const wire = new Wire();
+/** The invented server over an invented line: every call is a request like the real ones. */
+function overTheLine(transport: Transport): Transport {
+  const call = async <T>(name: string, asked: unknown, run: () => Promise<T>): Promise<T> => {
+    const [at, from] = [Date.now(), performance.now()];
+    const sent = JSON.stringify(asked).length;
+    const path = `/rest/v1/rpc/${name}`;
+    const note = (status: number, received: number, why?: string) =>
+      wire.note(
+        { at, method: "POST", path, status, ms: Math.round(performance.now() - from) },
+        { sent, received },
+        why,
+      );
+    try {
+      const answer = await run();
+      note(200, JSON.stringify(answer).length);
+      return answer;
+    } catch (error) {
+      if (server.signedOut) note(401, 60);
+      else note(0, 0, "no answer");
+      throw error;
+    }
+  };
+  return {
+    apply: (ops) => call("fd_apply_ops", ops, () => transport.apply(ops)),
+    pull: (since, lim) =>
+      call<PullPage>("fd_pull", { since, lim }, () => transport.pull(since, lim)),
+    pullInitial: (before, lim) =>
+      call<PullPage>("fd_pull_initial", { before, lim }, () => transport.pullInitial(before, lim)),
+  };
+}
+/** An answer takes a little longer now and then, as answers do. */
+const aWhile = (usually: number) => {
+  const by = Math.random();
+  return new Promise<void>((done) =>
+    setTimeout(done, usually * (0.6 + by * 0.8 + (by > 0.93 ? 4 : 0))),
+  );
+};
 
 async function open(ask: Asked & { kind: "open" }): Promise<void> {
   const { name, journal, settings, id } = ask;
@@ -111,15 +166,21 @@ async function open(ask: Asked & { kind: "open" }): Promise<void> {
   for (const row of all) server.thoughts.set(row.id, row);
   for (const place of places) server.places.set(place.id, { ...place, seq });
   server.settings = { ...settings, seq };
-  server.slowly = () => new Promise((done) => setTimeout(done, journal === "arriving" ? 230 : 120));
+  server.slowly = () => aWhile(journal === "arriving" ? 230 : 110);
 
   const tabs = new BroadcastChannel(`${name}-sync`);
-  sync = new Sync(store, server.transport(), {
+  sync = new Sync(store, wire.over(overTheLine(server.transport())), {
     breath: 300,
     online: () => online,
     onReach: (reached) => tabs.postMessage({ kind: "reach", reached }),
   });
-  tabs.addEventListener("message", () => void sync?.kick());
+  tabs.addEventListener("message", ({ data }: MessageEvent<{ kind: string }>) => {
+    if (data.kind === "look") tabs.postMessage({ kind: "wire", wire: wire.look() });
+    else void sync?.kick();
+  });
+  wire.heard("open");
+  // The real one is asked every so often too, whatever it tells by itself.
+  setInterval(() => void sync?.kick(), 15_000);
 
   // A new device has none of it yet: the engine brings it, as it does.
   if (journal === "arriving") {
@@ -148,7 +209,9 @@ async function elsewhere(ops: Op[], quietly = false): Promise<void> {
   Object.assign(server, { slowly: undefined, signedOut: false, offline: false });
   await server.transport().apply(ops);
   Object.assign(server, { slowly, signedOut, offline });
-  if (!quietly) await sync?.kick();
+  if (quietly) return;
+  wire.heard("change");
+  await sync?.kick();
 }
 
 const now = () => ({ written_at: new Date().toISOString(), tz: zone() });
@@ -177,6 +240,16 @@ const HAPPENS: Record<Happening, () => Promise<void> | void> = {
     ]),
   refuses: () => {
     server.refuseNext = "The database had no room for it.";
+  },
+  stumbles: () => {
+    server.offline = true;
+    wire.heard("lost");
+    return sync?.kick();
+  },
+  recovers: () => {
+    server.offline = !online;
+    if (online) wire.heard("open");
+    return sync?.kick();
   },
   "signs out": () => {
     server.signedOut = true;
@@ -258,6 +331,7 @@ async function answer(ask: Asked): Promise<void> {
   if (ask.kind === "signal") {
     online = ask.there;
     server.offline = !online;
+    wire.heard(online ? "open" : "lost");
     if (online) void sync?.kick();
   }
   if (ask.kind === "elsewhere") await elsewhere(ask.ops, ask.quietly);
