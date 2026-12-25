@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { ApiToken, Device, PasscodeRequest } from "@feed/shared/api";
-import type { AuthError } from "@supabase/supabase-js";
+import { type AuthError, isAuthSessionMissingError } from "@supabase/supabase-js";
 import type { NextRequest, NextResponse } from "next/server";
 import { getConfig, type ReadyConfig, requireConfig, updateStoredConfig } from "./config";
 import { AUTH_COOKIE, DEVICE_COOKIE } from "./cookies";
@@ -148,7 +148,6 @@ const fresh = (session: Held | undefined): session is Held =>
 const OVER = new Set([
   "refresh_token_not_found",
   "refresh_token_already_used",
-  "session_not_found",
   "session_expired",
   "user_not_found",
   "user_banned",
@@ -162,7 +161,9 @@ const OVER = new Set([
 function unrenewed(error: AuthError | null): ApiError {
   const over = error?.code
     ? OVER.has(error.code)
-    : error?.status === 400 && /refresh token/i.test(error.message);
+    : // What supabase-js makes of "session_not_found", which it gives without its code.
+      isAuthSessionMissingError(error) ||
+      (error?.status === 400 && /refresh token/i.test(error.message));
   return over
     ? new ApiError("unauthorized", SESSION_EXPIRED)
     : new ApiError("upstream_error", "Could not reach Supabase. Try again in a moment.");
