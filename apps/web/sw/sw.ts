@@ -9,7 +9,9 @@ declare const __BUILD__: string;
 declare const __SHELLS__: string[];
 declare const __FILES__: string[];
 
-const CACHE = `feed-${__BUILD__}`;
+/** The demo on a Home Screen has a worker of its own beside the journal's, and each keeps its own. */
+const OF = worker.registration.scope.endsWith("/demo") ? "demo-" : "feed-";
+const CACHE = OF + __BUILD__;
 /** The list of places (spec 10). The number goes up when `pnpm places` has made a new list. */
 const GEO_CACHE = "fd-geo-1";
 
@@ -18,10 +20,11 @@ worker.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       await cache.addAll(__FILES__);
-      // A page that redirects is not kept: where it leads depends on the server's mode.
+      // The app and the demo are the same page, which holds nothing: it is fetched from the open one,
+      // so that a gate in front of the app that has gone shut does not keep a new edition out.
       await Promise.all(
         __SHELLS__.map(async (path) => {
-          const response = await fetch(path, { credentials: "same-origin" });
+          const response = await fetch(`/demo${path === "/" ? "" : path}`);
           if (response.ok && !response.redirected) await cache.put(path, response);
         }),
       );
@@ -33,7 +36,7 @@ worker.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       for (const name of await caches.keys()) {
-        if (name.startsWith("feed-") && name !== CACHE) await caches.delete(name);
+        if (name.startsWith(OF) && name !== CACHE) await caches.delete(name);
       }
       // The pages open now are served from here from now on. Without it the page that
       // installed this worker went past it for as long as it was open, and with no network
@@ -62,17 +65,12 @@ worker.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      // Every address of the app is one page, and every address of the demo another.
-      const shell = /^\/design\//.test(url.pathname)
-        ? url.pathname
-        : /^\/demo(\/|$)/.test(url.pathname)
-          ? "/demo"
-          : /^\/(setup|signin)$/.test(url.pathname)
-            ? url.pathname
-            : "/";
+      // Every address of the app is one page, and the demo's are the same one.
+      const at = url.pathname.replace(/^\/demo(?=\/design\/)/, "");
+      const shell = /^\/(design\/.*|setup|signin)$/.test(at) ? at : "/";
       // The list of places is large and changes rarely: it is kept in a cache of its own,
       // which outlives a new build of the app.
-      const geo = url.pathname.startsWith("/geo/") ? await caches.open(GEO_CACHE) : undefined;
+      const geo = url.pathname.startsWith("/demo/geo/") ? await caches.open(GEO_CACHE) : undefined;
       const kept =
         (await geo?.match(request)) ??
         (await cache.match(request.mode === "navigate" ? shell : request, {

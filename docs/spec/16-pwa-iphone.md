@@ -12,10 +12,11 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 
 ## Service worker
 
-- On install it keeps the page, the demo's, sign-in's and setup's, the fonts and every file of the build. The list of places (spec 10) is kept the first time it is used.
+- On install it keeps the page, the fonts and every file of the build, all fetched from under `/demo`, which is open even when a gate in front of the app is shut (spec 18). The list of places (spec 10) is kept the first time it is used.
 - Pages and files are answered from the device first, and every address of the app with the one page (spec 02). One cache holds one build (`feed-<build id>`), so a page and its files always belong to the same one.
 - **A new edition** is a new worker with a cache of its own. It waits. A slip says "A new edition is ready", and "Open it" takes it at once, in every window; otherwise it is there the next time Feed is opened. It never comes in by itself under a thought being written. An app that is never closed asks for a new edition each time it comes back to the screen.
-- A page that redirects is not kept. A request that is neither kept nor reachable gets a 504, not an error thrown at the page.
+- The demo on a Home Screen has a worker and a cache of its own (`demo-<build id>`), for `/demo` alone.
+- A request that is neither kept nor reachable gets a 504, not an error thrown at the page.
 - **The page that installed the worker is served by it too.** On activating, the worker takes the pages that are open (`clients.claim()`). Without it, the first page went past the worker for as long as it stayed open, and with no network could not fetch the code of a screen not yet opened: Settings, on a first launch, in WebKit. This is safe because an edition activates only when no page of an older one is open, or when the owner took it, and then every page is loaded again. The code of every sheet is fetched once the blank page is at rest, so each opens at once.
 - The worker is `apps/web/sw/sw.ts`, bundled by `apps/web/scripts/build-sw.mjs` after `next build`, and registered a second and a half after `load`.
 - Never caches Supabase or API responses; data lives in IndexedDB.

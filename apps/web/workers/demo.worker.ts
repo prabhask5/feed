@@ -1,12 +1,36 @@
-// The demo's journal: an invented one, put into a store of its own when the demo is opened. Making
-// ten years up takes a moment, so it is done here and not on the page.
+// The demo's thoughts (spec 18): an invented journal, the server that keeps it, and the engine that
+// keeps the device in step with it, which is the app's own. Making ten years up takes a moment, so
+// it is done here and not on the page.
 /// <reference lib="webworker" />
-import { Store, type ThoughtRow } from "@feed/local";
+import { encodeSketch } from "@feed/ink";
+import { type Op, type Settings, Store, Sync, type ThoughtRow, uuidv7 } from "@feed/local";
+import { MemoryServer } from "@feed/local/memory";
 import { type Thought } from "@feed/shared";
 import { archive, generateArchive } from "@feed/shared/seed";
 import { tagsOf } from "@feed/shared/tags";
 import { dayNumber } from "@feed/shared/time";
 import { type WeatherKind } from "@feed/shared/weather";
+
+/**
+ * What the journal is when the page is opened. `years`: ten of them, on the device already.
+ * `arriving`: the same, on the server alone, as on a device that is new. `few`: a handful, from
+ * today. `empty`: nobody has written anything.
+ */
+export type Journal = "years" | "arriving" | "few" | "empty";
+/** What another device of the owner's does, or the server. */
+export type Happening = "one more" | "refuses" | "signs out" | "takes back";
+export type DemoAsk =
+  | { kind: "open"; name: string; today: string; journal: Journal; settings: Partial<Settings> }
+  | { kind: "signal"; there: boolean }
+  | { kind: "ask"; what: "total" | "revisions" | "sketch"; of?: string }
+  /** Ops that another device sent. The page hears of them as it always does. */
+  | { kind: "elsewhere"; ops: Op[]; quietly?: boolean }
+  | { kind: "happens"; what: Happening }
+  /** A thought of the Feed before this one, which had drawings. */
+  | { kind: "drawing"; body: string; written_at: string; tz: string };
+type Asked = DemoAsk & { id: number };
+/** "all" once every year is in, for whoever measures; and the answers. */
+export type DemoTold = "open" | "all" | { id: number; answer?: unknown };
 
 /** An invented sky: the same all day, and snow only in winter. */
 function skyOf(day: string): WeatherKind {
@@ -47,52 +71,241 @@ function rowOf(thought: Thought, seq: number, places: Map<string, string>): Thou
   };
 }
 
-interface Ask {
-  name: string;
-  today: string;
-  /** How long a life is made up: ten years of it, or the forty that the budgets are for. */
-  years?: "demo" | "large";
-}
-
 const RECENT = 150;
 const PAGE = 1500;
+const say = (told: DemoTold) => self.postMessage(told);
 
-async function fill({ name, today, years }: Ask): Promise<void> {
-  const store = await Store.open({ name });
-  const thoughts = generateArchive(archive(years ?? "demo", today));
+/** Ten invented years as the server would have them, or the forty that the budgets are for. */
+function invent(today: string, years: "demo" | "large") {
+  const thoughts = generateArchive(archive(years, today));
   const places = new Map(
     [...new Set(thoughts.flatMap((thought) => thought.place ?? []))].map((place, i) => [
       place,
       `00000000-0000-7000-8000-${String(i).padStart(12, "0")}`,
     ]),
   );
-  const rows = [...places].map(([place, id]) => ({
-    id,
-    name: place,
-    lat: null,
-    lng: null,
-    source: "device" as const,
-  }));
+  return {
+    rows: thoughts.map((thought, i) => rowOf(thought, i + 1, places)),
+    places: [...places].map(([name, id]) => ({
+      id,
+      name,
+      lat: null,
+      lng: null,
+      source: "device" as const,
+    })),
+  };
+}
+
+const server = new MemoryServer();
+let sync: Sync | undefined;
+let online = true;
+
+async function open(ask: Asked & { kind: "open" }): Promise<void> {
+  const { name, journal, settings, id } = ask;
+  const store = await Store.open({ name });
+  const { rows, places } =
+    journal === "empty" ? { rows: [], places: [] } : invent(ask.today, "demo");
+  const all = journal === "few" ? rows.slice(0, 4) : rows;
+  // What the server has.
+  const seq = (server.seq = rows.length);
+  for (const row of all) server.thoughts.set(row.id, row);
+  for (const place of places) server.places.set(place.id, { ...place, seq });
+  server.settings = { ...settings, seq };
+  server.slowly = () => new Promise((done) => setTimeout(done, journal === "arriving" ? 230 : 120));
+
+  const tabs = new BroadcastChannel(`${name}-sync`);
+  sync = new Sync(store, server.transport(), {
+    breath: 300,
+    online: () => online,
+    onReach: (reached) => tabs.postMessage({ kind: "reach", reached }),
+  });
+  tabs.addEventListener("message", () => void sync?.kick());
+
+  // A new device has none of it yet: the engine brings it, as it does.
+  if (journal === "arriving") {
+    say({ id });
+    return void sync.kick();
+  }
   const bring = (from: number, to: number) =>
     store.ingest(
       {
-        thoughts: thoughts
-          .slice(from, to)
-          .map((thought, i) => rowOf(thought, from + i + 1, places)),
-        ...(from === 0 ? { places: rows } : {}),
+        thoughts: all.slice(from, to),
+        ...(from === 0 ? { places, settings: [{ ...settings }] } : {}),
         more: false,
-        seq: thoughts.length,
       },
-      { initial: { done: true, before: null, seq: thoughts.length }, seq: thoughts.length },
+      { initial: { done: true, before: null, seq }, ...(from === 0 ? { seq } : {}) },
     );
   // The last weeks first, which are all that is looked at at once; the years come in after them.
   await bring(0, RECENT);
-  self.postMessage("open");
-  for (let at = RECENT; at < thoughts.length; at += PAGE) await bring(at, at + PAGE);
-  self.postMessage("all");
+  say({ id });
+  for (let at = RECENT; at < all.length; at += PAGE) await bring(at, at + PAGE);
+  say("all");
+}
+
+/** As another device sends something, which it has done before the owner hears of it. */
+async function elsewhere(ops: Op[], quietly = false): Promise<void> {
+  const { slowly, signedOut, offline } = server;
+  Object.assign(server, { slowly: undefined, signedOut: false, offline: false });
+  await server.transport().apply(ops);
+  Object.assign(server, { slowly, signedOut, offline });
+  if (!quietly) await sync?.kick();
+}
+
+const now = () => ({ written_at: new Date().toISOString(), tz: zone() });
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const op_id = () => uuidv7();
+const FROM_ELSEWHERE = [
+  "Someone on the bus is humming the same tune as yesterday.",
+  "The kettle has a favourite cup and I think it knows.",
+  "Left the umbrella where I will certainly need it tomorrow.",
+  "A pigeon walked into the shop, looked at the prices and left.",
+];
+let told = 0;
+
+const HAPPENS: Record<Happening, () => Promise<void> | void> = {
+  "one more": () =>
+    elsewhere([
+      {
+        op_id: op_id(),
+        kind: "thought.create",
+        thought: {
+          id: uuidv7(),
+          body: FROM_ELSEWHERE[told++ % FROM_ELSEWHERE.length] as string,
+          ...now(),
+        },
+      },
+    ]),
+  refuses: () => {
+    server.refuseNext = "The database had no room for it.";
+  },
+  "signs out": () => {
+    server.signedOut = true;
+  },
+  "takes back": () => {
+    server.signedOut = false;
+    return sync?.kick();
+  },
+};
+
+/** The points of a line that a finger draws from one corner to the next. */
+const along = (corners: [number, number][]): [number, number][] =>
+  corners.flatMap(([x, y], i) => {
+    const [a, b] = corners[i + 1] ?? [x, y];
+    return Array.from({ length: i + 1 < corners.length ? 14 : 1 }, (_, n): [number, number] => [
+      Math.round(x + ((a - x) * n) / 14 + 3 * Math.sin(n + i)),
+      Math.round(y + ((b - y) * n) / 14 + 3 * Math.cos(n * 1.3 + i)),
+    ]);
+  });
+/** A hill, a house and a sun, as somebody with a finger and no plan would. */
+const DRAWN = encodeSketch({
+  aspect: "landscape",
+  strokes: (
+    [
+      [
+        1,
+        9,
+        [
+          [60, 520],
+          [240, 380],
+          [430, 330],
+          [640, 400],
+          [940, 540],
+        ],
+      ],
+      [
+        1,
+        7,
+        [
+          [380, 340],
+          [380, 220],
+          [500, 220],
+          [500, 345],
+        ],
+      ],
+      [
+        2,
+        8,
+        [
+          [360, 226],
+          [440, 140],
+          [522, 226],
+        ],
+      ],
+      [
+        3,
+        10,
+        [
+          [780, 150],
+          [830, 120],
+          [872, 158],
+          [846, 206],
+          [792, 200],
+          [776, 154],
+        ],
+      ],
+    ] as [number, number, [number, number][]][]
+  ).map(([ink, size, points]) => ({
+    tool: "pen" as const,
+    ink,
+    size,
+    points: along(points).map(([x, y], i) => [x, y, 0.6, i * 8]),
+  })),
+});
+
+async function answer(ask: Asked): Promise<void> {
+  const { id } = ask;
+  if (ask.kind === "open") return open(ask);
+  if (ask.kind === "signal") {
+    online = ask.there;
+    server.offline = !online;
+    if (online) void sync?.kick();
+  }
+  if (ask.kind === "elsewhere") await elsewhere(ask.ops, ask.quietly);
+  if (ask.kind === "happens") await HAPPENS[ask.what]();
+  if (ask.kind === "drawing") {
+    const sketch = uuidv7();
+    const { body, written_at, tz } = ask;
+    await elsewhere([
+      {
+        op_id: op_id(),
+        kind: "sketch.create",
+        sketch: { id: sketch, data: DRAWN, aspect: "landscape" },
+      },
+      {
+        op_id: op_id(),
+        kind: "thought.create",
+        thought: { id: uuidv7(), body, written_at, tz, sketch_id: sketch },
+      },
+    ]);
+  }
+  if (ask.kind === "ask") {
+    const found =
+      ask.what === "total"
+        ? server.thoughts.size
+        : ask.what === "revisions"
+          ? server.revisions.filter((each) => each.thought_id === ask.of)
+          : [...server.sketches.values()].filter((each) => each.id === ask.of);
+    return say({ id, answer: found });
+  }
+  say({ id });
+}
+
+/** Forty years at once and no server, for what is measured. */
+async function fill(name: string, today: string): Promise<void> {
+  const store = await Store.open({ name });
+  const { rows, places } = invent(today, "large");
+  for (let at = 0; at < rows.length; at += PAGE)
+    await store.ingest(
+      { thoughts: rows.slice(at, at + PAGE), ...(at === 0 ? { places } : {}), more: false },
+      { initial: { done: true, before: null, seq: rows.length }, seq: rows.length },
+    );
+  say("all");
   store.close();
 }
 
-self.addEventListener("message", (event: MessageEvent<Ask>) => {
-  void fill(event.data);
-});
+self.addEventListener(
+  "message",
+  ({ data }: MessageEvent<Asked | { fill: string; today: string }>) => {
+    void ("fill" in data ? fill(data.fill, data.today) : answer(data));
+  },
+);

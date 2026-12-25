@@ -23,10 +23,10 @@ const shells = files(".next/server/app", /\.html$/)
   .filter((path) => path !== "/setup" && path !== "/signin");
 
 const statics = files(".next/static", /\.(js|css)$/).map(
-  (file) => `/_next/static/${relative(resolve(web, ".next/static"), file)}`,
+  (file) => `/demo/_next/static/${relative(resolve(web, ".next/static"), file)}`,
 );
 const inPublic = (dir, test) =>
-  files(`public/${dir}`, test).map((file) => `/${relative(resolve(web, "public"), file)}`);
+  files(`public/${dir}`, test).map((file) => `/demo/${relative(resolve(web, "public"), file)}`);
 
 await build({
   entryPoints: [resolve(web, "sw/sw.ts")],
@@ -43,7 +43,8 @@ await build({
       ...statics,
       ...inPublic("fonts", /\.woff2$/),
       ...inPublic("workers", /\.js$/),
-      "/manifest.webmanifest",
+      "/demo/feed.webmanifest",
+      "/demo/demo.webmanifest",
       ...inPublic("icons", /\.png$/),
     ]),
   },

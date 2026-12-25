@@ -1,6 +1,7 @@
 import { App } from "@/components/edition/app";
 import { TODAY_SCRIPT } from "@/components/edition/write";
 import { LOCK_SCRIPT } from "@/lib/client/lock";
+import { DEMO_SCRIPT } from "@/lib/demo/door";
 import { ARRIVE_SCRIPT } from "@/lib/edition/arrive";
 
 /**
@@ -10,6 +11,8 @@ import { ARRIVE_SCRIPT } from "@/lib/edition/arrive";
 export default function Page() {
   return (
     <main>
+      {/* Before anything: in the demo, nothing of the owner's is within reach. */}
+      <script dangerouslySetInnerHTML={{ __html: DEMO_SCRIPT }} />
       {/* Before anything is painted: a locked app shows its cover from the first frame, */}
       <script dangerouslySetInnerHTML={{ __html: LOCK_SCRIPT }} />
       {/* and a page that is about to open out of another is not there before it does. */}

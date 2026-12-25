@@ -4,8 +4,18 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 ## December 2026: after the first days of The Edition
 
+### Added
+
+- **Demo mode is a switch**, in Settings, and is the whole app: devices, tokens, the passcode, the lock and the sync are in it, on an invented server. A slip at the head of the page says that it is the demo and leads out of it.
+- **"Show me"** in the demo has every screen, movement and message that nobody comes by just by looking around: setting up, signing in, the first time on a device, the lock, no signal, what comes from another device, the empty pages and more, as often as wanted and in slow motion.
+- On a Home Screen the demo is an app of its own.
+- A gate in front of Feed, such as Cloudflare Access, need only leave out `/demo` and `/api`. New editions reach an app on a Home Screen even when the gate has shut.
+
 ### Fixed
 
+- Bringing in and taking out, in the demo, were of the real journal on a device that had one. They are the demo's.
+- The night edition and the place, switched in the demo, changed the device's own setting.
+- An export that takes long no longer pushes the page down when it is ready.
 - **Feed no longer signs a device out by mistake.** A device that missed two answers in a row was taken for a thief, and one refusal from a busy Supabase was enough to end its session. The server now keeps each browser's session, and only the auth server's own word ends it. Nobody has to sign in again for this.
 - The back page has all of the year on it from 24 December on: its eighteenth row was squeezed in with the others, and a square opened another day than its own.
 - Turned over in Firefox, the paper no longer shows the keys of its other side, mirrored, until it has landed.

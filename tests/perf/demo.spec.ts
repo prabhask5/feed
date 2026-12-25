@@ -127,7 +127,7 @@ test("search at every keystroke on 200,000 thoughts", async ({ page }) => {
     // Forty invented years on the device, as after a first sync.
     const demo = new Worker("/workers/demo.js");
     const filled = heard<string>(demo, (data) => data === "all");
-    demo.postMessage({ name: "feed-large", today: "2026-06-30", years: "large" });
+    demo.postMessage({ fill: "feed-large", today: "2026-06-30" });
     await filled;
     demo.terminate();
 

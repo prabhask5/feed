@@ -13,10 +13,13 @@ for (const path of [
   "/settings",
   "/t/0190a0c0-0000-7000-8000-000000000000",
 ]) {
-  test(`${path} is the demo`, async ({ page }) => {
+  test(`${path} is the demo’s`, async ({ page }) => {
     await page.goto(path);
-    await expect(page).toHaveURL(`${DEMO_ONLY_URL}/demo`);
+    await expect(page).toHaveURL(new RegExp(`^${DEMO_ONLY_URL}/demo(/|$)`));
     await expect(page.locator(".wheel")).toHaveText(/\d/);
+    // There is nothing to go back to.
+    await expect(page.getByRole("button", { name: "Show me" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Exit" })).toHaveCount(0);
   });
 }
 

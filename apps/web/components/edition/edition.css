@@ -3,19 +3,19 @@
    `opacity` and `clip-path` ever do. */
 @font-face {
   font-family: "Gloock";
-  src: url("/fonts/gloock-400-normal.woff2") format("woff2");
+  src: url("/demo/fonts/gloock-400-normal.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "STIX Two Text";
-  src: url("/fonts/stix-two-text-400-normal.woff2") format("woff2");
+  src: url("/demo/fonts/stix-two-text-400-normal.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Libre Franklin";
-  src: url("/fonts/libre-franklin-wght-normal.woff2") format("woff2");
+  src: url("/demo/fonts/libre-franklin-wght-normal.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -30,7 +30,7 @@
   --inset-top: env(safe-area-inset-top, 0px);
   --inset-bottom: env(safe-area-inset-bottom, 0px);
   /* What is kept clear at the head of a sheet, and at its foot. */
-  --head-room: max(44px, calc(var(--inset-top) + 8px));
+  --head-room: calc(max(44px, calc(var(--inset-top) + 8px)) + var(--demo-room, 0px));
   --foot-room: max(26px, var(--inset-bottom));
   margin: 0;
   background: var(--paper);
@@ -52,7 +52,16 @@ html {
 /* On the Home Screen the phone draws its status bar above the page, not over it. */
 @media (display-mode: standalone) {
   .press {
-    --head-room: max(14px, calc(var(--inset-top) + 6px));
+    --head-room: calc(max(14px, calc(var(--inset-top) + 6px)) + var(--demo-room, 0px));
+  }
+}
+/* In the demo there is a slip at the head of every page (spec 18). Its room is there from the start. */
+[data-demo]:not([data-demo="bare"]) .press {
+  --demo-room: 14px;
+}
+@media (display-mode: standalone) {
+  [data-demo]:not([data-demo="bare"]) .press {
+    --demo-room: 46px;
   }
 }
 .press [class*="paper-"] {
@@ -1751,15 +1760,23 @@ mark::before {
 @container stage (min-width: 900px) {
   .stage > * {
     --head-room: 20px;
+    /* What is left of the desk above the sheets. */
+    --edge: 26px;
+  }
+  [data-demo]:not([data-demo="bare"]) .stage > * {
+    --edge: 60px;
+  }
+  [data-demo]:not([data-demo="bare"]) .stage > .cover {
+    --head-room: 60px;
   }
   .stage > .view {
-    inset: 26px 26px 26px 424px;
+    inset: var(--edge) 26px 26px 424px;
   }
   .stage .view {
     border-radius: 12px;
   }
   .stage > .write-sheet {
-    inset: 26px auto 26px 26px;
+    inset: var(--edge) auto 26px 26px;
     width: 378px;
   }
   /* A copy of it in the air is laid out as it is. */
@@ -1873,7 +1890,7 @@ mark::before {
     gap: 4px 14px;
   }
   .stage > :is(.lock-sheet, .setup-sheet, .first-sheet) {
-    inset: 26px;
+    inset: var(--edge) 26px 26px;
   }
   .stage > :is(.lock-sheet, .first-sheet) {
     padding-inline: max(24px, calc(50% - 200px));

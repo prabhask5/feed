@@ -1,0 +1,191 @@
+// The demo's server, as the page asks it (spec 18): signing in, devices, tokens and setting up,
+// answered in this page with invented things and the words of the real one. Thoughts go another way:
+// a worker keeps them, with the rules of the real database (workers/demo.worker.ts).
+import type { ApiToken, Device, SetupState } from "@feed/shared/api";
+import type { PasscodeShape } from "@feed/shared/api";
+import { uuidv7 } from "@feed/local";
+
+/** The passcode of the demo, until another is chosen. */
+const FIRST_CODE = "123456";
+const CODE = "fd-demo-code";
+export const passcode = {
+  get now(): string {
+    return sessionStorage.getItem(CODE) ?? FIRST_CODE;
+  },
+  set now(code: string) {
+    sessionStorage.setItem(CODE, code);
+  },
+};
+const shapeOf = (code: string): PasscodeShape =>
+  /^\d+$/.test(code) ? { kind: "digits", length: code.length } : { kind: "phrase", length: null };
+
+const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+const device = (name: string, days: number, current = false): Device => ({
+  id: uuidv7(),
+  name,
+  kind: "web",
+  last_seen_at: ago(days),
+  created_at: ago(days + 90),
+  current,
+});
+const token = (name: string, hint: string, used: number | null): ApiToken => ({
+  id: uuidv7(),
+  name,
+  hint,
+  last_used_at: used === null ? null : ago(used),
+  created_at: ago(60),
+});
+
+/** How the server is just now. What "Show me" changes about it is here. */
+export const server = {
+  /** How long an answer takes, in milliseconds. */
+  slow: 140,
+  /** It cannot be reached. */
+  away: false,
+  stage: "complete" as SetupState["stage"],
+  /** Setting up goes wrong once, in one of the ways it can. */
+  trouble: undefined as "key" | "tables" | "quiet" | undefined,
+  fails: 0,
+  until: 0,
+  devices: [
+    device("This device", 0, true),
+    device("Kitchen iPad", 1),
+    device("Old laptop", 23),
+  ] as Device[],
+  tokens: [token("My Shortcut", "fd_8Kq", 0), token("Kitchen button", "fd_x2A", null)],
+};
+
+const said = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(body === null ? null : JSON.stringify(body), { status, headers });
+const refused = (status: number, code: string, message: string, retry_after_seconds?: number) =>
+  said({ error: { code, message, retry_after_seconds } }, status);
+
+const state = (): SetupState => ({
+  stage: server.stage,
+  unreadable: false,
+  from_env: { supabase_url: false, anon_key: false, service_role_key: false, database_url: false },
+  passcode: server.stage === "complete" ? shapeOf(passcode.now) : null,
+  passcode_version: 1,
+});
+const session = () => ({
+  access_token: "demo",
+  expires_at: Math.floor(Date.now() / 1000) + 3600,
+  user_id: "00000000-0000-7000-8000-000000000001",
+  device_id: server.devices[0]?.id ?? null,
+  supabase_url: "https://supabase.example",
+  anon_key: "demo",
+});
+
+const wrongCode = () => {
+  const wait = ++server.fails < 5 ? 0 : 30 * 2 ** (server.fails - 5);
+  if (wait > 0) server.until = Date.now() + wait * 1000;
+  return wait > 0
+    ? locked()
+    : refused(401, "unauthorized", "That passcode didn't work. Try again.");
+};
+const locked = () => {
+  const seconds = Math.ceil((server.until - Date.now()) / 1000);
+  return refused(429, "locked", `Too many attempts. Try again in ${seconds} seconds.`, seconds);
+};
+
+type Said = Record<string, string>;
+const check = (id: string, ok: boolean, message = "") => ({ id, label: id, ok, message });
+
+const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
+  "GET /auth/session": () => said(session()),
+  "POST /auth/passcode": ({ passcode: typed }) => {
+    if (server.until > Date.now()) return locked();
+    if (typed !== passcode.now) return wrongCode();
+    server.fails = 0;
+    return said(session());
+  },
+  "POST /auth/passcode/change": ({ current, passcode: chosen }) => {
+    if (current !== passcode.now) return refused(401, "unauthorized", "That is not it.");
+    passcode.now = chosen as string;
+    return said({ ok: true });
+  },
+  "POST /auth/signout": () => said({ ok: true }),
+  "POST /auth/signout-everywhere": () => said({ ok: true }),
+  "GET /devices": () => said({ devices: server.devices }),
+  "DELETE /devices": (_, id) => {
+    server.devices = server.devices.filter((each) => each.id !== id);
+    return said({ ok: true });
+  },
+  "GET /tokens": () => said({ tokens: server.tokens }),
+  "POST /tokens": ({ name }) => {
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    const secret = `fd_${Array.from(crypto.getRandomValues(new Uint8Array(43)), (n) => letters[n % letters.length]).join("")}`;
+    const made = { ...token(name as string, secret.slice(0, 6), null), created_at: ago(0) };
+    server.tokens = [made, ...server.tokens];
+    return said({ ...made, token: secret }, 201);
+  },
+  "DELETE /tokens": (_, id) => {
+    server.tokens = server.tokens.filter((each) => each.id !== id);
+    return said({ ok: true });
+  },
+  "GET /setup/state": () => said(state()),
+  "POST /setup/connect": () => {
+    const wrong = server.trouble === "key";
+    const checks = [
+      check("url", true),
+      check("auth", true),
+      check("rest", true),
+      check(
+        "service",
+        !wrong,
+        "The service role key was refused. Copy it again from your Supabase settings.",
+      ),
+      check("live", server.trouble !== "quiet"),
+    ];
+    if (wrong) server.trouble = undefined;
+    else server.stage = "database";
+    return said({ ok: !wrong, checks, state: state() });
+  },
+  "POST /setup/migrate": () => {
+    const manual = server.trouble === "tables";
+    if (manual) server.trouble = undefined;
+    else server.stage = "passcode";
+    return said({
+      ok: !manual,
+      method: manual ? "manual" : "pg-meta",
+      applied: [],
+      schema_version: 1,
+      latest_version: 1,
+      message: "",
+      state: state(),
+    });
+  },
+  "POST /setup/passcode": ({ passcode: chosen }) => {
+    passcode.now = chosen as string;
+    server.stage = "complete";
+    return said({ ok: true, state: state() });
+  },
+};
+
+/** What only the worker knows: the thoughts. */
+export type AskWorker = (what: "total" | "revisions" | "sketch", id?: string) => Promise<unknown>;
+
+async function answer(ask: AskWorker, url: URL, init: RequestInit = {}): Promise<Response> {
+  await new Promise((done) => setTimeout(done, server.slow));
+  if (server.away) throw new TypeError("The demo's server is away.");
+  if (url.origin !== location.origin) {
+    const id = /eq\.([0-9a-f-]+)/.exec(url.search)?.[1];
+    if (init.method === "HEAD")
+      return said(null, 200, { "content-range": `*/${(await ask("total")) as number}` });
+    if (url.pathname.endsWith("/fd_thought_revisions")) return said(await ask("revisions", id));
+    if (url.pathname.endsWith("/fd_sketches")) return said(await ask("sketch", id));
+    return refused(404, "not_found", "The demo has nothing there.");
+  }
+  const [, path = "", id = ""] =
+    /^\/api\/v1(\/[a-z-]+(?:\/[a-z-]+){0,2}?)(?:\/([0-9a-f-]{36}))?$/.exec(url.pathname) ?? [];
+  const route = ROUTES[`${init.method ?? "GET"} ${path}`];
+  if (!route) return refused(404, "not_found", "The demo has nothing there.");
+  return route(typeof init.body === "string" ? (JSON.parse(init.body) as Said) : {}, id);
+}
+
+/** From now on what the page asks a server for is answered here. See `DEMO_SCRIPT`. */
+export function serve(ask: AskWorker): void {
+  (window as unknown as { __demo?: (serves: unknown) => void }).__demo?.(
+    (url: URL, init?: RequestInit) => answer(ask, url, init),
+  );
+}

@@ -149,8 +149,7 @@ test("the worker keeps the app's own files and nothing of the API", async ({ pag
   });
   expect(kept.caches).toBe(1);
   expect(kept.paths).toContain("/");
-  expect(kept.paths).toContain("/demo");
-  expect(kept.paths).toContain("/workers/back.js");
+  expect(kept.paths).toContain("/demo/workers/back.js");
   expect(kept.paths.some((path) => path.endsWith(".woff2"))).toBe(true);
   expect(kept.paths.some((path) => path.startsWith("/api/"))).toBe(false);
 });
@@ -165,7 +164,7 @@ test("a new edition waits, says so, and comes in when it is asked for or at the 
   const served = fromRoot("apps/web/.next/standalone/apps/web/public/sw.js");
   const build = readFileSync(fromRoot("apps/web/.next/BUILD_ID"), "utf8").trim();
   const original = readFileSync(served, "utf8");
-  expect(original).toContain(`feed-${build}`);
+  expect(original).toContain(`"${build}"`);
   const context = await browser.newContext();
   const state = (page: Page) =>
     page.evaluate(async () => {
@@ -177,7 +176,7 @@ test("a new edition waits, says so, and comes in when it is asked for or at the 
       };
     });
   const deploy = async (page: Page, name: string) => {
-    writeFileSync(served, original.replaceAll(`feed-${build}`, `feed-${build}-${name}`));
+    writeFileSync(served, original.replaceAll(`"${build}"`, `"${build}-${name}"`));
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
     await expect(slip(page)).toContainText("A new edition is ready", { timeout: 30_000 });
   };
@@ -218,7 +217,7 @@ test("a new edition waits, says so, and comes in when it is asked for or at the 
     expect(
       await first.evaluate(() =>
         Promise.race([
-          fetch("/workers/back.js").then((answer) => answer.ok),
+          fetch("/demo/workers/back.js").then((answer) => answer.ok),
           new Promise((done) => setTimeout(() => done("no answer"), 10_000)),
         ]),
       ),

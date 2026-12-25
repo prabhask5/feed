@@ -13,17 +13,17 @@ export const metadata: Metadata = {
   description: "A newspaper of your passing thoughts.",
   robots: { index: false, follow: false },
   icons: {
-    icon: [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    icon: [{ url: "/demo/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
+    apple: [{ url: "/demo/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
   appleWebApp: {
     capable: true,
-    title: "Feed",
+    // (Its name there, and its manifest, are added by the page: see `DEMO_SCRIPT`.)
     statusBarStyle: "default",
     // A launch image for every iPhone and iPad screen, by day and by night.
     startupImage: SCREENS.flatMap(([width, height, density]) =>
       THEMES.map((theme) => ({
-        url: splashFile(width, height, density, theme),
+        url: `/demo${splashFile(width, height, density, theme)}`,
         media: splashMedia(width, height, density, theme),
       })),
     ),
@@ -46,7 +46,11 @@ const FACES = ["gloock-400-normal", "libre-franklin-wght-normal"];
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   for (const face of FACES)
-    preload(`/fonts/${face}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+    preload(`/demo/fonts/${face}.woff2`, {
+      as: "font",
+      type: "font/woff2",
+      crossOrigin: "anonymous",
+    });
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="press paper-0" suppressHydrationWarning>

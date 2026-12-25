@@ -3,7 +3,7 @@
 // Everything out as one zip, and files in as thoughts (spec 15). Both are done in a worker; this
 // is what the owner sees of them.
 import { useEffect, useRef, useState } from "react";
-import { kick } from "@/lib/client/journal";
+import { kick, storeName } from "@/lib/client/journal";
 import { Key } from "../parts";
 import { Choice } from "../rows";
 import type { ArchiveAnswer, ArchiveAsk, Preview } from "@/workers/archive.worker";
@@ -44,7 +44,7 @@ export function Archive() {
 
   const ask = (message: ArchiveAsk) => {
     if (!worker.current) {
-      worker.current = new Worker("/workers/archive.js");
+      worker.current = new Worker("/demo/workers/archive.js", { name: storeName() });
       worker.current.addEventListener("message", (event: MessageEvent<ArchiveAnswer>) => {
         const answer = event.data;
         if (answer.type === "progress")
@@ -87,13 +87,15 @@ export function Archive() {
         One zip of plain files that read without Feed: every thought, with its place and its
         versions.
       </p>
-      <Key disabled={busy !== undefined} onClick={() => ask({ type: "export" })}>
-        Export everything
-      </Key>
-      {link && !busy && (
+      {/* The file takes the place of the key that made it, however long that took. */}
+      {link && !busy ? (
         <a className="key main" href={link.href} download={link.name}>
           Save {link.name}
         </a>
+      ) : (
+        <Key disabled={busy !== undefined} onClick={() => ask({ type: "export" })}>
+          Export everything
+        </Key>
       )}
       {/* Room is kept for what is said, so that nothing below it moves. */}
       <p className="note two-lines" role="status">

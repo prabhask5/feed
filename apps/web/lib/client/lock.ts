@@ -1,6 +1,7 @@
 // The lock of the installed app (spec 05): what the device keeps so that it can lock and
 // unlock by itself, and the rule for when it is locked. Everything here is the device's own;
 // nothing waits on the network. The lock is a privacy screen, not encryption.
+import { kept } from "./demo";
 
 /** What the device keeps, in localStorage: read in one go before the first paint. */
 export interface LockState {
@@ -40,11 +41,11 @@ export function shouldLock(
  * The same rule as a script that runs before the page is painted, so that a locked app never
  * shows what is behind the lock, not even for a frame. A unit test holds the two together.
  */
-export const LOCK_SCRIPT = `(function(){try{var s=JSON.parse(localStorage.getItem("${LOCK_KEY}")||"null");if(!s||s.after===null)return;var t=Number(localStorage.getItem("${SEEN_KEY}"));if(!t||Date.now()-t>=s.after*1000)document.documentElement.dataset.lock="locked"}catch(e){}})()`;
+export const LOCK_SCRIPT = `(function(){try{var d=document.documentElement,k=d.dataset.demo?sessionStorage:localStorage,s=JSON.parse(k.getItem("${LOCK_KEY}")||"null");if(!s||s.after===null)return;var t=Number(k.getItem("${SEEN_KEY}"));if(!t||Date.now()-t>=s.after*1000)d.dataset.lock="locked"}catch(e){}})()`;
 
 export function readLock(): LockState | null {
   try {
-    const state = JSON.parse(localStorage.getItem(LOCK_KEY) ?? "null") as LockState | null;
+    const state = JSON.parse(kept().getItem(LOCK_KEY) ?? "null") as LockState | null;
     return state && typeof state.verifier === "string" ? state : null;
   } catch {
     return null;
@@ -52,7 +53,7 @@ export function readLock(): LockState | null {
 }
 
 export function writeLock(state: LockState): void {
-  localStorage.setItem(LOCK_KEY, JSON.stringify(state));
+  kept().setItem(LOCK_KEY, JSON.stringify(state));
 }
 
 export function updateLock(patch: Partial<LockState>): LockState | null {
@@ -64,12 +65,12 @@ export function updateLock(patch: Partial<LockState>): LockState | null {
 }
 
 function readSeen(): number | null {
-  const seen = Number(localStorage.getItem(SEEN_KEY));
+  const seen = Number(kept().getItem(SEEN_KEY));
   return seen > 0 ? seen : null;
 }
 
 export function stampSeen(now = Date.now()): void {
-  localStorage.setItem(SEEN_KEY, String(now));
+  kept().setItem(SEEN_KEY, String(now));
 }
 
 export function isLocked(now = Date.now()): boolean {

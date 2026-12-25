@@ -58,6 +58,8 @@ async function open(
     colorScheme: night ? "dark" : "light",
   });
   const page = await context.newPage();
+  // The demo without its slip.
+  await page.addInitScript(() => sessionStorage.setItem("fd-demo", "bare"));
   await page.clock.setFixedTime(new Date(values.at));
   return page;
 }

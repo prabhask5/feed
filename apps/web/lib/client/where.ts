@@ -3,11 +3,12 @@
 // towns, and sent nowhere but to the owner's own journal.
 import type { Where } from "@feed/local";
 import { type Fix, FIX_MAX_AGE_MS, FIX_TIMEOUT_MS, freshFix, LateFixes } from "@feed/shared/fix";
+import { kept } from "./demo";
 import { journal, kick } from "./journal";
 
 /** Set on a device when the owner has allowed it to ask where it is, from a button. */
 const ALLOWED = "fd-place-here";
-export const allowedHere = () => localStorage.getItem(ALLOWED) === "1";
+export const allowedHere = () => kept().getItem(ALLOWED) === "1";
 
 type Named = Where & { at: number };
 let current: Named | undefined;
@@ -20,7 +21,7 @@ const naming = new Map<string, (name: string | undefined) => void>();
 /** The name of a spot, from the list of towns; nothing when the list cannot be had. */
 function nameOf(lat: number, lng: number): Promise<string | undefined> {
   if (!worker) {
-    worker = new Worker("/workers/places.js");
+    worker = new Worker("/demo/workers/places.js");
     worker.addEventListener("message", (event: MessageEvent<{ id: string; name?: string }>) => {
       naming.get(event.data.id)?.(event.data.name);
       naming.delete(event.data.id);
@@ -102,7 +103,7 @@ export function stampedWithout(id: string): void {
 export async function switchPlaceOn(): Promise<boolean> {
   const fix = await position({ maximumAge: FIX_MAX_AGE_MS, timeout: 20_000 });
   if (!fix) return false;
-  localStorage.setItem(ALLOWED, "1");
+  kept().setItem(ALLOWED, "1");
   await (await journal()).setSettings({ place: true });
   kick();
   await took(fix);

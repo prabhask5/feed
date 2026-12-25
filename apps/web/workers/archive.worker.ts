@@ -84,9 +84,12 @@ class Pieces {
   }
 }
 
+/** The store of the page that asks: the journal's, or, by the name it gave this worker, the demo's. */
+const own = () => (self.name ? { name: self.name } : {});
+
 /** The owner's Supabase, asked directly as the owner; nothing when there is no network or no session. */
 async function server(): Promise<((path: string) => Promise<unknown[]>) | undefined> {
-  if (!navigator.onLine) return undefined;
+  if (self.name || !navigator.onLine) return undefined;
   try {
     const session = await fetch("/api/v1/auth/session", { cache: "no-store" });
     if (!session.ok) return undefined;
@@ -111,7 +114,7 @@ async function server(): Promise<((path: string) => Promise<unknown[]>) | undefi
 const PAGE = 2000;
 async function exportAll(): Promise<void> {
   const began = performance.now();
-  const store = await Store.open();
+  const store = await Store.open(own());
   try {
     const [places, cards, total] = [
       new Map((await store.places()).map((place) => [place.id, place.name])),
@@ -370,7 +373,7 @@ async function readFiles(ask: Extract<ArchiveAsk, { type: "read" }>): Promise<Pr
 async function bring(): Promise<void> {
   if (!read) throw new Error("There is nothing read to bring in.");
   const found = read;
-  const store = await Store.open();
+  const store = await Store.open(own());
   try {
     const sketches = new Map(found.sketches.map((sketch) => [sketch.id, sketch]));
     const ready = await prepare(

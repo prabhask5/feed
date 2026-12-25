@@ -24,7 +24,7 @@ import {
   upgrade,
   uuidv7,
 } from "@feed/local";
-import { FakeServer } from "../support/fake-server.ts";
+import { MemoryServer } from "@feed/local/memory";
 
 const open: Store[] = [];
 afterEach(() => {
@@ -33,7 +33,7 @@ afterEach(() => {
 
 /** A device: a store of its own, and an engine that talks to `server`. */
 async function device(
-  server: FakeServer,
+  server: MemoryServer,
   options: { page?: number; name?: string; factory?: IDBFactory } = {},
 ) {
   const factory = options.factory ?? new IDBFactory();
@@ -62,7 +62,7 @@ const rowsOf = async (store: Store) =>
       local_date,
     }),
   );
-const onServer = (server: FakeServer) =>
+const onServer = (server: MemoryServer) =>
   [...server.thoughts.values()]
     .sort((a, b) => (a.written_at + a.id < b.written_at + b.id ? -1 : 1))
     .map(({ id, body, revision, pinned, deleted_at, edit_conflict, tags, local_date }) => ({
@@ -78,7 +78,7 @@ const onServer = (server: FakeServer) =>
 
 describe("writing", () => {
   it("a thought and its operation are saved together, with no server in sight", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     server.offline = true;
     const { store } = await device(server);
     const row = await write(
@@ -109,7 +109,7 @@ describe("writing", () => {
   });
 
   it("is still there when the app is opened again", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     server.offline = true;
     const first = await device(server, { name: "kept" });
     const row = await write(first.store, "Written offline, and then the app was closed.");
@@ -120,7 +120,7 @@ describe("writing", () => {
   });
 
   it("every kind of change is one row and one operation", async () => {
-    const { store } = await device(new FakeServer());
+    const { store } = await device(new MemoryServer());
     const row = await write(store, "First words.");
     const edited = await store.editThought(row.id, { body: "Second words. #edit" });
     expect(edited).toMatchObject({ body: "Second words. #edit", tags: ["edit"], revision: 2 });
@@ -152,7 +152,7 @@ describe("writing", () => {
   });
 
   it("the newest thoughts come newest first, a page at a time, without the trash", async () => {
-    const { store } = await device(new FakeServer());
+    const { store } = await device(new MemoryServer());
     const day = Date.parse("2026-05-01T09:00:00Z");
     const written = [];
     for (let i = 0; i < 7; i++)
@@ -169,7 +169,7 @@ describe("writing", () => {
   });
 
   it("keeps a thought that was begun and not stamped, on the device alone", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const first = await device(server, { name: "drafted" });
     expect(await first.store.draft()).toBe("");
     await first.store.saveDraft("Half a thou");
@@ -195,7 +195,7 @@ describe("writing", () => {
   });
 
   it("tells whoever is listening which thoughts changed", async () => {
-    const { store } = await device(new FakeServer());
+    const { store } = await device(new MemoryServer());
     const heard: (string[] | null)[] = [];
     const stop = store.onChange((changed) => heard.push(changed));
     const row = await write(store, "Heard.");
@@ -208,7 +208,7 @@ describe("writing", () => {
 
 describe("sending", () => {
   it("sends the outbox in order and empties it; the server holds each thought once", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const { store, sync } = await device(server);
     const rows = [];
     for (let i = 0; i < 250; i++) rows.push(await write(store, `Thought ${i}.`));
@@ -238,7 +238,7 @@ describe("sending", () => {
     expect([1, 2, 3, 4, 9, 10, 30].map(backoffMs)).toEqual([
       1000, 2000, 4000, 8000, 256_000, 300_000, 300_000,
     ]);
-    const server = new FakeServer();
+    const server = new MemoryServer();
     server.offline = true;
     const { store, sync, waits } = await device(server);
     const row = await write(store, "Written in a tunnel.");
@@ -268,7 +268,7 @@ describe("sending", () => {
       Promise.resolve({ url: "https://x.example.com", anonKey: "k", token: "t", expiresAt: 0 });
     for (const end of ["the limit", "the network"]) {
       const net = mortal(silent, end === "the limit" ? 20 : 60_000);
-      const { store } = await device(new FakeServer());
+      const { store } = await device(new MemoryServer());
       await write(store, "Between two networks.");
       const waits: number[] = [];
       const sync = new Sync(store, supabaseTransport(access, net.fetch), {
@@ -286,7 +286,7 @@ describe("sending", () => {
   });
 
   it("an answer lost on the way back does not make a thought twice", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const { store, sync } = await device(server);
     const row = await write(store, "Sent, and the answer never came.");
     await store.editThought(row.id, { body: "Sent and edited, and the answer never came." });
@@ -304,7 +304,7 @@ describe("sending", () => {
   });
 
   it("an operation the server refuses goes to the dead letters with the reason, and the rest are sent", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const { store, sync } = await device(server);
     const good = await write(store, "Before.");
     const bad = await write(store, "   ");
@@ -327,7 +327,7 @@ describe("sending", () => {
   });
 
   it("a call that is not accepted at all is taken apart to find the operation to blame", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const { store, sync } = await device(server);
     const rows = [
       await write(store, "One."),
@@ -343,7 +343,7 @@ describe("sending", () => {
   });
 
   it("signed out, the outbox is kept and the app can say how much is waiting", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     server.signedOut = true;
     const { store, sync, waits } = await device(server);
     await write(store, "One.");
@@ -358,7 +358,7 @@ describe("sending", () => {
   });
 
   it("signed in again with nothing to send, it does not say so when something is written", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     server.signedOut = true;
     const { store, sync } = await device(server);
     await sync.kick();
@@ -369,7 +369,7 @@ describe("sending", () => {
   });
 
   it("two engines on one store (two tabs) send nothing twice when only one runs at a time", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const tab = await device(server, { name: "shared" });
     const other = await device(server, { name: "shared", factory: tab.factory });
     for (let i = 0; i < 30; i++) await write(i % 2 ? tab.store : other.store, `Thought ${i}.`);
@@ -384,7 +384,7 @@ describe("sending", () => {
 
 describe("pulling", () => {
   it("a first sync brings today first and the oldest last, then goes on by seq", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const writer = await device(server);
     const day = Date.parse("2026-01-01T09:00:00Z");
     for (let i = 0; i < 23; i++) await write(writer.store, `Day ${i}.`, day + i * 86_400_000);
@@ -416,7 +416,7 @@ describe("pulling", () => {
   });
 
   it("what is written elsewhere while a first sync unpacks is not missed", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const writer = await device(server);
     for (let i = 0; i < 12; i++)
       await write(writer.store, `Old ${i}.`, Date.parse("2020-01-01T00:00:00Z") + i * 1000);
@@ -446,7 +446,7 @@ describe("pulling", () => {
   });
 
   it("an interrupted first sync goes on from where it was", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const writer = await device(server);
     for (let i = 0; i < 20; i++)
       await write(writer.store, `Thought ${i}.`, Date.parse("2024-01-01T00:00:00Z") + i * 1000);
@@ -476,7 +476,7 @@ describe("pulling", () => {
   });
 
   it("a thought with an operation waiting keeps the device's version until the server has answered", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const phone = await device(server);
     const desk = await device(server);
     const row = await write(phone.store, "As first written.");
@@ -507,7 +507,7 @@ describe("pulling", () => {
   });
 
   it("after a refused edit the device takes the server's version; the words are in the dead letters", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const phone = await device(server);
     const desk = await device(server);
     const row = await write(phone.store, "Soon purged.");
@@ -529,7 +529,7 @@ describe("pulling", () => {
   });
 
   it("a thousand thoughts written offline on each of two devices: both, and the server, end with the same two thousand", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     server.offline = true;
     const phone = await device(server);
     const desk = await device(server);
@@ -569,7 +569,7 @@ describe("pulling", () => {
 
 describe("a thought with a drawing", () => {
   it("keeps the drawing with the thought, sends it first, and another device learns of it without its strokes", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const phone = await device(server);
     const desk = await device(server);
     const row = await phone.store.createThought({
@@ -631,7 +631,7 @@ describe("places", () => {
   });
 
   it("a thought written somewhere is given a place, made before it; thoughts within 150 m share it", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const phone = await device(server);
     const first = await phone.store.createThought({ body: "Here.", tz: "UTC", where: brooklyn });
     // Coordinates are kept to about a metre.
@@ -688,14 +688,14 @@ describe("places", () => {
   });
 
   it("a thought with no fix has no place, and says nothing", async () => {
-    const phone = await device(new FakeServer());
+    const phone = await device(new MemoryServer());
     const row = await write(phone.store, "Nowhere in particular.");
     expect([row.lat, row.lng, row.place_id]).toEqual([null, null, null]);
     expect(await phone.store.places()).toEqual([]);
   });
 
   it("a fix that comes after it was printed completes the thought: not an edit, and only once", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const phone = await device(server);
     const row = await write(phone.store, "Stamped before the fix.");
     await phone.sync.kick();
@@ -722,7 +722,7 @@ describe("places", () => {
   });
 
   it("a rename is the owner's word on every thought there, on every device", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const [phone, desk] = [await device(server), await device(server)];
     const one = await phone.store.createThought({ body: "One.", tz: "UTC", where: brooklyn });
     await phone.store.createThought({ body: "Two.", tz: "UTC", where: north(brooklyn, 30) });
@@ -751,7 +751,7 @@ describe("places", () => {
   });
 
   it("fetched drawings are kept up to a size: the ones fetched longest ago are let go, and never one drawn here", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const phone = await device(server);
     const mine = await phone.store.createThought({
       body: "",
@@ -782,7 +782,7 @@ describe("places", () => {
   });
 
   it("the owner's choice among nearby places is the place stamped, and none is made", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const phone = await device(server);
     const cafe = await phone.store.createThought({ body: "Café.", tz: "UTC", where: brooklyn });
     const park = await phone.store.createThought({
@@ -818,7 +818,7 @@ describe("places", () => {
   });
 
   it("coordinates can be forgotten for a thought, or for a place and every thought there; the name stays", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const phone = await device(server);
     const one = await phone.store.createThought({ body: "One.", tz: "UTC", where: brooklyn });
     const two = await phone.store.createThought({
@@ -919,7 +919,7 @@ describe("bringing thoughts in from a file", () => {
   };
 
   it("adds them through the outbox with their places, drawings and cards; a second time adds nothing", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const [phone, desk] = [await device(server), await device(server)];
     let recounts = 0;
     phone.store.onChange((ids) => void (ids === null && recounts++));
@@ -978,7 +978,7 @@ describe("bringing thoughts in from a file", () => {
 
 describe("the oldest page", () => {
   it("is the date of the oldest thought that is not in the trash", async () => {
-    const phone = await device(new FakeServer());
+    const phone = await device(new MemoryServer());
     expect(await phone.store.firstDate()).toBeUndefined();
     const old = await write(phone.store, "The oldest.", Date.parse("2019-03-14T12:00:00Z"));
     await write(phone.store, "Later.", Date.parse("2021-06-01T12:00:00Z"));
@@ -990,7 +990,7 @@ describe("the oldest page", () => {
 
 describe("settings", () => {
   it("are the defaults until changed, are changed at once on the device, and reach every device", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const [phone, desk] = [await device(server), await device(server)];
     expect(await phone.store.settings()).toEqual(DEFAULT_SETTINGS);
     expect(DEFAULT_SETTINGS.place).toBe(false);
@@ -1007,7 +1007,7 @@ describe("settings", () => {
 
 describe("the trash, and earlier versions", () => {
   it("a thought thrown away is in the trash until it is restored, or deleted for good everywhere", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const phone = await device(server);
     const desk = await device(server);
     const one = await write(phone.store, "Thrown away and taken back.");
@@ -1041,7 +1041,7 @@ describe("the trash, and earlier versions", () => {
   });
 
   it("keeps the earlier versions of a thought once they have been fetched", async () => {
-    const { store } = await device(new FakeServer());
+    const { store } = await device(new MemoryServer());
     const id = uuidv7();
     expect(await store.revisions(id)).toEqual([]);
     const version = (revision: number, body: string) => ({
@@ -1164,7 +1164,7 @@ describe("the local store's versions", () => {
 
 describe("what the feed reads", () => {
   it("the pages that have thoughts, with how many, the trash left out", async () => {
-    const { store } = await device(new FakeServer());
+    const { store } = await device(new MemoryServer());
     const at = (iso: string) => Date.parse(iso);
     const a = await write(store, "Ten to midnight.", at("2026-05-03T14:50:00Z"));
     await write(store, "Ten past midnight.", at("2026-05-03T15:10:00Z"));
@@ -1209,7 +1209,7 @@ describe("what the feed reads", () => {
   });
 
   it("the nearest page before a date and after it, however far away", async () => {
-    const { store } = await device(new FakeServer());
+    const { store } = await device(new MemoryServer());
     for (const day of ["2019-03-01", "2026-01-05", "2026-01-05", "2026-01-09"])
       await write(store, `On ${day}.`, Date.parse(`${day}T12:00:00Z`));
     expect(await store.neighbour("2026-01-09", -1)).toBe("2026-01-05");
@@ -1225,7 +1225,7 @@ describe("what the feed reads", () => {
   });
 
   it("a day has one lead, and any number of days have one", async () => {
-    const { store } = await device(new FakeServer());
+    const { store } = await device(new MemoryServer());
     const at = (day: string, body: string) => write(store, body, Date.parse(`${day}T12:00:00Z`));
     const [one, two] = [await at("2026-01-05", "One."), await at("2026-01-05", "Two.")];
     const other = await at("2026-01-06", "Another day.");
@@ -1241,7 +1241,7 @@ describe("what the feed reads", () => {
   });
 
   it("a thought the server would not take is sent again with other words, and is no edit", async () => {
-    const server = new FakeServer();
+    const server = new MemoryServer();
     const { store, sync } = await device(server);
     const row = await write(store, "Refused.");
     const [entry] = await store.outbox(1);

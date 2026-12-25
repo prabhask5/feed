@@ -1,26 +1,29 @@
 // The page's side of the journal: the on-device store, opened once, and the sync worker.
 // Screens read and write the store and nothing else; the worker does the talking.
 import { Store } from "@feed/local";
+import { isDemo, toSignIn } from "./demo";
 import { LOCK_KEY, SEEN_KEY } from "./lock";
 
-/** The demo's store: the same app on an invented journal, which nothing is ever sent from. */
+/** The demo's store: the same app on an invented journal, in step with an invented server. */
 const DEMO_STORE = "feed-demo";
-export const isDemo = (): boolean => /^\/demo(\/|$)/.test(location.pathname);
 /** The name of the store this page reads and writes; nothing for the journal's own. */
 export const storeName = (): string | undefined => (isDemo() ? DEMO_STORE : undefined);
+
+/** Where the pages and the worker that syncs say things to each other: the demo's to nobody else. */
+const TABS = () => (isDemo() ? `${DEMO_STORE}-sync` : "feed-sync");
 
 let opened: Promise<Store> | undefined;
 let tabs: BroadcastChannel | undefined;
 
 export function journal(): Promise<Store> {
   return (opened ??= isDemo()
-    ? import("@/lib/demo/store").then((demo) => demo.openDemo(DEMO_STORE))
+    ? import("@/lib/demo/world").then((demo) => demo.openDemo(DEMO_STORE))
     : Store.open());
 }
 
 /** Whether the server could be reached the last time something was asked of it. */
 export function onReach(listener: (reached: boolean) => void): () => void {
-  const hear = new BroadcastChannel("feed-sync");
+  const hear = new BroadcastChannel(TABS());
   hear.addEventListener("message", (event: MessageEvent<{ kind: string; reached?: boolean }>) => {
     if (event.data.kind === "reach") listener(event.data.reached === true);
   });
@@ -34,10 +37,12 @@ export function kick(kind: "wrote" | "visible" | "hidden" | "online" | "offline"
 
 /** Starts this tab's sync worker. Once the page has loaded: it is never on the way to the cursor. */
 export function startSync(): () => void {
-  tabs = new BroadcastChannel("feed-sync");
+  tabs = new BroadcastChannel(TABS());
+  // The demo's has a worker already, with its server in it.
+  if (isDemo()) return (kick("online"), () => tabs?.close());
   // A worker is not always told whether there is a network when it starts; the page says so.
   let away = !navigator.onLine;
-  const begin = () => new Worker("/workers/sync.js", { name: away ? "offline" : "online" });
+  const begin = () => new Worker("/demo/workers/sync.js", { name: away ? "offline" : "online" });
   let worker = begin();
   const onVisibility = () => kick(document.visibilityState === "visible" ? "visible" : "hidden");
   const onOnline = () => {
@@ -65,9 +70,10 @@ export function startSync(): () => void {
 /**
  * Signs this device out and takes everything of the journal off it: the store with its
  * outbox, the lock's verifier, and what the service worker kept. The caller has already
- * offered to wait for whatever was not sent.
+ * offered to wait for whatever was not sent. It ends where one signs in.
  */
 export async function signOutDevice(): Promise<void> {
+  if (isDemo()) return toSignIn();
   tabs?.postMessage({ kind: "stop" });
   await fetch("/api/v1/auth/signout", { method: "POST" }).catch(() => undefined);
   (await opened)?.close();
@@ -77,4 +83,5 @@ export async function signOutDevice(): Promise<void> {
   localStorage.removeItem(SEEN_KEY);
   for (const name of await caches.keys()) if (name.startsWith("feed-")) await caches.delete(name);
   await (await navigator.serviceWorker?.getRegistration())?.unregister();
+  toSignIn();
 }

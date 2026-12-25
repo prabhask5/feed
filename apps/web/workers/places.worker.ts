@@ -6,7 +6,7 @@ import { openPlaces, type Places } from "@feed/shared/geo";
 let list: Promise<Places> | undefined;
 const places = () =>
   (list ??= (async () => {
-    const answer = await fetch("/geo/places.bin");
+    const answer = await fetch("/demo/geo/places.bin");
     if (!answer.ok || !answer.body) throw new Error("The list of places could not be fetched.");
     // The file is the list, gzipped.
     const unpacked = answer.body.pipeThrough(new DecompressionStream("gzip"));

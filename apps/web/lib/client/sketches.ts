@@ -12,7 +12,7 @@ const waiting = new Map<string, (answer: Answer) => void>();
 
 function draw(data: string): Promise<Answer> {
   if (!worker) {
-    worker = new Worker("/workers/ink.js");
+    worker = new Worker("/demo/workers/ink.js");
     worker.addEventListener("message", (event: MessageEvent<Answer>) => {
       waiting.get(event.data.id)?.(event.data);
       waiting.delete(event.data.id);

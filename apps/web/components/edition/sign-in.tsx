@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session, SetupState } from "@feed/shared/api";
 import { call, thisDevice } from "@/lib/client/api";
+import { base } from "@/lib/client/demo";
 import { readLock, stampSeen, writeLock } from "@/lib/client/lock";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
@@ -13,7 +14,7 @@ import { Pad, type PadHands, waitWords, YOUR_PASSCODE } from "./pad";
 
 /** Where to go once signed in: a path of this app, never another site. */
 function destination(): string {
-  const next = new URLSearchParams(location.search).get("next") ?? "/";
+  const next = new URLSearchParams(location.search).get("next") ?? (base() || "/");
   return next.startsWith("/") && !next.startsWith("//") ? next : "/";
 }
 
