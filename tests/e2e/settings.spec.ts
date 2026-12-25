@@ -11,6 +11,7 @@ import {
   settings,
   settingsPage,
   sheet,
+  slip,
   stage,
   still,
   toSettings,
@@ -30,7 +31,7 @@ const lock = (page: Page) =>
     () =>
       JSON.parse(localStorage.getItem("fd-lock") as string) as {
         after: number | null;
-        shape: { kind: string };
+        shape: { kind: string; length: number | null };
       },
   );
 /** Signs in on the sign-in screen, as the owner does, so that the device has its own lock. */
@@ -42,13 +43,6 @@ async function open(page: Page, passcode = PASSCODE): Promise<void> {
   await page.keyboard.type(passcode);
   await inStep(page);
   await still(page);
-  // (The offer of a passkey depends on the machine the browser runs on: answered here.)
-  await page.evaluate(() =>
-    localStorage.setItem(
-      "fd-lock",
-      JSON.stringify({ ...JSON.parse(localStorage.getItem("fd-lock") as string), asked: true }),
-    ),
-  );
 }
 const row = async () => (await db.query("select * from fd_settings")).rows[0] ?? {};
 
@@ -123,47 +117,106 @@ test("the lock is switched in one place and timed in another, and a device learn
   await expect.poll(async () => (await lock(page)).after).toBe(60);
 });
 
-test("the passcode is changed: the old one is asked for, and the device’s own lock learns the new one", async ({
+test("the passcode is changed on its own squares, and the device’s own lock learns the new one", async ({
   page,
   browser,
 }) => {
   await open(page);
   await toSettings(page, "Passcode");
-  const form = settingsPage(page);
-  const change = async (current: string, next: string) => {
-    await form.getByLabel("The passcode now", { exact: true }).fill(current);
-    await form.getByLabel("A new one", { exact: true }).fill(next);
-    await form.getByRole("button", { name: "Change it" }).click();
-  };
-  const phrase = "paper boats in the gutter";
+  await settingsPage(page).getByRole("button", { name: "Change the passcode" }).click();
+  await still(page);
+  const pad = settingsPage(page);
+  const asks = (what: string) =>
+    expect(pad.getByRole("heading", { name: what, exact: true })).toBeVisible();
+  const squares = (state: string) => expect(pad.locator(".slots")).toHaveAccessibleName(state);
+  const longer = pad.getByRole("button", { name: /^Longer/ });
+  const next = "27182818";
+  let changed = false;
   try {
-    await change("000000", phrase);
-    await expect(form.getByRole("status")).toHaveText("That is not the passcode now.");
-    await change(PASSCODE, "12");
-    await expect(form.getByRole("status")).not.toHaveText("");
-    // What is typed can be looked at before it is the only way in.
-    await form.getByLabel("A new one", { exact: true }).fill(phrase);
-    await form.getByRole("button", { name: "Show: A new one" }).click();
-    await expect(form.getByLabel("A new one", { exact: true })).toHaveAttribute("type", "text");
-    await change(PASSCODE, phrase);
-    await expect(form.getByRole("status")).toHaveText(
-      "Changed. Your other devices will ask for the new one.",
-    );
-    expect((await lock(page)).shape.kind).toBe("phrase");
+    await asks("Your passcode now");
+    await expect(longer).toBeHidden();
+    await page.keyboard.type("000000");
+    await expect(pad).toContainText("Not that one.");
+    await squares("0 of 6 digits");
+    // With the keys on the page as well as with the keyboard's.
+    for (const digit of PASSCODE)
+      await pad.getByRole("button", { name: digit, exact: true }).click();
+    await asks("A new one");
+    await longer.click();
+    await longer.click();
+    await squares("0 of 8 digits");
+    await page.keyboard.type(next);
+    await asks("Once more");
+    await squares("0 of 8 digits");
+    // Another one the second time: from the start.
+    await page.keyboard.type("11111111");
+    await expect(pad).toContainText("That was another one. From the start.");
+    await asks("A new one");
+    await squares("0 of 6 digits");
+    await longer.click();
+    await longer.click();
+    await page.keyboard.type(`${next}5`.slice(0, 7));
+    await page.keyboard.press("Backspace");
+    await squares("6 of 8 digits");
+    await page.keyboard.type(next.slice(6));
+    await asks("Once more");
+    await squares("0 of 8 digits");
+    await page.keyboard.type(next);
+    await expect(slip(page)).toContainText("The passcode is changed.");
+    changed = true;
+    await expect(pad.getByLabel("Ask for it after")).toBeVisible();
+    expect((await lock(page)).shape).toEqual({ kind: "digits", length: 8 });
     const context = await browser.newContext();
     const fresh = await context.newPage();
-    await fresh.goto("/signin");
-    await fresh.getByLabel("Your passcode").fill(phrase);
-    await fresh.getByRole("button", { name: "Open" }).click();
-    await inStep(fresh);
+    await open(fresh, next);
     await context.close();
   } finally {
     clearLockout();
     const session = await (await page.request.get("/api/v1/auth/session")).json();
-    await page.request.post("/api/v1/auth/passcode/change", {
+    if (changed)
+      await page.request.post("/api/v1/auth/passcode/change", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        data: { current: next, passcode: PASSCODE, confirm: PASSCODE },
+      });
+  }
+});
+
+test("a phrase is asked for on a line, and a passcode of figures takes its place", async ({
+  page,
+}) => {
+  const phrase = "paper boats in the gutter";
+  await open(page);
+  const change = async (current: string, passcode: string) => {
+    const session = await (await page.request.get("/api/v1/auth/session")).json();
+    return page.request.post("/api/v1/auth/passcode/change", {
       headers: { Authorization: `Bearer ${session.access_token}` },
-      data: { current: phrase, passcode: PASSCODE, confirm: PASSCODE },
+      data: { current, passcode, confirm: passcode },
     });
+  };
+  expect((await change(PASSCODE, phrase)).status()).toBe(200);
+  let now = phrase;
+  try {
+    await page.context().clearCookies();
+    await page.goto("/signin");
+    await page.getByLabel("Your passcode").fill(phrase);
+    await page.getByRole("button", { name: "Open" }).click();
+    await inStep(page);
+    await toSettings(page, "Passcode");
+    await settingsPage(page).getByRole("button", { name: "Change the passcode" }).click();
+    await still(page);
+    await settingsPage(page).getByLabel("Your passcode").fill(phrase);
+    await page.keyboard.press("Enter");
+    for (const asked of ["A new one", "Once more"]) {
+      await expect(settingsPage(page).getByRole("heading", { name: asked })).toBeVisible();
+      await expect(settingsPage(page).locator(".slots")).toHaveAccessibleName("0 of 6 digits");
+      await page.keyboard.type(PASSCODE);
+    }
+    await expect(slip(page)).toContainText("The passcode is changed.");
+    now = PASSCODE;
+    expect((await lock(page)).shape.kind).toBe("digits");
+  } finally {
+    clearLockout();
+    if (now !== PASSCODE) await change(now, PASSCODE);
   }
 });
 
@@ -178,10 +231,10 @@ test("the devices that are signed in are listed; one can be signed out, or all o
   await open(page);
   await toSettings(page, "Devices");
   const list = settingsPage(page).getByRole("list", { name: "Signed-in devices" });
-  const mine = list.getByRole("listitem").filter({ hasText: "This one" });
+  const mine = list.getByRole("listitem").filter({ hasText: "Here now" });
   await expect(mine).toHaveCount(1);
   await expect(mine.getByRole("button")).toHaveCount(0);
-  const theirs = list.getByRole("listitem").filter({ hasNotText: "This one" });
+  const theirs = list.getByRole("listitem").filter({ hasNotText: "Here now" });
   for (let left = await theirs.count(); left > 0; left--) {
     await theirs
       .first()

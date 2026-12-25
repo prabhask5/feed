@@ -1,6 +1,6 @@
 // How a day is laid out (spec 23): which thought leads, which stories stand in the two columns
-// and which are only a line each. The app and the API lay a day out with this one function, so
-// that a paper is the same wherever it is read.
+// and which are only a line each. The API lays a day out with this, by how many letters each has. The
+// app, which can measure what it sets, fills its page with fill.ts, and has the lead from here.
 import { wallTime } from "../time.ts";
 import { readWeather, type WeatherKind } from "../weather.ts";
 

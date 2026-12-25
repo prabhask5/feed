@@ -67,7 +67,7 @@ Rules:
 
 - **Nothing the owner touches waits on the network.** Sheets read the local store. A write returns when IndexedDB commits. The only screens allowed a network wait are setup and sign-in, and they show it.
 - **The first page carries almost nothing.** It is within a kilobyte or so of its budget. Whatever is not needed to write is a chunk or a worker of its own, fetched when the page is at rest.
-- **A movement goes through `Stage`**, and nothing else calls `animate`. What flies is a copy, and the sheet itself is whole when the copy has gone. A second press finishes what is moving and starts the next.
+- **A movement goes through `Stage`**, and nothing else calls `animate`. What ends out of sight is moved with `moveAway`: `move` leaves an element as it was, and it would flash. What flies is a copy, and the sheet itself is whole when the copy has gone. A second press finishes what is moving and starts the next.
 - **Only `transform`, `opacity` and `clip-path` move.** Sizes are read once, before a movement. The picture and the crossword are drawn on their own canvases, for under 0.6 s. No live filter. Everything stops for `prefers-reduced-motion`.
 - **The look is the approved design's** (`tests/board/approved`). It is never edited to make a test pass; changing it is a design change, called out in the pull request, and needs the owner's approval.
 - **The main thread is never held.** What grows with the journal is counted in a worker, once, and after that only what changed is. An `Intl.DateTimeFormat` is built once per time zone, never per row (building one costs about a millisecond).

@@ -3,8 +3,8 @@
 export { BackSheet } from "./back";
 export { First } from "./first";
 export { Lock } from "./lock";
-export { guessPaper, PaperSheet } from "./paper";
+export { guessPaper, isLead, PaperSheet } from "./paper";
 export { guessMonths, PapersSheet } from "./papers";
 export { SettingsPageSheet, SettingsSheet } from "./settings";
 export { StorySheet } from "./story";
-export { solveAll, takesHands } from "@feed/press";
+export { correct, solveAll, takesHands } from "@feed/press";

@@ -131,12 +131,17 @@ export const laidOut = (page: Page) =>
       (item.querySelector("[data-headline]") ?? item.firstChild)?.textContent?.trim() ?? "";
     return {
       lead: [...sheet.querySelectorAll(".lead")].map(words),
-      columns: [...sheet.querySelectorAll(".columns > div")].map((column) =>
+      columns: [...sheet.querySelectorAll(".column")].map((column) =>
         [...column.querySelectorAll(".item")].map(words),
       ),
       brief: [...sheet.querySelectorAll(".brief")].map(words),
     };
   });
+/** Whether there is more on the paper than its page has room for. */
+export const scrolls = (page: Page) =>
+  paper(page)
+    .locator("[data-scroll]")
+    .evaluate((at) => at.scrollHeight > at.clientHeight + 1);
 
 /**
  * No signal, for the page and for its workers. (A browser under test tells a worker so a moment

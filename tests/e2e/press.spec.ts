@@ -12,6 +12,7 @@ const MOVEMENTS = {
   "Front page to back page": "The paper",
   "The paper goes on the pile": "The paper",
   "Yesterday’s paper": "The paper",
+  "A page covers another": "Papers",
   "Night spreads from the moon": "The paper",
   "A paper": "The paper",
   "The papers": "Papers",

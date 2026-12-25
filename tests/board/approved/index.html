@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Feed, the working edition</title>
+<title>Feed, after the first look</title>
 <meta name="claude:search" content="A working prototype of a private thought-keeping app that looks like a small newspaper. You write one thought on a blank coloured page and print it; the day's thoughts become that day's front page. It has an archive of past papers, a crossword of the year made from your habits, and a printing press that rolls over the page while things load. Invented sample data.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="fonts/gloock.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,6 +22,7 @@
   <section id="stand" class="view d3" aria-label="The papers" hidden><div class="scroll"><div class="body"></div></div><nav class="bar"><button class="btn" data-go="write"></button><button class="btn2" data-go="paper">Today</button><button class="btn2" data-go="back">Back page</button></nav></section>
   <section id="back" class="view d3" aria-label="The back page" hidden><div class="scroll"><div class="body"></div></div><nav class="bar"><button class="btn" data-go="write"></button><button class="btn2" data-go="stand">Papers</button><button class="btn2" data-go="paper">Front page</button></nav></section>
   <section id="settings" class="view d3" aria-label="Settings" hidden><div class="scroll"><div class="body"></div></div></section>
+  <section id="page" class="view d3" aria-label="Settings" hidden><div class="scroll"><div class="body"></div></div></section>
   <section id="lock" class="view d3" aria-label="Locked" hidden></section>
   <section id="setup" class="view d3" aria-label="Setup" hidden><div class="scroll"><div class="body"></div></div></section>
   <section id="first" class="view d3" aria-label="Bringing your papers in" hidden></section>

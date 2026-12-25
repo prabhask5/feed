@@ -19,7 +19,7 @@ The town beside a thought is worked out on the device itself, from a list of pla
 
 ## On a device
 
-A device you sign in on keeps a full copy of the journal, so that everything works with no network. After five minutes out of sight (you can change this) the app asks for the passcode again, or Face ID or Touch ID. That lock keeps the journal from eyes; it is not encryption, and what protects the copy at rest is the device's own encryption. Signing out removes the copy, and Devices, in Settings, lists every one that is signed in and can sign any of them out.
+A device you sign in on keeps a full copy of the journal, so that everything works with no network. With the lock switched on in Settings, the app asks for the passcode again after some time out of sight, five minutes unless you say otherwise. The lock keeps the journal from eyes; it is not encryption, and what protects the copy at rest is the device's own encryption. Signing out removes the copy, and Devices, in Settings, lists every one that is signed in and can sign any of them out.
 
 ## Other programs
 

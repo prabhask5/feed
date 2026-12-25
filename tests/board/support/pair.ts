@@ -17,6 +17,23 @@ export type Sample = [string, number, number, string, string, string];
 export const TODAY = "2026-12-23";
 /** Two minutes past eleven that evening, which is what the board says. */
 export const NOW = new Date(`${TODAY}T23:02:00Z`);
+/** What the server knows of devices and tokens, as the board has it. */
+const seen = "2026-12-23T12:00:00Z";
+export const DEVICES = [
+  { id: "a", name: "This computer", kind: "web", last_seen_at: seen, current: true },
+  { id: "b", name: "My iPhone", kind: "web", last_seen_at: seen, current: false },
+  {
+    id: "c",
+    name: "Old laptop",
+    kind: "web",
+    last_seen_at: "2026-12-02T12:00:00Z",
+    current: false,
+  },
+];
+export const TOKENS = [
+  { id: "a", name: "My Shortcut", hint: "fd_8Kq", last_used_at: seen },
+  { id: "b", name: "Kitchen button", hint: "fd_x2A", last_used_at: null },
+];
 const HOME = { latitude: 40.6782, longitude: -73.9442 };
 const BOARD = "http://board.example/";
 const APPROVED = fromRoot("tests/board/approved");
@@ -76,6 +93,8 @@ export class Pairs {
   readonly #db: pg.Client;
   readonly #screen: { width: number; height: number };
   readonly #url: string;
+  /** Each test comes from an address of its own, or together they ask more than one may in a minute. */
+  readonly #address = `198.51.100.${1 + Math.floor(Math.random() * 250)}`;
   #open: Page[] = [];
 
   constructor(
@@ -99,7 +118,8 @@ export class Pairs {
     unset = false,
   }: Options = {}): Promise<Pair> {
     await fill(this.#db, samples);
-    const context = await this.#browser.newContext({
+    // A window each: a page behind another is given no frames, and nothing that moves on it arrives.
+    const how = {
       baseURL: this.#url,
       viewport: this.#screen,
       hasTouch: this.#screen.width < 900,
@@ -107,14 +127,18 @@ export class Pairs {
       deviceScaleFactor: 1,
       timezoneId: "UTC",
       locale: "en",
-      colorScheme: night ? "dark" : "light",
+      colorScheme: night ? ("dark" as const) : ("light" as const),
       geolocation: HOME,
       permissions: ["geolocation"],
-      serviceWorkers: "block",
-    });
-    const [app, board] = [await context.newPage(), await context.newPage()];
+      serviceWorkers: "block" as const,
+      extraHTTPHeaders: { "X-Forwarded-For": this.#address },
+    };
+    const [app, board] = [
+      await (await this.#browser.newContext(how)).newPage(),
+      await (await this.#browser.newContext(how)).newPage(),
+    ];
     this.#open = [app, board];
-    await context.addInitScript(() => {
+    await app.addInitScript(() => {
       // What a worker says can be made to come late, by the page's own clock.
       const listen = Worker.prototype.addEventListener;
       Worker.prototype.addEventListener = function (
@@ -161,7 +185,7 @@ export class Pairs {
   }
 
   async close(): Promise<void> {
-    await this.#open[0]?.context().close();
+    for (const page of this.#open) await page.context().close();
   }
 }
 
@@ -218,6 +242,24 @@ export async function apart(app: Buffer, board: Buffer): Promise<number> {
     )
       other++;
   return (other / (a!.length / 3)) * 100;
+}
+
+/** Where two pictures differ, for saying it: the box around it, in points. */
+export async function where(app: Buffer, board: Buffer): Promise<string> {
+  const { width = 0 } = await sharp(app).metadata();
+  const [a, b] = await Promise.all(
+    [app, board].map((each) => sharp(each).removeAlpha().raw().toBuffer()),
+  );
+  const box = [Infinity, Infinity, 0, 0];
+  for (let i = 0; i < a!.length; i += 3)
+    if (Math.abs(a![i]! - b![i]!) + Math.abs(a![i + 1]! - b![i + 1]!) > 2 * SEEN) {
+      const [x, y] = [(i / 3) % width, Math.floor(i / 3 / width)];
+      box[0] = Math.min(box[0]!, x);
+      box[1] = Math.min(box[1]!, y);
+      box[2] = Math.max(box[2]!, x);
+      box[3] = Math.max(box[3]!, y);
+    }
+  return `from ${box[0]},${box[1]} to ${box[2]},${box[3]}`;
 }
 
 /** Pairs of pictures as one: the app above, the design under it, from left to right in time. */

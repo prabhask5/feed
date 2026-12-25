@@ -1,12 +1,15 @@
 // Every movement of the board, in the app and in the design, frame by frame: both are set going from
 // the same page, their clocks are held, and they are stopped at the same moments (spec 23).
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type pg from "pg";
-import { inStep, insert, slip } from "../support/app.ts";
+import { inStep, insert, slip, still } from "../support/app.ts";
 import { clearLockout, PASSCODE } from "../support/journal.ts";
+import { fromRoot } from "../support/paths.ts";
 import { begins, hold, pass } from "./support/clock.ts";
 import {
   apart,
+  DEVICES,
   expect,
   type Pair,
   type Sample,
@@ -14,6 +17,7 @@ import {
   strip,
   test,
   TODAY,
+  TOKENS,
 } from "./support/pair.ts";
 
 interface Movement {
@@ -30,11 +34,15 @@ interface Movement {
   ms: number;
   /** Hundredths of a frame that may be other than the design's, where it is known why. */
   within?: number;
+  /** Only so much of the screen, from its top: below it the two do not say the same. */
+  above?: number;
   /** Only on a phone: with the blank page always beside the paper it is no movement, or not the same. */
   narrow?: boolean;
 }
 
 const of = (page: Page, view: string) => page.locator(`.stage > [data-view="${view}"]`);
+/** The story after the lead: wherever on the page there was room for it. */
+const overheard = (page: Page) => of(page, "paper").locator(".item", { hasText: "Overheard" });
 const key = (page: Page, view: string, name: string) =>
   of(page, view)
     .locator(".bar")
@@ -44,7 +52,7 @@ const key = (page: Page, view: string, name: string) =>
 const words = (page: Page) => page.getByRole("textbox", { name: "Your thought" });
 const SONG = "Every song sounds better when you’re the one who found it.";
 const openStory: Movement["before"] = async ({ app }) => {
-  await of(app, "paper").locator(".item").first().click();
+  await overheard(app).click();
   await expect(of(app, "story")).toBeVisible();
 };
 
@@ -64,8 +72,6 @@ const locked =
         "fd-lock",
         JSON.stringify({
           ...JSON.parse(localStorage.getItem("fd-lock") as string),
-          passkey: "invented",
-          asked: true,
         }),
       );
     });
@@ -87,6 +93,56 @@ const goes = async (app: Page, name: string) => {
   await app.waitForTimeout(400);
   await pass(app, UNSEEN);
 };
+
+/** The token the prototype invents. */
+const MINTED = (readFileSync(fromRoot("tests/board/approved/app.js"), "utf8").match(
+  /<code>(fd_\w+)</,
+) ?? [])[1] as string;
+/**
+ * What the server knows comes when the page's own clock says so: `after` so many milliseconds, or
+ * not before it is asked for again.
+ */
+const served = (app: Page, after: number | null) =>
+  app.evaluate(
+    ([wait, devices, tokens, minted]) => {
+      const w = window as unknown as { __fetch?: typeof fetch };
+      const real = (w.__fetch ??= window.fetch.bind(window));
+      const say = (body: unknown, status = 200) =>
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { "Content-Type": "application/json" },
+        });
+      window.fetch = async (ask, init) => {
+        const path = String(ask instanceof Request ? ask.url : ask);
+        if (path.endsWith("/auth/session")) return say({ access_token: "invented" });
+        const list = path.endsWith("/devices")
+          ? { devices }
+          : path.endsWith("/tokens")
+            ? init?.method === "POST"
+              ? { token: minted }
+              : { tokens }
+            : undefined;
+        if (!list) return real(ask, init);
+        if (wait === null) return say({}, 503);
+        if (wait) await new Promise((done) => setTimeout(done, wait));
+        return say(list);
+      };
+    },
+    [after, DEVICES, TOKENS, MINTED] as const,
+  );
+/** To a page behind the settings, from the papers, as the owner goes. */
+const inSettings =
+  (row: string, after: number | null = 0): Movement["before"] =>
+  async ({ app }) => {
+    await served(app, after);
+    await of(app, "papers").getByRole("button", { name: "Settings" }).click();
+    await expect(of(app, "settings")).toBeVisible();
+    if (row) {
+      await of(app, "settings").getByRole("button", { name: row }).click();
+      await expect(of(app, "page")).toBeVisible();
+      await still(app);
+    }
+  };
 
 const MOVEMENTS: Record<string, Movement> = {
   "a thought is printed": {
@@ -125,8 +181,8 @@ const MOVEMENTS: Record<string, Movement> = {
   "a story opens": {
     at: "/paper",
     hash: "s-paper",
-    app: (app) => of(app, "paper").locator(".item").first().dispatchEvent("click"),
-    board: `void openStory(on(TODAY)[1].id, $("#paper .item"))`,
+    app: (app) => overheard(app).dispatchEvent("click"),
+    board: `void openStory(on(TODAY)[1].id, $('#paper [data-story="' + on(TODAY)[1].id + '"]'))`,
     ms: 480,
   },
   "a story closes": {
@@ -162,6 +218,87 @@ const MOVEMENTS: Record<string, Movement> = {
     board: `void go("stand")`,
     ms: 560,
   },
+  "the papers cover the back page": {
+    at: "/back",
+    hash: "s-back",
+    before: ({ board }) => board.evaluate("drawStand()"),
+    app: (app) => key(app, "back", "Papers"),
+    board: `void go("stand")`,
+    ms: 560,
+  },
+  "the settings cover the papers": {
+    at: "/papers",
+    hash: "s-stand",
+    app: (app) =>
+      of(app, "papers").getByRole("button", { name: "Settings" }).dispatchEvent("click"),
+    board: `void go("settings")`,
+    ms: 560,
+    // Lower down the app has two rows more.
+    above: 470,
+  },
+  "the papers cover the settings": {
+    at: "/papers",
+    hash: "s-settings",
+    above: 470,
+    before: inSettings(""),
+    app: (app) =>
+      of(app, "settings")
+        .getByRole("button", { name: "Papers", exact: true })
+        .dispatchEvent("click"),
+    board: `void go("stand")`,
+    ms: 560,
+  },
+  "the devices arrive": {
+    at: "/papers",
+    hash: "s-settings",
+    before: async (pair, db) => {
+      await pair.app.evaluate(() =>
+        localStorage.setItem("fd-lines", JSON.stringify({ devices: 3, tokens: 2 })),
+      );
+      await inSettings("", null)?.(pair, db);
+      await pair.app.waitForTimeout(300);
+      await served(pair.app, 700);
+    },
+    app: (app) =>
+      of(app, "settings").getByRole("button", { name: "Devices" }).dispatchEvent("click"),
+    board: `drawPage("devices"); void cover("page"); void comes("devices", wait(700))`,
+    ms: 1260,
+    // The rows of the settings, under the page that covers them, are not all the same.
+    within: 4,
+  },
+  "a token is made": {
+    at: "/papers",
+    hash: "s-tokens",
+    above: 540,
+    before: async (pair, db) => {
+      await inSettings("Write from anywhere")?.(pair, db);
+      await pair.app.getByLabel("What is the new one for?").fill("Bus stop");
+      await pair.board.evaluate(`$("#tn").value = "Bus stop"; document.activeElement?.blur()`);
+      await pair.app.getByLabel("What is the new one for?").blur();
+    },
+    app: (app) => app.getByRole("button", { name: "Make a token" }).dispatchEvent("click"),
+    board: "void mint()",
+    ms: 480,
+  },
+  "the squares turn over": {
+    at: "/papers",
+    hash: "s-pad",
+    before: async (pair, db) => {
+      await inSettings("Passcode")?.(pair, db);
+      const { app, board } = pair;
+      await of(app, "page").getByRole("button", { name: "Change the passcode" }).click();
+      await still(app);
+      await app.keyboard.type(PASSCODE);
+      await expect(app.getByRole("heading", { name: "A new one" })).toBeVisible();
+      await app.waitForTimeout(600);
+      await app.keyboard.type("55721");
+      await board.evaluate(`void ask(1).then(() => { for (const k of "55721") void pad(k); })`);
+      await board.waitForTimeout(1200);
+    },
+    app: (app) => app.keyboard.type("0"),
+    board: `void pad("0")`,
+    ms: 760,
+  },
   "a paper is taken from the pile": {
     at: "/papers",
     hash: "s-stand",
@@ -190,7 +327,8 @@ const MOVEMENTS: Record<string, Movement> = {
     app: (app) =>
       of(app, "story").getByRole("button", { name: "Throw away" }).dispatchEvent("click"),
     board: "void tear()",
-    ms: 700,
+    // Until the slip that offers to undo it is there.
+    ms: 1100,
   },
   "a thought is corrected": {
     at: "/paper",
@@ -337,13 +475,15 @@ for (const [name, movement] of Object.entries(MOVEMENTS))
     await board.evaluate(movement.board);
     await begins(app);
     await begins(board);
+    const { width, height } = app.viewportSize() as { width: number; height: number };
+    const clip = { x: 0, y: 0, width, height: movement.above ?? height };
     const frames: [Buffer, Buffer][] = [];
     const other: number[] = [];
     for (let i = 0; i <= SHOTS; i++) {
       if (i > 0) for (const page of [app, board]) await pass(page, movement.ms / SHOTS);
       const frame: [Buffer, Buffer] = [
-        await app.screenshot({ animations: "allow" }),
-        await board.screenshot({ animations: "allow" }),
+        await app.screenshot({ animations: "allow", clip }),
+        await board.screenshot({ animations: "allow", clip }),
       ];
       frames.push(frame);
       other.push(Number((await apart(...frame)).toFixed(2)));

@@ -1,11 +1,12 @@
 // One movement, one drawing that runs, and the pace they all share.
 
-/** The four curves. `snap` goes a little past and comes back; `fall` is let go of. */
+/** The curves. `snap` goes a little past and comes back; `fall` is let go of; `cover` settles. */
 export const CURVES = {
   out: "cubic-bezier(.2,.8,.2,1)",
   inOut: "cubic-bezier(.6,0,.2,1)",
   snap: "cubic-bezier(.3,1.5,.5,1)",
   fall: "cubic-bezier(.5,0,.9,.4)",
+  cover: "cubic-bezier(.45,.05,.12,1)",
   steady: "linear",
 } as const;
 export type Curve = keyof typeof CURVES;
@@ -23,12 +24,11 @@ export const TIMES = {
   crossword: 520,
   under: 480,
   freshSheet: 380,
-  sheetSlides: 360,
-  dayPasses: 340,
+  covers: 520,
   follows: 460,
   tear: 560,
   storiesMove: 460,
-  slip: 380,
+  slip: 340,
   /** The rotary press lets a paper go this often, and it falls for this long. */
   pressBeats: 260,
   paperFalls: 300,
@@ -87,6 +87,17 @@ export async function move(
     // Cancelled from outside, with its element: there is nothing left to put back.
   }
 }
+
+/**
+ * A movement that ends with its element gone. `move` leaves nothing behind, so what has faded or
+ * turned away would be back, whole, until whoever put it there takes it out of the page: for a
+ * frame, or for as long as something beside it still moves. This one stays away.
+ */
+export async function moveAway(element: Element, ...how: MoveArgs): Promise<void> {
+  await move(element, ...how);
+  (element as HTMLElement).style.visibility = "hidden";
+}
+type MoveArgs = Parameters<typeof move> extends [Element, ...infer Rest] ? Rest : never;
 
 /** Goes on until it is told to stop. Only the roller does this, and only while something is read. */
 export function keepMoving(element: Element, frames: Frame[], ms: number): Animation | undefined {

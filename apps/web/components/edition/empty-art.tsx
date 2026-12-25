@@ -2,6 +2,13 @@
 // The dotted picture is never here; that one is earned by writing.
 import { type ReactNode, useId } from "react";
 
+/**
+ * The scene of a picture is 342 wide, and goes on to both sides for as far as this: a page that is
+ * wider than the picture is high shows more of it, and nothing is stretched.
+ */
+const BEYOND = 900;
+const ALL = { x: -BEYOND, width: 342 + 2 * BEYOND };
+
 /** One of the four pictures. `dots` names a field of dots: fine, middling, heavy. */
 function Art({
   label,
@@ -29,7 +36,7 @@ function Art({
           </pattern>
         ))}
       </defs>
-      <rect className="paper-shape" width="342" height={height} />
+      <rect className="paper-shape" {...ALL} height={height} />
       {children((weight) => `url(#${id}${weight})`)}
     </svg>
   );
@@ -70,19 +77,24 @@ const Stand = () => (
   <Art label="A newspaper stand with one blank sheet on its line, and a cat asleep on the counter">
     {(dots) => (
       <>
-        <rect y="30" width="342" height="122" fill={dots(1)} />
-        <path className="ink-line" d="M12 44V206M330 44V206" strokeWidth="7" />
-        <path className="ink-line" d="M14 66Q171 88 328 66" strokeWidth="2" />
-        {[52, 88, 206, 246, 290].map((x) => (
-          <rect
-            key={x}
-            className="inked-shape"
-            x={x - 2.5}
-            y={hang(x) - 5}
-            width="5"
-            height="13"
-            rx="1.5"
-          />
+        <rect {...ALL} y="30" height="122" fill={dots(1)} />
+        {/* The stand, and the ones beside it. */}
+        {[-2, -1, 0, 1, 2].map((stand) => (
+          <g key={stand} transform={`translate(${stand * 318} 0)`}>
+            <path className="ink-line" d="M12 44V206M330 44V206" strokeWidth="7" />
+            <path className="ink-line" d="M14 66Q171 88 328 66" strokeWidth="2" />
+            {(stand ? [46, 92, 140, 171, 214, 262, 300] : [52, 88, 206, 246, 290]).map((x) => (
+              <rect
+                key={x}
+                className="inked-shape"
+                x={x - 2.5}
+                y={hang(x) - 5}
+                width="5"
+                height="13"
+                rx="1.5"
+              />
+            ))}
+          </g>
         ))}
         <g transform="translate(140 77)">
           <g className="flap">
@@ -93,20 +105,29 @@ const Stand = () => (
             <rect className="inked-shape" x="11" y="-5" width="5" height="12" rx="1.5" />
           </g>
         </g>
-        <rect className="paper-shape" y="158" width="342" height="48" />
-        <rect y="158" width="342" height="48" fill={dots(0)} />
-        <path className="ink-line" d="M86 160V206M171 160V206M256 160V206" strokeWidth="1.5" />
-        <rect className="inked-shape" y="150" width="342" height="9" />
+        <rect className="paper-shape" {...ALL} y="158" height="48" />
+        <rect {...ALL} y="158" height="48" fill={dots(0)} />
+        <path
+          className="ink-line"
+          d={range(21)
+            .map((i) => `M${86 + (i - 10) * 85} 160V206`)
+            .join("")}
+          strokeWidth="1.5"
+        />
+        <rect className="inked-shape" {...ALL} y="150" height="9" />
         <Asleep x={246} y={151} />
         <Tail x={286} y={149} d="M0 0C13 3 15 19 8 31C5 37-1 39-4 35" />
-        {range(9).map((i) => (
-          <path
-            key={i}
-            className={`${i % 2 ? "paper-shape" : "inked-shape"} edged`}
-            d={`M${i * 38} 0H${i * 38 + 38}V34a19 15 0 0 1-38 0Z`}
-            strokeWidth="2"
-          />
-        ))}
+        {range(46).map((n) => {
+          const i = n - 18;
+          return (
+            <path
+              key={i}
+              className={`${i % 2 ? "paper-shape" : "inked-shape"} edged`}
+              d={`M${i * 38} 0H${i * 38 + 38}V34a19 15 0 0 1-38 0Z`}
+              strokeWidth="2"
+            />
+          );
+        })}
       </>
     )}
   </Art>
@@ -117,14 +138,14 @@ const Rack = () => (
   <Art label="A rack of empty pigeonholes, with a cat asleep in one of them">
     {(dots) => (
       <>
-        <rect className="inked-shape" width="342" height="206" />
-        {range(6).map((i) => {
-          const x = 14 + (i % 3) * 107;
-          const y = 16 + Math.floor(i / 3) * 93;
+        <rect className="inked-shape" {...ALL} height="206" />
+        {range(34).map((i) => {
+          const x = 14 + ((i % 17) - 7) * 107;
+          const y = 16 + Math.floor(i / 17) * 93;
           return (
             <g key={i}>
               <rect className="paper-shape" x={x} y={y} width="100" height="82" />
-              <rect x={x} y={y} width="100" height="82" fill={dots(i < 3 ? 0 : 1)} />
+              <rect x={x} y={y} width="100" height="82" fill={dots(i < 17 ? 0 : 1)} />
               <rect className="inked-shape" x={x} y={y} width="100" height="11" opacity="0.55" />
             </g>
           );
@@ -141,9 +162,9 @@ const Under = () => (
   <Art label="A cat’s tail sticking out from under an open newspaper">
     {(dots) => (
       <>
-        <rect width="342" height="164" fill={dots(0)} />
-        <rect y="164" width="342" height="42" fill={dots(2)} />
-        <path className="ink-line" d="M0 164H342" strokeWidth="2" />
+        <rect {...ALL} height="164" fill={dots(0)} />
+        <rect {...ALL} y="164" height="42" fill={dots(2)} />
+        <path className="ink-line" d="M-900 164H1242" strokeWidth="2" />
         <path
           className="inked-shape"
           d="M206 180C204 150 226 132 250 138C274 144 280 166 276 180Z"
@@ -185,6 +206,27 @@ const PAWS = [
   [228, 158, 118],
 ] as const;
 
+const BLACK = [
+  [-2, 1],
+  [-3, 1],
+  [-4, 4],
+  [-5, 0],
+  [-6, 3],
+  [-7, 3],
+  [-8, 5],
+  [-9, 1],
+  [-11, 4],
+  [12, 1],
+  [13, 1],
+  [14, 4],
+  [15, 0],
+  [16, 3],
+  [17, 3],
+  [19, 5],
+  [20, 1],
+  [21, 0],
+] as const;
+
 /** Too early for clues: somebody has walked across the empty squares. */
 const Grid = () => (
   <Art label="An empty crossword, a trail of paw prints, and a cat sitting at the end of it">
@@ -193,8 +235,8 @@ const Grid = () => (
         <path
           className="ink-line"
           d={[
-            ...range(12).map((i) => `M${17 + i * 28} 19V187`),
-            ...range(7).map((i) => `M17 ${19 + i * 28}H325`),
+            ...range(61).map((i) => `M${17 + (i - 24) * 28} 19V187`),
+            ...range(7).map((i) => `M-655 ${19 + i * 28}H1025`),
           ].join("")}
           strokeWidth="1.5"
         />
@@ -206,6 +248,8 @@ const Grid = () => (
           [2, 0],
           [5, 1],
           [2, 4],
+          // And beside it.
+          ...BLACK,
         ].map(([x = 0, y = 0]) => (
           <rect
             key={`${x} ${y}`}

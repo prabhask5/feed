@@ -12,15 +12,29 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - "Sign in to send…" no longer flashes up at the first change after signing in again.
 - On a computer a slip no longer lies on the keys of the paper.
 - The press of the first time on a device could be taken away again just before it came up.
+- A note that has faded is gone, and does not flash up again for a moment; nor do the squares of the lock when they turn away.
+- Older months on the wall of papers no longer stay empty now and then, when the browser was busy as it opened.
+- The picture of a day costs a third of what it did to draw.
 - The line to make a token is whole again, and choosing a file has the hand of a button.
 
 ### Changed
 
+- **A page now covers the one before it.** It comes from the left, on a computer from under the blank page, and slides over the old one, which stays put and dims. Nothing slides out any more. A day you swipe to comes from the side of your finger.
+- **On a computer a paper fills its page before it scrolls.** Stories go wherever there is most room; as the day fills, the picture gets lower and older thoughts shrink to a line.
+- **Every picture is as wide as its page**, the empty newsstand and the cat's other places too.
+- The note after an action lies level with the keys, in the empty space beside them.
+- Devices and tokens have their places on the page from the start, and are printed there when your server answers.
+- A new token is a coupon to cut out.
+- **The passcode is chosen and changed on the squares it is asked for with**, when setting up too.
 - **The lock is off until you switch it on.** A Feed that is in use keeps the lock it has.
 - The clues of the back page are always solved, and their letters drop into place every time you come to it.
 - The lead of a day no longer has a key that says so; making another thought the lead is how it changes.
 - On a computer the count above the blank page is only a count: the paper is beside it.
 - An export speaks of drawings only when you have some.
+
+### Removed
+
+- Face ID and Touch ID. The passcode is the way in, as in the owner's other apps.
 
 ## December 2026: The Edition
 

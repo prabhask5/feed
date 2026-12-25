@@ -5,7 +5,7 @@ const app = $('#app'), fx = $('#fx'), still = matchMedia('(prefers-reduced-motio
 let SP = 1;
 const speed = (n) => { SP = n; document.documentElement.style.setProperty('--sp', n); };
 const wait = (ms) => new Promise((r) => setTimeout(r, still.matches ? Math.min(ms, 40) : ms * SP));
-const EASE = { out: 'cubic-bezier(.2,.8,.2,1)', io: 'cubic-bezier(.6,0,.2,1)', snap: 'cubic-bezier(.3,1.5,.5,1)', fall: 'cubic-bezier(.5,0,.9,.4)', lin: 'linear' };
+const EASE = { out: 'cubic-bezier(.2,.8,.2,1)', io: 'cubic-bezier(.6,0,.2,1)', snap: 'cubic-bezier(.3,1.5,.5,1)', fall: 'cubic-bezier(.5,0,.9,.4)', lin: 'linear', cover: 'cubic-bezier(.45,.05,.12,1)' };
 /* One movement. It leaves nothing behind: what stays is what the page's own styles say. */
 function move(el, frames, ms, ease = 'out', delay = 0) {
   if (still.matches) { ms = 1; delay = 0; }
@@ -105,19 +105,43 @@ const tint = (v, day) => { const e = $('#' + v); e.className = 'view d' + dow(da
 const dot = (t) => (t.unsent ? '<span class="dot"></span>' : '');
 const item = (t) => `<button class="item" data-story="${t.id}">${dot(t)}${esc(t.text)}<p class="by">${by(t)}</p></button>`;
 let draws = {};
+const line = (t) => `<button class="brief" data-story="${t.id}">${esc(t.text)} <span class="by">${clock(t.h, t.m)}</span></button>`;
+/* The stories are set in columns: each goes where there is most room, so no column is left empty beside a full one.
+   On a computer there are three, and the lead stands over the first two. What does not fit under the smallest
+   picture is set as a line instead of a story, the oldest first; only when even that is too much does the page scroll. */
+function setColumns(rest) {
+  const news = $('#paper .news'), n = rest.length; if (!n) return; news.classList.add('set');
+  const v = $('#paper'), hid = v.hidden; v.hidden = false;
+  const N = wide() ? (news.clientWidth > 700 ? 3 : 2) : Math.min(2, n), lead = $('.lead', news); news.style.setProperty('--n', N);
+  const width = (news.clientWidth - (N - 1) * 28) / N; let tall, low;
+  const sizes = () => { const probe = make('probe'); news.append(probe); probe.style.width = width + 'px'; probe.innerHTML = rest.map(item).join('') + rest.map(line).join(''); const kids = [...probe.children]; tall = kids.slice(0, n).map((e) => e.offsetHeight + 25); low = kids.slice(n).map((e) => e.offsetHeight + ($('#paper').classList.contains('dense') ? 13 : 17)); probe.remove(); }; sizes();
+  const over = N > 2 ? 2 : 0; let head = over ? lead.offsetHeight + 25 : 0;
+  const lay = (full) => { const c = Array.from({ length: N }, () => []), h = c.map((_, i) => (i < over ? head : 0)); rest.forEach((t, i) => { const k = h.indexOf(Math.min(...h)); c[k].push(i < full ? item(t) : line(t)); h[k] += i < full ? tall[i] : low[i]; }); return [c, Math.max(...h)]; };
+  let full = wide() ? n : 6, got = lay(full);
+  if (wide()) {
+    const sc = $('#paper .scroll').clientHeight, below = $('#paper .under') ? 62 : 0;
+    const room = () => sc - ($('#paper .ears').offsetHeight + $('#paper .dateline').offsetHeight + 22 + 136 + ($('#paper').classList.contains('dense') ? 100 : 130) + 34 + (over ? 0 : lead.offsetHeight + 25));
+    const fit = (free) => { for (full = n; full >= Math.min(n, 2); full--) if ((got = lay(full))[1] <= free) return true; return false; };
+    /* First with the day before still in sight under it; then without; then set closer: a lower head, a lower picture and a smaller headline. */
+    if (!fit(room() - below) && !fit(room())) { $('#paper').classList.add('dense'); sizes(); const h = $('.H', lead); if (h) h.style.fontSize = Math.max(23, parseFloat(h.style.fontSize) * .8) + 'px'; head = over ? lead.offsetHeight + 25 : 0; if (!fit(room())) { full = 0; got = lay(0); } }
+  }
+  const col = (c) => `<div class="col">${c.map((h, i) => (i ? `<div class="hr${h.includes('class="brief"') && c[i - 1].includes('class="brief"') ? ' near' : ''}"></div>` : '') + h).join('')}</div>`;
+  if (over === 2) { news.classList.add('three'); news.innerHTML = '<div class="main"><div class="pair"></div></div>'; $('.main', news).prepend(lead); got[0][0].length ? ($('.pair', news).innerHTML = got[0].slice(0, 2).filter((c) => c.length).map(col).join('')) : $('.pair', news).remove(); news.insertAdjacentHTML('beforeend', col(got[0][2])); }
+  else if (wide()) news.insertAdjacentHTML('beforeend', `<div class="pair">${got[0].map(col).join('')}</div>`);
+  else { const few = rest.slice(0, 6), c = lay(6)[0].map((x) => x.filter((h) => h.includes('class="item"'))); news.insertAdjacentHTML('beforeend', `<div class="pair">${c.map(col).join('')}</div>${n > few.length ? `<h3 class="sub">In brief</h3>${rest.slice(6).map(line).join('')}` : ''}`); }
+  v.hidden = hid;
+}
 function drawPaper(day = S.day) {
-  S.day = day; tint('paper', day);
+  S.day = day; tint('paper', day); $('#paper').classList.remove('dense');
   const T = on(day), lead = T.find((t) => t.lead) || T[0], rest = T.filter((t) => t !== lead), late = day === TODAY;
   const prev = [...new Set(ALL.map((t) => t.day))].filter((d) => d < day).pop();
   const under = prev ? `<button class="under d${dow(prev)}" data-day="${prev}"><span>${late ? 'Yesterday, ' + DAYS[dow(prev)] : long(prev)}</span><span>${many(on(prev).length)}</span></button>` : '';
   const ears = `<div class="ears"><p>${moon(day)},<br>${SKY[(lead || { wx: 'clear' }).wx]}</p><h1 class="name">Feed</h1><p>${late ? (app.classList.contains('night') ? 'Night' : 'Late') : 'Final'}<br>edition</p></div><div class="dateline"><span>${long(day)} 2026</span><span>${many(T.length)}</span></div>`;
   if (!lead) { draws.paper = null; body('paper').innerHTML = ears + `<div class="none">${EMPTY.today()}<h2 class="H">Nothing happened today. Yet.</h2><p class="say">The first thing you write is the front page.</p></div>` + under; return; }
-  const [hd, more] = cut(lead.text), n = rest.length, cols = [[], []], len = [0, 0];
-  const main = rest.slice(0, 6); main.forEach((t, i) => { const c = n === 1 ? 0 : i < 2 ? i : len[0] <= len[1] ? 0 : 1; cols[c].push(t); len[c] += 60 + t.text.length; });
-  body('paper').innerHTML = ears + `<div class="grid"><div><canvas class="pic" role="img" aria-label="${moon(day)} and ${SKY[lead.wx]}, ${HOW[lead.place]}, printed in dots"></canvas>
-    <button class="lead" data-story="${lead.id}">${hd ? `<h2 class="H" style="font-size:${size(hd.length) - (n ? 0 : -4)}px">${dot(lead)}${esc(hd)}</h2>` : ''}${more ? `<p class="rest">${esc(more.length > 220 ? more.slice(0, 210).replace(/\s\S*$/, '') + '…' : more)}</p>` : ''}<p class="by">${by(lead)}</p></button></div>
-    <div>${n ? '<div class="hr first"></div>' : ''}${n ? `<div class="cols${n === 1 ? ' one' : ''}">${cols.filter((c) => c.length).map((c) => `<div>${c.map(item).join('<div class="hr"></div>')}</div>`).join('')}</div>` : ''}
-    ${n > 6 ? `<h3 class="sub">In brief</h3>${rest.slice(6).map((t) => `<button class="brief" data-story="${t.id}">${esc(t.text)} <span class="by">${clock(t.h, t.m)}</span></button>`).join('')}` : ''}</div></div>` + under;
+  const [hd, more] = cut(lead.text), n = rest.length;
+  body('paper').innerHTML = ears + `<canvas class="pic" role="img" aria-label="${moon(day)} and ${SKY[lead.wx]}, ${HOW[lead.place]}, printed in dots"></canvas><div class="news">
+    <button class="lead" data-story="${lead.id}">${hd ? `<h2 class="H" style="font-size:${size(hd.length) - (n ? 0 : -4)}px">${dot(lead)}${esc(hd)}</h2>` : ''}${more ? `<p class="rest">${esc(more.length > 220 ? more.slice(0, 210).replace(/\s\S*$/, '') + '…' : more)}</p>` : ''}<p class="by">${by(lead)}</p></button></div>` + under;
+  setColumns(rest);
   draws.paper = () => picture($('.pic', $('#paper')), lead);
 }
 function drawStory(id = S.story) {
@@ -179,19 +203,67 @@ async function solve() {
 }
 /* Settings */
 function drawSettings() {
-  const r = (t, s, id, c) => `<label class="row"><span>${t}<small>${s}</small></span><input class="sw" type="checkbox" id="${id}"${c ? ' checked' : ''}></label>`, a = (t, s) => `<button class="row"><span>${t}<small>${s}</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
-  body('settings').innerHTML = `<div class="top"><button class="txt" data-go="stand">${BACK}Papers</button></div><h1 class="title" style="margin:6px 0 4px">Settings</h1>${r('Night edition', 'Dark paper. Follows your phone unless you change it.', 'sNight', app.classList.contains('night'))}${r('Say where I am', 'Each thought gets a place name, worked out on your phone.', 'sPlace', 1)}${r('Note the weather', 'Your server asks for it, with a rounded location.', 'sWx', 1)}${r('Lock', 'Asks for your passcode after five minutes away.', 'sLock', 1)}${a('Devices', 'This phone and one computer')}${a('Write from anywhere', 'Shortcut, Action button and API tokens')}${a('Bring in and take out', 'Export everything as plain files')}${a('Thrown away', 'Kept for thirty days')}${r('Signal', 'Only in this prototype: switch it off to try writing offline.', 'sSig', S.online)}`;
+  const r = (t, s, id, c) => `<label class="row"><span>${t}<small>${s}</small></span><input class="sw" type="checkbox" id="${id}"${c ? ' checked' : ''}></label>`, a = (t, s, p) => `<button class="row"${p ? ` data-page="${p}"` : ''}><span>${t}<small>${s}</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  body('settings').innerHTML = `<div class="top"><button class="txt" data-go="stand">${BACK}Papers</button></div><h1 class="title" style="margin:6px 0 4px">Settings</h1>${r('Night edition', 'Dark paper. Follows your phone unless you change it.', 'sNight', app.classList.contains('night'))}${r('Say where I am', 'Each thought gets a place name, worked out on your phone.', 'sPlace', 1)}${r('Note the weather', 'Your server asks for it, with a rounded location.', 'sWx', 1)}${r('Lock', 'Asks for your passcode after five minutes away.', 'sLock', 1)}${a('Passcode', 'Change it, and how soon it is asked for', 'passcode')}${a('Devices', 'This phone and one computer', 'devices')}${a('Write from anywhere', 'Shortcut, Action button and API tokens', 'tokens')}${a('Bring in and take out', 'Export everything as plain files')}${a('Thrown away', 'Kept for thirty days')}${r('Signal', 'Only in this prototype: switch it off to try writing offline.', 'sSig', S.online)}`;
   tint('settings', TODAY);
 }
+/* The pages of the settings */
+const CHEV = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg>';
+const KNOWN = { devices: [['This computer', 'Here now', ''], ['My iPhone', 'Last seen today', 'Sign out'], ['Old laptop', 'Last seen 2 December', 'Sign out']], tokens: [['My Shortcut', 'fd_8Kq…, used today', 'Stop it'], ['Kitchen button', 'fd_x2A…, never used', 'Stop it']] };
+const known = (what) => KNOWN[what].map(([a, b, c]) => `<li><span>${a}<small>${b}</small></span>${c ? `<button class="small">${c}</button>` : ''}</li>`).join('');
+const head = (t, back = 'Settings', to = 'data-go="settings"') => `<div class="top"><button class="txt" ${to}>${BACK}${back}</button></div><h1 class="title" style="margin:6px 0 4px">${t}</h1>`;
+const PAGES = {
+  devices: () => head('Devices') + `<ul class="list" data-list="devices">${known('devices')}</ul><div class="two"><button class="btn2">Sign out here</button><button class="btn2">Sign out everywhere</button></div>`,
+  tokens: () => head('Write from anywhere') + `<p class="say">A Shortcut, a script or a button on the wall can print a thought without opening Feed. Each gets a token of its own.</p>
+    <h2 class="sec">Tokens</h2><ul class="list" data-list="tokens">${known('tokens')}</ul>
+    <form class="cutting"><label for="tn">What is the new one for?</label><div class="line"><input id="tn" placeholder="My Shortcut" autocomplete="off"><button class="btn2" data-mint type="button">Make a token</button></div></form>
+    <p class="say">Whoever has a token can read and write everything here. Stop one and it is shut out at once.</p>`,
+  passcode: () => head('Passcode') + `<label class="row"><span>Ask for it after<small>How long Feed may be out of sight</small></span><span class="choice"><select><option>Five minutes</option><option>An hour</option><option>Never</option></select>${CHEV}</span></label><button class="row" data-page="pad"><span>Change the passcode<small>On the same squares you open Feed with</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><p class="say">The lock keeps your thoughts from other eyes on this device. It is not encryption.</p>`
+};
+function drawPage(which) { const v = $('#page'); v.className = 'view d' + dow(TODAY); if (which === 'pad') return drawPad(); body('page').innerHTML = PAGES[which](); }
+/* What the server knows comes a moment later. Its place is kept, in blind type; then each line is printed, from the top. */
+async function comes(list, ready) {
+  const ul = $(`[data-list="${list}"]`), li = [...ul.children], b = blindRows(ul); ul.classList.add('waits'); ul.append(b); await ready;
+  ul.classList.remove('waits'); await Promise.all([...li.flatMap((e, i) => [...e.children].map((c) => move(c, [{ clipPath: 'inset(0px 0px 100% 0px)' }, { clipPath: 'inset(0px 0px 0px 0px)' }], 280, 'io', i * 80))), ...[...b.children].map((e) => move(e, [{ opacity: 1 }, { opacity: 0 }], 220, 'io', +e.dataset.i * 80 + 40).then(() => e.remove()))]); b.remove();
+}
+function blindRows(ul) { const b = make('blind'), o = ul.getBoundingClientRect(); [...ul.children].forEach((li, i) => $$('span,small,button', li).forEach((e) => { const g = document.createRange(); g.selectNodeContents(e.tagName === 'SPAN' ? e.firstChild : e); const r = e.tagName === 'BUTTON' ? e.getBoundingClientRect() : g.getBoundingClientRect(), h = e.tagName === 'BUTTON' ? r.height : r.height * .56, bar = document.createElement('i'); bar.dataset.i = i; Object.assign(bar.style, { left: r.left - o.left + 'px', top: r.top - o.top + (r.height - h) / 2 + 'px', width: r.width + 'px', height: h + 'px', borderRadius: e.tagName === 'BUTTON' ? '8px' : '' }); b.append(bar); })); return b; }
+/* A token is a coupon: it is shown once, to be cut out. */
+async function mint() {
+  const f = $('.cutting'), name = $('#tn').value.trim() || 'My Shortcut', old = f.offsetHeight, c = make('coupon', `<p><b>${esc(name)}</b><span>Shown this once</span></p><code>fd_7Hq2mWc9sLx4Tn8vRb3KpZ6yJd0GfUa5EoQi1XwMtNs</code><button class="btn2" data-copy>Copy it</button>`); f.replaceWith(c); f.classList.add('leaving'); f.style.top = c.offsetTop + 'px'; f.style.width = c.offsetWidth + 'px'; c.after(f);
+  const after = []; for (let e = f.nextElementSibling; e; e = e.nextElementSibling) after.push(e); const by = c.offsetHeight - old;
+  after.forEach((e) => move(e, [{ transform: `translateY(${-by}px)` }, { transform: 'none' }], 360, 'io'));
+  await Promise.all([move(c, [{ clipPath: 'inset(-14px 0px 100% 0px)' }, { clipPath: 'inset(-14px 0px 0px 0px)' }], 420, 'io'), move(f, [{ clipPath: 'inset(0px 0px 0px 0px round 10px)' }, { clipPath: `inset(${c.offsetHeight}px 0px 0px 0px round 0px)` }], 420, 'io')]); f.remove();
+}
+/* Changing the passcode: the squares of the lock. The one now, a new one, and that one once more. */
+const PAD = { step: 0, typed: '', first: '', n: 6, busy: false }, ASKS = [['Your passcode now', ''], ['A new one', 'Six figures, or more'], ['Once more', 'So that it is the one you meant']];
+const slots = (n) => '<i></i>'.repeat(n);
+function drawPad() {
+  Object.assign(PAD, { step: 0, typed: '', first: '', n: 6, busy: false });
+  body('page').innerHTML = `<div class="top"><button class="txt" data-page="passcode">${BACK}Passcode</button></div><div class="pad"><h1 class="title" id="pask">${ASKS[0][0]}</h1><div class="slots" id="pslots">${slots(6)}</div><p id="psay">${ASKS[0][1]}</p><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-pk="${n}">${n}</button>`).join('')}<button class="t" data-pk="more" style="visibility:hidden">Longer</button><button data-pk="0">0</button><button class="t" data-pk="del">Delete</button></div></div>`;
+}
+async function ask(step, n = PAD.n) {
+  const all = $$('#pslots i'); await Promise.all(all.map((e, i) => move(e, [{ transform: 'none' }, { transform: 'rotateX(90deg)' }], 130, 'fall', i * 18).then(() => (e.style.visibility = 'hidden'))));
+  Object.assign(PAD, { step, typed: '', n }); $('#pslots').innerHTML = slots(n); $('#pslots').dataset.n = n; $('#psay').textContent = ''; typeset($('#pask'), ASKS[step][0]); typeset($('#psay'), ASKS[step][1]); $('[data-pk=more]').style.visibility = step === 1 ? '' : 'hidden';
+  await Promise.all($$('#pslots i').map((e, i) => move(e, [{ transform: 'rotateX(-90deg)' }, { transform: 'none' }], 170, 'out', i * 18)));
+}
+async function pad(k) {
+  if (PAD.busy) return;
+  if (k === 'more') { if (PAD.n < 12) { PAD.n++; $('#pslots').insertAdjacentHTML('beforeend', '<i></i>'); $('#pslots').dataset.n = PAD.n; const l = $('#pslots').lastElementChild; await move(l, [{ transform: 'rotateX(-90deg)' }, { transform: 'none' }], 170, 'out'); } return; }
+  PAD.typed = k === 'del' ? PAD.typed.slice(0, -1) : (PAD.typed + k).slice(0, PAD.n); $$('#pslots i').forEach((e, i) => e.classList.toggle('on', i < PAD.typed.length)); if (PAD.typed.length < PAD.n) return;
+  PAD.busy = true; await wait(190); const wrong = async (say) => { typeset($('#psay'), say); await move($('#pslots'), [0, -11, 9, -6, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), 340, 'lin'); PAD.typed = ''; $$('#pslots i').forEach((e) => e.classList.remove('on')); };
+  if (PAD.step === 0) PAD.typed === '000000' ? await wrong('Not that one.') : await ask(1); else if (PAD.step === 1) { PAD.first = PAD.typed; await ask(2); }
+  else if (PAD.typed !== PAD.first) { await wrong('That was another one. From the start.'); await ask(1); } else { await page('passcode'); slip('The passcode is changed.', '', null, 4000); }
+  PAD.busy = false;
+}
 /* The lock */
-function drawLock() { S.locked = ''; $('#lock').innerHTML = `<p class="name">Feed</p><p style="margin-top:14px;font-weight:600">${long(TODAY)}</p><div class="slots" role="img" aria-label="Passcode">${'<i></i>'.repeat(6)}</div><p id="lsay" style="min-height:22px;color:var(--soft);font-size:15px">Your passcode</p><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-key="${n}">${n}</button>`).join('')}<button class="t" data-key="face">Face ID</button><button data-key="0">0</button><button class="t" data-key="del">Delete</button></div>`; }
+function drawLock() { S.locked = ''; $('#lock').innerHTML = `<p class="name">Feed</p><p style="margin-top:14px;font-weight:600">${long(TODAY)}</p><div class="slots" role="img" aria-label="Passcode">${'<i></i>'.repeat(6)}</div><p id="lsay" style="min-height:22px;color:var(--soft);font-size:15px">Your passcode</p><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-key="${n}">${n}</button>`).join('')}<span></span><button data-key="0">0</button><button class="t" data-key="del">Delete</button></div>`; }
 async function key(k) {
   if (k === 'face') { S.locked = '111111'; $$('.slots i').forEach((e, i) => setTimeout(() => e.classList.add('on'), i * 35 * SP)); await wait(330); return unlock(); }
   $('#lsay').textContent = 'Your passcode'; if (k === 'del') S.locked = S.locked.slice(0, -1); else if (S.locked.length < 6) S.locked += k;
   $$('.slots i').forEach((e, i) => e.classList.toggle('on', i < S.locked.length));
   if (S.locked.length === 6) { await wait(190); if (S.locked === '000000') { $('#lsay').textContent = 'Not that one.'; await move($('.slots'), [0, -11, 9, -6, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), 340, 'lin'); S.locked = ''; $$('.slots i').forEach((e) => e.classList.remove('on')); } else unlock(); }
 }
-async function unlock() { const r = $('.slots').getBoundingClientRect(); await Promise.all($$('.slots i').map((e, i) => move(e, [{ transform: 'none' }, { transform: 'rotateX(90deg)' }], 130, 'fall', i * 22))); await unfold('write', rel(r)); meta(); }
+async function unlock() { const r = $('.slots').getBoundingClientRect(); await Promise.all($$('.slots i').map((e, i) => move(e, [{ transform: 'none' }, { transform: 'rotateX(90deg)' }], 130, 'fall', i * 22).then(() => (e.style.visibility = 'hidden')))); await unfold('write', rel(r)); meta(); }
 /* Setup */
 let step = 0;
 const STEPS = [['Where do your papers live?', 'Feed keeps everything in your own Supabase.', [['Supabase address', 'https://database.example.com'], ['Anon key', 'eyJhbGciOi…'], ['Service role key', '••••••••••••']], ['Reached it', 'Both keys work', 'Live updates are on', 'Tables are ready'], 'Connect'], ['Choose a passcode', 'Six digits or more. It opens Feed on every device.', [['Passcode', '••••••']], ['Your key is made', 'This device is signed in'], 'Set it'], ['Two small things', 'Both are optional, and both can change later.', null, null, 'Print the first edition']];

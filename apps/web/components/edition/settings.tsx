@@ -5,11 +5,11 @@ import { memo, useEffect, useState } from "react";
 import type { Device } from "@feed/shared/api";
 import { weekday } from "@feed/shared/edition/words";
 import { DEFAULT_AFTER_S, updateLock } from "@/lib/client/lock";
-import { asOwner } from "@/lib/client/owner";
 import type { SettingsPage } from "@/lib/edition/address";
 import { Icon, Sheet, TextKey } from "./parts";
 import { PlaceSwitch, Row, Switch, useSettings, WeatherSwitch } from "./rows";
-import { PAGES } from "./settings/pages";
+import { readDevices } from "./settings/devices";
+import { PAGES, type PageProps } from "./settings/pages";
 
 const AFTER: Record<number, string> = {
   0: "at once",
@@ -47,11 +47,7 @@ export const SettingsSheet = memo(function SettingsSheet({
   useEffect(() => {
     if (demo) return;
     let wanted = true;
-    void asOwner("/devices").then(async (answer) => {
-      if (!answer?.ok) return;
-      const { devices: found } = (await answer.json()) as { devices: Device[] };
-      if (wanted) setDevices(found);
-    });
+    void readDevices().then((found) => found && wanted && setDevices(found));
     return () => {
       wanted = false;
     };
@@ -89,6 +85,11 @@ export const SettingsSheet = memo(function SettingsSheet({
       {!demo && (
         <>
           <Row
+            name="Passcode"
+            about="Change it, and how soon it is asked for"
+            onPress={() => onPage("passcode")}
+          />
+          <Row
             name="Devices"
             about={devices ? devicesInWords(devices) : "Where you are signed in"}
             onPress={() => onPage("devices")}
@@ -107,13 +108,6 @@ export const SettingsSheet = memo(function SettingsSheet({
       />
       <Row name="Thrown away" about="Kept for thirty days" onPress={() => onPage("thrown-away")} />
       <Row name="Places" about="Your own names for them" onPress={() => onPage("places")} />
-      {!demo && (
-        <Row
-          name="Passcode"
-          about="Change it, and how soon it is asked for"
-          onPress={() => onPage("passcode")}
-        />
-      )}
       <p className="note">
         Place names are from <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.
       </p>
@@ -128,29 +122,31 @@ const TITLES: Record<SettingsPage, string> = {
   "thrown-away": "Thrown away",
   places: "Places",
   passcode: "Passcode",
+  "new-passcode": "Change the passcode",
 };
 
 /** One of the pages behind the settings. */
 export function SettingsPageSheet({
   page,
   today,
-  onClose,
-}: {
+  ...hands
+}: PageProps & {
   page: SettingsPage;
   today: string;
-  onClose: () => void;
 }) {
   const Page = PAGES[page];
+  // The one page that is behind another. What it asks for is its title.
+  const deeper = page === "new-passcode";
   return (
     <Sheet name="page" label={TITLES[page]} paper={weekday(today)}>
       <div className="top">
-        <TextKey onClick={onClose}>
+        <TextKey onClick={hands.onLeave}>
           <Icon name="back" />
-          Settings
+          {deeper ? TITLES.passcode : "Settings"}
         </TextKey>
       </div>
-      <h2 className="title">{TITLES[page]}</h2>
-      <Page key={page} />
+      {!deeper && <h2 className="title">{TITLES[page]}</h2>}
+      <Page key={page} {...hands} />
     </Sheet>
   );
 }

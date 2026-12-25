@@ -17,10 +17,6 @@ export interface LockState {
   /** Wrong passcodes in a row on this device, and until when it will not take another. */
   fails: number;
   until: number;
-  /** The id of this device's passkey (Face ID, Touch ID), when it has been set up. */
-  passkey: string | null;
-  /** The owner has answered the offer of a passkey, yes or no. */
-  asked: boolean;
 }
 
 export const LOCK_KEY = "fd-lock";

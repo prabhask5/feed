@@ -1,0 +1,97 @@
+"use client";
+
+// A list that only the server knows (spec 23). Its lines have their places from the start, pressed
+// into the paper; when the answer comes, each is printed over its own shape. A list that was read a
+// moment ago is there at once, and is only read again.
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { pressLines, printLines } from "@feed/press";
+import { whileLaid } from "@/lib/edition/laid";
+
+type What = "devices" | "tokens";
+/** What was read since the page was opened. */
+const known = new Map<What, unknown[]>();
+/** How many there were the last time, for the shape of the list: kept on the device. */
+const KEY = "fd-lines";
+const counts = (): Partial<Record<What, number>> => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Record<What, number>>;
+  } catch {
+    return {};
+  }
+};
+export function remember(what: What, lines: unknown[]): void {
+  known.set(what, lines);
+  localStorage.setItem(KEY, JSON.stringify({ ...counts(), [what]: lines.length }));
+}
+export const recall = <T,>(what: What) => known.get(what) as T[] | undefined;
+
+export function Arriving<T extends { id: string }>({
+  what,
+  label,
+  lines,
+  line,
+  guess,
+}: {
+  what: What;
+  label: string;
+  /** Nothing until they are known. */
+  lines: T[] | undefined;
+  line: (each: T) => ReactNode;
+  /** A line of the usual shape. It is never seen: only where its words stand. */
+  guess: (i: number) => ReactNode;
+}) {
+  const list = useRef<HTMLUListElement>(null);
+  const blind = useRef<HTMLElement>(null);
+  const [shown, setShown] = useState(lines);
+  const [many] = useState(() => counts()[what] ?? (what === "devices" ? 1 : 0));
+  useLayoutEffect(() => {
+    const at = list.current as HTMLUListElement;
+    if (shown || many === 0) return;
+    blind.current = whileLaid(at, () => pressLines(at));
+    at.after(blind.current);
+    return () => blind.current?.remove();
+    // Once: a list that was not there when the page came.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!lines || lines === shown) return;
+    // (Not from inside an effect: it is laid out on the spot.)
+    queueMicrotask(() => {
+      const at = list.current;
+      if (!at) return;
+      const change = () => flushSync(() => setShown(lines));
+      if (shown) change();
+      else void printLines(at, blind.current ?? document.createElement("div"), change);
+    });
+  }, [lines, shown]);
+  return (
+    <div className="lines">
+      <ul
+        className={shown ? "list" : "list pressed"}
+        aria-label={label}
+        ref={list}
+        aria-busy={!shown}
+      >
+        {shown
+          ? shown.map((each) => <li key={each.id}>{line(each)}</li>)
+          : Array.from({ length: many }, (_, i) => (
+              <li key={i} aria-hidden="true">
+                {guess(i)}
+              </li>
+            ))}
+      </ul>
+    </div>
+  );
+}
+
+/** "today", or the day: with its year once that is another. */
+export function dayInWords(iso: string, today = new Date()): string {
+  const at = new Date(iso);
+  if (at.toDateString() === today.toDateString()) return "today";
+  return at.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    ...(at.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
+  });
+}

@@ -3,7 +3,7 @@
 // Setting up (spec 01), in three sheets, on a server that has nothing in it yet: where the papers
 // live, a passcode, and two small things. A check is ticked when it has really passed.
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { shake, stamp, Stage, wait } from "@feed/press";
+import { follow, shake, stamp, Stage, wait } from "@feed/press";
 import type { ConnectResponse, MigrateResponse, Session, SetupState } from "@feed/shared/api";
 import { weekday } from "@feed/shared/edition/words";
 import { call, thisDevice } from "@/lib/client/api";
@@ -11,7 +11,8 @@ import { stampSeen, writeLock } from "@/lib/client/lock";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
 import { todayHere } from "@/lib/edition/today";
-import { Key, TextKey } from "./parts";
+import { Choosing, type Refusal } from "./choosing";
+import { Key } from "./parts";
 import { PlaceSwitch, WeatherSwitch } from "./rows";
 
 const STEPS = ["one", "two", "three"] as const;
@@ -64,7 +65,7 @@ export function Setup() {
     setBusy(false);
     setStep(step + 1);
     const name = STEPS[step + 1] as string;
-    await stage.current?.next(() => (stage.current as Stage).follow(name));
+    await stage.current?.next(() => follow(stage.current as Stage, name));
     on(name).focus({ preventScroll: true });
   };
   const fail = (message: string) => {
@@ -105,30 +106,24 @@ export function Setup() {
     await next();
   };
 
-  const choose = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (busy) return;
-    const passcode = String(new FormData(event.currentTarget).get("passcode") ?? "");
-    setBusy(true);
-    setSaid("");
+  const choose = async (passcode: string): Promise<Refusal | undefined> => {
     const made = await call<{ state?: SetupState }>("/setup/passcode", {
       passcode,
       confirm: passcode,
     });
-    if (!made.ok) return fail(made.message);
+    if (!made.ok) return { said: made.message, ask: "fresh" };
     await tick(0, 1);
     const session = await call<Session>("/auth/passcode", { passcode, device: thisDevice() });
-    if (!session.ok) return fail(session.message);
+    // The passcode is set. What is left is to sign in with it, which has a page of its own.
+    if (!session.ok) {
+      location.replace("/signin");
+      return undefined;
+    }
     writeLock({
       // Off until the owner switches it on; what they chose comes with their settings.
       after: null,
-      passkey: null,
-      asked: false,
       verifier: await makeVerifier(passcode),
-      shape:
-        /^\d+$/.test(passcode) && passcode.length <= 12
-          ? { kind: "digits", length: passcode.length }
-          : { kind: "phrase", length: null },
+      shape: { kind: "digits", length: passcode.length },
       version: made.data.state?.passcode_version ?? 1,
       stale: false,
       fails: 0,
@@ -137,9 +132,10 @@ export function Setup() {
     stampSeen();
     await tick(1, 2);
     await next();
+    return undefined;
   };
 
-  const sheet = (at: number, title: string, about: string, children: ReactNode) => (
+  const sheet = (at: number, title: string, about: string | undefined, children: ReactNode) => (
     <section
       className={`view setup-sheet paper-${today ? weekday(today) : 3}`}
       data-view={STEPS[at]}
@@ -158,8 +154,12 @@ export function Setup() {
               <i key={name} data-done={i < Math.max(at, done) || undefined} />
             ))}
           </div>
-          <h1 className="title">{title}</h1>
-          <p className="say">{about}</p>
+          {about && (
+            <>
+              <h1 className="title">{title}</h1>
+              <p className="say">{about}</p>
+            </>
+          )}
           {children}
         </div>
       </div>
@@ -245,15 +245,23 @@ export function Setup() {
       {sheet(
         1,
         "Choose a passcode",
-        "Six digits or more. It opens Feed on every device, and there is no other way in.",
-        <form onSubmit={(event) => void choose(event)}>
-          <Passcode name="passcode" label="Passcode" fresh />
+        undefined,
+        <>
+          <Choosing
+            first="fresh"
+            on={step === 1}
+            words={{
+              now: ["", ""],
+              fresh: ["Choose a passcode", "Six figures, or more"],
+              again: ["Once more", "So that it is the one you meant"],
+            }}
+            about={
+              <p className="say">It opens Feed on every device, and there is no other way in.</p>
+            }
+            onChosen={choose}
+          />
           {checks(CHOSEN)}
-          {message}
-          <Key main type="submit" data-go aria-disabled={busy || undefined}>
-            Set it
-          </Key>
-        </form>,
+        </>,
       )}
       {sheet(
         2,
@@ -314,35 +322,5 @@ function Field({
         />
       )}
     </label>
-  );
-}
-
-/** A passcode being typed. It can be looked at: one typed wrong and never seen opens nothing. */
-export function Passcode({
-  name,
-  label,
-  fresh,
-}: {
-  name: string;
-  label: string;
-  /** A new one, which a password manager may offer to keep. */
-  fresh?: boolean;
-}) {
-  const [seen, setSeen] = useState(false);
-  return (
-    <div className="field passcode">
-      <label htmlFor={`field-${name}`}>{label}</label>
-      <input
-        id={`field-${name}`}
-        name={name}
-        type={seen ? "text" : "password"}
-        autoComplete={fresh ? "new-password" : "current-password"}
-        required
-        maxLength={200}
-      />
-      <TextKey aria-label={`${seen ? "Hide" : "Show"}: ${label}`} onClick={() => setSeen(!seen)}>
-        {seen ? "Hide" : "Show"}
-      </TextKey>
-    </div>
   );
 }

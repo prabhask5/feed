@@ -4,6 +4,7 @@
 // screen are this one sheet: only who checks the passcode is different.
 import {
   type FormEvent,
+  Fragment,
   type ReactNode,
   type Ref,
   useImperativeHandle,
@@ -16,7 +17,7 @@ import { longDate, weekday } from "@feed/shared/edition/words";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "spare", "0", "Delete"];
 /** The last square is seen full for a moment, however soon there is an answer. */
-const FULL_MS = 190;
+export const FULL_MS = 190;
 /** What is said when nothing else is. */
 export const YOUR_PASSCODE = "Your passcode";
 
@@ -34,7 +35,6 @@ export function Pad({
   resting,
   closed,
   onDone,
-  spare,
   hands,
   start,
 }: {
@@ -47,8 +47,6 @@ export function Pad({
   /** For as long as none is taken: the keys show it. */
   closed?: boolean;
   onDone: (passcode: string) => void;
-  /** A key for the empty place beside the zero. */
-  spare?: { name: string; label: string; press: () => void };
   hands: Ref<PadHands>;
   /** It is what the stage opens on. */
   start?: boolean;
@@ -110,14 +108,8 @@ export function Pad({
   // A keyboard types the digits too, from the moment the pad is in the page.
   const digital = shape.kind === "digits";
   useLayoutEffect(() => {
-    if (!digital) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (/^\d$/.test(event.key)) latest.current(event.key);
-      else if (event.key === "Backspace") latest.current("Delete");
-    };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
+    if (digital) return keysTyped((key) => latest.current(key));
+    return undefined;
   }, [digital]);
 
   const message: ReactNode = (
@@ -155,35 +147,7 @@ export function Pad({
             ))}
           </div>
           {message}
-          <div className="keys" data-resting={closed || undefined}>
-            {KEYS.map((key) =>
-              key === "spare" ? (
-                spare ? (
-                  <button
-                    key={key}
-                    type="button"
-                    className="word"
-                    aria-label={spare.label}
-                    onClick={spare.press}
-                  >
-                    {spare.name}
-                  </button>
-                ) : (
-                  <span key={key} />
-                )
-              ) : (
-                <button
-                  key={key}
-                  type="button"
-                  className={key === "Delete" ? "word" : undefined}
-                  aria-disabled={closed || undefined}
-                  onClick={() => press(key)}
-                >
-                  {key}
-                </button>
-              ),
-            )}
-          </div>
+          <Keys onKey={press} closed={closed} />
         </>
       ) : (
         <form
@@ -206,20 +170,50 @@ export function Pad({
           <button type="submit" className="key main" aria-disabled={closed || undefined}>
             Open
           </button>
-          {spare && (
-            <button
-              type="button"
-              className="text-key"
-              aria-label={spare.label}
-              onClick={spare.press}
-            >
-              {spare.name}
-            </button>
-          )}
         </form>
       )}
     </section>
   );
+}
+
+/** The keys under the squares. The place beside the zero is empty, or has a word of its own on it. */
+export const Keys = ({
+  onKey,
+  closed,
+  spare,
+}: {
+  onKey: (key: string) => void;
+  closed?: boolean;
+  spare?: ReactNode;
+}) => (
+  <div className="keys" data-resting={closed || undefined}>
+    {KEYS.map((key) =>
+      key === "spare" ? (
+        <Fragment key={key}>{spare ?? <span />}</Fragment>
+      ) : (
+        <button
+          key={key}
+          type="button"
+          className={key === "Delete" ? "word" : undefined}
+          aria-disabled={closed || undefined}
+          onClick={() => onKey(key)}
+        >
+          {key}
+        </button>
+      ),
+    )}
+  </div>
+);
+
+/** What a keyboard types while a pad is on show: the digits, and what takes one back. */
+export function keysTyped(press: (key: string) => void): () => void {
+  const onKey = (event: KeyboardEvent) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (/^\d$/.test(event.key)) press(event.key);
+    else if (event.key === "Backspace") press("Delete");
+  };
+  addEventListener("keydown", onKey);
+  return () => removeEventListener("keydown", onKey);
 }
 
 /** How long to wait, in the fewest words. */

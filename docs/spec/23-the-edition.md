@@ -1,6 +1,6 @@
 # 23 — The Edition
 
-How Feed looks and moves. **The thoughts of a day are that day's newspaper**: the newest is its lead, set as a headline under a picture printed in dots, and the others are stories in two columns. It is matte, pastel and quiet, with one ink to a paper, and it is made to be written in without a second thought.
+How Feed looks and moves. **The thoughts of a day are that day's newspaper**: the newest is its lead, set as a headline under a picture printed in dots, and the others are stories in columns. It is matte, pastel and quiet, with one ink to a paper, and it is made to be written in without a second thought.
 
 ## Papers
 
@@ -37,7 +37,7 @@ A day's picture is dots of the day's ink. It follows from the lead thought: its 
 
 ## Motion
 
-**Paper moves between places, and ink is what arrives.** A screen one goes to is a sheet that unfolds, turns over or slides out from under another. What has to be read first is already on the page as blind type, pressed into the paper without ink, and a roller prints it.
+**Paper moves between places, and ink is what arrives.** A screen one goes to is a sheet that unfolds, turns over, or comes from the left and covers the one that is there, which stays where it is and dims. What has to be read first is already on the page as blind type, pressed into the paper without ink, and a roller prints it.
 
 | Movement                                   | ms        | Curve             |
 | ------------------------------------------ | --------- | ----------------- |
@@ -47,7 +47,10 @@ A day's picture is dots of the day's ink. It follows from the lead thought: its 
 | A paper unfolds; folds away                | 560; 520  | ease in and out   |
 | The paper turns over to its back page      | 640       | ease in and out   |
 | The paper before it comes up               | 480       | ease in and out   |
-| A day passes to the one beside it          | 340       | ease in and out   |
+| A page covers another                      | 520       | settles           |
+| A slip rises beside the keys; sinks away   | 340; 200  | settles; ease     |
+| Squares turn over to the next thing asked  | 130 + 170 | let go, then soft |
+| A line of a list is printed over its shape | 280       | ease in and out   |
 | A blank sheet comes up                     | 380       | quick, then soft  |
 | A page is printed; the crossword is inked  | 480; 520  | steady            |
 | A page is torn; the stories close over it  | 560; 460  | let go; ease      |
@@ -72,7 +75,7 @@ The times are in one place, `TIMES` in `packages/press/src/motion.ts`.
 - `Stage.read(sheet, ready)` is the only loading state. The page is laid out by something of its own shape until `ready` changes it for the real words. Anyone who asks for another sheet meanwhile is not kept.
 - The sheets are in `apps/web/components/edition`, and `app.tsx` there says which movement leads from which to which. All of it is one page (spec 02).
 - The pressroom, `/design/press`, has every movement by itself, with slow motion, and under it every paper, size, picture and empty page.
-- The design it was made from is a working prototype, kept in `tests/board/approved` and compared with the app (spec 19).
+- The design it was made from is a working prototype, kept in `tests/board/approved` and compared with the app (spec 19). The owner approved it on 24 December 2026, and after the first days of use, the same day, the changes to it: pages that cover, a paper that fills, full-width pictures, slips beside the keys, lists that arrive, the coupon, and the passcode on its own squares.
 
 ## Acceptance criteria
 

@@ -171,8 +171,9 @@ test("RESET_PASSCODE clears the passcode at start; choosing a new one signs ever
   await expect(page).toHaveURL(/\/setup$/);
   await expect(page.getByRole("heading", { name: "Choose a passcode" })).toBeVisible();
 
-  await page.getByLabel("Passcode", { exact: true }).fill(PASSCODE);
-  await page.getByRole("button", { name: "Set it" }).click();
+  await page.keyboard.type(PASSCODE);
+  await expect(page.getByRole("heading", { name: "Once more" })).toBeVisible();
+  await page.keyboard.type(PASSCODE);
   await expect(page.getByRole("heading", { name: "Two small things" })).toBeVisible({
     timeout: 20_000,
   });

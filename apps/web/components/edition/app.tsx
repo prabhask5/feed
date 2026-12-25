@@ -18,7 +18,6 @@ import {
   wait,
 } from "@feed/press";
 import type { SetupState } from "@feed/shared/api";
-import { layOut } from "@feed/shared/edition/paper";
 import { clock, moonName, number, weekday, where } from "@feed/shared/edition/words";
 import type { CountedYear } from "@/lib/client/back";
 import { isDemo, journal, kick, onReach, startSync } from "@/lib/client/journal";
@@ -74,6 +73,8 @@ interface By {
 const DRAFT_MS = 250;
 /** What was said about a printed thought stays this long before the quiet line is back. */
 const SAID_MS = 1600;
+/** How long a slip stays that only says something. */
+const SLIP_MS = 4000;
 /** A first sync shorter than this shows nothing. */
 const FIRST_MS = 300;
 
@@ -460,15 +461,14 @@ export function App() {
         const day = (to.view === "paper" && to.day) || now.current.today;
         if (day === wasDay) return apply();
         if (from instanceof Element) return press.bringUp(apply, from);
-        return press.pass(apply, direction ?? (day > (wasDay ?? "") ? 1 : -1), hand);
+        // What a finger brings comes from the finger's side, and everything else from the left.
+        return press.cover(name, apply, hand ? direction : -1, hand);
       }
       if (name === "back" && to.view === "back") {
-        const before = latest.current.shown.year?.year ?? 0;
-        return press.pass(
-          apply,
-          (to.year ?? Number(now.current.today.slice(0, 4))) > before ? 1 : -1,
-        );
+        return press.cover(name, apply);
       }
+      if (to.view === "settings" && to.page && to.page !== latest.current.shown.page)
+        return press.cover(name, apply);
       return apply();
     }
     if (was === "story" && tear) return press.tear(name, apply);
@@ -483,7 +483,7 @@ export function App() {
         top("story");
         return press.openStory("story", from);
       }
-      return press.slide("story", 1);
+      return press.cover("story");
     }
     if (was === "story") {
       const id = latest.current.shown.told?.row.id ?? "";
@@ -498,27 +498,26 @@ export function App() {
       if (was === "papers") {
         const day = latest.current.shown.paper?.day ?? "";
         const tile = from instanceof Element && from.matches("[data-day]") ? from : tileOf(day);
-        if (!tile) return press.slide("paper", -1);
+        if (!tile) return press.cover("paper");
         top("paper");
         return press.unfold("paper", press.place(tile));
       }
       if (was === "back") return press.turnTo("paper", -1);
       if (from) return press.unfold("paper", spotOf(from));
-      return press.slide("paper", -1);
+      return press.cover("paper");
     }
     if (name === "papers" && was === "paper") {
       const day = latest.current.shown.paper?.day ?? "";
       show({ reveal: day });
       const lies = press.view("papers").querySelector(`[data-day="${day}"]`);
-      if (!lies) return press.slide("papers", 1);
+      if (!lies) return press.cover("papers");
       return press.foldOnto("papers", () => press.place(tileOf(day) ?? lies));
     }
     if (name === "back" && was === "paper") {
       top("back");
       return press.turnTo("back", 1);
     }
-    const deeper = ["write", "paper", "back", "papers", "settings", "page"];
-    return press.slide(name, deeper.indexOf(name) > deeper.indexOf(was) ? 1 : -1);
+    return press.cover(name);
   };
 
   /** How many papers lie side by side: asked of the sheet, which is shown for the moment of asking. */
@@ -572,8 +571,17 @@ export function App() {
               : "This paper has changed on another device",
           action: { name: "Show", run: () => void bring(true, true) },
         });
-      // Their own, printed faster than it could be laid out, make room for themselves.
-      else await bring(had.size !== has.size, false, paper);
+      // Their own, printed faster than it could be laid out, make room for themselves; and so does
+      // one that reads otherwise now.
+      else
+        await bring(
+          had.size !== has.size ||
+            paper.entries.some(
+              ({ id, body }) => seen.paper?.entries.find((e) => e.id === id)?.body !== body,
+            ),
+          false,
+          paper,
+        );
     }
     if (current === "back" && seen.year) {
       const { countYear } = await import("@/lib/client/back");
@@ -787,7 +795,8 @@ export function App() {
     }
     kick();
     const apply = await prepare({ view: "story", id: told.row.id });
-    await on().next(() => on().correct("story", apply));
+    const [parts] = await rest();
+    await on().next(() => parts.correct(on().view("story"), apply));
     take("refused");
   };
   const lead = async () => {
@@ -844,6 +853,12 @@ export function App() {
     back: () => void go({ view: "back" }),
     settings: () => void go({ view: "settings" }),
     page: (page: NonNullable<Shown["page"]>) => void go({ view: "settings", page }),
+    leavePage: () =>
+      void go({
+        view: "settings",
+        ...(latest.current.shown.page === "new-passcode" ? { page: "passcode" } : {}),
+      }),
+    say: (text: string) => give({ about: "said", text, stays: SLIP_MS }),
     day: (day: string, from?: Element) =>
       void go({ view: "paper", ...(day === now.current.today ? {} : { day }) }, { from }),
     story: (id: string, from: Element) => void go({ view: "story", id }, { from }),
@@ -958,20 +973,6 @@ export function App() {
     await begin(spot);
     setLocked("no");
     void start.passcode();
-    if (readLock()?.passkey === null && readLock()?.asked === false) void offerFace();
-  };
-  const offerFace = async () => {
-    const { passkeyAvailable, createPasskey } = await import("@/lib/client/passkey");
-    if (!(await passkeyAvailable())) return;
-    updateLock({ asked: true });
-    give({
-      about: "face",
-      text: "Open with Face ID or Touch ID next time?",
-      action: {
-        name: "Yes",
-        run: () => void createPasskey().then((passkey) => updateLock({ passkey })),
-      },
-    });
   };
 
   // ── Beginning ────────────────────────────────────────────────────────────
@@ -1271,11 +1272,6 @@ export function App() {
 
   const date = today ?? "2000-01-05";
   const paper = shown.paper ?? sheets?.guessPaper(date);
-  const leading = shown.told
-    ? shown.told.entry.leads ||
-      (shown.paper?.day === shown.told.entry.day &&
-        layOut(shown.paper.entries).lead?.id === shown.told.entry.id)
-    : false;
 
   return (
     // (Its paper is the paper of the sheet on it: see `tint`.)
@@ -1311,7 +1307,7 @@ export function App() {
           told={shown.told}
           today={date}
           back={shown.back ?? "Today"}
-          leading={leading}
+          leading={sheets.isLead(shown.told.entry, shown.paper)}
           onBack={hands.leaveStory}
           onCorrect={hands.correct}
           onLead={hands.lead}
@@ -1360,7 +1356,13 @@ export function App() {
         />
       )}
       {sheets && locked !== "yes" && shown.page && (
-        <sheets.SettingsPageSheet page={shown.page} today={date} onClose={hands.settings} />
+        <sheets.SettingsPageSheet
+          page={shown.page}
+          today={date}
+          onPage={hands.page}
+          onLeave={hands.leavePage}
+          onSay={hands.say}
+        />
       )}
       {sheets && locked !== "yes" && shown.first && (
         <sheets.First today={date} onWrite={hands.write} onDone={hands.cameIn} />
