@@ -2,6 +2,8 @@
 // setting of the journal, and so goes to every device; each device also keeps it in
 // localStorage, where a script reads it before the first paint, so that a page opened at
 // night is never day for a frame.
+import { kept } from "./demo";
+
 export type Theme = "system" | "day" | "night";
 export const THEME_KEY = "fd-theme";
 
@@ -12,9 +14,9 @@ export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME
 export function applyTheme(theme: Theme): void {
   if (theme === "system") {
     delete document.documentElement.dataset.theme;
-    localStorage.removeItem(THEME_KEY);
+    kept().removeItem(THEME_KEY);
   } else {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem(THEME_KEY, theme);
+    kept().setItem(THEME_KEY, theme);
   }
 }

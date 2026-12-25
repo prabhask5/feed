@@ -32,6 +32,7 @@ const SAMPLES = [
 export default function Press() {
   return (
     <main className="press-page paper-0">
+      <a href="/demo">To the demo</a>
       <h1>The press</h1>
       <p className="say">How The Edition looks and moves.</p>
       <h2>Motion</h2>

@@ -30,6 +30,15 @@ Then put a reverse proxy with HTTPS in front of port 3000. HTTPS is not optional
 
 If your Supabase is self-hosted on the same machine, Feed must share a Docker network with its database to reach it by name (`supabase-db`): attach the `feed` service to that network, or give setup an address the container can reach.
 
+### A gate in front of it
+
+Feed asks for a passcode by itself. If you put another gate in front (Cloudflare Access, an authenticating proxy), leave out two paths and close everything else:
+
+| Path    | What is there                                                                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/demo` | Demo mode, which holds nothing of yours, and the files every page is made of. An app on a Home Screen gets its new editions from here when the gate has shut. |
+| `/api`  | The API. Every route asks for a session or a token of its own, but for the health check, setting up and the description of the API.                           |
+
 A pull request preview, on a host that offers them, can run with `FEED_DEMO_ONLY=true`, which serves nothing but the demo and needs no Supabase.
 
 ## Supabase

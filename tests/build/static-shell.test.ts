@@ -15,7 +15,6 @@ const pages = existsSync(app)
 describe("static shells", () => {
   it("finds the built pages", () => {
     expect(pages, "run `pnpm build` first").toContain("index.html");
-    expect(pages).toContain("demo.html");
   });
 
   it("no page's HTML contains thought text from the seed", () => {

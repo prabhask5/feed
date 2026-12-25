@@ -151,9 +151,16 @@ Everything here is in `apps/web/lib/server`, and none of it is asked by a sheet 
 
 `packages/shared/src/seed/` makes invented journals from a seed and a last day: `small` (2 years), `demo` (10 years, about 12,000 thoughts, written to read like a real person's decade) and `large` (40 years, 200,000 thoughts) for speed. The words come from an invented corpus and templated variety. The invented life is lived in three homes in turn (Portland, Edinburgh, Kyoto) with trips elsewhere, so journals cross time zones and clock changes.
 
-**A journal is a pure function of its specification, and so is each day**: `generateDay(spec, date)` returns one day without building the rest. The demo (`lib/demo/store.ts`) is the real store on a database of its own that is thrown away; `workers/demo.worker.ts` fills it with the newest days first, so that today's paper is there at once, and the ten years behind it.
+**A journal is a pure function of its specification, and so is each day**: `generateDay(spec, date)` returns one day without building the rest.
 
-**Demo-only mode** (`FEED_DEMO_ONLY=true`) sends every page to the demo. It is what previews of pull requests run, so that one can never touch a real journal. The value is read through a computed key at run time, so the build can't inline it.
+**Demo mode** is the app itself, under `/demo`, with everything around it invented:
+
+- `lib/demo/door.ts` is the way in and out. `DEMO_SCRIPT` runs before anything else of the page: it marks the page (`data-demo`), sends every other address in the tab to the one under `/demo`, and puts the demo's server in the place of `fetch` for whatever is not a file of the app. So no mistake further on can reach the owner's server.
+- `lib/demo/world.ts` is the server, the network and the map. The API is answered on the page (`lib/demo/server.ts`); the thoughts are kept by `workers/demo.worker.ts`, where the app's own sync engine talks to `MemoryServer` (`@feed/local/memory`), the server in memory that the unit tests hold the engine to. The newest days are put on the device first, so that today's paper is there at once, and the ten years behind it.
+- What a device keeps for itself (`localStorage`) is kept in the tab: `kept()` in `lib/client/demo.ts`. Anything new that is kept there goes through it. The store has another name, and so has the channel its tabs talk on.
+- `components/demo/` is the slip and "Show me" (`scenes.ts`). A scene makes something happen to the world, and the app does what it does.
+
+**Demo-only mode** (`FEED_DEMO_ONLY=true`) sends every address to the same one of the demo. It is what previews of pull requests run, so that one can never touch a real journal. The value is read through a computed key at run time, so the build can't inline it.
 
 ## Configuration
 

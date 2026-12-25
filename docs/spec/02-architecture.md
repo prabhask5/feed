@@ -19,7 +19,7 @@ Owner's Supabase (Postgres + PostgREST + Realtime)
 
 ## One page
 
-Every address of the app is answered with the same page (`next.config.ts` rewrites them to `/`), which is the blank page to write on. The browser reads the address (`lib/edition/address.ts`) and puts the sheet it names on show. So a screen is never fetched from the server, a move from one to another is a movement and not a page load, and the server's log never holds a day or a thought's id. The demo is the same page at `/demo` on another store.
+Every address of the app is answered with the same page (`next.config.ts` rewrites them to `/`), which is the blank page to write on. The browser reads the address (`lib/edition/address.ts`) and puts the sheet it names on show. So a screen is never fetched from the server, a move from one to another is a movement and not a page load, and the server's log never holds a day or a thought's id. The demo is the same page under `/demo`, with an invented server around it (spec 18). Files are under `/demo` as well (`assetPrefix` and the rewrites in `next.config.ts`), so that a gate in front of the app need only leave out `/demo` and `/api`.
 
 ## Threads on the client
 
@@ -34,7 +34,7 @@ The main thread draws and listens, and nothing else. Whatever grows with the jou
 | `places.worker`  | The list of places, and the name of a spot (spec 10)                                         |
 | `ink.worker`     | Reads a drawing's strokes into paths (spec 09)                                               |
 | `archive.worker` | Export and import (spec 15)                                                                  |
-| `demo.worker`    | Invents the demo's journal                                                                   |
+| `demo.worker`    | Invents the demo's journal, and is its server                                                |
 
 They live in `apps/web/workers` and are bundled with esbuild outside Next by `apps/web/scripts/build-workers.mjs` into `public/workers/` (WebKit strips the URL fragment Turbopack's own worker loader needs).
 

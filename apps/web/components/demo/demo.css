@@ -1,0 +1,84 @@
+/* The demo's slip and its list (spec 18). The room for the slip is kept in edition.css. */
+.demo-slip {
+  position: absolute;
+  top: calc(var(--inset-top) + 6px);
+  left: 50%;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 6px 0 16px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.demo-slip p {
+  margin-right: 8px;
+}
+.press .demo-slip button {
+  height: 44px;
+  padding: 0 10px;
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: underline 1.5px;
+  text-underline-offset: 4px;
+}
+.press .demo-slip .show {
+  width: 88px;
+  text-align: center;
+}
+.press .demo-slip .out {
+  height: 32px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+.demo-list {
+  position: absolute;
+  inset: calc(var(--inset-top) + 58px) 12px max(12px, var(--inset-bottom));
+  z-index: 7;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 18px 20px 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  outline: none;
+}
+.press .demo-list h3 {
+  margin: 22px 0 4px;
+  font: 24px/28px var(--head);
+}
+.press .demo-list .key[aria-pressed="true"] {
+  background: var(--spot);
+  color: var(--on);
+}
+.press .demo-scene {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+}
+.press .demo-scene[aria-pressed="true"] {
+  color: var(--spot);
+}
+/* Setting up and signing in, over the app. */
+.demo-over {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+}

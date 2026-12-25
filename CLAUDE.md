@@ -61,7 +61,8 @@ How a change goes:
 
 1. Read the spec section for the behaviour you touch. Decide what the behaviour should be before writing code.
 2. Write the test first, in `tests/`. Then make it pass.
-3. Update `README.md` for what the owner can see, the spec for behaviour, and this file for what the next developer must know.
+3. A screen, movement or message that is not come by just by looking around gets a scene in "Show me" (`components/demo/scenes.ts`): the owner looks at the design in demo mode, and only there.
+4. Update `README.md` for what the owner can see, the spec for behaviour, and this file for what the next developer must know.
 
 Rules:
 
@@ -74,6 +75,7 @@ Rules:
 - **Nothing moves after it is painted**, unless the owner asked for it. Content that arrives later goes into room that was kept for it, or waits behind a slip. A placeholder that grows is a layout shift.
 - **Text that changes in place counts as moving**; give it a new element (`key`) instead.
 - **Under 120 ms, nothing shows.** What takes longer to read shows its own shape (`Stage.read`), and never a spinner.
+- **The demo touches nothing of the owner's.** What a page keeps on the device goes through `kept()`, what it asks a server for through `fetch`, and a file of the app is addressed under `/demo` (spec 18).
 - **Budgets are law.** `budgets.json` holds bundle sizes, time to cursor, frame times, search latency and memory at 200,000 thoughts (spec 17). Never raise a budget to pass; make the code fit or explain in the pull request why the budget was wrong, for the owner to approve.
 - **Migrations are immutable and idempotent.** Never edit a migration that has shipped; add a new numbered one written so it can re-run, then regenerate the bundle (`pnpm db:bundle`).
 - **TS ↔ SQL parity.** Anything computed in both places (day boundaries in the thought's own time zone, tags, the words of a text) shares fixtures, and parity tests hold them together.

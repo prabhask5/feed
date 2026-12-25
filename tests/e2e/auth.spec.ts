@@ -460,9 +460,9 @@ test("the policy and the other headers are on every answer", async ({ page, requ
   for (const path of [
     "/signin",
     "/api/v1/health",
-    "/fonts/gloock-400-normal.woff2",
-    "/icons/icon-192.png",
-    "/sw.js",
+    "/demo/fonts/gloock-400-normal.woff2",
+    "/demo/icons/icon-192.png",
+    "/demo/sw.js",
   ]) {
     const headers = (await request.get(path)).headers();
     expect(headers["referrer-policy"], path).toBe("no-referrer");

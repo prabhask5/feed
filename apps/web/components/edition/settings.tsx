@@ -4,6 +4,7 @@
 import { memo, useEffect, useState } from "react";
 import type { Device } from "@feed/shared/api";
 import { weekday } from "@feed/shared/edition/words";
+import { demoMode, isDemo } from "@/lib/client/demo";
 import { DEFAULT_AFTER_S, updateLock } from "@/lib/client/lock";
 import type { SettingsPage } from "@/lib/edition/address";
 import { Icon, Sheet, TextKey } from "./parts";
@@ -29,15 +30,12 @@ function devicesInWords(devices: Device[]): string {
 export const SettingsSheet = memo(function SettingsSheet({
   today,
   night,
-  demo,
   onNight,
   onClose,
   onPage,
 }: {
   today: string;
   night: boolean;
-  /** The demo has no server and nobody to sign out. */
-  demo: boolean;
   onNight: (night: boolean) => void;
   onClose: () => void;
   onPage: (page: SettingsPage) => void;
@@ -45,13 +43,12 @@ export const SettingsSheet = memo(function SettingsSheet({
   const [settings, change] = useSettings();
   const [devices, setDevices] = useState<Device[]>();
   useEffect(() => {
-    if (demo) return;
     let wanted = true;
     void readDevices().then((found) => found && wanted && setDevices(found));
     return () => {
       wanted = false;
     };
-  }, [demo]);
+  }, []);
   const after = settings?.lock_after_s;
   return (
     <Sheet name="settings" label="Settings" paper={weekday(today)}>
@@ -70,37 +67,31 @@ export const SettingsSheet = memo(function SettingsSheet({
       />
       <PlaceSwitch />
       <WeatherSwitch />
-      {!demo && (
-        <Switch
-          name="Lock"
-          about={`Asks for your passcode ${AFTER[after ?? DEFAULT_AFTER_S] ?? AFTER[DEFAULT_AFTER_S]}.`}
-          on={settings && after !== null}
-          onSwitch={(on) => {
-            const lock_after_s = on ? DEFAULT_AFTER_S : null;
-            updateLock({ after: lock_after_s });
-            void change({ lock_after_s });
-          }}
-        />
-      )}
-      {!demo && (
-        <>
-          <Row
-            name="Passcode"
-            about="Change it, and how soon it is asked for"
-            onPress={() => onPage("passcode")}
-          />
-          <Row
-            name="Devices"
-            about={devices ? devicesInWords(devices) : "Where you are signed in"}
-            onPress={() => onPage("devices")}
-          />
-          <Row
-            name="Write from anywhere"
-            about="Shortcut, Action button and API tokens"
-            onPress={() => onPage("write-from-anywhere")}
-          />
-        </>
-      )}
+      <Switch
+        name="Lock"
+        about={`Asks for your passcode ${AFTER[after ?? DEFAULT_AFTER_S] ?? AFTER[DEFAULT_AFTER_S]}.`}
+        on={settings && after !== null}
+        onSwitch={(on) => {
+          const lock_after_s = on ? DEFAULT_AFTER_S : null;
+          updateLock({ after: lock_after_s });
+          void change({ lock_after_s });
+        }}
+      />
+      <Row
+        name="Passcode"
+        about="Change it, and how soon it is asked for"
+        onPress={() => onPage("passcode")}
+      />
+      <Row
+        name="Devices"
+        about={devices ? devicesInWords(devices) : "Where you are signed in"}
+        onPress={() => onPage("devices")}
+      />
+      <Row
+        name="Write from anywhere"
+        about="Shortcut, Action button and API tokens"
+        onPress={() => onPage("write-from-anywhere")}
+      />
       <Row
         name="Bring in and take out"
         about="Export everything as plain files"
@@ -108,6 +99,18 @@ export const SettingsSheet = memo(function SettingsSheet({
       />
       <Row name="Thrown away" about="Kept for thirty days" onPress={() => onPage("thrown-away")} />
       <Row name="Places" about="Your own names for them" onPress={() => onPage("places")} />
+      {demoMode() !== "only" && (
+        <Switch
+          name="Demo mode"
+          about="Ten invented years, to show somebody. Yours stay out of it."
+          on={isDemo()}
+          onSwitch={(on) =>
+            void import("@/lib/demo/door").then(({ enterDemo, exitDemo }) =>
+              (on ? enterDemo : exitDemo)(),
+            )
+          }
+        />
+      )}
       <p className="note">
         Place names are from <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.
       </p>

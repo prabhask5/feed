@@ -20,7 +20,8 @@ import {
 import type { SetupState } from "@feed/shared/api";
 import { clock, moonName, number, weekday, where } from "@feed/shared/edition/words";
 import type { CountedYear } from "@/lib/client/back";
-import { isDemo, journal, kick, onReach, startSync } from "@/lib/client/journal";
+import { demoMode, isDemo, toSignIn } from "@/lib/client/demo";
+import { journal, kick, onReach, startSync } from "@/lib/client/journal";
 import { isLocked, readLock, stampSeen, updateLock } from "@/lib/client/lock";
 import { atRest } from "@/lib/client/rest";
 import { applyTheme, type Theme } from "@/lib/client/theme";
@@ -31,6 +32,7 @@ import { minds } from "@/lib/edition/keyboard";
 import { newEditions, wantsHomeScreen } from "@/lib/edition/new-edition";
 import type * as Reading from "@/lib/edition/read";
 import { minutesHere, todayHere } from "@/lib/edition/today";
+import type { DemoSlip } from "@/components/demo/demo-slip";
 import type * as SheetsOf from "./sheets";
 import { Slip, type SlipOf, UNDO_MS } from "./slip";
 import { WriteSheet } from "./write";
@@ -115,7 +117,8 @@ export function App() {
   const [night, setNight] = useState(false);
   const [wide, setWide] = useState(false);
   const [across, setAcross] = useState(3);
-  const [demo, setDemo] = useState(false);
+  /** The slip of the demo, in the demo. */
+  const [Demo, setDemo] = useState<typeof DemoSlip>();
 
   /** What an event has to know at once, and what the page does not show. */
   const now = useRef({
@@ -663,7 +666,7 @@ export function App() {
         text: `Sign in to send ${created.size > 1 ? `${number(created.size).toLowerCase()} thoughts` : created.size === 1 ? "one thought" : "what you changed"}`,
         action: {
           name: "Sign in",
-          run: () => location.assign(`/signin?next=${encodeURIComponent(location.pathname)}`),
+          run: () => toSignIn(location.pathname),
         },
       });
     else take("signed out");
@@ -986,8 +989,8 @@ export function App() {
     const draft = await store.draft();
     if (draft && words.current && !words.current.value) putBack(draft);
     if (handed) putBack(handed);
-    if (handed || location.pathname === "/new") {
-      history.replaceState(history.state, "", "/");
+    if (handed || location.pathname.endsWith("/new")) {
+      history.replaceState(history.state, "", addressOf({ view: "write" }));
       void keepDraft();
     }
     if (!it.started) {
@@ -1052,6 +1055,7 @@ export function App() {
 
   const start = useHands({
     begin,
+    go,
     tick,
     lock: () => void lock(),
     signal,
@@ -1155,7 +1159,6 @@ export function App() {
     const day = todayHere();
     now.current.today = day;
     setToday(day);
-    setDemo(isDemo());
     setNight(
       document.documentElement.dataset.theme === "night" ||
         (!document.documentElement.dataset.theme && dark()),
@@ -1178,29 +1181,26 @@ export function App() {
     };
 
     // The lock (spec 05): put on before anything here has read a thought.
-    const guard = !isDemo();
-    const isShut = guard && isLocked();
+    const isShut = isLocked();
     if (isShut) start.lock();
     else {
-      if (guard) stampSeen();
+      stampSeen();
       void start.begin(arrivedFrom());
     }
     const html = document.documentElement;
     listen(document, "visibilitychange", () => {
       const seen = document.visibilityState === "visible";
       if (!seen) start.keepDraft();
-      if (guard) {
-        if (!seen) {
-          // Out of sight, the cover goes on at once: it is what the app switcher shows.
-          if (!html.dataset.lock) stampSeen();
-          if (readLock()) html.dataset.cover = "";
-        } else {
-          if (!html.dataset.lock) {
-            if (isLocked()) start.lock();
-            else stampSeen();
-          }
-          delete html.dataset.cover;
+      if (!seen) {
+        // Out of sight, the cover goes on at once: it is what the app switcher shows.
+        if (!html.dataset.lock) stampSeen();
+        if (readLock()) html.dataset.cover = "";
+      } else {
+        if (!html.dataset.lock) {
+          if (isLocked()) start.lock();
+          else stampSeen();
         }
+        delete html.dataset.cover;
       }
       if (seen) start.tick();
     });
@@ -1208,20 +1208,20 @@ export function App() {
     // word was still seen a moment ago.
     const beat = setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      if (guard && !html.dataset.lock) stampSeen();
+      if (!html.dataset.lock) stampSeen();
       start.tick();
     }, 10_000);
     undo.push(() => clearInterval(beat));
     listen(window, "pagehide", () => {
       start.keepDraft();
-      if (guard && !html.dataset.lock) stampSeen();
+      if (!html.dataset.lock) stampSeen();
     });
     listen(window, "popstate", start.pop as (event: never) => void);
     listen(document, "keydown", start.key as (event: never) => void);
     listen(matchMedia("(prefers-color-scheme: dark)"), "change", start.dark);
     listen(window, "online", () => start.signal(false));
     listen(window, "offline", () => start.signal(true));
-    if (!navigator.onLine && guard) start.signal(true);
+    if (!navigator.onLine) start.signal(true);
     const sizes = new ResizeObserver(() => start.sized());
     sizes.observe(at);
     undo.push(() => sizes.disconnect());
@@ -1229,28 +1229,31 @@ export function App() {
     // What is not on the way to the cursor.
     undo.push(
       atRest(() => {
-        if (guard) {
-          undo.push(
-            startSync(),
-            onReach((reached) => start.signal(!reached)),
-          );
-          void start.whereabouts();
-          if (!isLocked()) void start.passcode();
-          undo.push(
-            newEditions((take) =>
-              start.give({
-                about: "new edition",
-                text: "A new edition is ready",
-                action: { name: "Open it", run: take },
-              }),
-            ),
-          );
-          if (wantsHomeScreen())
+        undo.push(
+          startSync(),
+          onReach((reached) => start.signal(!reached)),
+        );
+        void start.whereabouts();
+        if (!isLocked()) void start.passcode();
+        undo.push(
+          newEditions((take) =>
             start.give({
-              about: "home screen",
-              text: "To keep Feed as an app: Share, then Add to Home Screen.",
-            });
-        }
+              about: "new edition",
+              text: "A new edition is ready",
+              action: { name: "Open it", run: take },
+            }),
+          ),
+        );
+        if (isDemo()) {
+          if (demoMode() !== "bare")
+            void import("@/components/demo/demo-slip").then((found) =>
+              setDemo(() => found.DemoSlip),
+            );
+        } else if (wantsHomeScreen())
+          start.give({
+            about: "home screen",
+            text: "To keep Feed as an app: Share, then Add to Home Screen.",
+          });
         void rest();
         // So is how many thoughts each day has, which takes a moment when there are many days.
         void import("@/lib/client/back").then(({ countDays }) => countDays());
@@ -1349,7 +1352,6 @@ export function App() {
         <sheets.SettingsSheet
           today={date}
           night={night}
-          demo={demo}
           onNight={hands.night}
           onClose={hands.papers}
           onPage={hands.page}
@@ -1374,6 +1376,7 @@ export function App() {
           <Slip key={slip.about + slip.text} slip={slip} onGone={() => take(slip.about)} />
         )}
       </div>
+      {Demo && <Demo app={start} />}
       <div className="cover" aria-hidden="true">
         <p className={`name paper-${weekday(date)}`}>Feed</p>
       </div>

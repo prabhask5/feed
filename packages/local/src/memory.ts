@@ -1,7 +1,8 @@
 // A server in memory that keeps the rules of the real one (the migrations): each
 // operation applies once, every change takes the next seq, an edit keeps the version it
 // replaced. The SQL tests hold the real one to the same rules; this one lets the device's
-// side be tested without a database, and made to fail in the ways a network does.
+// side be tested without a database, and made to fail in the ways a network does. The demo's server
+// is this one too (spec 18).
 import { tagsOf } from "@feed/shared/tags";
 import { localDate } from "@feed/shared/time";
 import {
@@ -11,12 +12,13 @@ import {
   type Settings,
   type OpResult,
   type PullPage,
+  type Revision,
   type ThoughtRow,
   type Transport,
   TransportError,
-} from "@feed/local";
+} from "./types.ts";
 
-export class FakeServer {
+export class MemoryServer {
   seq = 0;
   thoughts = new Map<string, ThoughtRow>();
   sketches = new Map<string, { id: string; data?: string; aspect: string }>();
@@ -29,7 +31,7 @@ export class FakeServer {
       { id: `00000000-0000-4000-8000-00000000000${i}`, text, is_builtin: true, seq: 0 },
     ]),
   );
-  revisions: { id: string; revision: number; body: string }[] = [];
+  revisions: Revision[] = [];
   tombstones: { table: string; id: string; seq: number }[] = [];
   applied = new Set<string>();
   /** Every operation that arrived, replays included, in order. */
@@ -37,10 +39,14 @@ export class FakeServer {
   /** How many calls of each kind were made. */
   calls = { apply: 0, pull: 0, pullInitial: 0 };
 
+  /** What each answer waits for first: a server is never there at once. */
+  slowly: (() => Promise<void>) | undefined;
   offline = false;
   signedOut = false;
   /** The next answer to `apply` is lost on the way back: the server did the work. */
   loseNextAnswer = false;
+  /** The next thought that is sent is refused, for this reason. */
+  refuseNext: string | undefined;
   /** `apply` is not accepted at all when one of the operations has this id. */
   poison: string | null = null;
 
@@ -53,6 +59,11 @@ export class FakeServer {
   private applyOne(op: Op): void {
     if (op.kind === "thought.create") {
       const t = op.thought;
+      if (this.refuseNext) {
+        const why = this.refuseNext;
+        this.refuseNext = undefined;
+        throw new Refusal("54000", why);
+      }
       if (this.thoughts.has(t.id)) return;
       if (!Intl.supportedValuesOf("timeZone").includes(t.tz) && t.tz !== "UTC")
         throw new Refusal("22023", `Unknown time zone: ${t.tz}`);
@@ -132,7 +143,14 @@ export class FakeServer {
         next.written_at !== row.written_at ||
         (row.place_id !== null && next.place_id !== row.place_id) ||
         next.sketch_id !== row.sketch_id;
-      if (edited) this.revisions.push({ id: row.id, revision: row.revision, body: row.body });
+      if (edited)
+        this.revisions.push({
+          thought_id: row.id,
+          revision: row.revision,
+          body: row.body,
+          written_at: row.written_at,
+          replaced_at: new Date().toISOString(),
+        });
       this.stamp({
         ...next,
         local_date: localDate(Date.parse(next.written_at), next.tz),
@@ -161,7 +179,8 @@ export class FakeServer {
     this.tombstones.push({ table: "fd_thoughts", id, seq: ++this.seq });
   }
 
-  private check(): void {
+  private async check(): Promise<void> {
+    await this.slowly?.();
     if (this.offline) throw new TransportError("network", "offline");
     if (this.signedOut) throw new TransportError("auth", "signed out");
   }
@@ -170,7 +189,7 @@ export class FakeServer {
   transport(): Transport {
     return {
       apply: async (ops) => {
-        this.check();
+        await this.check();
         this.calls.apply++;
         if (ops.length > 100)
           throw new TransportError("refused", "At most 100 operations at a time");
@@ -204,7 +223,7 @@ export class FakeServer {
         return results;
       },
       pull: async (since, limit) => {
-        this.check();
+        await this.check();
         this.calls.pull++;
         const changed = [
           ...[...this.thoughts.values()]
@@ -248,7 +267,7 @@ export class FakeServer {
         return page;
       },
       pullInitial: async (before, limit) => {
-        this.check();
+        await this.check();
         this.calls.pullInitial++;
         const newest = [...this.thoughts.values()].sort((a, b) =>
           a.written_at === b.written_at

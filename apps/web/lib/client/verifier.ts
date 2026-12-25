@@ -5,7 +5,7 @@ const waiting = new Map<number, (answer: { verifier?: string; ok?: boolean }) =>
 
 function ask(message: Record<string, unknown>): Promise<{ verifier?: string; ok?: boolean }> {
   if (!worker) {
-    worker = new Worker("/workers/lock.js");
+    worker = new Worker("/demo/workers/lock.js");
     worker.addEventListener(
       "message",
       (event: MessageEvent<{ id: number; verifier?: string; ok?: boolean }>) => {

@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@feed/shared", "@feed/press", "@feed/db", "@feed/local", "@feed/ink"],
   poweredByHeader: false,
   reactStrictMode: true,
+  // Everything that is open to anybody is under one path: the demo, and the files that every page is
+  // made of. A gate in front of the app (Cloudflare Access and the like) leaves out `/demo` and `/api`.
+  assetPrefix: "/demo",
   devIndicators: false,
   // Agent context for this repository is the root CLAUDE.md; `next dev` must not write its own file.
   agentRules: false,
@@ -22,15 +25,24 @@ const nextConfig: NextConfig = {
       "/settings/:page?",
       "/new",
     ];
-    return places.flatMap((source) => [
-      { source, destination: "/" },
-      { source: `/demo${source}`, destination: "/demo" },
-    ]);
+    return [
+      ...["", "/demo"].flatMap((under) =>
+        places.map((source) => ({ source: under + source, destination: "/" })),
+      ),
+      ...["/demo", "/demo/setup", "/demo/signin"].map((source) => ({ source, destination: "/" })),
+      ...["/_next", "/workers", "/fonts", "/geo", "/icons", "/splash", "/design"].map((files) => ({
+        source: `/demo${files}/:path*`,
+        destination: `${files}/:path*`,
+      })),
+      { source: "/demo/sw.js", destination: "/sw.js" },
+    ];
   },
   // On every answer, files included. The Content-Security-Policy names the owner's Supabase,
   // which is only known when the server runs, so the proxy adds it (proxy.ts).
   async headers() {
     return [
+      // It keeps the whole app, and not only what is under its own address.
+      { source: "/demo/sw.js", headers: [{ key: "Service-Worker-Allowed", value: "/" }] },
       {
         source: "/:path*",
         headers: [

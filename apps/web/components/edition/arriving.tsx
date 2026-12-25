@@ -6,6 +6,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { pressLines, printLines } from "@feed/press";
+import { kept } from "@/lib/client/demo";
 import { whileLaid } from "@/lib/edition/laid";
 
 type What = "devices" | "tokens";
@@ -15,14 +16,14 @@ const known = new Map<What, unknown[]>();
 const KEY = "fd-lines";
 const counts = (): Partial<Record<What, number>> => {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Record<What, number>>;
+    return JSON.parse(kept().getItem(KEY) ?? "{}") as Partial<Record<What, number>>;
   } catch {
     return {};
   }
 };
 export function remember(what: What, lines: unknown[]): void {
   known.set(what, lines);
-  localStorage.setItem(KEY, JSON.stringify({ ...counts(), [what]: lines.length }));
+  kept().setItem(KEY, JSON.stringify({ ...counts(), [what]: lines.length }));
 }
 export const recall = <T,>(what: What) => known.get(what) as T[] | undefined;
 

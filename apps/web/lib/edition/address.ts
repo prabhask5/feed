@@ -1,6 +1,8 @@
 // Where one can be in The Edition, and the address of each (spec 23). Every address is served
 // the same page, which reads it on the device: the server is never told which day or story.
 
+import { base } from "@/lib/client/demo";
+
 /** The pages behind the settings. */
 const SETTINGS_PAGES = [
   "devices",
@@ -21,11 +23,6 @@ export type Place =
   | { view: "papers" }
   | { view: "back"; year?: number }
   | { view: "settings"; page?: SettingsPage };
-
-/** The demo is the same app on an invented year, under an address of its own. */
-const DEMO = "/demo";
-const base = (): string =>
-  location.pathname === DEMO || location.pathname.startsWith(`${DEMO}/`) ? DEMO : "";
 
 export function addressOf(place: Place): string {
   const path =

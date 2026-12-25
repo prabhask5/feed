@@ -7,6 +7,7 @@ import { follow, shake, stamp, Stage, wait } from "@feed/press";
 import type { ConnectResponse, MigrateResponse, Session, SetupState } from "@feed/shared/api";
 import { weekday } from "@feed/shared/edition/words";
 import { call, thisDevice } from "@/lib/client/api";
+import { base } from "@/lib/client/demo";
 import { stampSeen, writeLock } from "@/lib/client/lock";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
@@ -275,7 +276,7 @@ export function Setup() {
             data-go
             onClick={() => {
               leaveFrom("fresh");
-              location.replace("/");
+              location.replace(base() || "/");
             }}
           >
             Print the first edition

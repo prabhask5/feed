@@ -1,6 +1,8 @@
 // The service worker (spec 16): registered once the page is at rest. A new edition of the app
 // waits until the owner takes it, or until Feed is next opened; it never comes in by itself.
 
+import { isDemo } from "@/lib/client/demo";
+
 /**
  * Once the worker in charge has done what it does on taking over. A page that is loaded again while
  * it is still at that waits for it, and in WebKit now and then did not come back; so it is waited
@@ -35,7 +37,9 @@ export function newEditions(ready: (take: () => void) => void): () => void {
   const register = async () => {
     // With no network there is nothing to fetch the worker from; the next launch will.
     if (!navigator.onLine) return;
-    const registration = await navigator.serviceWorker.register("/sw.js");
+    const registration = await navigator.serviceWorker.register("/demo/sw.js", {
+      scope: isDemo() ? "/demo" : "/",
+    });
     const look = () => {
       const { waiting } = registration;
       // A worker that waits while another is in charge is the next edition.

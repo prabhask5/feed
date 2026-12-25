@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getConfig } from "@/lib/server/config";
-import { AUTH_COOKIE } from "@/lib/server/cookies";
+import { AUTH_COOKIE, DEMO_COOKIE } from "@/lib/server/cookies";
 import { demoOnly } from "@/lib/server/mode";
 
 /**
@@ -41,14 +41,17 @@ function route(req: NextRequest): NextResponse {
   };
 
   if (demoOnly()) {
-    if (demo || pathname === "/api/v1/health") return NextResponse.next();
+    if (pathname === "/api/v1/health") return NextResponse.next();
     if (pathname.startsWith("/api/")) {
       return NextResponse.json(
         { error: { code: "demo_only", message: "This instance serves only the demo." } },
         { status: 404 },
       );
     }
-    return to("/demo");
+    if (!demo) return to(pathname === "/" ? "/demo" : `/demo${pathname}`);
+    const res = NextResponse.next();
+    res.cookies.set(DEMO_COOKIE, "only", { sameSite: "lax", maxAge: 31_536_000 });
+    return res;
   }
   if (demo || pathname.startsWith("/api/")) return NextResponse.next();
 

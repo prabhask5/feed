@@ -19,9 +19,14 @@ It ends on the blank page, with the cursor on it. Setup is closed to everyone bu
 
 ## The demo
 
-- `/demo` is the real app on ten invented years, made in the browser from a seed (spec 19) and held in memory: nothing is stored or sent, no Supabase client is made, and the device is not asked where it is. What needs a server (the lock, devices, tokens) is not in its settings.
-- `FEED_DEMO_ONLY=true` turns a whole instance into the demo, for previews of pull requests on a public repository: every page leads to `/demo`, the health check reports `"mode": "demo"`, and every other API route answers 404 with the code `demo_only`.
-- `/design/press` is the pressroom: every movement by itself, with slow motion, and every paper, size, picture and empty page. It holds invented words only, and is on every instance.
+- **Demo mode is the whole app on invented things, under `/demo`.** It is switched on in Settings, or by opening `/demo`, and lasts in that tab until it is left or the tab is closed: every other address of the app leads to the same one under `/demo`. Feed opened anew is always the journal, so that a thought is never printed into the demo by mistake.
+- A **slip at the head of the page** says that this is the demo and leads out of it. Left, the owner is in their journal, and is asked for the passcode first if the lock is on: whoever it was shown to has the device in their hand.
+- **"Show me"** on that slip lists what nobody comes by just by looking around, and shows it at once: setting up and each way it goes wrong, signing in, the first time on a device, every state of the lock, no signal, a server that is slow, away or refuses, what comes from another device, each slip, each page with nothing on it, and so on; the last one again; and all of it in slow motion. A screen, a movement or a message that cannot be come by in the demo is added to that list, in the same pull request.
+- Everything in it is the real thing: the same pages and the same sync, with an invented server, network and map around them in the browser. Nothing is sent, and **nothing of the owner's is read or changed**, on their device or on their server: the page cannot ask the API for anything, and what the device keeps for the demo is kept in the tab.
+- **`/demo` and `/api` are all that has to be open.** Every file a page is made of is under `/demo` too, and so is what the service worker fetches. So a gate in front of the app (Cloudflare Access and the like) can leave out those two paths and close everything else: the demo works for anybody, a program with a token or a phone with a session reaches the API, and an app on a Home Screen goes on getting new editions when the gate's own session has run out.
+- On a Home Screen the demo is an app of its own, _Feed demo_, beside the journal's.
+- `FEED_DEMO_ONLY=true` turns a whole instance into the demo, for previews of pull requests on a public repository: every address leads to the same one under `/demo`, there is no way out, the health check reports `"mode": "demo"`, and every other API route answers 404 with the code `demo_only`.
+- `/demo/design/press` is the pressroom: every movement by itself, with slow motion, and every paper, size, picture and empty page. It holds invented words only, and is on every instance.
 
 ## Supabase
 
@@ -37,4 +42,6 @@ Supabase cloud or self-hosted. Every object is prefixed `fd_` and guarded by row
 - [x] The image builds for both architectures, does not run as root, passes its health check, and keeps `/data` over a restart. (`tests/image.toml`)
 - [x] A new server is taken from nothing to a page to write on; a wrong value says which it is; the configuration is encrypted; setup closes. (`tests/e2e/setup.spec.ts`)
 - [x] `FEED_DEMO_ONLY=true`: no setup, no Supabase, the demo. (`tests/e2e/demo-only.spec.ts`; `tests/image.toml`)
+- [x] In demo mode nothing is asked for outside `/demo`, and nothing of the owner's is shown, taken out or changed; a lock that is on asks when it is left; everything in "Show me" plays. (`tests/e2e/demo.spec.ts`)
+- [x] With everything but `/demo` and `/api` shut, the app opens, syncs and keeps itself for offline. (`tests/e2e/demo.spec.ts`)
 - [x] The health check's states. (`tests/unit/health.test.ts`; `tests/e2e/health.spec.ts`)

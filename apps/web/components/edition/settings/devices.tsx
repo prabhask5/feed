@@ -52,7 +52,6 @@ export function Devices() {
       }
     }
     await signOutDevice();
-    location.replace("/signin");
   };
   return (
     <>

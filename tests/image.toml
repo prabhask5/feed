@@ -39,4 +39,4 @@ name = "demo-only mode sends setup to the demo"
 env = { FEED_DEMO_ONLY = "true" }
 path = "/setup"
 status = 307
-header-matches = { Location = "/demo" }
+header-matches = { Location = "/demo/setup" }

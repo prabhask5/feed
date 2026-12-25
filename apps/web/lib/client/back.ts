@@ -10,7 +10,7 @@ const waiting = new Map<number, (answer: CountAnswer) => void>();
 
 async function ask(what: { year: number; today: string } | { days: true }): Promise<CountAnswer> {
   if (!worker) {
-    worker = new Worker("/workers/back.js");
+    worker = new Worker("/demo/workers/back.js");
     worker.addEventListener("message", (event: MessageEvent<CountAnswer>) => {
       waiting.get(event.data.id)?.(event.data);
       waiting.delete(event.data.id);
