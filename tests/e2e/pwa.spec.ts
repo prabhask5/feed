@@ -38,6 +38,8 @@ test("nothing written or pressed is under an iPhone's insets", async ({ page }) 
   });
   for (const path of ["/demo", "/demo/paper", "/demo/papers", "/demo/back", "/demo/settings"]) {
     await page.goto(path);
+    // It comes in from above, a moment after the page.
+    await expect(page.locator(".demo-slip")).toBeVisible();
     await still(page);
     const found = await page.evaluate(() => {
       const shown = (element: Element) =>

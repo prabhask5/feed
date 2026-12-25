@@ -2,7 +2,7 @@
 
 // The slip at the head of the page in demo mode (spec 18): it says that this is the demo, leads out
 // of it, and has a list of everything that is not come by just by looking around.
-import { type ComponentType, useEffect, useRef, useState } from "react";
+import { type ComponentType, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { move, moveAway, setPace } from "@feed/press";
 import { demoMode, TO_SIGN_IN } from "@/lib/client/demo";
@@ -86,8 +86,8 @@ export function DemoSlip({ app }: { app: AppHands }) {
     }
   };
 
-  useEffect(() => {
-    makeWorld();
+  // Before it is painted, or it would be seen in its place for a frame first.
+  useLayoutEffect(() => {
     if (slip.current)
       void move(
         slip.current,
@@ -95,6 +95,9 @@ export function DemoSlip({ app }: { app: AppHands }) {
         340,
         "cover",
       );
+  }, []);
+  useEffect(() => {
+    makeWorld();
     if (sessionStorage.getItem(PACE)) {
       setPace(SLOWLY);
       setSlow(true);
