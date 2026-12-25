@@ -6,6 +6,7 @@ import { base } from "@/lib/client/demo";
 /** The pages behind the settings. */
 const SETTINGS_PAGES = [
   "devices",
+  "connection",
   "write-from-anywhere",
   "bring-in-and-take-out",
   "thrown-away",

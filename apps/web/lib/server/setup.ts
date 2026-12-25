@@ -98,7 +98,7 @@ function roleOf(key: string): string | null {
 }
 
 /** Checks a Supabase connection the way the wizard reports it: one plain result per check. */
-async function probeSupabase(input: {
+export async function probeSupabase(input: {
   url: string;
   anonKey: string;
   serviceRoleKey: string;
@@ -286,7 +286,7 @@ function serviceHeaders(key: string): Record<string, string> {
 }
 
 /** Runs SQL through the pg-meta endpoint that a self-hosted Supabase offers the service role. */
-async function pgMetaQuery(sql: string): Promise<unknown> {
+export async function pgMetaQuery(sql: string): Promise<unknown> {
   const c = requireSupabase();
   const res = await fetch(`${c.supabaseUrl}/pg/query`, {
     method: "POST",
@@ -332,7 +332,7 @@ export async function runSql(sql: string): Promise<unknown[] | null> {
 }
 
 /** The applied schema version, read through PostgREST with the service role. Null when the table is missing. */
-async function readSchemaVersion(): Promise<number | null> {
+export async function readSchemaVersion(): Promise<number | null> {
   const c = requireSupabase();
   const res = await fetch(
     `${c.supabaseUrl}/rest/v1/fd_schema_version?select=version&order=version.desc&limit=1`,

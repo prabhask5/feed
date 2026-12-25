@@ -78,6 +78,8 @@ Every route, under `/api/v1`. "Owner" routes need `Authorization: Bearer` with a
 | `POST /auth/signout`            | Ends the session whose access token is sent (or, in a browser, the cookie's) |
 | `POST /auth/signout-everywhere` | Ends every session on every device. Session                                  |
 | `POST /auth/passcode/change`    | `{ current, next }`. Session                                                 |
+| `GET /connection`               | How the server's connection to Supabase is, and its tables. No keys          |
+| `POST /connection/test`         | Checks it again, one thing at a time. Changes nothing                        |
 | `GET /devices`                  | The signed-in devices                                                        |
 | `DELETE /devices/:id`           | Signs one out                                                                |
 | `GET /tokens`                   | The API tokens. Session                                                      |

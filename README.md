@@ -19,6 +19,7 @@ To see it move, run it and open `/demo`: the real app on ten invented years, wit
 - **The back page.** Your year as a crossword, a white square for each day you wrote, and three clues about you. No scores and no streaks.
 - **No signal needed.** Every device holds all of it. What you write without signal is sent when there is some, once.
 - **Where, and under what sky**, if you switch them on. The nearest town is worked out on your device; a place can have your own name for it.
+- **See how it is connected.** A page in Settings shows every request to your Supabase as it goes, how long it takes and what went wrong, and tests the connection for you.
 - **From anywhere.** "Hey Siri, feed thought", the Action button, a link with words in it, or any program, through [an API](docs/api.md) that does everything the app does.
 - **In and out.** Everything as one zip of plain files; Markdown, text, CSV and Day One brought in.
 - **Private.** One owner, one passcode. No analytics, no language model, and nobody else is asked anything unless you switch it on: [`docs/privacy.md`](docs/privacy.md).

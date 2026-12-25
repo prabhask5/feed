@@ -10,7 +10,7 @@ const DEMO_STORE = "feed-demo";
 export const storeName = (): string | undefined => (isDemo() ? DEMO_STORE : undefined);
 
 /** Where the pages and the worker that syncs say things to each other: the demo's to nobody else. */
-const TABS = () => (isDemo() ? `${DEMO_STORE}-sync` : "feed-sync");
+export const tabsName = () => (isDemo() ? `${DEMO_STORE}-sync` : "feed-sync");
 
 let opened: Promise<Store> | undefined;
 let tabs: BroadcastChannel | undefined;
@@ -23,7 +23,7 @@ export function journal(): Promise<Store> {
 
 /** Whether the server could be reached the last time something was asked of it. */
 export function onReach(listener: (reached: boolean) => void): () => void {
-  const hear = new BroadcastChannel(TABS());
+  const hear = new BroadcastChannel(tabsName());
   hear.addEventListener("message", (event: MessageEvent<{ kind: string; reached?: boolean }>) => {
     if (event.data.kind === "reach") listener(event.data.reached === true);
   });
@@ -37,7 +37,7 @@ export function kick(kind: "wrote" | "visible" | "hidden" | "online" | "offline"
 
 /** Starts this tab's sync worker. Once the page has loaded: it is never on the way to the cursor. */
 export function startSync(): () => void {
-  tabs = new BroadcastChannel(TABS());
+  tabs = new BroadcastChannel(tabsName());
   // The demo's has a worker already, with its server in it.
   if (isDemo()) return (kick("online"), () => tabs?.close());
   // A worker is not always told whether there is a network when it starts; the page says so.
