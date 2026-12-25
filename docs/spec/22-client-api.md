@@ -27,7 +27,12 @@ A client that works with no network keeps its own copy and an outbox, as the app
 
 - `POST /sync/push` with `{ ops: [...] }`: up to a hundred of the operations of spec 06 (the database's own limit for one call), each with its `op_id`. Answered one for one: `applied`, `replayed`, or `refused` with why. Sending a batch again changes nothing.
 - `GET /sync/pull?since=<seq>&limit=`: every row of every kind that changed after `seq`, in order, with the next `seq` and whether there is more. With no `since`, the first sync: thoughts from the newest back, a page at a time, by the cursor the answer gives.
-- Live changes are the instance's Supabase Realtime, with the `supabase_url` and `anon_key` of `/instance` and the session's access token, as the app listens. A client that does not listen pulls.
+- `GET /live`: real time, with nothing but Feed's own address and any token it takes. It stays open and says that there is something to pull, and up to which `seq`: `ready` at once, `change` each time after that. Never what changed: there is one way in for data. From `ready` on nothing is missed.
+  - However many listen, the server listens to Supabase once, from the first until half a minute after the last. What Realtime says is a hint: the newest `seq` is looked at then, and every three seconds besides, which finds what it dropped and what it does not carry (places, settings).
+  - Changes within 50 ms are told together, and nothing is told when nothing changed.
+  - A comment every 20 seconds keeps the connection from being cut by a proxy, and it must not be packed on the way (`no-transform`), or it would be held back.
+  - It ends within a minute when its token is stopped, and at once when the server stops. Twenty may listen.
+- A client that has a session can listen to the instance's Supabase Realtime itself, with the `supabase_url` and `anon_key` of `/instance`, as the app does. One that does not listen pulls.
 
 A client that never works offline needs neither: the resources below are enough.
 
@@ -61,6 +66,7 @@ As spec 15: `/api/v1`; JSON; a failure is `{ error: { code, message, retry_after
 - [x] Parity: each row of the table below is done with nothing but the API, with no session cookie and no Supabase client (`tests/e2e/client.spec.ts`, `client-resources.spec.ts`, `client-reading.spec.ts`; the archive, tokens and devices in `api.spec.ts` and `auth.spec.ts`).
 - [x] Search, a day's paper and the back page through the API answer exactly as the app's own code does on the same journal (`tests/e2e/client-reading.spec.ts`: an invented journal, pulled through the API and worked out by the shared code).
 - [x] Every route is in the OpenAPI document, with its query, request and answer; `docs/api.md` lists them all (`tests/unit/api.test.ts`).
+- [x] A client with an API token alone hears of what another writes in well under a second, and pulls it; what Realtime does not carry is heard of too; a stopped token ends the stream (`tests/e2e/live.spec.ts`; the one ear, bursts, losses and leaving in `tests/unit/live.test.ts`).
 - [x] Cross-origin: a call with a bearer token from another origin is answered; a cookie from another origin is not used (`tests/e2e/client.spec.ts`).
 
 ## Parity, feature by feature
@@ -79,6 +85,6 @@ As spec 15: `/api/v1`; JSON; a failure is `{ error: { code, message, retry_after
 | Rename a place, forget where it is                                 | `PATCH /places/:id`, `DELETE /places/:id/location`                                     |
 | Take out, bring in                                                 | `/export`, `/import`                                                                   |
 | The passcode, devices, signing out here and everywhere, tokens     | `/auth/*`, `/devices`, `/tokens`                                                       |
-| With no signal, and in step again                                  | `/sync/push`, `/sync/pull`                                                             |
+| With no signal, and in step again                                  | `/sync/push`, `/sync/pull`, `/live`                                                    |
 | How the connection to Supabase is, and testing it                  | `GET /connection`, `POST /connection/test`                                             |
 | Set up a new server                                                | `/instance`, `/setup/*`                                                                |

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import type { Access } from "@feed/local/supabase";
 import type { ApiToken, Device, PasscodeRequest } from "@feed/shared/api";
 import { type AuthError, isAuthSessionMissingError } from "@supabase/supabase-js";
 import type { NextRequest, NextResponse } from "next/server";
@@ -516,6 +517,17 @@ async function serverSession(config: ReadyConfig): Promise<Held> {
   });
   serverQueue = run.catch(() => null);
   return run;
+}
+
+/** That session, for what the server listens to and looks at by itself. */
+export async function serverAccess(): Promise<Access> {
+  const config = requireConfig();
+  const { accessToken: token, expiresAt } = await serverSession(config);
+  return { url: config.supabaseUrl, anonKey: config.supabaseAnonKey, token, expiresAt };
+}
+export async function serverClient(): Promise<Db> {
+  const config = requireConfig();
+  return tokenClient((await serverSession(config)).accessToken, config);
 }
 
 // ── who is calling ─────────────────────────────────────────────────────────

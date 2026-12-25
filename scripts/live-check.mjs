@@ -127,6 +127,45 @@ if (!token) {
   process.exit(wrong ? 1 : 0);
 }
 
+/** Listens to `/live`. Gives a way to wait for the next word of it, and one to hang up. */
+async function listen() {
+  const hangUp = new AbortController();
+  const answer = await fetch(`${at}/api/v1/live`, {
+    headers: { Authorization: `Bearer ${token}`, "User-Agent": "feed-live-check" },
+    signal: hangUp.signal,
+  }).catch(() => null);
+  const heard = [];
+  let wake = () => {};
+  if (answer?.ok)
+    void (async () => {
+      let text = "";
+      for await (const piece of answer.body.pipeThrough(new TextDecoderStream())) {
+        text += piece;
+        for (let end; (end = text.indexOf("\n\n")) >= 0; text = text.slice(end + 2)) {
+          const [, name, data] = /^event: (\w+)\ndata: (.+)$/.exec(text.slice(0, end)) ?? [];
+          if (name) heard.push({ name, ...JSON.parse(data) });
+          wake();
+        }
+      }
+    })().catch(() => {});
+  return {
+    status: answer?.status ?? 0,
+    hangUp: () => hangUp.abort(),
+    /** Waits for a word that comes to this, and gives it. */
+    async next(is, ms = 10_000) {
+      const until = Date.now() + ms;
+      for (;;) {
+        const found = heard.find(is);
+        if (found || Date.now() > until) return found;
+        await new Promise((done) => {
+          wake = done;
+          setTimeout(done, Math.max(1, until - Date.now()));
+        });
+      }
+    },
+  };
+}
+
 const mine = [];
 try {
   step("A token");
@@ -203,6 +242,18 @@ try {
     "what is sent twice is done once",
   );
 
+  step("In real time");
+  const live = await listen();
+  const ready = await live.next((each) => each.name === "ready");
+  if (say(live.status === 200 && ready !== undefined, "a client can listen")) {
+    const from = performance.now();
+    const told = live.next((each) => each.name === "change" && each.seq > ready.seq);
+    await v1("POST", "/thoughts", { body: thought("10", `Heard of elsewhere, ${word}.`) });
+    const [change, ms] = [await told, Math.round(performance.now() - from)];
+    say(change !== undefined, `it hears of what is written, ${ms} ms after it was sent`);
+  }
+  live.hangUp();
+
   step("Bringing in");
   const row = {
     id: offline.id,
@@ -220,9 +271,9 @@ try {
 
   step("Throwing away");
   await v1("DELETE", `/thoughts/${first.id}`);
-  say((await find(word)).data?.total === 2, "it is off its page");
+  say((await find(word)).data?.total === 3, "it is off its page");
   await v1("POST", `/thoughts/${first.id}/restore`);
-  say((await find(word)).data?.total === 3, "and is had back");
+  say((await find(word)).data?.total === 4, "and is had back");
 } catch (error) {
   say(false, `it went no further: ${error instanceof Error ? error.message : "unknown"}`);
 } finally {

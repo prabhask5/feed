@@ -83,7 +83,7 @@ export function Anywhere() {
             <button
               type="button"
               className="small-key"
-              aria-label={`Stop: ${token.name}`}
+              aria-label={`Stop it: ${token.name}`}
               onClick={() => void revoke(token.id)}
             >
               Stop it
