@@ -42,6 +42,7 @@ On an iPhone, open it in Safari and choose Share, then Add to Home Screen.
 - [`docs/configuration.md`](docs/configuration.md): every optional setting
 - [`docs/privacy.md`](docs/privacy.md): what is sent, and to whom
 - [`docs/import-export.md`](docs/import-export.md): the export's files, and what can be brought in
+- [`docs/iphone-app.md`](docs/iphone-app.md): what a native app needs, from an address and a token
 - [`docs/api.md`](docs/api.md) and [`docs/shortcut.md`](docs/shortcut.md): the API, and the iOS Shortcut
 - [`docs/spec/`](docs/spec/README.md): how it is meant to behave, in full
 

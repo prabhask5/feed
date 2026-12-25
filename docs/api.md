@@ -135,6 +135,7 @@ These answer what the app itself works out, by the same code.
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /sync/push` | `{ ops }`: up to 100 operations, the ones the app itself sends, each with its `op_id`. Answers one result for each: `applied`, `replayed` (it had been sent before, and nothing was done twice) or `refused` with why                          |
 | `GET /sync/pull`  | With `since`, every row that changed after that `seq`, with the new `seq` and `more`. Without, the first sync: thoughts from the newest back, `limit` at a time, with `next` to send as `before_written_at` and `before_id` for the page after |
+| `GET /live`       | Stays open and says when there is something to pull, as it happens: server-sent events, `ready` and `change`, each with the newest `seq`. How to use it: [What an iPhone app needs](iphone-app.md)                                             |
 
 A thought in an answer has `id`, `body`, `written_at`, `tz`, `local_date` (its day where it was written), `lat`, `lng`, `accuracy_m`, `place_id`, `weather`, `sketch_id`, `reply_to`, `prompt_id`, `edit_conflict`, `pinned`, `source`, `revision`, `tags`, `created_at`, `updated_at` and `deleted_at`. Answers may gain fields; ignore what you do not know.
 

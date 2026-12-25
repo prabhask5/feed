@@ -508,6 +508,8 @@ export interface Route {
   query?: z.ZodObject;
   /** Left out when the answer is not JSON. */
   response?: z.ZodType;
+  /** It answers with a stream of events, each with this as its data. */
+  events?: z.ZodType;
   status?: 200 | 201;
 }
 
@@ -543,6 +545,14 @@ export const ROUTES: readonly Route[] = [
     auth: "owner",
     query: pullQuerySchema,
     response: pullResponseSchema,
+  },
+  {
+    method: "GET",
+    path: "/live",
+    summary:
+      "Stays open, and says when there is something to pull: `ready` at once, then `change`, each with the newest seq.",
+    auth: "owner",
+    events: z.object({ seq: z.number().int() }),
   },
   {
     method: "GET",
@@ -883,7 +893,14 @@ export function openApiDocument(version: string): Record<string, unknown> {
       responses: {
         [route.status ?? 200]: route.response
           ? { description: "Done.", content: json(route.response) }
-          : { description: "Done." },
+          : route.events
+            ? {
+                description: "Server-sent events, until either side ends it.",
+                content: {
+                  "text/event-stream": { schema: z.toJSONSchema(route.events, { io: "input" }) },
+                },
+              }
+            : { description: "Done." },
         default: failure,
       },
     };
