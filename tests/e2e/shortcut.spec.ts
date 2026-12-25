@@ -78,7 +78,7 @@ test("a token made in Settings lets the Shortcut write a thought, which reaches 
   // The token has been used; stopped, it is refused at once.
   await toSettings(page, "Write from anywhere");
   await expect(listed).toContainText(["used today"]);
-  await own.getByRole("button", { name: "Stop: my Shortcut" }).click();
+  await own.getByRole("button", { name: "Stop it: my Shortcut" }).click();
   await expect(listed).toHaveCount(0);
   const refused = await shortcut.post("/api/v1/thoughts", { data: { body: "After.", tz: "UTC" } });
   expect(refused.status()).toBe(401);

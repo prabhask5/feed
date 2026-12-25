@@ -31,6 +31,7 @@ test.beforeEach(async () => {
   tokenId = answer.id;
   token = { Authorization: `Bearer ${answer.token}` };
 });
+test.afterEach(() => db.query("delete from fd_api_tokens where name = 'A phone'"));
 test.afterAll(async () => {
   await db.end();
   await client.dispose();
