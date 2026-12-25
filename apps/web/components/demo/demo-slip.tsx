@@ -17,6 +17,7 @@ import {
   clear,
   begun,
   covered,
+  isLeaving,
   type Hands,
   openFor,
   OPENS,
@@ -57,7 +58,7 @@ export function DemoSlip({ app }: { app: AppHands }) {
     if (OPENS.has(scene)) return void scene({} as Hands);
     // What the last one left behind that cannot be put right from here goes with the page.
     const beneath = !ALONE.has(group) && (over !== undefined || opened() !== "years");
-    if (!isAnew && (covered() || beneath || ANEW.has(name))) return openFor(name);
+    if (isLeaving() || (!isAnew && (covered() || beneath || ANEW.has(name)))) return openFor(name);
     const still = () => {
       if (mine !== turn.current) throw new Error("Another scene was chosen.");
     };
@@ -150,7 +151,8 @@ export function DemoSlip({ app }: { app: AppHands }) {
     );
   };
   const choose = async (name: string) => {
-    await close();
+    // (The scene does not wait for the list to go: the last one chosen is the one that plays.)
+    void close();
     await play(name);
   };
 
