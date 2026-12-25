@@ -4,7 +4,7 @@ Feed takes a thought from any program that can make a web request. On an iPhone 
 
 ## 1. Make a token
 
-In Feed, open **Settings**, then **Write from anywhere**. Under **Tokens**, give one a name ("My Shortcut") and press **Make a token**. It begins `fd_` and is shown once: copy it. **Stop it**, there, ends it at once, and the Shortcut with it. The page has the steps below too, with your own address already in them.
+In Feed, open **Settings**, then **Write from anywhere**. Under **Tokens**, say what the new one is for ("My Shortcut") and press **Make a token**. It begins `fd_` and is shown once: copy it. **Stop it**, there, ends it at once, and the Shortcut with it. The page has the steps below too, with your own address already in them.
 
 ## 2. Make the Shortcut
 

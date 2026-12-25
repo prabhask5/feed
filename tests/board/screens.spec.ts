@@ -1,10 +1,13 @@
 // Every screen the board shows, in the app and in the design, by day and by night.
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type pg from "pg";
+import { fromRoot } from "../support/paths.ts";
 import { LAYERS_URL } from "../layers.config.ts";
 import { insert, papers, slip, still } from "../support/app.ts";
 import {
   apart,
+  DEVICES,
   NOW,
   expect,
   type Pair,
@@ -13,6 +16,8 @@ import {
   strip,
   test,
   TODAY,
+  TOKENS,
+  where,
 } from "./support/pair.ts";
 
 interface Screen {
@@ -27,12 +32,45 @@ interface Screen {
   above?: number;
 }
 const of = (page: Page, view: string) => page.locator(`.stage > [data-view="${view}"]`);
+/** The story after the lead: wherever on the page there was room for it. */
+const overheard = (page: Page) => of(page, "paper").locator(".item", { hasText: "Overheard" });
 const MORE: Sample[] = [
   "Someone is practising the trumpet and getting better.",
   "Every kitchen has one drawer that gave up.",
   "The bus driver waved at the other bus driver.",
   "Salt is just very small ice that never melts.",
 ].map((words, i) => [TODAY, 9 + i, 14, "Out", "clear", words]);
+
+/** So many thoughts today, as the prototype invents them. */
+const FULL = readFileSync(fromRoot("tests/board/approved/motion.js"), "utf8");
+const LINES = [...(FULL.match(/const FILL = \[(.*)\];/)?.[1] ?? "").matchAll(/'([^']+)'/g)].map(
+  (found) => found[1] as string,
+);
+const filled = (count: number): Sample[] => [
+  ...SAMPLES.filter((each) => each[0] !== TODAY),
+  ...Array.from({ length: count }, (_, i): Sample => [
+    TODAY,
+    9 + Math.floor(i * 0.45),
+    (i * 17) % 60,
+    ["Home", "Out", "Train", "Work"][i % 4] as string,
+    "clear",
+    LINES[i % LINES.length] as string,
+  ]),
+];
+/** What only the server knows, as the prototype invents it. */
+const knows = async ({ app }: Pair) => {
+  await app.route("**/api/v1/devices", (route) => route.fulfill({ json: { devices: DEVICES } }));
+  await app.route("**/api/v1/tokens", (route) => route.fulfill({ json: { tokens: TOKENS } }));
+};
+const behind =
+  (page: string): Screen["ready"] =>
+  async (pair) => {
+    await knows(pair);
+    await pair.app.goto(`/settings/${page}`);
+    await expect(of(pair.app, "page")).toBeVisible();
+    await expect(pair.app.locator('[aria-busy="true"]')).toHaveCount(0);
+    await expect(pair.app.getByText("cannot be reached just now")).toHaveCount(0);
+  };
 
 const SCREENS: Record<string, Screen> = {
   "the blank page": { hash: "s-write" },
@@ -45,6 +83,10 @@ const SCREENS: Record<string, Screen> = {
   },
   "today’s paper": { hash: "s-paper", at: "/paper" },
   "a paper with a lot in it": { hash: "s-many", at: "/paper", samples: [...SAMPLES, ...MORE] },
+  "a paper with three thoughts": { hash: "s-p3", at: "/paper", samples: filled(3) },
+  "a paper with seven": { hash: "s-p7", at: "/paper", samples: filled(7) },
+  "a paper with fourteen": { hash: "s-p14", at: "/paper", samples: filled(14) },
+  "a paper with thirty": { hash: "s-p30", at: "/paper", samples: filled(30) },
   "a paper with one thought": {
     hash: "s-one",
     at: "/paper",
@@ -91,16 +133,21 @@ const SCREENS: Record<string, Screen> = {
     hash: "s-story",
     at: "/paper",
     ready: async ({ app }) => {
-      await of(app, "paper").locator(".item").first().click();
+      await overheard(app).click();
       await expect(of(app, "story")).toBeVisible();
     },
   },
   // (The rows after the switches say how this journal is: how many devices, and two pages more.)
   "the settings": { hash: "s-settings", at: "/settings", above: 470 },
+  "the devices": { hash: "s-devices", ready: behind("devices") },
+  // (Under what the prototype has, the app says how to use a token.)
+  "the tokens": { hash: "s-tokens", ready: behind("write-from-anywhere"), above: 540 },
+  "the passcode's page": { hash: "s-passcode", ready: behind("passcode") },
+  "a new passcode": { hash: "s-pad", ready: behind("new-passcode") },
   "the lock": {
     hash: "s-lock",
     ready: async ({ app }) => {
-      // Locked at once, on a device that has a passkey.
+      // Locked at once.
       await app.addInitScript(
         (lock) => {
           localStorage.setItem("fd-lock", JSON.stringify(lock));
@@ -114,8 +161,6 @@ const SCREENS: Record<string, Screen> = {
           stale: false,
           fails: 0,
           until: 0,
-          passkey: "invented",
-          asked: true,
         },
       );
       await app.reload();
@@ -145,7 +190,11 @@ const SCREENS: Record<string, Screen> = {
 };
 
 /** Takes both as they are now, keeps them side by side, and says how far apart they are. */
-async function compare(pair: Pair, file: string, above?: number): Promise<number> {
+async function compare(
+  pair: Pair,
+  file: string,
+  above?: number,
+): Promise<{ other: number; at: string }> {
   await still(pair.app);
   await pair.app.waitForTimeout(250);
   // The cat's tail is where it begins, in both.
@@ -162,7 +211,7 @@ async function compare(pair: Pair, file: string, above?: number): Promise<number
   const shot = (page: Page) => page.screenshot({ animations: "allow", clip });
   const pictures: [Buffer, Buffer] = [await shot(pair.app), await shot(pair.board)];
   await strip([pictures], file);
-  return apart(...pictures);
+  return { other: await apart(...pictures), at: await where(...pictures) };
 }
 
 for (const [name, screen] of Object.entries(SCREENS))
@@ -170,10 +219,8 @@ for (const [name, screen] of Object.entries(SCREENS))
     test(`${name}${night ? ", at night" : ""}`, async ({ pairs, journal }, info) => {
       const pair = await pairs.open({ ...screen, night });
       await screen.ready?.(pair, journal);
-      expect(
-        await compare(pair, info.outputPath("pair.png"), screen.above),
-        "hundredths of the picture",
-      ).toBeLessThan(0.5);
+      const { other, at } = await compare(pair, info.outputPath("pair.png"), screen.above);
+      expect(other, `hundredths of the picture, ${at}`).toBeLessThan(0.5);
     });
 
 for (const night of [false, true])
@@ -191,11 +238,7 @@ for (const night of [false, true])
       await pair.app.goto(`/paper/${day}`);
       await expect(of(pair.app, "paper")).toContainText(String(Number(day.slice(8))));
       await pair.board.evaluate(`drawPaper("${day}"); ink("paper")`);
-      expect
-        .soft(
-          await compare(pair, info.outputPath(`${day}.png`)),
-          `hundredths of the picture, ${day}`,
-        )
-        .toBeLessThan(0.5);
+      const { other, at } = await compare(pair, info.outputPath(`${day}.png`));
+      expect.soft(other, `hundredths of the picture, ${day}, ${at}`).toBeLessThan(0.5);
     }
   });

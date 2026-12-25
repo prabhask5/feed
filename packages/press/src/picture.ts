@@ -220,6 +220,14 @@ export function picture(canvas: HTMLCanvasElement, scene: Scene): Draw {
   const inkColour = colour("picture");
   const paper = colour("picture-paper");
   const { dots, flakes, solids, shapes } = compose(scene, width, height);
+  // Row by row: one path with thousands of dots in it takes a browser three times as long to fill.
+  const rows: Dot[][] = [];
+  for (const dot of dots) {
+    const row = rows.at(-1);
+    if (row?.[0]?.[1] === dot[1]) row.push(dot);
+    else rows.push([dot]);
+  }
+  let before = 0;
   const round = ([x, y, radius]: Dot, share = 1) => {
     g.moveTo(x + radius * share, y);
     g.arc(x, y, radius * share, 0, Math.PI * 2);
@@ -227,17 +235,29 @@ export function picture(canvas: HTMLCanvasElement, scene: Scene): Draw {
 
   return (progress) => {
     const front = progress * height * 1.35;
-    g.fillStyle = paper;
-    g.fillRect(0, 0, width, height);
-    g.fillStyle = inkColour;
-    g.beginPath();
-    for (const dot of dots) {
-      const inked = Math.min(1, (front - dot[1]) / (height * 0.3));
-      if (inked > 0) round(dot, inked);
-    }
-    g.fill();
-
+    // What the roller has left behind is there already: a drawing that runs only goes on under it.
+    const from =
+      progress > before && before > 0
+        ? Math.max(0, Math.floor(before * height * 1.35 - height * 0.3) - 8)
+        : 0;
+    before = progress;
     g.save();
+    g.beginPath();
+    g.rect(0, from, width, height - from);
+    g.clip();
+    g.fillStyle = paper;
+    g.fillRect(0, from, width, height - from);
+    g.fillStyle = inkColour;
+    for (const row of rows) {
+      const y = row[0]![1];
+      const inked = Math.min(1, (front - y) / (height * 0.3));
+      if (inked <= 0) break;
+      if (y < from - 8) continue;
+      g.beginPath();
+      for (const dot of row) round(dot, inked);
+      g.fill();
+    }
+
     g.beginPath();
     g.rect(0, 0, width, front - height * 0.1);
     g.clip();

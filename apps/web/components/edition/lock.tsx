@@ -1,12 +1,11 @@
 "use client";
 
 // The lock of the app (spec 05): the passcode, checked on the device against its own verifier, so
-// that it opens with no network and never waits on one. Face ID or Touch ID opens it too.
+// that it opens with no network and never waits on one.
 import { useEffect, useRef, useState } from "react";
 import type { Session, SetupState } from "@feed/shared/api";
 import { call, thisDevice } from "@/lib/client/api";
 import { countFailure, readLock, updateLock, waiting } from "@/lib/client/lock";
-import { checkPasskey } from "@/lib/client/passkey";
 import { checkVerifier, makeVerifier, warm } from "@/lib/client/verifier";
 import { Pad, type PadHands, waitWords, YOUR_PASSCODE } from "./pad";
 
@@ -63,10 +62,6 @@ export function Lock({ today, onOpen }: { today: string; onOpen: (from: Element)
     });
     return opened();
   };
-  const face = async () => {
-    if (!state?.passkey || busy) return;
-    if (await checkPasskey(state.passkey)) await opened();
-  };
 
   return (
     <Pad
@@ -77,11 +72,6 @@ export function Lock({ today, onOpen }: { today: string; onOpen: (from: Element)
       resting={busy}
       closed={wait > 0}
       onDone={(passcode) => void submit(passcode)}
-      spare={
-        state?.passkey
-          ? { name: "Face ID", label: "Open with Face ID or Touch ID", press: () => void face() }
-          : undefined
-      }
     />
   );
 }

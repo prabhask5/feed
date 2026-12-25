@@ -138,10 +138,11 @@ const MonthOfPapers = memo(function MonthOfPapers({
 
   useEffect(() => {
     const box = tiles.current as HTMLDivElement;
-    const window = new IntersectionObserver(([entry]) => entry && setNear(entry.isIntersecting), {
-      root: box.closest("[data-scroll]"),
-      rootMargin: "120% 0px",
-    });
+    // (A busy browser tells of several moments at once, the oldest first: the last is how it is.)
+    const window = new IntersectionObserver(
+      (moments) => setNear(moments.at(-1)?.isIntersecting ?? false),
+      { root: box.closest("[data-scroll]"), rootMargin: "120% 0px" },
+    );
     window.observe(box);
     return () => window.disconnect();
   }, []);

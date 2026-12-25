@@ -22,6 +22,7 @@ function Drawn({
   subject,
   make,
   shape,
+  moves,
 }: {
   className: string;
   /** Its width by its height, where the drawing itself says so. */
@@ -31,6 +32,8 @@ function Drawn({
   /** What it is a drawing of, in a word: the same word is the same drawing. */
   subject: string;
   make: (canvas: HTMLCanvasElement) => Draw;
+  /** What it is called among what goes along when stories make room. */
+  moves?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef(make);
@@ -52,12 +55,14 @@ function Drawn({
   // Its size is its box's: a box that changes is drawn in again.
   useEffect(() => {
     const at = canvas.current as HTMLCanvasElement;
-    let width = 0;
+    let was = "";
     const watch = new ResizeObserver(() => {
-      if (at.clientWidth === width) return;
-      const first = width === 0;
-      width = at.clientWidth;
-      if (!first && width > 0) inkWhole(at);
+      if (at.clientWidth === 0) return;
+      const now = `${at.clientWidth} ${at.clientHeight}`;
+      const first = was === "";
+      if (now === was) return;
+      was = now;
+      if (!first) inkWhole(at);
     });
     watch.observe(at);
     return () => watch.disconnect();
@@ -66,6 +71,7 @@ function Drawn({
     <canvas
       ref={canvas}
       className={className}
+      data-moves={moves}
       style={shape ? { aspectRatio: shape } : undefined}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     />
@@ -75,6 +81,7 @@ function Drawn({
 export const Picture = ({ scene, label }: { scene: Scene; label: string }) => (
   <Drawn
     className="picture"
+    moves="picture"
     label={label}
     subject={Object.values(scene).join()}
     make={(canvas) => picture(canvas, scene)}

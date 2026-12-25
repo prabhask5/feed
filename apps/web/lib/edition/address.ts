@@ -9,6 +9,7 @@ const SETTINGS_PAGES = [
   "thrown-away",
   "places",
   "passcode",
+  "new-passcode",
 ] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 

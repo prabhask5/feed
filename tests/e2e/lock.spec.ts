@@ -1,8 +1,7 @@
 // The lock of the app (spec 05): on the device, by the device, with or without a network.
 import type { BrowserContext, Page } from "@playwright/test";
-import { JOURNAL_URL } from "../playwright.config.ts";
 import { clearLockout, PASSCODE, post } from "../support/journal.ts";
-import { emptyJournal, inStep, OWNER, paper, sheet, slip, still } from "../support/app.ts";
+import { emptyJournal, inStep, OWNER, paper, sheet, still } from "../support/app.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 test.beforeAll(async ({ playwright, baseURL }) => {
@@ -20,15 +19,12 @@ const said = (page: Page) => sheet(page, "lock").locator(".lock-said");
 const awake = (page: Page) => expect(page.locator(".keys")).not.toHaveAttribute("data-resting");
 
 /** Signs in on the sign-in screen, as the owner does: the device then has its own verifier. */
-async function signIn(page: Page, { passkeyOffer = false } = {}): Promise<void> {
+async function signIn(page: Page): Promise<void> {
   await page.goto("/signin");
   await awake(page);
   await page.keyboard.type(PASSCODE);
   await inStep(page);
   await still(page);
-  // The offer of a passkey depends on the machine the browser runs on: answered, but for
-  // the test that is about it.
-  if (!passkeyOffer) await patch(page, { asked: true });
 }
 
 const patch = (page: Page, change: Record<string, unknown>) =>
@@ -255,60 +251,4 @@ test("a passcode changed elsewhere is learned from the server at the next unlock
     clearLockout();
     expect((await change(other, PASSCODE)).status()).toBe(200);
   }
-});
-
-test.describe("with a passkey", () => {
-  // WebAuthn wants a site with a name: an IP address is refused.
-  test.use({ baseURL: JOURNAL_URL.replace("127.0.0.1", "localhost") });
-
-  test("a passkey, once offered and taken, opens the lock", async ({
-    page,
-    context,
-    browserName,
-  }) => {
-    test.skip(
-      browserName !== "chromium",
-      "reason: only Chromium can be given a pretend authenticator (CDP WebAuthn)",
-    );
-    const cdp = await context.newCDPSession(page);
-    await cdp.send("WebAuthn.enable");
-    await cdp.send("WebAuthn.addVirtualAuthenticator", {
-      options: {
-        protocol: "ctap2",
-        transport: "internal",
-        hasResidentKey: true,
-        hasUserVerification: true,
-        isUserVerified: true,
-        automaticPresenceSimulation: true,
-      },
-    });
-    await signIn(page, { passkeyOffer: true });
-    expect((await kept(page)).passkey).toBeNull();
-
-    // The first time the passcode opens the lock, the passkey is offered.
-    await visibility(page, "hidden");
-    await lastSeen(page, 6);
-    await visibility(page, "visible");
-    await expect(pad(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Open with Face ID or Touch ID" })).toHaveCount(
-      0,
-    );
-    await page.keyboard.type(PASSCODE);
-    await expect(home(page)).toBeVisible();
-    await expect(slip(page)).toContainText("Open with Face ID or Touch ID next time?");
-    await slip(page).getByRole("button", { name: "Yes" }).click();
-    await expect.poll(async () => (await kept(page)).passkey).not.toBeNull();
-    expect(await kept(page)).toMatchObject({
-      asked: true,
-      passkey: expect.stringMatching(/^[A-Za-z0-9+/=]{16,}$/),
-    });
-
-    // From then on the pad has a key for it.
-    await visibility(page, "hidden");
-    await lastSeen(page, 6);
-    await visibility(page, "visible");
-    await page.getByRole("button", { name: "Open with Face ID or Touch ID" }).click();
-    await expect(home(page)).toBeVisible();
-    await expect(page.locator(".cover")).toBeHidden();
-  });
 });

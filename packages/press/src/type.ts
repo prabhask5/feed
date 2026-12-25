@@ -1,6 +1,6 @@
 // Small type that changes where it stands: a line set letter by letter, a number that rolls.
 import { headlineSize } from "@feed/shared/edition/headline";
-import { move, TIMES } from "./motion.ts";
+import { move, moveAway, TIMES } from "./motion.ts";
 
 const letterOf = (text: string): HTMLSpanElement => {
   const letter = document.createElement("span");
@@ -74,24 +74,27 @@ export async function pulse(rule: Element, times = 1): Promise<void> {
   ink.remove();
 }
 
-/** A slip of paper comes up from the foot of the page. */
+/** A slip rises a little, and is there; it sinks a little, and is gone. */
 export const slipIn = (slip: Element): Promise<void> =>
   move(
     slip,
-    [{ transform: "translateY(130px) rotate(2deg)" }, { transform: "none" }],
+    [
+      { transform: "translateY(26px)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
     TIMES.slip,
-    "snap",
+    "cover",
   );
 
 export const slipOut = (slip: Element): Promise<void> =>
-  move(
+  moveAway(
     slip,
     [
       { transform: "none", opacity: 1 },
-      { transform: "translateY(90px)", opacity: 0 },
+      { transform: "translateY(14px)", opacity: 0 },
     ],
     200,
-    "fall",
+    "inOut",
   );
 
 /**
@@ -175,7 +178,13 @@ export const shake = (thing: Element, how: keyof typeof SHAKES = "slight"): Prom
 export const turnAway = (squares: readonly Element[]): Promise<unknown> =>
   Promise.all(
     squares.map((square, i) =>
-      move(square, [{ transform: "none" }, { transform: "rotateX(90deg)" }], 130, "fall", i * 22),
+      moveAway(
+        square,
+        [{ transform: "none" }, { transform: "rotateX(90deg)" }],
+        130,
+        "fall",
+        i * 22,
+      ),
     ),
   );
 

@@ -2,6 +2,7 @@
 // lead, and every number of the crossword against a count done here by hand.
 import { describe, expect, it } from "vitest";
 import { backPage, type ClueKind, ENOUGH } from "@feed/shared/edition/back-page";
+import { fill, fitted, MOST } from "@feed/shared/edition/fill";
 import { type Entry, entryOf, layOut } from "@feed/shared/edition/paper";
 import { groundOf, sceneOf } from "@feed/shared/edition/scene";
 import {
@@ -110,6 +111,47 @@ describe("a day's paper", () => {
         weather: null,
       },
     );
+  });
+});
+
+describe("how a page is filled", () => {
+  const heights = (count: number, story = 100, lead = 0) => ({
+    story: Array.from({ length: count }, () => story),
+    line: Array.from({ length: count }, () => 30),
+    lead,
+  });
+  const lengths = (filled: ReturnType<typeof fill>) => filled.columns.map((each) => each.length);
+
+  it("puts each story where there is most room, and every one of them once", () => {
+    const filled = fill(3, { ...heights(7), story: [90, 300, 40, 40, 200, 40, 40], lead: 150 }, 7);
+    const all = filled.columns.flat().map((each) => each.at);
+    expect([...all].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    // The lead stands over the first two: the third begins.
+    expect(filled.columns[2]?.[0]).toEqual({ at: 0, whole: true });
+    // In a column the newer is over the older.
+    for (const column of filled.columns)
+      expect(column.map((each) => each.at)).toEqual(
+        column.map((each) => each.at).sort((a, b) => a - b),
+      );
+  });
+  it("gives up the words of the oldest first, and no more of them than it has to", () => {
+    expect(fitted(2, heights(4), 200)).toMatchObject({ height: 200 });
+    const filled = fitted(2, heights(6), 260)!;
+    const whole = filled.columns.flat().filter((each) => each.whole);
+    expect(whole.map((each) => each.at).sort()).toEqual([0, 1, 2, 3]);
+    expect(filled.height).toBeLessThanOrEqual(260);
+  });
+  it("says so when not even two have room", () => {
+    expect(fitted(2, heights(40), 200)).toBeUndefined();
+    expect(fitted(2, heights(1), 50)).toBeUndefined();
+    expect(fitted(3, heights(0), 50)).toMatchObject({ columns: [[], [], []], height: 0 });
+  });
+  it("measures only the newest of a very long day with all their words", () => {
+    const long = { ...heights(500), story: heights(MOST).story };
+    const filled = fitted(3, long, 1e6)!;
+    expect(filled.columns.flat()).toHaveLength(500);
+    expect(filled.columns.flat().filter((each) => each.whole)).toHaveLength(MOST);
+    expect(lengths(fill(1, heights(3), 0))).toEqual([3]);
   });
 });
 

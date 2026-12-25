@@ -26,7 +26,7 @@ git clone https://github.com/prabhask5/feed.git && cd feed
 PORT=127.0.0.1:3000 docker compose up -d --build
 ```
 
-Then put a reverse proxy with HTTPS in front of port 3000. HTTPS is not optional: the installed app, its offline mode and its passkeys only exist on a secure origin.
+Then put a reverse proxy with HTTPS in front of port 3000. HTTPS is not optional: the installed app, and its offline mode only exist on a secure origin.
 
 If your Supabase is self-hosted on the same machine, Feed must share a Docker network with its database to reach it by name (`supabase-db`): attach the `feed` service to that network, or give setup an address the container can reach.
 

@@ -6,9 +6,9 @@ The thoughts of a day are that day's newspaper. It is laid out by one function (
 
 - **The head**: the name between two ears (that night's moon and the sky of the lead; "Late", "Night" or "Final" edition), and under it the date and the count in words.
 - **The lead** is the newest thought, or the one the owner has made the lead. It stands under the day's picture (spec 23), as a headline sized by its length; past 180 letters its first sentence is the headline and the rest is its story.
-- **The next six** are stories in two columns: the first two side by side, each one after that in the shorter column. One other thought has the whole width.
-- **From the eighth thought on** they are in brief: a line each, with the time.
-- **A day with nothing** says so, with its own picture.
+- **On a phone the next six** are stories in two columns, each in the one with the most room, and **from the eighth thought on** they are in brief: a line each, with the time.
+- **On a computer the page is filled before it scrolls.** There are three columns, and the lead stands over the first two. The picture spans the page and takes what height the stories leave. As the day fills, the picture gets lower, then the older thoughts shrink to a line, the oldest first, and then the head and the headline step down a size. Only a day that is too full for that scrolls.
+- **A day with nothing** says so, with its own picture. Every picture is as wide as its page, and none is stretched: the scene goes on to both sides.
 - **The paper before it** shows under the foot of this one, with its day and count. Pressed, it comes up.
 
 Every story has its time and, when it is known, where: "6:15 pm, on the train". A thought that has not been sent yet has a small ring before its time.

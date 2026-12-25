@@ -5,24 +5,28 @@ import { useEffect, useState } from "react";
 import type { Device } from "@feed/shared/api";
 import { journal, signOutDevice } from "@/lib/client/journal";
 import { asOwner } from "@/lib/client/owner";
-import { longDate } from "@feed/shared/edition/words";
+import { Arriving, dayInWords, recall, remember } from "../arriving";
 import { Key } from "../parts";
 
-const seen = (iso: string) => {
-  const day = iso.slice(0, 10);
-  return `Last seen ${longDate(day).split(", ")[1]} ${day.slice(0, 4)}`;
-};
+/** The devices as the server has them, or nothing when it cannot be asked. */
+export async function readDevices(): Promise<Device[] | undefined> {
+  const answer = await asOwner("/devices");
+  if (!answer?.ok) return undefined;
+  const { devices } = (await answer.json()) as { devices: Device[] };
+  remember("devices", devices);
+  return devices;
+}
 
 export function Devices() {
-  const [devices, setDevices] = useState<Device[]>();
+  const [devices, setDevices] = useState(() => recall<Device>("devices"));
   const [said, setSaid] = useState("");
   const [unsent, setUnsent] = useState(0);
   const [sure, setSure] = useState<"this" | "everywhere">();
   const [busy, setBusy] = useState(false);
   const read = async () => {
-    const answer = await asOwner("/devices");
-    if (answer?.ok) setDevices(((await answer.json()) as { devices: Device[] }).devices);
-    else setSaid("Your server knows them, and it cannot be reached just now.");
+    const found = await readDevices();
+    if (!found) setSaid("Your server knows them, and it cannot be reached just now.");
+    setDevices((was) => found ?? was ?? []);
   };
   useEffect(() => {
     void read();
@@ -52,12 +56,17 @@ export function Devices() {
   };
   return (
     <>
-      <ul className="list" aria-label="Signed-in devices">
-        {devices?.map((device) => (
-          <li key={device.id}>
+      <Arriving
+        what="devices"
+        label="Signed-in devices"
+        lines={devices}
+        line={(device) => (
+          <>
             <span>
               {device.name}
-              <small>{device.current ? "This one" : seen(device.last_seen_at)}</small>
+              <small>
+                {device.current ? "Here now" : `Last seen ${dayInWords(device.last_seen_at)}`}
+              </small>
             </span>
             {!device.current && (
               <button
@@ -69,12 +78,22 @@ export function Devices() {
                 Sign out
               </button>
             )}
-          </li>
-        ))}
-      </ul>
-      <p className="note" role="status">
-        {said}
-      </p>
+          </>
+        )}
+        guess={(i) => (
+          <>
+            <span>
+              {i ? "Another device" : "This device"}
+              <small>{i ? "Last seen today" : "Here now"}</small>
+            </span>
+            {i > 0 && (
+              <button type="button" className="small-key" tabIndex={-1}>
+                Sign out
+              </button>
+            )}
+          </>
+        )}
+      />
       {sure ? (
         <div role="group" aria-label="Are you sure?">
           <p className="say">
@@ -99,6 +118,9 @@ export function Devices() {
           <Key onClick={() => void ask("everywhere")}>Sign out everywhere</Key>
         </div>
       )}
+      <p className="note" role="status">
+        {said}
+      </p>
     </>
   );
 }

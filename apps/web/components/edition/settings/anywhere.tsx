@@ -1,55 +1,165 @@
 "use client";
 
 // The ways to write without opening Feed (specs 13 and 15), and the tokens they sign in with. A
-// token is shown once, when it is made; after that only its first letters are.
-import { useEffect, useState } from "react";
+// token is a coupon to cut out: it is shown once, when it is made, and after that only its first
+// letters are.
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { cutOut, typeset } from "@feed/press";
 import type { ApiToken } from "@feed/shared/api";
 import { asOwner } from "@/lib/client/owner";
+import { Arriving, dayInWords, recall, remember } from "../arriving";
 import { Key } from "../parts";
 
+const SHORTCUT = "My Shortcut";
+
 export function Anywhere() {
-  const [tokens, setTokens] = useState<ApiToken[]>();
+  const [tokens, setTokens] = useState(() => recall<ApiToken>("tokens"));
   const [name, setName] = useState("");
-  const [made, setMade] = useState<string>();
-  const [copied, setCopied] = useState(false);
+  const [made, setMade] = useState<{ name: string; token: string }>();
+  const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
   const [{ origin, zone }, setHere] = useState({ origin: "", zone: "" });
+  const form = useRef<HTMLFormElement>(null);
+  const coupon = useRef<HTMLDivElement>(null);
+  const copy = useRef<HTMLSpanElement>(null);
   const read = async () => {
     const answer = await asOwner("/tokens");
-    if (answer?.ok) setTokens(((await answer.json()) as { tokens: ApiToken[] }).tokens);
+    const found = answer?.ok ? ((await answer.json()) as { tokens: ApiToken[] }).tokens : undefined;
+    if (found) remember("tokens", found);
     else setSaid("Tokens are kept on your server, and it cannot be reached just now.");
+    return found;
   };
   useEffect(() => {
     setHere({
       origin: location.origin,
       zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
-    void read();
+    void read().then((found) => setTokens((was) => found ?? was ?? []));
   }, []);
   const make = async () => {
-    const answer = await asOwner("/tokens", { method: "POST", body: { name } });
+    if (busy) return;
+    setBusy(true);
+    const called = name.trim() || SHORTCUT;
+    const answer = await asOwner("/tokens", { method: "POST", body: { name: called } });
+    setBusy(false);
     if (!answer?.ok) return setSaid("The token could not be made.");
-    setMade(((await answer.json()) as { token: string }).token);
-    setCopied(false);
-    setName("");
+    const { token } = (await answer.json()) as { token: string };
     setSaid("");
-    await read();
+    await cutOut(
+      form.current as HTMLFormElement,
+      () => flushSync(() => setMade({ name: called, token })),
+      () => coupon.current as HTMLDivElement,
+    );
+    // The new one is among the others from the next time on: until then it is the coupon.
+    void read();
   };
   const revoke = async (id: string) => {
     const answer = await asOwner(`/tokens/${id}`, { method: "DELETE" });
     if (!answer?.ok) return setSaid("The token could not be stopped.");
-    setMade(undefined);
-    await read();
+    const found = await read();
+    if (found) setTokens(found.filter((each) => tokens?.some((had) => had.id === each.id)));
   };
   return (
     <>
+      <p className="say">
+        A Shortcut, a script or a button on the wall can print a thought without opening Feed. Each
+        gets a token of its own.
+      </p>
+      <h3>Tokens</h3>
+      <Arriving
+        what="tokens"
+        label="Tokens"
+        lines={tokens}
+        line={(token) => (
+          <>
+            <span>
+              {token.name}
+              <small>
+                {token.hint}…,{" "}
+                {token.last_used_at ? `used ${dayInWords(token.last_used_at)}` : "never used"}
+              </small>
+            </span>
+            <button
+              type="button"
+              className="small-key"
+              aria-label={`Stop: ${token.name}`}
+              onClick={() => void revoke(token.id)}
+            >
+              Stop it
+            </button>
+          </>
+        )}
+        guess={() => (
+          <>
+            <span>
+              {SHORTCUT}
+              <small>fd_1234…, used today</small>
+            </span>
+            <button type="button" className="small-key" tabIndex={-1}>
+              Stop it
+            </button>
+          </>
+        )}
+      />
+      {made ? (
+        <div className="coupon" role="group" aria-label="The new token" ref={coupon}>
+          <p>
+            <b>{made.name}</b>
+            <span>Shown this once</span>
+          </p>
+          <code>{made.token}</code>
+          <Key
+            onClick={() =>
+              void navigator.clipboard?.writeText(made.token).then(
+                () => copy.current && typeset(copy.current, "Copied"),
+                () => undefined,
+              )
+            }
+          >
+            <span ref={copy}>Copy it</span>
+          </Key>
+        </div>
+      ) : (
+        <form
+          className="cutting"
+          ref={form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void make();
+          }}
+        >
+          <label htmlFor="token-name">What is the new one for?</label>
+          <div>
+            <input
+              id="token-name"
+              value={name}
+              maxLength={120}
+              placeholder={SHORTCUT}
+              autoComplete="off"
+              onChange={(event) => setName(event.target.value)}
+            />
+            <Key type="submit" aria-disabled={busy || undefined}>
+              Make a token
+            </Key>
+          </div>
+        </form>
+      )}
+      <p className="say">
+        Whoever has a token can read and write everything here. Stop one and it is shut out at once.
+      </p>
+      {said && (
+        <p className="note" role="status">
+          {said}
+        </p>
+      )}
       <h3>On an iPhone</h3>
       <p className="say">
-        A Shortcut can ask for a thought, or hear one, and print it without opening Feed. Put it on
-        the Action button, on the Lock Screen or on the back of the phone.
+        A Shortcut can ask for a thought, or hear one, and print it. Put it on the Action button, on
+        the Lock Screen or on the back of the phone.
       </p>
       <ol className="how">
-        <li>Make a token below, and copy it.</li>
+        <li>Make a token above, and copy it.</li>
         <li>
           In Shortcuts, add <b>Ask for Input</b>, then <b>Get Contents of URL</b>.
         </li>
@@ -68,68 +178,9 @@ export function Anywhere() {
       <p className="say">
         <code>{origin}/new?text=…</code> opens a page with those words already on it.
       </p>
-      <h3>Tokens</h3>
-      <form
-        className="one-line"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (name.trim()) void make();
-        }}
-      >
-        <input
-          aria-label="A name for a new token"
-          value={name}
-          maxLength={120}
-          placeholder="My Shortcut"
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Key type="submit" disabled={!name.trim()}>
-          Make a token
-        </Key>
-      </form>
-      {made && (
-        <div className="made" role="group" aria-label="The new token">
-          <p>This is shown once.</p>
-          <code>{made}</code>
-          <Key
-            onClick={() =>
-              void navigator.clipboard?.writeText(made).then(
-                () => setCopied(true),
-                () => undefined,
-              )
-            }
-          >
-            {copied ? "Copied" : "Copy"}
-          </Key>
-        </div>
-      )}
-      <p className="note" role="status">
-        {said}
-      </p>
-      <ul className="list" aria-label="Tokens">
-        {tokens?.map((token) => (
-          <li key={token.id}>
-            <span>
-              {token.name}
-              <small>
-                {token.hint}…,{" "}
-                {token.last_used_at ? `last used ${token.last_used_at.slice(0, 10)}` : "never used"}
-              </small>
-            </span>
-            <button
-              type="button"
-              className="small-key"
-              aria-label={`Stop: ${token.name}`}
-              onClick={() => void revoke(token.id)}
-            >
-              Stop it
-            </button>
-          </li>
-        ))}
-      </ul>
+      <h3>From a program</h3>
       <p className="say">
-        A program with a token can read and write everything here. Stop one and it is shut out at
-        once. What the API can do is at <code>{origin}/api/v1/openapi.json</code>.
+        What the API can do is at <code>{origin}/api/v1/openapi.json</code>.
       </p>
     </>
   );

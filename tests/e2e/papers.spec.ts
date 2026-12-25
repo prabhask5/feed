@@ -232,6 +232,26 @@ test("the numbers on the back page are the APIâ€™s, and a count of the databaseâ
   );
 });
 
+test("a month is there although the browser says at once that it was out of sight and is not", async ({
+  page,
+}) => {
+  // What a busy browser does: both reports in one call, the older one first.
+  await page.addInitScript(() => {
+    const Real = IntersectionObserver;
+    window.IntersectionObserver = class extends Real {
+      constructor(told: IntersectionObserverCallback, how?: IntersectionObserverInit) {
+        const before = (entry: IntersectionObserverEntry) =>
+          ({ target: entry.target, isIntersecting: !entry.isIntersecting }) as typeof entry;
+        super((all, me) => told([...all.map(before), ...all], me), how);
+      }
+    };
+  });
+  for (const month of ["01", "02", "03", "04"])
+    await insert(db, `Of month ${month}.`, `2024-${month}-05T10:00:00Z`);
+  await open(page, "/papers");
+  await expect(papers(page).locator(".tile")).toHaveCount(4);
+});
+
 test("the year is pressed to go back one, and too few thoughts have no clues", async ({ page }) => {
   await insert(db, "Long ago.", "2022-03-04T10:00:00Z");
   await insert(db, "Lately.", new Date());

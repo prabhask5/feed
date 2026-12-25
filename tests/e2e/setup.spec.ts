@@ -53,11 +53,20 @@ test("a new server leads to setting up, which ends with a page to write on", asy
   });
   await expect(one).toBeHidden();
 
-  await two.getByLabel("Passcode", { exact: true }).fill("12");
-  await two.getByRole("button", { name: "Set it" }).click();
-  await expect(two.getByRole("alert")).not.toHaveText("");
-  await two.getByLabel("Passcode", { exact: true }).fill(PASSCODE);
-  await two.getByRole("button", { name: "Set it" }).click();
+  // On the squares it is then asked for with: one that is not the same the second time is asked again.
+  const squares = two.locator(".slots");
+  const asked = async (what: string) => {
+    await expect(two.getByRole("heading", { name: what, exact: true })).toBeVisible();
+    await expect(squares).toHaveAccessibleName("0 of 6 digits");
+  };
+  await page.keyboard.type(PASSCODE);
+  await asked("Once more");
+  await page.keyboard.type("000000");
+  await expect(two).toContainText("That was another one. From the start.");
+  await asked("Choose a passcode");
+  for (const digit of PASSCODE) await two.getByRole("button", { name: digit, exact: true }).click();
+  await asked("Once more");
+  await page.keyboard.type(PASSCODE);
   await expect(three.getByRole("heading", { name: "Two small things" })).toBeVisible({
     timeout: 20_000,
   });

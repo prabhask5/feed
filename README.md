@@ -21,7 +21,7 @@ To see it move, run it and open `/demo`: the real app on ten invented years, wit
 - **Where, and under what sky**, if you switch them on. The nearest town is worked out on your device; a place can have your own name for it.
 - **From anywhere.** "Hey Siri, feed thought", the Action button, a link with words in it, or any program, through [an API](docs/api.md) that does everything the app does.
 - **In and out.** Everything as one zip of plain files; Markdown, text, CSV and Day One brought in.
-- **Private.** One owner, one passcode, Face ID or Touch ID on the device. No analytics, no language model, and nobody else is asked anything unless you switch it on: [`docs/privacy.md`](docs/privacy.md).
+- **Private.** One owner, one passcode. No analytics, no language model, and nobody else is asked anything unless you switch it on: [`docs/privacy.md`](docs/privacy.md).
 
 ## Run it
 

@@ -12,7 +12,7 @@
 Feed needs no environment variables. Every address of a new one leads to `/setup`, three sheets of paper:
 
 1. **Where your papers live**: the Supabase address, its two keys, and, if the tables cannot be made with the keys alone, a Postgres connection string. Each is checked by itself and ticked off, and one that is wrong says so beside it. Then the tables are made. Values the server's environment sets are shown as set. Without a way in to the database the script to paste is offered instead, and what it made is checked.
-2. **A passcode**: six digits or more, or a phrase.
+2. **A passcode**: six digits or more, chosen on the squares it is then asked for with (spec 05).
 3. **Two small things**: whether thoughts say where they were written, and what weather it was. Both are off, and can change later.
 
 It ends on the blank page, with the cursor on it. Setup is closed to everyone but the owner after that. Everything it asks can also be set by the server's environment (`docs/configuration.md`) or through the API (spec 22).

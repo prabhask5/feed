@@ -29,6 +29,7 @@ const MOTIONS = {
     turn: "Front page to back page",
     pile: "The paper goes on the pile",
     beneath: "Yesterday’s paper",
+    cover: "A page covers another",
     night: "Night spreads from the moon",
   },
   "While something is read": {
@@ -231,6 +232,16 @@ export function Pressroom() {
         scroll.scrollTo({ top: scroll.scrollHeight, behavior: "smooth" });
         await pause(800);
         await step(() => on.bringUp(() => set({ day: YESTERDAY }), inPaper("[data-beneath]")));
+        await pause(500);
+      },
+      cover: async () => {
+        begin("back");
+        await pause(700);
+        await step(() => on.cover("papers"));
+        await pause(1000);
+        await step(() => on.cover("back"));
+        await pause(1000);
+        await step(() => on.cover("papers"));
         await pause(500);
       },
       night: async () => {

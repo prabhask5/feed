@@ -58,8 +58,6 @@ export function SignIn() {
     writeLock({
       // Off until the owner switches it on; what they chose comes with their settings.
       after: null,
-      passkey: null,
-      asked: false,
       ...readLock(),
       verifier: await makeVerifier(passcode),
       shape:

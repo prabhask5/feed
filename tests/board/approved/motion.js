@@ -1,6 +1,6 @@
 /* The press: how one screen becomes another, and what is on the page while something is read.
    Paper moves between places. Ink is what arrives. Only transform, opacity and clip-path ever move. */
-const ids = ['write', 'paper', 'story', 'stand', 'back', 'settings', 'lock', 'setup', 'first'];
+const ids = ['write', 'paper', 'story', 'stand', 'back', 'settings', 'page', 'lock', 'setup', 'first'];
 const wide = () => app.clientWidth >= 900;
 const base = app.getBoundingClientRect.bind(app);
 const rel = (r) => { const b = base(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; };
@@ -45,6 +45,8 @@ async function flip(name, dir = 1) {
   const f = make('face'), b = make('face'); b.style.transform = 'rotateY(180deg)'; fx.append(w); w.append(card); card.append(f, b);
   const s1 = snap(cur).put(f), s2 = snap(name).put(b); for (const s of [s1, s2]) Object.assign(s.style, { left: 0, top: 0 });
   old.style.visibility = nw.style.visibility = 'hidden'; if (wide()) $('#write').style.visibility = '';
+  /* Each side is there for its own half of the turn, keys and all. */
+  const half = (e, a, z) => move(e, [{ opacity: a, offset: 0 }, { opacity: a, offset: .5 }, { opacity: z, offset: .5 }, { opacity: z, offset: 1 }], 640, 'io'); half(f, 1, 0); half(b, 0, 1);
   await move(card, [{ transform: 'none' }, { transform: `scale(.86) rotateY(${-90 * dir}deg)` }, { transform: `rotateY(${-180 * dir}deg)` }], 640, 'io');
   show(name); w.remove(); if (name === 'back') { solve(); run(d, 520); }
 }
@@ -106,9 +108,10 @@ const meta = () => typeset($('#quiet'), S.online ? `${clock(23, S.min)}, at home
 const count = () => roll($('#cnt'), on(TODAY).length);
 /* The double rule is the wire: a pulse of ink runs along it for each thought sent */
 async function wire(n = 1) { const w = $(`#${cur} .wire`) || $('#write .wire'), i = $('i', w); for (let k = 0; k < n; k++) await move(i, [{ transform: 'translateX(-120px)' }, { transform: `translateX(${w.clientWidth + 10}px)` }], 460, 'io'); }
+/* A slip lies beside the keys on a computer, and over them on a phone. It rises a little and is there; it sinks a little and is gone. */
 let slipT, metaT; function slip(text, act, fn, keep = 6000) {
-  $('.slip')?.remove(); const s = make('slip', `<span>${text}</span>${act ? `<button>${act}</button>` : ''}`), off = () => { clearTimeout(slipT); return move(s, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(90px)', opacity: 0 }], 200, 'fall').then(() => s.remove()); };
-  s.setAttribute('role', 'status'); app.append(s); move(s, [{ transform: 'translateY(130px) rotate(2deg)' }, { transform: 'none' }], 380, 'snap'); if (act) $('button', s).onclick = () => { off(); fn?.(); }; clearTimeout(slipT); slipT = setTimeout(off, keep * SP); return s;
+  $('.slip')?.remove(); const s = make('slip', `<span>${text}</span>${act ? `<button>${act}</button>` : ''}`), off = () => { clearTimeout(slipT); return move(s, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(14px)', opacity: 0 }], 200, 'io').then(() => s.remove()); };
+  s.setAttribute('role', 'status'); app.append(s); move(s, [{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 340, 'cover'); if (act) $('button', s).onclick = () => { off(); fn?.(); }; clearTimeout(slipT); slipT = setTimeout(off, keep * SP); return s;
 }
 
 /* ---- the moments ---- */
@@ -130,7 +133,8 @@ async function print() {
 }
 /* Stories make room: each goes from where it was to where it is now, and what is new is printed */
 async function shuffle(change) {
-  const was = {}, led = $('#paper .lead')?.dataset.story; $$('#paper [data-story]').forEach((e) => (was[e.dataset.story] = rel(e.getBoundingClientRect()))); change(); const d = draws.paper?.(); if (d) $('#paper .lead')?.dataset.story === led ? d(1) : run(d, 420, 120);
+  const was = {}, led = $('#paper .lead')?.dataset.story; $$('#paper [data-story]').forEach((e) => (was[e.dataset.story] = rel(e.getBoundingClientRect()))); const parts = ['.name', '.dateline', '.pic', '.under'], stood = parts.map((q) => { const e = $('#paper ' + q); return e && rel(e.getBoundingClientRect()); }); change();
+  parts.forEach((q, i) => { const e = $('#paper ' + q), a = stood[i], b = e && rel(e.getBoundingClientRect()); if (!a || !b || Math.abs(a.y - b.y) + Math.abs(a.h - b.h) < 1) return; if (q === '.name') { e.style.transformOrigin = '0 0'; move(e, [{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px) scale(${a.h / b.h})` }, { transform: 'none' }], 460, 'io'); } else move(e, [{ transform: `translateY(${a.y - b.y}px)` }, { transform: 'none' }], 460, 'io'); }); const d = draws.paper?.(); if (d) $('#paper .lead')?.dataset.story === led ? d(1) : run(d, 420, 120);
   await Promise.all($$('#paper [data-story]').map((e, i) => { const a = was[e.dataset.story], b = rel(e.getBoundingClientRect()); if (!a) return move(e, [{ clipPath: 'inset(0px 0px 100% 0px)' }, { clipPath: 'inset(0px 0px 0px 0px)' }], 360, 'io', 260); if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 1) return; e.style.transformOrigin = '0 0'; return move(e, [{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px) scale(${Math.min(1.6, a.w / b.w)})`, opacity: .9 }, { transform: 'none', opacity: 1 }], 460, 'io', i * 12); }));
 }
 /* Thrown away: the sheet tears down the middle and the page closes over the gap */
@@ -183,21 +187,33 @@ async function firstSync(total = 6200) {
 async function go(name, how) {
   await settle(); if (busy > 1) return; busy++; try {
     if (name === cur && !(name === 'paper' && S.day !== TODAY)) { if (name === 'write') ta.focus(); return; }
-    if (name === 'paper') { const same = cur === 'back' && S.day === TODAY; drawPaper(TODAY); $('#paper .scroll').scrollTop = 0; if (same || cur === 'back') await flip('paper', -1); else if (cur === 'stand') await unfold('paper', tileRect(TODAY)); else if (cur === 'paper') { show('paper'); await press('paper'); } else await unfold('paper', rel($('#toPaper svg').getBoundingClientRect())); }
+    if (name === 'paper') { const same = cur === 'back' && S.day === TODAY; drawPaper(TODAY); $('#paper .scroll').scrollTop = 0; if (same || cur === 'back') await flip('paper', -1); else if (cur === 'stand') { if (on(TODAY).length) await unfold('paper', tileRect(TODAY)); else await cover('paper'); } else if (cur === 'paper') { show('paper'); await press('paper'); } else await unfold('paper', rel($('#toPaper svg').getBoundingClientRect())); }
     else if (name === 'write') { await fresh(); meta(); }
     else if (name === 'back') { drawBack(); unsolved(); await flip('back', 1); }
-    else if (name === 'stand') { if (!$('#stand .tile')) drawStand(); else { const y = $('#stand .scroll').scrollTop; drawStand(); $('#stand .scroll').scrollTop = y; } if (cur === 'paper') await foldTo('stand', () => tileRect(S.day)); else if (cur === 'back') await flip('stand', -1); else await slide('stand', -1); }
-    else if (name === 'settings') { drawSettings(); await slide('settings', 1); }
+    else if (name === 'stand') { if (!$('#stand .tile')) drawStand(); else { const y = $('#stand .scroll').scrollTop; drawStand(); $('#stand .scroll').scrollTop = y; } if (cur === 'paper' && on(S.day).length) await foldTo('stand', () => tileRect(S.day)); else await cover('stand'); }
+    else if (name === 'settings') { drawSettings(); await cover('settings'); }
   } finally { busy--; }
 }
 function tileRect(day) { const v = $('#stand'), hid = v.hidden; v.hidden = false; let t = $(`#stand [data-day="${day}"]`); if (!t) { drawStand(); t = $(`#stand [data-day="${day}"]`); } const sc = $('#stand .scroll'), a = t.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.top < b.top + 60 || a.bottom > b.bottom - 120) sc.scrollTop += a.top - b.top - 220; const r = rel(t.getBoundingClientRect()); v.hidden = hid; return r; }
-async function slide(name, dir) { const o = $('#' + cur), v = $('#' + name); v.hidden = false; ink(name); if (dir < 0) { o.style.zIndex = 7; } const a = move(v, dir > 0 ? [{ transform: 'translateX(100%)' }, { transform: 'none' }] : [{ transform: 'translateX(-24%)' }, { transform: 'none' }], 360, 'out'), b = move(o, dir > 0 ? [{ transform: 'none' }, { transform: 'translateX(-24%)' }] : [{ transform: 'none' }, { transform: 'translateX(100%)' }], 360, 'out'); await Promise.all([a, b]); o.style.zIndex = ''; show(name); }
+/* The next page comes from the left and covers the one that is there, which stays where it is and only draws back a
+   little. On a computer it comes out from under the blank page. A finger brings a day from its own side. */
+async function cover(name, change, side = -1, from = 0) {
+  const same = name === cur, o = same ? snap(name) : $('#' + cur), v = $('#' + name); if (same) { o.put(app); app.insertBefore(o, v); }
+  change?.(); v.hidden = false; ink(name); const R = rel(v.getBoundingClientRect()), far = side * (R.w + (wide() ? 22 : 30)), out = [];
+  /* Its shadow is a thing of its own, so that it can fade as the page settles. */
+  const shade = make('shade', '<i></i>'), way = [{ transform: `translateX(${from || far}px)` }, { transform: 'none' }]; place(shade, R); app.append(shade); out.push(shade);
+  v.style.zIndex = 7; if (wide() && side < 0) { const s = make('margin'); app.append(s); out.push(s); $('#write').style.zIndex = 9; }
+  await Promise.all([move(v, way, 520, 'cover'), move(shade, way, 520, 'cover'), move(shade.firstChild, [{ opacity: 1, offset: 0 }, { opacity: 1, offset: .55 }, { opacity: 0, offset: 1 }], 520, 'lin'), move(o, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.965)', opacity: .45 }], 520, 'cover')]);
+  out.forEach((e) => e.remove()); $('#write').style.zIndex = ''; v.style.zIndex = ''; if (same) o.remove(); show(name);
+}
+async function page(which) { drawPage(which); await cover('page'); }
 async function openDay(day, from) { await settle(); busy++; try { drawPaper(day); $('#paper .scroll').scrollTop = 0; await unfold('paper', from); } finally { busy--; } }
 async function correct() { const t = ALL.find((x) => x.id === S.story), e = $('#ed'), text = e.value.trim(); if (text && text !== t.text) { t.text = text; t.fixed = clock(23, S.min); } const k = e.getBoundingClientRect(); drawStory(); if (t.fixed) { const h = $('#story .H'), n = $('#story .fixed'); move(h, [{ clipPath: 'inset(0px 0px 100% 0px)' }, { clipPath: 'inset(0px 0px 0px 0px)' }], 260, 'lin'); move(n, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 240, 'out', 240); wire(); } }
 
 document.addEventListener('click', async (ev) => {
-  const b = ev.target.closest('[data-go],[data-story],[data-day],[data-close],[data-key],[data-next],[data-edit],[data-save],[data-lead],[data-del],#print,#toPaper,#cw,.sw'); if (!b || b.closest('#fx')) return; const d = b.dataset;
-  if (d.go) return go(d.go); if (b.id === 'print') return print(); if (b.id === 'toPaper') return go('paper'); if (d.key) return key(d.key); if ('next' in d) return next();
+  const b = ev.target.closest('[data-go],[data-story],[data-day],[data-close],[data-key],[data-next],[data-edit],[data-save],[data-lead],[data-del],[data-page],[data-pk],[data-mint],[data-copy],#print,#toPaper,#cw,.sw'); if (!b || b.closest('#fx')) return; const d = b.dataset;
+  if (d.go) return go(d.go); if (b.id === 'print') return print(); if (b.id === 'toPaper') return go('paper'); if (d.key) return key(d.key); if (d.pk) return pad(d.pk); if ('mint' in d) return mint(); if ('copy' in d) return typeset(b, 'Copied');
+  if (d.page) { await settle(); return void page(d.page); } if ('next' in d) return next();
   if (d.story) { await settle(); busy++; await openStory(d.story, b); return void busy--; } if ('close' in d) { await settle(); busy++; await closeStory(); return void busy--; }
   if (d.day) { if (b.classList.contains('under')) { await settle(); return under(d.day, b); } return openDay(d.day, rel(b.getBoundingClientRect())); }
   if ('edit' in d) { const t = ALL.find((x) => x.id === S.story), h = $('#story .H,#story .long'), e = document.createElement('textarea'); e.id = 'ed'; e.value = t.text; e.style.fontSize = getComputedStyle(h).fontSize; e.style.height = Math.max(h.offsetHeight + 60, 160) + 'px'; $('#story .long')?.remove(); ($('#story .H') || h).replaceWith(e); e.focus(); $('#sbar').innerHTML = '<button class="btn" data-save style="display:flex">Print the correction</button>'; return; }
@@ -206,6 +222,7 @@ document.addEventListener('click', async (ev) => {
   if (b.id === 'sNight') night(b.checked); if (b.id === 'sSig') signal(b.checked);
 });
 ta.addEventListener('input', () => fit()); ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) print(); });
+document.addEventListener('keydown', (e) => { if (cur !== 'page' || !$('#pslots')) return; if (/^\d$/.test(e.key)) pad(e.key); else if (e.key === 'Backspace') pad('del'); });
 document.addEventListener('input', (e) => { if (e.target.id === 'q') find(e.target.value); });
 $('#write .sheet').addEventListener('click', () => ta.focus());
 async function signal(to) { S.online = to; app.classList.toggle('off', !to); meta(); if (to && S.unsent) { const n = S.unsent; S.unsent = 0; clearTimeout(metaT); ALL.forEach((t) => (t.unsent = false)); $$('.dot').forEach((e, i) => move(e, [{ transform: 'none' }, { transform: 'scale(2)', opacity: 0 }], 260, 'out', i * 200).then(() => e.remove())); await wire(n); typeset($('#quiet'), `${many(n)} sent.`); setTimeout(meta, 1800 * SP); } }
@@ -235,10 +252,18 @@ const PLAY = {
   arrive: ['More arrives while you read', async () => { start.paper(); await wait(800); slip('Two more from your computer', 'Show', () => shuffle(() => { ALL.push({ id: 'a1', day: TODAY, h: 22, m: 58, place: 'Home', wx: 'clear', text: 'The tea went cold while I looked for the mug.' }, { id: 'a2', day: TODAY, h: 23, m: 1, place: 'Home', wx: 'clear', text: 'A good chair is mostly about the lamp next to it.' }); drawPaper(); })); await wait(1300); $('.slip button').click(); await wait(2100); }],
   search: ['Finding a story', async () => { drawStand(); show('stand'); await wait(500); for (const q of ['m', 'mo', 'moo', 'moon']) { $('#q').value = q; find(q); await wait(300); } await wait(1700); }],
   unlock: ['The passcode', async () => { drawLock(); show('lock'); await wait(500); for (let i = 0; i < 6; i++) { key('0'); await wait(110); } await wait(1100); for (const k of '290143') { key(k); await wait(110); } await wait(1900); }],
+  cover: ['A page covers another', async () => { start.back(); await wait(800); await go('stand'); await wait(800); await go('settings'); await wait(800); await page('devices'); await wait(900); await go('settings'); await wait(700); await go('stand'); await wait(700); await go('back'); await wait(900); }],
+  fills: ['The paper fills up', async () => { ALL = ALL.filter((t) => t.day !== TODAY); start.paper(); await wait(900); for (const [i, text] of FILL.entries()) { await shuffle(() => { ALL.push({ id: 'f' + i, day: TODAY, h: 9 + Math.floor(i * .6), m: (i * 17) % 60, place: ['Home', 'Out', 'Train', 'Work'][i % 4], wx: 'clear', text }); drawPaper(); }); await wait(i < 6 ? 420 : 220); } await wait(2400); }],
+  slip: ['A slip beside the keys', async () => { start.story(); await wait(900); await tear(); await wait(2600); $('.slip button')?.click(); await wait(1600); }],
+  devices: ['The devices arrive', async () => { drawSettings(); show('settings'); await wait(700); drawPage('devices'); const p = cover('page'); await Promise.all([p, comes('devices', wait(1500))]); await wait(1600); }],
+  tokens: ['A token is made', async () => { drawPage('tokens'); show('page'); await wait(700); for (const c of 'Bus stop') { $('#tn').value += c; await wait(70); } await wait(300); await mint(); await wait(2600); }],
+  pad: ['The passcode is changed', async () => { drawPage('passcode'); show('page'); await wait(700); await page('pad'); await wait(500); for (const code of ['290143', '557210', '557210']) { for (const k of code) { pad(k); await wait(130); } await wait(1100); } await wait(2200); }],
   setup: ['Setting up', async () => { step = 0; drawSetup(); show('setup'); await wait(800); await next(); await wait(500); await next(); await wait(1100); }]
 };
+const FILL = ['The kettle and the radiator are having a conversation.', 'Overheard: “I’m not lost, I’m early for somewhere else.”', 'Somebody has put a scarf on the lion outside the library.', 'A good chair is mostly about the lamp next to it.', 'The bus driver waved at the other bus driver. They always do. I think it is the best part of the route.', 'Salt is just very small ice that never melts.', 'Every kitchen has one drawer that gave up.', 'Idea: a museum of things people meant to post.', 'Someone is practising the trumpet and getting better.', 'Snow makes the whole street hold its breath.', 'Three people laughed at the same time in three different windows.', 'The word “plinth” is doing all the work it can.', 'Bought stamps. Felt like a person in a book.', 'The moon was there at lunch and nobody said anything.'];
 /* Stills for the board: #s-paper and so on */
 const STILL = {
+  fill(n) { ALL = ALL.filter((t) => t.day !== TODAY); for (let i = 0; i < n; i++) ALL.push({ id: 'f' + i, day: TODAY, h: 9 + Math.floor(i * .45), m: (i * 17) % 60, place: ['Home', 'Out', 'Train', 'Work'][i % 4], wx: 'clear', text: FILL[i % FILL.length] }); start.paper(); $('#cnt').innerHTML = `<span>${n}</span>`; }, p3() { STILL.fill(3); }, p7() { STILL.fill(7); }, p14() { STILL.fill(14); }, p30() { STILL.fill(30); }, devices() { drawPage('devices'); show('page'); }, tokens() { drawPage('tokens'); show('page'); }, passcode() { drawPage('passcode'); show('page'); }, pad() { drawPage('pad'); show('page'); },
   write() {}, typed() { ta.value = 'Every song sounds better when you’re the one who found it.'; fit(true); }, paper: start.paper, stand: start.stand, back: start.back, story: start.story,
   one() { ALL = ALL.filter((t) => t.day !== TODAY || t.h === 22); start.paper(); }, none() { ALL = ALL.filter((t) => t.day !== TODAY); start.paper(); }, nopapers() { ALL = []; start.stand(); }, nomatch() { start.stand(); $('#q').value = 'giraffe'; find('giraffe'); }, noclues() { ALL = ALL.slice(-4); start.back(); },
   many() { ['Someone is practising the trumpet and getting better.', 'Every kitchen has one drawer that gave up.', 'The bus driver waved at the other bus driver.', 'Salt is just very small ice that never melts.'].forEach((text, i) => ALL.push({ id: 'x' + i, day: TODAY, h: 9 + i, m: 14, place: 'Out', wx: 'clear', text })); start.paper(); },
@@ -253,7 +278,7 @@ async function route() {
     do { while (document.hidden || !seen) { await new Promise((r) => setTimeout(r, 300)); if (me !== runN) return; } reset(); try { await f(); } catch (e) { if (me === runN) console.error(e); } await wait(500); } while (me === runN && !still.matches);
   } else { const s = h.startsWith('s-') && h.slice(2).replace(/-night$/, ''); await document.fonts.ready; if (h.endsWith('-night')) { app.classList.add('night'); fx.classList.add('night'); } if (STILL[s]) { STILL[s](); $('#cnt').innerHTML = `<span>${on(TODAY).length}</span>`; } else if (wide()) start.paper(); else if (matchMedia('(prefers-color-scheme: dark)').matches && !h) { app.classList.add('night'); fx.classList.add('night'); } if (wide()) { $('#write').hidden = ['lock', 'setup', 'first'].includes(cur); if (cur === 'write') start.paper(); } }
 }
-let chosen = 'print'; { const G = [['Writing', ['print', 'grow', 'edit', 'tear']], ['Getting about', ['unfold', 'story', 'turn', 'fold', 'under', 'night']], ['While something is read', ['load', 'loadstand', 'loadback', 'first', 'search']], ['Things that happen', ['empty', 'offline', 'arrive', 'clue', 'unlock', 'setup']]]; $('#pick').innerHTML = G.map(([t, l]) => `<h2>${t}</h2>` + l.map((k) => `<button data-play="${k}">${PLAY[k][0]}</button>`).join('')).join(''); $('#pick').onclick = (e) => { const b = e.target.closest('button'); if (b) { chosen = b.dataset.play; route(); } }; }
-let seen = true; new IntersectionObserver((e) => (seen = e[0].isIntersecting)).observe(app);
+let chosen = 'print'; { const G = [['Writing', ['print', 'grow', 'edit', 'tear']], ['Getting about', ['unfold', 'story', 'turn', 'fold', 'under', 'night']], ['While something is read', ['load', 'loadstand', 'loadback', 'first', 'search']], ['New here', ['cover', 'fills', 'slip', 'devices', 'tokens', 'pad']], ['Things that happen', ['empty', 'offline', 'arrive', 'clue', 'unlock', 'setup']]]; $('#pick').innerHTML = G.map(([t, l]) => `<h2>${t}</h2>` + l.map((k) => `<button data-play="${k}">${PLAY[k][0]}</button>`).join('')).join(''); $('#pick').onclick = (e) => { const b = e.target.closest('button'); if (b) { chosen = b.dataset.play; route(); } }; }
+let slowly = false; let seen = true; new IntersectionObserver((e) => (seen = e[0].isIntersecting)).observe(app);
 $('#again').onclick = () => route(); $('#slow').onclick = (e) => { const on = SP === 1; speed(on ? 5 : 1); e.currentTarget.setAttribute('aria-pressed', on); route(); };
 addEventListener('hashchange', route); route();

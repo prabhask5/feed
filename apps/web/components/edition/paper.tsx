@@ -1,9 +1,9 @@
 "use client";
 
 // A day's paper (spec 23).
-import { Fragment, memo } from "react";
+import { memo } from "react";
 import { headlineSize, splitThought } from "@feed/shared/edition/headline";
-import { type Entry, layOut } from "@feed/shared/edition/paper";
+import { type Entry, layOut, newestFirst } from "@feed/shared/edition/paper";
 import { sceneOf } from "@feed/shared/edition/scene";
 import {
   clock,
@@ -18,6 +18,7 @@ import {
 import type { Paper } from "@/lib/edition/read";
 import { Drawing } from "./drawing";
 import { Nothing, Picture } from "./drawn";
+import { CLOSE_HEADLINE, Front } from "./front";
 import { Icon, Key, Sheet } from "./parts";
 
 export const byline = (entry: Entry): string =>
@@ -58,9 +59,10 @@ export const PaperSheet = memo(function PaperSheet({
   onStory,
   onBeneath,
 }: PaperProps) {
-  const { lead, columns, brief } = layOut(entries);
+  const { lead } = layOut(entries);
+  const stories = entries.filter((entry) => entry !== lead).sort(newestFirst);
   const { headline, story } = splitThought(lead?.body ?? "");
-  const alone = columns.length === 0;
+  const alone = stories.length === 0;
   const open = (entry: Entry) => ({
     "data-story": entry.id,
     onClick: (event: React.MouseEvent) => onStory(entry.id, event.currentTarget),
@@ -83,7 +85,7 @@ export const PaperSheet = memo(function PaperSheet({
       }
     >
       <div className="ears">
-        <p key={day + (lead?.weather ?? "")}>
+        <p key={day + (lead?.weather ?? "")} data-moves="moon">
           {moonName(day)}
           {lead?.weather && (
             <>
@@ -92,86 +94,73 @@ export const PaperSheet = memo(function PaperSheet({
             </>
           )}
         </p>
-        <h2 className="name">Feed</h2>
+        <h2 className="name" data-moves="name">
+          Feed
+        </h2>
         {/* A new element for new words: text that changes in place counts as having moved. */}
-        <p key={edition}>
+        <p key={edition} data-moves="edition">
           {edition}
           <br />
           edition
         </p>
       </div>
-      <div className="dateline">
+      <div className="dateline" data-moves="dateline">
         <span key={day}>
           {longDate(day)} {day.slice(0, 4)}
         </span>
         <span key={entries.length}>{guess ? "Some thoughts" : thoughts(entries.length)}</span>
       </div>
       {lead ? (
-        <div className="front">
-          <div>
-            {lead.sketch ? (
-              <Drawing id={lead.sketch} className="picture" />
-            ) : (
-              <Picture
-                scene={sceneOf(lead)}
-                label={`${skyLine(day, lead.weather)}${lead.place ? `, ${where(lead.place)}` : ""}, printed in dots`}
-              />
+        <>
+          {lead.sketch ? (
+            <Drawing id={lead.sketch} className="picture" />
+          ) : (
+            <Picture
+              scene={sceneOf(lead)}
+              label={`${skyLine(day, lead.weather)}${lead.place ? `, ${where(lead.place)}` : ""}, printed in dots`}
+            />
+          )}
+          <Front
+            stories={stories}
+            beneath={before !== undefined}
+            lead={(close) => (
+              // Another lead is another element: what was there does not turn into it.
+              <button type="button" key={lead.id} className="lead" {...open(lead)}>
+                {headline && (
+                  <h3
+                    className="headline"
+                    data-headline
+                    style={{
+                      fontSize: close
+                        ? CLOSE_HEADLINE(headlineSize(headline.length))
+                        : headlineSize(headline.length) + (alone ? 4 : 0),
+                    }}
+                  >
+                    {headline}
+                  </h3>
+                )}
+                {story && (
+                  <p className="story-text" {...(headline ? {} : { "data-headline": true })}>
+                    {shorten(story)}
+                  </p>
+                )}
+                <By entry={lead} waiting={waiting.has(lead.id)} />
+              </button>
             )}
-            {/* Another lead is another element: what was there does not turn into it. */}
-            <button type="button" key={lead.id} className="lead" {...open(lead)}>
-              {headline && (
-                <h3
-                  className="headline"
-                  data-headline
-                  style={{ fontSize: headlineSize(headline.length) + (alone ? 4 : 0) }}
-                >
-                  {headline}
-                </h3>
-              )}
-              {story && (
-                <p className="story-text" {...(headline ? {} : { "data-headline": true })}>
-                  {shorten(story)}
-                </p>
-              )}
-              <By entry={lead} waiting={waiting.has(lead.id)} />
-            </button>
-          </div>
-          <div>
-            {!alone && (
-              <div className={columns.length === 1 ? "columns one" : "columns"}>
-                {columns.map((column, i) => (
-                  <div key={i}>
-                    {/* On a computer the columns stand one under the other, with a rule between. */}
-                    {i > 0 && <hr className="between" data-moves="between" />}
-                    {column.map((entry, at) => (
-                      <Fragment key={entry.id}>
-                        {at > 0 && <hr />}
-                        <button type="button" className="item" {...open(entry)}>
-                          {entry.sketch && <Drawing id={entry.sketch} className="small-drawing" />}
-                          <span data-headline>{shorten(entry.body, 420)}</span>
-                          <By entry={entry} waiting={waiting.has(entry.id)} />
-                        </button>
-                      </Fragment>
-                    ))}
-                  </div>
-                ))}
-              </div>
+            story={(entry) => (
+              <button type="button" className="item" {...open(entry)}>
+                {entry.sketch && <Drawing id={entry.sketch} className="small-drawing" />}
+                <span data-headline>{shorten(entry.body, 420)}</span>
+                <By entry={entry} waiting={waiting.has(entry.id)} />
+              </button>
             )}
-            {brief.length > 0 && (
-              <>
-                <h3 className="in-brief" data-moves="brief">
-                  In brief
-                </h3>
-                {brief.map((entry) => (
-                  <button type="button" key={entry.id} className="brief" {...open(entry)}>
-                    {shorten(entry.body, 120)}{" "}
-                    <span className="byline">{clock(entry.minutes)}</span>
-                  </button>
-                ))}
-              </>
+            line={(entry) => (
+              <button type="button" className="brief" {...open(entry)}>
+                {shorten(entry.body, 120)} <span className="byline">{clock(entry.minutes)}</span>
+              </button>
             )}
-          </div>
-        </div>
+          />
+        </>
       ) : (
         <Nothing
           art="today"
@@ -202,6 +191,10 @@ export const PaperSheet = memo(function PaperSheet({
 function shorten(text: string, most = 210): string {
   return text.length > most + 10 ? `${text.slice(0, most).replace(/\s\S*$/, "")}…` : text;
 }
+
+/** Whether a thought is the lead of its day, by choice or by being the newest on the paper shown. */
+export const isLead = (entry: Entry, paper?: Paper): boolean =>
+  entry.leads || (paper?.day === entry.day && layOut(paper.entries).lead?.id === entry.id);
 
 /** What a paper is laid out with until its words have been read: a usual day, and no words. */
 export const guessPaper = (day: string): Paper => ({

@@ -15,6 +15,7 @@ import {
   paper,
   papers,
   press,
+  scrolls,
   sheet,
   slip,
   story,
@@ -55,8 +56,16 @@ for (const [count, columns, brief] of [
     await open(page, "/paper/2024-05-06");
     const shown = await laidOut(page);
     expect(shown.lead).toEqual([`Thought ${count - 1}.`]);
-    expect(shown.columns.map((column) => column.length)).toEqual(columns);
-    expect(shown.brief).toEqual(brief.map((i) => `Thought ${i}.`));
+    if (isWide(page)) {
+      // Three columns, the first two under the lead, each story where there is most room.
+      expect(shown.columns).toHaveLength(count > 1 ? 3 : 0);
+      expect(shown.columns.flat().length + shown.brief.length).toBe(count - 1);
+      if (count < 6) expect(shown.brief).toEqual([]);
+      expect(await scrolls(page)).toBe(false);
+    } else {
+      expect(shown.columns.map((column) => column.length)).toEqual(columns);
+      expect(shown.brief).toEqual(brief.map((i) => `Thought ${i}.`));
+    }
     await expect(paper(page).locator(".dateline")).toContainText("Monday, 6 May 2024");
     await expect(paper(page).locator(".picture")).toBeVisible();
     // One alone is set larger.
@@ -66,6 +75,46 @@ for (const [count, columns, brief] of [
         .evaluate((headline) => parseFloat(getComputedStyle(headline).fontSize)),
     ).toBe(count === 1 ? 56 : 52);
   });
+
+test("a day fills its page before it scrolls, on a computer", async ({ page }) => {
+  test.skip(!isWide(page), "reason: a phone scrolls, as a phone does");
+  await page.setViewportSize({ width: 1375, height: 814 });
+  const said = [
+    "The kettle and the radiator are having a conversation.",
+    "Overheard: “I’m not lost, I’m early for somewhere else.”",
+    "Somebody has put a scarf on the lion outside the library.",
+    "The bus driver waved at the other bus driver. They always do. I think it is the best part of the route.",
+    "Salt is just very small ice that never melts.",
+  ];
+  for (let i = 0; i < 40; i++)
+    await insert(db, `${said[i % 5]} ${i}`, new Date(Date.UTC(2024, 4, i < 14 ? 6 : 7, 6, i * 11)));
+  await open(page, "/paper/2024-05-06");
+  const fits = await laidOut(page);
+  // Fourteen are on one page: the older ones as a line each, under the ones that have all their words.
+  expect(await scrolls(page)).toBe(false);
+  expect(fits.brief.length + fits.columns.flat().length).toBe(13);
+  const all = [...fits.lead, ...fits.columns.flat(), ...fits.brief].map((words) => words.slice(-2));
+  expect(new Set(all).size).toBe(14);
+  // No column is left empty beside a full one.
+  const [low, high] = await paper(page).evaluate((at) => {
+    const feet = [...at.querySelectorAll(".column")].map(
+      (column) => column.lastElementChild!.getBoundingClientRect().bottom,
+    );
+    return [Math.min(...feet), Math.max(...feet)];
+  });
+  expect(high! - low!).toBeLessThan(110);
+  // Twenty-six are not, and scroll.
+  await page.goto("/paper/2024-05-07");
+  await still(page);
+  expect(await scrolls(page)).toBe(true);
+  // A higher window has room for more words.
+  await page.goto("/paper/2024-05-05");
+  await page.setViewportSize({ width: 1375, height: 990 });
+  await page.goto("/paper/2024-05-06");
+  await expect
+    .poll(async () => (await laidOut(page)).columns.flat().length)
+    .toBeGreaterThan(fits.columns.flat().length);
+});
 
 test("a day with nothing on it says so, and shows the paper before it", async ({ page }) => {
   await insert(db, "Written some time ago.", "2024-05-06T08:00:00Z");
@@ -205,14 +254,15 @@ test("thrown away it is gone from the page, and can be had back for a while", as
   await story(page).getByRole("button", { name: "Throw away" }).click();
   await expect(paper(page)).toBeVisible();
   await expect(slip(page)).toContainText("Thrown away.");
-  // It lies over no key.
+  // It lies over no key: beside them on a computer, above them on a phone.
   await still(page);
   const [lies, keys] = await Promise.all(
     [slip(page).locator(".slip"), paper(page).locator(".bar .key:visible").first()].map((each) =>
       each.boundingBox(),
     ),
   );
-  expect(lies!.y + lies!.height).toBeLessThan(keys!.y);
+  if (isWide(page)) expect(lies!.x + lies!.width).toBeLessThan(keys!.x);
+  else expect(lies!.y + lies!.height).toBeLessThan(keys!.y);
   await expect(item(page, "Thought 1.")).toHaveCount(0);
   await expect(paper(page).locator(".dateline")).toContainText("Two thoughts");
   await still(page);
@@ -226,7 +276,25 @@ test("thrown away it is gone from the page, and can be had back for a while", as
   await openStory(page, "Thought 1.");
   await story(page).getByRole("button", { name: "Throw away" }).click();
   await expect(slip(page)).toContainText("Thrown away.");
+  await still(page);
+  // It fades, and is not back for a frame before it is gone.
+  const seen = page.evaluate(
+    () =>
+      new Promise<number[]>((done) => {
+        const shown: number[] = [];
+        const look = () => {
+          const at = document.querySelector(".slip");
+          if (!at) return done(shown);
+          const { opacity, visibility } = getComputedStyle(at);
+          shown.push(visibility === "hidden" ? 0 : Number(opacity));
+          requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
   await expect(slip(page)).toBeEmpty({ timeout: 10_000 });
+  const shown = await seen;
+  expect(shown.filter((opacity, i) => i > 0 && opacity > shown[i - 1]!)).toEqual([]);
   await inStep(page);
   expect((await onServer(db, "Thought 1."))[0].deleted_at).not.toBeNull();
 });

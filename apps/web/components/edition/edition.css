@@ -112,7 +112,7 @@ html {
   background: var(--desk);
   color: var(--ink);
   /* What is on it is laid out for its width, and not the window's: see WIDE in @feed/press. */
-  container: stage / inline-size;
+  container: stage / size;
 }
 
 .view {
@@ -388,27 +388,41 @@ html {
 .press .lead .story-text {
   margin-top: 8px;
 }
-.columns {
-  position: relative;
+/* The stories under the lead, each in the column with the most room: see front.tsx. */
+.pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 28px;
+  gap: 28px;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.columns::before {
+.column {
+  position: relative;
+}
+.pair .column:only-child {
+  grid-column: 1 / -1;
+}
+.column + .column::before {
   content: "";
   position: absolute;
-  inset: 12px auto 0 50%;
+  inset: 0 auto 0 -14px;
   width: 1px;
   background: var(--line);
 }
-.columns.one {
-  grid-template-columns: minmax(0, 1fr);
+.press .column hr {
+  height: 1px;
+  margin: 12px 0;
+  border: 0;
+  background: var(--line);
 }
-.columns.one::before {
-  display: none;
+.press .column .near {
+  margin: 8px 0;
+}
+.probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
 }
 .press .item {
   display: block;
@@ -432,15 +446,6 @@ html {
 .press .item .byline {
   margin-top: 4px;
 }
-.press .columns hr {
-  height: 1px;
-  margin: 12px 0;
-  border: 0;
-  background: var(--line);
-}
-.press .columns .between {
-  display: none;
-}
 .press .in-brief {
   margin: 16px 0 8px;
   font-size: 15px;
@@ -452,6 +457,14 @@ html {
   padding: 9px 0;
   border-top: 1px solid var(--line);
   font: 17px/23px var(--text);
+}
+.press :is(.column, .probe) .brief {
+  padding: 0;
+  border: 0;
+}
+.press .brief .byline {
+  line-height: inherit;
+  white-space: nowrap;
 }
 .press .beneath {
   display: flex;
@@ -831,8 +844,11 @@ mark::before {
   font-weight: 500;
   line-height: 19px;
 }
-.settings-sheet .title {
+.press :is(.settings-sheet, .page-sheet) .title {
   margin: 6px 0 4px;
+}
+.page-sheet .top {
+  margin-bottom: 0;
 }
 .switch {
   position: relative;
@@ -869,10 +885,10 @@ mark::before {
   opacity: 0.5;
 }
 .press :is(.page-sheet, .setup-sheet) h3 {
-  margin: 28px 0 6px;
+  margin: 26px 0 6px;
   font: 26px/30px var(--head);
 }
-.press :is(.field input, .field em, .one-line input, .row select) {
+.press :is(.field input, .field em, .row select) {
   height: 50px;
   padding: 0 14px;
   border: 0;
@@ -882,7 +898,7 @@ mark::before {
   color: var(--ink);
   font: 500 16px/50px var(--ui);
 }
-.press :is(.field input, .one-line input, .row select):focus {
+.press :is(.field input, .row select):focus {
   outline: 3px solid var(--spot);
 }
 .field {
@@ -896,27 +912,6 @@ mark::before {
   display: block;
   width: 100%;
   margin-top: 6px;
-}
-.press .field.passcode .text-key {
-  position: absolute;
-  right: 14px;
-  bottom: 3px;
-}
-.field.passcode input {
-  padding-right: 70px;
-}
-.one-line {
-  display: flex;
-  gap: 8px;
-  margin: 12px 0;
-}
-.one-line input {
-  flex: 1;
-}
-.press .one-line .key {
-  width: auto;
-  height: 50px;
-  margin-top: 0;
 }
 /* The arrow of a list of choices is as far from its edge as the words are from theirs. */
 .choice {
@@ -949,11 +944,10 @@ mark::before {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 16px;
 }
 .press .printed > .key,
-.press .printed form > .key,
-.press .made .key {
+.press .printed form > .key {
   width: 100%;
   margin-top: 14px;
 }
@@ -971,11 +965,18 @@ mark::before {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 62px;
+  min-height: 66px;
   padding: 9px 0;
   border-bottom: 1px solid var(--line);
   font-size: 17px;
   font-weight: 600;
+}
+.lines {
+  position: relative;
+}
+/* Laid out, and not there yet: what shows is their shape. */
+.list.pressed li > * {
+  visibility: hidden;
 }
 .list .tall {
   display: block;
@@ -1002,11 +1003,102 @@ mark::before {
 .press a.key {
   text-decoration: none;
 }
-.made {
-  margin: 12px 0;
-  padding: 14px 16px;
+/* The form to make a token, and the token: a coupon to cut out. */
+.cutting {
+  margin: 22px 0;
+  padding: 16px;
   border-radius: 10px;
   background: var(--dent);
+}
+.cutting label {
+  font-size: 15px;
+  font-weight: 600;
+}
+.cutting div {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.press .cutting input {
+  flex: 1;
+  height: 50px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  outline: none;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.press .cutting input:focus {
+  outline: 3px solid var(--spot);
+}
+.press .cutting .key {
+  width: auto;
+  height: 50px;
+  border-radius: 8px;
+}
+.cutting.leaving {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+.page-sheet .printed {
+  position: relative;
+}
+.coupon {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin: 22px 0;
+  padding: 18px;
+  border: 2px dashed var(--ink);
+}
+.coupon::before {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: 22px;
+  width: 30px;
+  height: 24px;
+  background: var(--paper);
+}
+/* The scissors. */
+.coupon::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 26px;
+  width: 22px;
+  height: 22px;
+  background: var(--ink);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.800' stroke-linecap='round'%3E%3Ccircle cx='5.500' cy='7' r='2.700'/%3E%3Ccircle cx='5.500' cy='17' r='2.700'/%3E%3Cpath d='M7.900 8.300L21 16.500M7.900 15.700L21 7.500'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.coupon p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  font-size: 17px;
+  font-weight: 600;
+}
+.coupon p b {
+  overflow-wrap: anywhere;
+}
+.coupon p span {
+  flex: none;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 500;
+}
+.press .coupon code {
+  font-size: 16px;
+}
+.press .coupon .key {
+  height: 46px;
+  border-radius: 8px;
 }
 .file-key {
   position: relative;
@@ -1194,6 +1286,37 @@ mark::before {
 .keys[data-resting] {
   opacity: 0.6;
 }
+/* Choosing a passcode, on a page: the squares and the keys of the lock. */
+.choosing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 8px;
+  text-align: center;
+}
+/* (As wide as the page, whatever is on them: another title, or a square more, moves nothing.) */
+.choosing :is(.title, .slots, .lock-said) {
+  justify-content: center;
+  width: 100%;
+}
+.press .choosing .title {
+  margin: 0;
+  min-height: 48px;
+  font-size: 34px;
+  white-space: nowrap;
+}
+.choosing .slots {
+  margin: 20px 0 8px;
+}
+.slots[data-many="more"] {
+  --slot: 34px;
+}
+.slots[data-many="most"] {
+  --slot: 29px;
+}
+.choosing .keys {
+  margin-top: 28px;
+}
 /* What shows of a locked app until it asks, and of one that is out of sight: its name. */
 .cover {
   position: absolute;
@@ -1337,12 +1460,12 @@ mark::before {
 .slip {
   position: absolute;
   right: 16px;
-  bottom: calc(74px + var(--foot-room));
+  bottom: calc(72px + var(--foot-room));
   left: 16px;
   z-index: 3;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   min-height: 56px;
   padding: 8px 8px 8px 18px;
   border-radius: 10px;
@@ -1389,7 +1512,6 @@ mark::before {
 .empty {
   display: block;
   width: 100%;
-  max-width: 620px;
   height: auto;
 }
 .inked-shape {
@@ -1525,6 +1647,32 @@ mark::before {
 .over .view {
   inset: auto;
 }
+/* The shadow of a sheet that covers another, and what keeps it out of sight on the way. */
+.shade,
+.margin {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.shade i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    16px 0 36px -10px rgb(42 26 36 / 0.46),
+    0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent);
+}
+[data-theme="night"] .shade i {
+  box-shadow:
+    18px 0 40px -8px #000,
+    0 0 0 1px color-mix(in srgb, var(--ink) 34%, transparent);
+}
+.margin {
+  inset: 0 auto 0 0;
+  z-index: 3;
+  width: 396px;
+  background: var(--desk);
+}
 .roller {
   position: absolute;
   inset: 0 -6px auto;
@@ -1635,35 +1783,84 @@ mark::before {
     flex: none;
     padding: 0 30px;
   }
-  .front {
-    display: grid;
-    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-    gap: 32px;
-  }
   .press .name {
     font-size: 104px;
   }
   .ears {
     height: 98px;
   }
-  .picture {
-    height: 246px;
-  }
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-  }
-  .columns::before {
-    display: none;
-  }
-  .press .columns .between {
-    display: block;
-  }
   .press .item {
     font-size: 19px;
     line-height: 25px;
+  }
+  /* The page is as high as its sheet, and its picture takes what the stories leave. */
+  .paper-sheet .printed {
+    display: flex;
+    min-height: 100%;
+    flex-direction: column;
+  }
+  .paper-sheet .printed > * {
+    flex: none;
+  }
+  .paper-sheet .printed > .picture {
+    flex: 1 0 130px;
+    height: 130px;
+    max-height: min(46cqh, 430px);
+  }
+  .news {
+    margin: 4px 0 18px;
+  }
+  .news.set {
+    margin-top: 16px;
+  }
+  .news.three {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 28px;
+  }
+  .press .news.set .lead {
+    margin-top: 0;
+  }
+  .news .column > .item:first-child {
+    margin-top: -3px;
+  }
+  .press .paper-sheet .beneath {
+    margin-top: auto;
+  }
+  /* A full page is set closer. */
+  [data-close] .ears {
+    height: 70px;
+  }
+  .press [data-close] .name {
+    font-size: 78px;
+    line-height: 56px;
+  }
+  .paper-sheet[data-close] .printed > .picture {
+    flex-basis: 100px;
+    height: 100px;
+  }
+  .press [data-close] .brief {
+    font-size: 16px;
+    line-height: 21px;
+  }
+  .press [data-close] .column .near {
+    margin: 6px 0;
+  }
+  .press [data-close] .item {
+    font-size: 18px;
+    line-height: 23px;
+  }
+  /* What there is instead of a picture goes on to both sides. */
+  .nothing {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .nothing .empty {
+    height: min(46cqh, 430px);
+  }
+  .shade {
+    border-radius: 12px;
   }
   .year {
     display: grid;
@@ -1687,15 +1884,56 @@ mark::before {
   .setup-sheet .printed {
     max-width: 348px;
   }
+  .setup-sheet .choosing {
+    margin-inline: -38px;
+  }
   .slip {
-    /* The paper does not reach the foot of the stage, and the keys are on the paper. */
-    bottom: calc(100px + var(--foot-room));
-    right: 64px;
-    left: auto;
-    width: 420px;
+    /* Level with the keys, in the empty place beside them. */
+    right: auto;
+    bottom: 52px;
+    left: 462px;
+    min-width: 240px;
+    max-width: calc(100cqw - 830px);
+    min-height: 58px;
+    box-shadow: none;
   }
   :is(.story-sheet, .settings-sheet, .page-sheet) .printed {
     max-width: 760px;
+  }
+}
+
+/* Where there is no room beside the keys, over them. */
+@container stage (min-width: 900px) and (max-width: 1210px) {
+  .slip {
+    right: 64px;
+    bottom: 122px;
+    left: auto;
+    max-width: none;
+  }
+}
+@container stage (max-width: 899px) {
+  .choosing {
+    min-height: calc(100cqh - 118px);
+  }
+  .choosing .keys {
+    margin-top: auto;
+  }
+  /* (Setting up has more on its page, above the squares and under them.) */
+  .setup-sheet .choosing {
+    min-height: 0;
+  }
+  .setup-sheet .choosing .keys {
+    margin-top: 20px;
+  }
+  .page-sheet .printed:has(.choosing) {
+    padding-bottom: 26px;
+  }
+  .cutting div {
+    flex-direction: column;
+  }
+  .press :is(.cutting input, .cutting .key, .coupon .key) {
+    flex: none;
+    width: 100%;
   }
 }
 

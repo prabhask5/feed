@@ -79,7 +79,7 @@ describe("the copy", () => {
     // The reader finds what is there: text, a label, and the strings of a choice.
     const all = files.flatMap((file) => shown(file).map(([, text]) => text));
     expect(all).toContain("Make it the lead");
-    expect(all).toContain("A name for a new token");
+    expect(all).toContain("What is the new one for?");
     expect(all).toContain("Nothing happened today. Yet.");
     expect(all.length).toBeGreaterThan(150);
   });

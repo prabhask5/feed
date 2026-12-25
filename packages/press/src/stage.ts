@@ -314,80 +314,69 @@ export class Stage {
     old.remove();
   }
 
-  /** Another sheet comes in from the side: 1 from the right, going further in; -1 back out. */
-  async slide(name: string, direction: 1 | -1): Promise<void> {
-    const old = this.view(this.current);
-    const sheet = this.view(name);
-    if (old === sheet) return;
-    sheet.hidden = false;
-    ink(sheet);
-    const [over, under] = direction > 0 ? [sheet, old] : [old, sheet];
-    over.style.zIndex = "1";
-    const away: Frame = { transform: "translateX(100%)" };
-    const aside: Frame = { transform: "translateX(-24%)" };
-    const here: Frame = { transform: "none" };
-    await Promise.all([
-      move(over, direction > 0 ? [away, here] : [here, away], TIMES.sheetSlides),
-      move(under, direction > 0 ? [here, aside] : [aside, here], TIMES.sheetSlides),
-    ]);
-    over.style.zIndex = "";
-    this.show(name);
-  }
-
-  /** What is done goes up and away, and the next sheet follows it. */
-  async follow(name: string): Promise<void> {
-    const old = this.view(this.current);
-    const sheet = this.view(name);
-    if (old === sheet) return;
-    sheet.hidden = false;
-    ink(sheet);
-    old.style.zIndex = "1";
-    await Promise.all([
-      move(
-        old,
-        [{ transform: "none" }, { transform: "translateY(-104%)" }],
-        TIMES.follows,
-        "inOut",
-      ),
-      move(
-        sheet,
-        [{ transform: "translateY(60px)" }, { transform: "none" }],
-        TIMES.follows,
-        "inOut",
-      ),
-    ]);
-    this.show(name);
-  }
-
   /**
-   * One day's paper gives way to another: 1 to the next day, which comes from the right, -1 to
-   * the one before. `from` is how far a finger has already moved it.
+   * The next sheet comes in from the side and covers the one that is there, which stays where it is
+   * and only draws back a little. On a wide stage it comes out from under the blank page. What a
+   * finger brings comes from the finger's side: `side` 1 is the right, and `from` is how far the
+   * finger has moved the sheet that was there. The same sheet can cover itself, with something else
+   * on it: `change` puts it there.
    */
-  async pass(change: () => void, direction: 1 | -1, from = 0): Promise<void> {
-    const sheet = this.view(this.current);
-    const old = this.#copy(sheet).into(this.root, sheet);
-    old.inert = true;
-    this.#scrollAlike(sheet, old);
-    change();
-    find(sheet, "[data-scroll]").scrollTop = 0;
+  async cover(name: string, change?: () => void, side: 1 | -1 = -1, from = 0): Promise<void> {
+    const sheet = this.view(name);
+    const same = name === this.current;
+    const old = same ? this.#copy(sheet).into(this.root, sheet) : this.view(this.current);
+    if (same) {
+      old.inert = true;
+      this.#scrollAlike(sheet, old);
+    }
+    change?.();
+    if (same) find(sheet, "[data-scroll]").scrollTop = 0;
+    sheet.hidden = false;
     ink(sheet);
-    const width = this.place(sheet).width;
+    const at = this.place(sheet);
+    // Its shadow is a thing of its own, so that it can fade as the sheet settles.
+    const edge = document.createElement("i");
+    const shade = element("shade", edge);
+    put(shade, at);
+    const props = [shade];
+    this.root.append(shade);
+    sheet.style.zIndex = "2";
+    const beside = this.wide
+      ? this.root.querySelector<HTMLElement>(":scope > [data-always]")
+      : undefined;
+    if (beside && side < 0) {
+      const margin = element("margin");
+      this.root.append(margin);
+      props.push(margin);
+      beside.style.zIndex = "4";
+    }
+    const way: Frame[] = [
+      { transform: `translateX(${side * (at.width + (beside ? 22 : 30)) + from}px)` },
+      { transform: "none" },
+    ];
+    const there = from ? `translateX(${from}px)` : "none";
     await Promise.all([
+      move(sheet, way, TIMES.covers, "cover"),
+      move(shade, way, TIMES.covers, "cover"),
+      move(
+        edge,
+        [{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }],
+        TIMES.covers,
+        "steady",
+      ),
       move(
         old,
         [
-          { transform: `translateX(${from}px)` },
-          { transform: `translateX(${-direction * (width + 24)}px)` },
+          { transform: there, opacity: 1 },
+          { transform: from ? `${there} scale(.965)` : "scale(.965)", opacity: 0.45 },
         ],
-        TIMES.dayPasses,
-      ),
-      move(
-        sheet,
-        [{ transform: `translateX(${from + direction * (width + 24)}px)` }, { transform: "none" }],
-        TIMES.dayPasses,
+        TIMES.covers,
+        "cover",
       ),
     ]);
-    old.remove();
+    for (const prop of props) prop.remove();
+    if (same) old.remove();
+    this.show(name);
   }
 
   /** Stories make room: each goes from where it was to where it is now, and what is new is printed. */
@@ -415,10 +404,18 @@ export class Stage {
       ...inking,
       ...[...stands].map(([name, { part, at }]) => {
         const before = stood.get(name)?.at;
-        if (!before || Math.abs(before.y - at.y) < 1 || !seen(before, at)) return undefined;
+        if (!before || !seen(before, at)) return undefined;
+        if (Math.abs(before.y - at.y) + Math.abs(before.height - at.height) < 1) return undefined;
+        // The name of the paper is set smaller on a full page, and larger again.
+        const scale = name === "name" ? ` scale(${before.height / at.height})` : "";
+        if (scale) part.style.transformOrigin = "0 0";
+        const across = scale ? before.x - at.x : 0;
         return move(
           part,
-          [{ transform: `translateY(${before.y - at.y}px)` }, { transform: "none" }],
+          [
+            { transform: `translate(${across}px,${before.y - at.y}px)${scale}` },
+            { transform: "none" },
+          ],
           TIMES.storiesMove,
           "inOut",
         );
@@ -499,32 +496,6 @@ export class Stage {
     left.remove();
     right.remove();
     await closing;
-  }
-
-  /** What has changed on a sheet is printed over what was there. */
-  async correct(name: string, change: () => void): Promise<void> {
-    change();
-    const sheet = this.view(name);
-    await Promise.all([
-      move(
-        find(sheet, "[data-headline]"),
-        [{ clipPath: NOTHING }, { clipPath: "inset(0px 0px 0px 0px)" }],
-        260,
-        "steady",
-      ),
-      ...[...sheet.querySelectorAll("[data-corrected]")].map((line) =>
-        move(
-          line,
-          [
-            { opacity: 0, transform: "translateY(8px)" },
-            { opacity: 1, transform: "none" },
-          ],
-          240,
-          "out",
-          240,
-        ),
-      ),
-    ]);
   }
 
   /**
