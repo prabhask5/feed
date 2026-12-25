@@ -39,6 +39,16 @@ Feed asks for a passcode by itself. If you put another gate in front (Cloudflare
 | `/demo` | Demo mode, which holds nothing of yours, and the files every page is made of. An app on a Home Screen gets its new editions from here when the gate has shut. |
 | `/api`  | The API. Every route asks for a session or a token of its own, but for the health check, setting up and the description of the API.                           |
 
+### Looking at it from outside
+
+`scripts/live-check.mjs` looks at a Feed that is running: that it is well, that the demo opens with nothing but what is under `/demo`, that everything else is shut, and, with an API token, that writing, papers, search, sync and throwing away work. It is safe on a real journal: it works only on a few thoughts of its own on an empty day of 1901, prints no thought, asks for no list of them, and deletes for good what it wrote.
+
+```bash
+FEED_URL=https://feed.example.com FEED_TOKEN=fd_… node scripts/live-check.mjs
+```
+
+Settings → **Write from anywhere** makes the token. Stop it there afterwards.
+
 A pull request preview, on a host that offers them, can run with `FEED_DEMO_ONLY=true`, which serves nothing but the demo and needs no Supabase.
 
 ## Supabase

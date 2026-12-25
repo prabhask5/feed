@@ -77,11 +77,17 @@ const anew = (journal: Journal, place?: Place): Scene => {
   return scene;
 };
 const THEN = "fd-demo-then";
+let leaving = false;
+/** This page is on its way out: it has no more to show. */
+export const isLeaving = () => leaving;
 /** Opens the app anew with a journal, at an address, and goes on with a scene there. */
 function reopen(journal: Journal, place: Place = { view: "write" }, then?: string): void {
   freshLock();
   nextJournal(journal);
+  // (Until this page is gone, whatever is chosen last is what the next one is opened for.)
+  leaving = true;
   if (then) sessionStorage.setItem(THEN, then);
+  else sessionStorage.removeItem(THEN);
   location.assign(addressOf(place));
 }
 /** The scene that this page was opened for. */
@@ -129,10 +135,15 @@ const locked =
     await after?.();
   };
 const settings = (page?: SettingsPage): Place => ({ view: "settings", ...(page ? { page } : {}) });
+/** Whether a story is one that was written, and not the shape of one that is being read. */
+const isThere = (story: HTMLElement | null) => /^[0-9a-f-]{36}$/.test(story?.dataset.story ?? "");
 const onPaper =
   (then: () => unknown): Scene =>
   async ({ go }) => {
     await go({ view: "paper" });
+    // Its own words are on it, and not only their shape: what comes from now on is news.
+    while (!isThere(document.querySelector<HTMLElement>(".paper-sheet [data-story]")))
+      await wait(60);
     await wait(900);
     await then();
   };
