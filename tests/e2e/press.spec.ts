@@ -132,19 +132,20 @@ test("the specimen has every paper, size, picture and empty page", async ({ page
   await expect(page.locator(".sizes .headline")).toHaveCount(4);
   await expect(page.locator(".pictures canvas")).toHaveCount(20);
   await expect(page.locator(".nothings svg")).toHaveCount(4);
-  // Every picture has been inked: none of them is one flat colour.
-  const flat = await page.locator(".pictures canvas").evaluateAll(
-    (all) =>
-      (all as HTMLCanvasElement[]).filter((canvas) => {
-        const { data } = (canvas.getContext("2d") as CanvasRenderingContext2D).getImageData(
-          0,
-          0,
-          canvas.width,
-          canvas.height,
-        );
-        const pixels = new Uint32Array(data.buffer);
-        return pixels.every((pixel) => pixel === pixels[0]);
-      }).length,
-  );
-  expect(flat).toBe(0);
+  // Every picture is inked, each in a task of its own: none stays one flat colour.
+  const flat = () =>
+    page.locator(".pictures canvas").evaluateAll(
+      (all) =>
+        (all as HTMLCanvasElement[]).filter((canvas) => {
+          const { data } = (canvas.getContext("2d") as CanvasRenderingContext2D).getImageData(
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+          );
+          const pixels = new Uint32Array(data.buffer);
+          return pixels.every((pixel) => pixel === pixels[0]);
+        }).length,
+    );
+  await expect.poll(flat).toBe(0);
 });
