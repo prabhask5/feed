@@ -141,6 +141,8 @@ export function App() {
     slips: [] as SlipOf[],
     unpackingSince: undefined as number | undefined,
     unpackingShown: false,
+    /** The press of the first time is on its way up: it is in the page, and not on show yet. */
+    pressing: false,
   });
   const latest = useRef({ shown, today, sheets });
   latest.current = { shown, today, sheets };
@@ -405,6 +407,7 @@ export function App() {
   };
   /** The press of the first time is left behind: it does not go on turning where nobody sees it. */
   const printedIn = () =>
+    !now.current.pressing &&
     setShown((was) => (was.first && on().current !== "first" ? { ...was, first: false } : was));
   /** Whether a story was found. It is put on its sheet by asking. */
   const latestTold = (id: string, apply: () => void): boolean => {
@@ -1039,8 +1042,10 @@ export function App() {
     if (words.current?.value || !["write", "paper"].includes(on().current)) return;
     it.unpackingShown = true;
     await rest();
+    it.pressing = true;
     show({ first: true });
     await on().next(() => on().freshSheet("first"));
+    it.pressing = false;
     tint("first");
   };
 

@@ -11,6 +11,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - Turned over in Firefox, the paper no longer shows the keys of its other side, mirrored, until it has landed.
 - "Sign in to send…" no longer flashes up at the first change after signing in again.
 - On a computer a slip no longer lies on the keys of the paper.
+- The press of the first time on a device could be taken away again just before it came up.
 - The line to make a token is whole again, and choosing a file has the hand of a button.
 
 ### Changed
