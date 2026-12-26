@@ -118,12 +118,13 @@ test("a page that opens while the keyboard is still going has its whole height f
   await page.evaluate(() => {
     const heights: number[] = [];
     Object.assign(window, { heights });
-    const look = () => {
-      for (const each of document.querySelectorAll<HTMLElement>(".folding"))
-        heights.push(each.offsetHeight);
-      requestAnimationFrame(look);
-    };
-    look();
+    // (Told of each as it is made: a browser that is busy may paint few of its frames.)
+    new MutationObserver((changes) => {
+      for (const { addedNodes } of changes)
+        for (const each of addedNodes)
+          if (each instanceof HTMLElement && each.matches(".folding"))
+            heights.push(each.offsetHeight);
+    }).observe(document.querySelector(".stage")!, { childList: true, subtree: true });
   });
   await field(page).click();
   await covered(330);
