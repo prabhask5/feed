@@ -83,8 +83,9 @@ test("what one client writes, another hears of at once, and pulls", async ({ bas
       ]);
       expect(page.seq).toBe(phone.heard.at(-1)?.seq);
     }
-    // Heard, and not only found by looking every three seconds.
-    expect(quick.toSorted((a, b) => a - b)[2]).toBeLessThan(1000);
+    // Heard, and not only found by looking every three seconds: that would be under 1.5 s half the time, so four of
+    // five by chance as seldom as a middle one under 1 s. A busy machine takes 1.1 s for hearing it.
+    expect(quick.toSorted((a, b) => a - b)[3], String(quick)).toBeLessThan(1500);
 
     // Settings and places are told of as they change too.
     const told: number[] = [];
