@@ -98,6 +98,9 @@ export function supabaseTransport(access: GetAccess, fetcher: typeof fetch = fet
 /** How often the device asks for changes while it listens, whatever the channel has said. */
 export const QUIET_PULL_MS = 15_000;
 
+/** What Supabase tells of as it changes. The first of them always was. */
+const LIVE_TABLES = ["fd_thoughts", "fd_places", "fd_settings"];
+
 /**
  * Listens for changes on the server (Supabase Realtime, a Phoenix channel over a WebSocket)
  * and calls back when there is one. What changed is not read from the message: the device
@@ -117,6 +120,7 @@ export function listen(
   let wanted = true;
   let failures = 0;
   let ref = 0;
+  let tables = LIVE_TABLES;
 
   const retry = () => {
     clearInterval(beat);
@@ -135,7 +139,9 @@ export function listen(
       ws.send(JSON.stringify({ topic, event, payload, ref: String(++ref) }));
     ws.onopen = () => {
       send("realtime:feed", "phx_join", {
-        config: { postgres_changes: [{ event: "*", schema: "public", table: "fd_thoughts" }] },
+        config: {
+          postgres_changes: tables.map((table) => ({ event: "*", schema: "public", table })),
+        },
         access_token: now.token,
       });
       beat = setInterval(() => send("phoenix", "heartbeat", {}), 25_000);
@@ -154,7 +160,12 @@ export function listen(
       else if (event === "phx_reply" && payload?.status === "ok") failures = 0;
       // The server could not set the subscription up: a channel that is joined and hears
       // nothing. Start again.
-      else if (event === "system" && payload?.status === "error") ws.close();
+      else if (event === "system" && payload?.status === "error") {
+        // One that it does not tell of (tables from before 0014) keeps all of them quiet: next
+        // the one it always did, and after that all again, as it may have been something else.
+        tables = tables === LIVE_TABLES ? LIVE_TABLES.slice(0, 1) : LIVE_TABLES;
+        ws.close();
+      }
       // The channel was closed from the other end (a token that ran out): start again.
       else if (event === "phx_close" || event === "phx_error") ws.close();
     };
@@ -166,7 +177,10 @@ export function listen(
     // A token lasts an hour; the channel is rejoined with a new one before that.
     clearTimeout(renew);
     renew = setTimeout(
-      () => ws.close(),
+      () => {
+        tables = LIVE_TABLES;
+        ws.close();
+      },
       Math.max(60_000, (now.expiresAt - 120) * 1000 - Date.now()),
     );
   }

@@ -86,10 +86,17 @@ test("what one client writes, another hears of at once, and pulls", async ({ bas
     // Heard, and not only found by looking every three seconds.
     expect(quick.toSorted((a, b) => a - b)[2]).toBeLessThan(1000);
 
-    // What Supabase does not tell of by itself.
-    const before = phone.heard.at(-1)?.seq as number;
-    await client.patch("/api/v1/settings", { headers: owner, data: { theme: "night" } });
-    await expect.poll(() => phone.heard.at(-1)?.seq, { timeout: 8000 }).toBeGreaterThan(before);
+    // Settings and places are told of as they change too.
+    const told: number[] = [];
+    for (const theme of ["night", "day", "night"]) {
+      await new Promise((done) => setTimeout(done, 1500));
+      const [before, from] = [phone.heard.at(-1)?.seq as number, Date.now()];
+      const changed = await client.patch("/api/v1/settings", { headers: owner, data: { theme } });
+      expect(changed.status()).toBe(200);
+      await expect.poll(() => phone.heard.at(-1)?.seq).toBeGreaterThan(before);
+      told.push((phone.heard.at(-1)?.at as number) - from);
+    }
+    expect(told.toSorted((a, b) => a - b)[1], String(told)).toBeLessThan(1000);
   } finally {
     await phone.hangUp();
   }

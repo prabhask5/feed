@@ -98,4 +98,26 @@ describe("listening to the server", () => {
     expect(FakeSocket.made).toHaveLength(3);
     stop();
   });
+
+  it("asks for thoughts alone where the rest is not told of, and for all of it again after", async () => {
+    const stop = await start(() => {});
+    const asked = (nth: number) => {
+      const socket = FakeSocket.made[nth] as FakeSocket;
+      socket.open();
+      const [join] = socket.sent as unknown as [
+        { payload: { config: { postgres_changes: { table: string }[] } } },
+      ];
+      return join.payload.config.postgres_changes.map((each) => each.table);
+    };
+    const all = ["fd_thoughts", "fd_places", "fd_settings"];
+    expect(asked(0)).toEqual(all);
+    (FakeSocket.made[0] as FakeSocket).says("system", { status: "error" });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(asked(1)).toEqual(["fd_thoughts"]);
+    // It was the server that was not ready, then.
+    (FakeSocket.made[1] as FakeSocket).says("system", { status: "error" });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(asked(2)).toEqual(all);
+    stop();
+  });
 });

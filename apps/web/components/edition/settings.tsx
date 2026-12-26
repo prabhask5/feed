@@ -8,7 +8,7 @@ import { demoMode, isDemo } from "@/lib/client/demo";
 import { DEFAULT_AFTER_S, updateLock } from "@/lib/client/lock";
 import type { SettingsPage } from "@/lib/edition/address";
 import { Icon, Sheet, TextKey } from "./parts";
-import { PlaceSwitch, Row, Switch, useSettings, WeatherSwitch } from "./rows";
+import { PlaceSwitch, Row, Switch, useKindOfDevice, useSettings, WeatherSwitch } from "./rows";
 import { readDevices } from "./settings/devices";
 import { PAGES, type PageProps } from "./settings/pages";
 
@@ -40,6 +40,7 @@ export const SettingsSheet = memo(function SettingsSheet({
   onClose: () => void;
   onPage: (page: SettingsPage) => void;
 }) {
+  const kind = useKindOfDevice();
   const [settings, change] = useSettings();
   const [devices, setDevices] = useState<Device[]>();
   useEffect(() => {
@@ -61,7 +62,7 @@ export const SettingsSheet = memo(function SettingsSheet({
       <h2 className="title">Settings</h2>
       <Switch
         name="Night edition"
-        about="Dark paper. Follows your phone unless you change it."
+        about={`Dark paper. Follows your ${kind} unless you change it.`}
         on={night}
         onSwitch={onNight}
       />

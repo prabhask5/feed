@@ -224,7 +224,7 @@ test("an export is one zip of plain files; brought into an empty journal it is t
     buffer: bytes,
   } as never);
   await expect(preview(fresh)).toContainText(
-    "4 thoughts, from 2024-03-14 to 2025-01-01, read as an export of Feed.",
+    "4 thoughts, from 14 March 2024 to 1 January 2025, read as an export of Feed.",
   );
   // Nothing is written before the owner says so.
   expect((await db.query("select count(*)::int as n from fd_thoughts")).rows[0].n).toBe(0);
@@ -286,7 +286,7 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   // Markdown: date and time headings.
   await bringIn(page, fixture("journal.md"));
   await expect(preview(page)).toContainText(
-    "3 thoughts, from 2019-03-14 to 2019-03-15, read as Markdown or plain text.",
+    "3 thoughts, from 14 March 2019 to 15 March 2019, read as Markdown or plain text.",
   );
   await expect(preview(page).locator("li").first()).toHaveText(
     "The ferry was late, and nobody minded.",
@@ -311,7 +311,7 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   // CSV: the columns are guessed, shown, and can be changed; a row that cannot be read is said.
   await bringIn(page, fixture("rows.csv"));
   await expect(preview(page)).toContainText(
-    "2 thoughts, from 2020-05-01 to 2020-05-02, read as CSV.",
+    "2 thoughts, from 1 May 2020 to 2 May 2020, read as CSV.",
   );
   await expect(preview(page).getByLabel("Which column is the text?")).toHaveValue("1");
   await expect(preview(page).locator("summary")).toHaveText("1 thing could not be read");
@@ -337,7 +337,7 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   // Day One.
   await bringIn(page, fixture("dayone.json"));
   await expect(preview(page)).toContainText(
-    "2 thoughts, from 2021-08-09 to 2021-08-10, read as Day One.",
+    "2 thoughts, from 9 August 2021 to 10 August 2021, read as Day One.",
   );
   await preview(page).getByRole("button", { name: "Leave it" }).click();
   await twice(
@@ -365,7 +365,7 @@ test("each kind of file is shown before it is brought in, brought in once, and n
     const box = preview(page).getByRole("switch", { name: "One thought in each file" });
     if (!(await box.isChecked())) await box.check();
     await expect(preview(page)).toContainText(
-      "1 thought, on 2022-02-02, read as notes, one thought each.",
+      "1 thought, on 2 February 2022, read as notes, one thought each.",
     );
   };
   await twice(

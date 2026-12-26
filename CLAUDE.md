@@ -61,7 +61,7 @@ How a change goes:
 
 1. Read the spec section for the behaviour you touch. Decide what the behaviour should be before writing code.
 2. Write the test first, in `tests/`. Then make it pass.
-3. A screen, movement or message that is not come by just by looking around gets a scene in "Show me" (`components/demo/scenes.ts`): the owner looks at the design in demo mode, and only there.
+3. A screen, movement or message that is not come by just by looking around gets a scene in "Show me" (`components/demo/scenes.ts`): the owner looks at the design in demo mode, and only there. "Play everything" takes it up by itself; a movement between sheets gets a step in `tour.ts`.
 4. Update `README.md` for what the owner can see, the spec for behaviour, and this file for what the next developer must know.
 
 Rules:

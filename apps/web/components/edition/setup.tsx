@@ -83,7 +83,9 @@ export function Setup() {
     );
     setBusy(true);
     setSaid("");
-    // The keys are saved once they work: a second try begins with the tables.
+    // The keys are saved once they work: a second try begins with the tables, and says so. Until
+    // then the form stays as it was filled in, or it would jump, and stand there empty.
+    let saved = state;
     if (state?.stage !== "database") {
       const answer = await call<ConnectResponse>("/setup/connect", typed);
       if (!answer.ok) return fail(answer.message);
@@ -94,16 +96,16 @@ export function Setup() {
       await tick(1, 2);
       if (passed("live")) await tick(2, 3);
       else setQuiet(true);
-      setState(answer.data.state);
+      saved = answer.data.state;
     }
     const made = await call<MigrateResponse>("/setup/migrate", {});
+    if (!made.ok || !made.data.ok) setState(saved);
     if (!made.ok) return fail(made.message);
     if (!made.data.ok) {
       setManual(made.data.method === "manual");
       return fail(made.data.method === "manual" ? "" : made.data.message);
     }
     await tick(3, 4);
-    setState(made.data.state);
     await next();
   };
 

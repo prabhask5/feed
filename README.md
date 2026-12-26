@@ -8,7 +8,7 @@ A self-hosted home for passing thoughts. You open it to a blank page and a curso
 
 ![On a computer the blank page stays beside the paper](.github/assets/desktop.webp)
 
-To see it move, run it and open `/demo`: the real app on ten invented years, with nothing to set up. **Show me** at its head has every screen, movement and message that you would not come by just by looking around.
+To see it move, run it and open `/demo`: the real app on ten invented years, with nothing to set up. **Show me** at its head has every screen, movement and message that you would not come by just by looking around, and **Play everything** in it plays all of Feed like a film.
 
 ## What it does
 

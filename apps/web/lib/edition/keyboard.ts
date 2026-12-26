@@ -1,13 +1,27 @@
 // The on-screen keyboard (spec 16). A phone lays its keyboard over the page and moves the page
 // about behind it; the stage is made as tall as what is left, so that the button stays in reach.
 
+/**
+ * Takes the cursor out of its field as another page is turned to. The keyboard needs a moment to go,
+ * and the next page is not to be measured by what it still covers: the stage has its height back now.
+ * (Not whenever a field is left: a key would move away from under the finger that presses it.)
+ */
+export function putAway(): void {
+  (document.activeElement as HTMLElement | null)?.blur();
+  window.visualViewport?.dispatchEvent(new Event("resize"));
+}
+
 /** Keeps `stage` as tall as what can be seen of it while a keyboard is up. */
 export function minds(stage: HTMLElement): () => void {
   const seen = window.visualViewport;
   if (!seen) return () => {};
   const fit = () => {
     // A page that has been zoomed into is not a page with a keyboard over it.
-    const covered = seen.scale > 1.01 ? 0 : document.documentElement.clientHeight - seen.height;
+    // Nor is one with no cursor in it.
+    const covered =
+      seen.scale > 1.01 || !document.activeElement?.matches("input,textarea")
+        ? 0
+        : document.documentElement.clientHeight - seen.height;
     if (covered > 100) {
       stage.style.height = `${seen.height}px`;
       document.documentElement.dataset.keyboard = "";
@@ -17,10 +31,7 @@ export function minds(stage: HTMLElement): () => void {
       delete document.documentElement.dataset.keyboard;
     }
   };
-  seen.addEventListener("resize", fit);
-  seen.addEventListener("scroll", fit);
-  return () => {
-    seen.removeEventListener("resize", fit);
-    seen.removeEventListener("scroll", fit);
-  };
+  const gone = new AbortController();
+  for (const name of ["resize", "scroll"]) seen.addEventListener(name, fit, gone);
+  return () => gone.abort();
 }

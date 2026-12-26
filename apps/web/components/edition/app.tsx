@@ -28,7 +28,7 @@ import { applyTheme, type Theme } from "@/lib/client/theme";
 import type * as Whereabouts from "@/lib/client/where";
 import { addressOf, type Place, placeAt, samePlace } from "@/lib/edition/address";
 import { arrivedFrom } from "@/lib/edition/arrive";
-import { minds } from "@/lib/edition/keyboard";
+import { minds, putAway } from "@/lib/edition/keyboard";
 import { newEditions, wantsHomeScreen } from "@/lib/edition/new-edition";
 import type * as Reading from "@/lib/edition/read";
 import { minutesHere, todayHere } from "@/lib/edition/today";
@@ -69,7 +69,13 @@ interface By {
   tear?: boolean;
   /** Told when it is there. */
   arrived?: () => void;
+  /** The last that was asked for while the browser was on its way back. */
+  last?: Place;
 }
+
+/** A step back that has not been taken by now is not coming. */
+const LOST_MS = 600;
+const cameFrom = () => (history.state as { from?: Place } | null)?.from;
 
 /** How long a draft waits for the next letter before it is kept. */
 const DRAFT_MS = 250;
@@ -138,6 +144,7 @@ export function App() {
     refused: 0,
     said: undefined as ReturnType<typeof setTimeout> | undefined,
     drafting: undefined as ReturnType<typeof setTimeout> | undefined,
+    /** How the step back that the browser was asked for is to look. */
     by: undefined as By | undefined,
     started: false,
     whereabouts: undefined as typeof Whereabouts | undefined,
@@ -325,9 +332,24 @@ export function App() {
       ? "today"
       : addressOf(place);
 
+  /** The paper of a day: today's has none in its address. */
+  const paperOf = (day?: string): Place => ({
+    view: "paper",
+    ...(day && day !== now.current.today ? { day } : {}),
+  });
   const go = async (asked: Place, by: By = {}): Promise<void> => {
     const it = now.current;
-    const mine = ++it.asked;
+    // The browser goes back a moment after it is asked to. What is pressed in that moment comes
+    // after it: a second step back would leave Feed. (Only the last of it: nobody waits for more.)
+    const step = it.by;
+    if (step && by.history !== "none") {
+      step.last = asked;
+      await new Promise((gone) => {
+        addEventListener("popstate", gone, { once: true });
+        setTimeout(gone, LOST_MS);
+      });
+      if (step.last !== asked) return;
+    }
     const from = it.place;
     // Beside the paper the blank page is always there: going to it is putting the cursor on it.
     if (asked.view === "write" && on().wide && it.started && sheetOf(from) !== "write") {
@@ -338,18 +360,23 @@ export function App() {
     // (The press of the first time is no place: it is left for the one it stands before.)
     if (!by.history && it.started && on().current !== "first" && sees(asked) === sees(from)) return;
     if (by.history !== "none") {
-      const state = history.state as { from?: Place } | null;
-      if (!by.history && state?.from && samePlace(state.from, asked)) {
+      const back = cameFrom();
+      if (!by.history && back && samePlace(back, asked)) {
         // The way there is the way back. The browser says when it has gone there.
         return new Promise((arrived) => {
           it.by = { ...by, arrived };
           history.back();
         });
       }
-      if (by.history === "replace")
-        history.replaceState({ ...history.state, from: state?.from }, "", addressOf(asked));
-      else history.pushState({ from }, "", addressOf(asked));
+      const replaces = by.history === "replace";
+      history[replaces ? "replaceState" : "pushState"](
+        { from: replaces ? back : from },
+        "",
+        addressOf(asked),
+      );
     }
+    // (Only here: what comes to nothing, as a second press of the same key, stops nothing.)
+    const mine = ++it.asked;
     it.place = asked;
     if (asked.view === "write" && !on().wide) {
       await on().next(async () => {
@@ -360,7 +387,7 @@ export function App() {
       tint("write");
       return;
     }
-    if (asked.view !== "write") words.current?.blur();
+    if (asked.view !== "write") putAway();
     const name = asked.view === "write" ? "paper" : sheetOf(asked);
     if (asked.view === "story") show({ back: backWords(from) });
 
@@ -820,11 +847,10 @@ export function App() {
     it.flying++;
     await store.deleteThought(id);
     kick();
-    const from = (history.state as { from?: Place } | null)?.from;
-    const to: Place =
-      from?.view === "papers" ? from : { view: "paper", ...(day === it.today ? {} : { day }) };
-    if (from && samePlace(from, to)) await go(to, { tear: true });
-    else await go(to, { tear: true, history: "replace" });
+    const from = cameFrom();
+    const to: Place = from?.view === "papers" ? from : paperOf(day);
+    const back = from && samePlace(from, to);
+    await go(to, { tear: true, ...(back ? {} : { history: "replace" }) });
     give({
       about: "thrown away",
       text: "Thrown away.",
@@ -862,16 +888,12 @@ export function App() {
         ...(latest.current.shown.page === "new-passcode" ? { page: "passcode" } : {}),
       }),
     say: (text: string) => give({ about: "said", text, stays: SLIP_MS }),
-    day: (day: string, from?: Element) =>
-      void go({ view: "paper", ...(day === now.current.today ? {} : { day }) }, { from }),
+    day: (day: string, from?: Element) => void go(paperOf(day), { from }),
     story: (id: string, from: Element) => void go({ view: "story", id }, { from }),
     leaveStory: () => {
-      const from = (history.state as { from?: Place } | null)?.from;
+      const from = cameFrom();
       const day = latest.current.shown.told?.row.local_date;
-      void go(
-        from ?? { view: "paper", ...(day && day !== now.current.today ? { day } : {}) },
-        from ? {} : { history: "replace" },
-      );
+      void go(from ?? paperOf(day), from ? {} : { history: "replace" });
     },
     year: () => {
       const year = latest.current.shown.year;
@@ -884,15 +906,8 @@ export function App() {
     correct,
     lead: () => void lead(),
     throwAway: () => void throwAway(),
-    versions: async () => {
-      const id = latest.current.shown.told?.row.id;
-      if (!id) return false;
-      const { revisionsOf } = await import("@/lib/client/revisions");
-      const { revisions } = await revisionsOf(id);
-      const told = latest.current.shown.told;
-      if (told?.row.id === id) show({ told: { ...told, revisions } });
-      return revisions.length > 0;
-    },
+    versions: async () =>
+      (await import("@/lib/client/revisions")).lookUp(() => latest.current.shown.told, show),
     opened: (from: Element) => void open(from),
     cameIn: (from: Element) => {
       if (on().current === "first") void go({ view: "paper" }, { from });
@@ -1075,7 +1090,7 @@ export function App() {
       now.current.whereabouts = found;
       const read = async () => {
         const here = found.whereNow();
-        now.current.place_name = here && (await ownName(here));
+        now.current.place_name = here && (await found.ownName(here));
         tick();
       };
       found.onWhere(() => void read());
@@ -1100,6 +1115,7 @@ export function App() {
         // The blank page has a place of its own now, or has to give the one it had back.
         if (now.current.started && locked === "no" && ["write", "paper"].includes(press.current))
           void go(now.current.place, { history: "none", still: true });
+        else press.show(press.current);
       }
       if (latest.current.shown.months) measure();
     },
@@ -1121,10 +1137,9 @@ export function App() {
             void go({ view: "papers" }).then(() =>
               on().view("papers").querySelector("input")?.focus({ preventScroll: true }),
             ),
-          Escape: () =>
-            on().current === "story"
-              ? hands.leaveStory()
-              : (history.state as { from?: Place } | null)?.from && history.back(),
+          Escape: () => {
+            if (on().current === "story" || cameFrom()) hands.leaveStory();
+          },
           ArrowLeft: () => passTo(-1),
           ArrowRight: () => passTo(1),
         } as Record<string, () => void>
@@ -1142,10 +1157,7 @@ export function App() {
   const passTo = (direction: 1 | -1, hand = 0) => {
     const day = beyond(direction);
     if (on().current !== "paper" || !day) return;
-    void go(
-      { view: "paper", ...(day === now.current.today ? {} : { day }) },
-      { direction, hand, history: "replace" },
-    );
+    void go(paperOf(day), { direction, hand, history: "replace" });
   };
   const paperHands = useHands({
     canPass: (direction: 1 | -1) => beyond(direction) !== undefined,
@@ -1389,14 +1401,3 @@ export function App() {
  * on it would move when it came; a network that is slow is not waited for.
  */
 const faces = () => Promise.race([document.fonts.load('19px "STIX Two Text"'), wait(1500)]);
-
-/** What the owner calls where they are: their own place nearby, or the nearest town. */
-async function ownName(here: { lat: number; lng: number; name: string }): Promise<string> {
-  const [store, { placesNear }, { SAME_PLACE_M }] = await Promise.all([
-    journal(),
-    import("@feed/local/places"),
-    import("@feed/local"),
-  ]);
-  const [near] = await placesNear(store, here.lat, here.lng, SAME_PLACE_M);
-  return near?.name ?? here.name;
-}

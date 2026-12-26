@@ -294,7 +294,7 @@ describe("the back page", () => {
     const [weekday] = tally((each) => weekdayName(each.day));
     expect(clue.get("weekday")).toMatchObject({
       answer: weekday![0].toUpperCase(),
-      note: `${weekday![1]} of ${year.length}`,
+      note: `${weekday![1]} of ${year.length.toLocaleString("en")}`,
     });
     const [hour] = tally((each) => Math.floor(each.minutes / 60));
     const twelve = ((Number(hour![0]) + 11) % 12) + 1;
@@ -302,7 +302,7 @@ describe("the back page", () => {
       `${hour![1]} came after ${twelve} ${Number(hour![0]) < 12 ? "am" : "pm"}`,
     );
     const [place] = tally((each) => each.place);
-    expect(clue.get("place")!.note).toBe(`${place![1]} of ${year.length}`);
+    expect(clue.get("place")!.note).toBe(`${place![1]} of ${year.length.toLocaleString("en")}`);
     expect(tally((each) => each.place).filter((each) => each[1] === place![1])).toContainEqual([
       expect.stringMatching(new RegExp(`^${clue.get("place")!.answer}$`, "i")),
       place![1],
@@ -315,7 +315,7 @@ describe("the back page", () => {
       note: `${month![1]} thoughts`,
     });
     const [sky] = tally((each) => each.weather);
-    expect(clue.get("sky")!.note).toBe(`${sky![1]} of ${year.length}`);
+    expect(clue.get("sky")!.note).toBe(`${sky![1]} of ${year.length.toLocaleString("en")}`);
 
     const word = clue.get("word")!;
     const holds = year.filter((each) =>

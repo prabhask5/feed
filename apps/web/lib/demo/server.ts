@@ -98,7 +98,7 @@ const locked = () => {
 
 type Said = Record<string, string>;
 /** The newest version of Feed's tables, as the demo has it. */
-const LATEST = 13;
+const LATEST = 14;
 const KEY_REFUSED = "The service role key was refused. Copy it again from your Supabase settings.";
 const NOT_LIVE =
   "Your Supabase does not tell of changes as they happen. Feed asks every few minutes instead.";
