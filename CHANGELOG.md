@@ -10,6 +10,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - **Connection**, in Settings: a wire room for your Supabase. Ink runs along the wire for each request, a tape prints what was asked and how it was answered, dials say whether the database answers and live updates are heard, and one key tests all of it. Its tables can be brought up to date from there. Every state of it is in the demo.
 - **Demo mode is a switch**, in Settings, and is the whole app: devices, tokens, the passcode, the lock and the sync are in it, on an invented server. A slip at the head of the page says that it is the demo and leads out of it.
 - **"Show me"** in the demo has every screen, movement and message that nobody comes by just by looking around: setting up, signing in, the first time on a device, the lock, no signal, what comes from another device, the empty pages and more, as often as wanted and in slow motion.
+- **"Play everything"** in the demo is a film of all of Feed: about eight minutes of every screen, movement and message, with a dot where a finger would press. It can be held, taken a step on or back, and gone on with later.
 - On a Home Screen the demo is an app of its own.
 - A gate in front of Feed, such as Cloudflare Access, need only leave out `/demo` and `/api`. New editions reach an app on a Home Screen even when the gate has shut.
 
@@ -17,6 +18,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 - On a phone, the paper opens at its whole height also when the keyboard was up, and with nothing black under it.
 - A word with no end to it no longer runs off the page.
+- While it is set up, Feed no longer empties the form that has just been accepted.
 - Pressed quickly, the keys no longer lead past the page that was asked for, or out of Feed.
 - A place that is renamed and a setting that is changed reach other devices at once, as thoughts do, in the app and through the API.
 - The letters of a clue fit their boxes in a narrow window, large numbers have their comma, and the dates of a file that is brought in are written out.

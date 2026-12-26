@@ -247,6 +247,56 @@ test.describe("Show me", () => {
       expect(wrong, scene).toEqual([]);
     }
   });
+
+  const touring = (page: Page) => demoSlip(page).filter({ hasText: /\d+\/\d+ · / });
+  const goOnFrom = async (page: Page, step: number, quick: number) => {
+    await page.evaluate(
+      ([at, fast]) => {
+        sessionStorage.setItem("fd-demo-left", at as string);
+        sessionStorage.setItem("fd-demo-quick", fast as string);
+      },
+      [String(step - 1), String(quick)],
+    );
+    await demoSlip(page).getByRole("button", { name: "Show me" }).click();
+  };
+
+  test("all of it plays by itself, one thing after another", async ({ page }) => {
+    test.setTimeout(420_000);
+    await openDemo(page);
+    await page.evaluate(() => sessionStorage.setItem("fd-demo-quick", "0.15"));
+    await demoSlip(page).getByRole("button", { name: "Show me" }).click();
+    await page.getByRole("button", { name: "Play everything" }).click();
+    await expect(touring(page)).toContainText("1/");
+    // It goes from page to page, and ends where one can look around again.
+    await expect
+      .poll(() => page.evaluate(() => sessionStorage.getItem("fd-demo-missed")).catch(() => null), {
+        timeout: 400_000,
+      })
+      .not.toBeNull();
+    expect(await page.evaluate(() => sessionStorage.getItem("fd-demo-missed"))).toBe("[]");
+    await expect(demoSlip(page).getByRole("button", { name: "Show me" })).toBeVisible();
+  });
+
+  test("it can be held, taken a step on or back, stopped, and gone on with", async ({ page }) => {
+    await openDemo(page);
+    await goOnFrom(page, 10, 1);
+    await page.getByRole("button", { name: "Go on from 10" }).click();
+    const tour = touring(page);
+    await expect(tour).toContainText("10/");
+    await tour.getByRole("button", { name: "Hold it" }).click();
+    await page.waitForTimeout(12_000);
+    await expect(tour).toContainText("10/");
+    await tour.getByRole("button", { name: "Go on", exact: true }).click();
+    await expect(tour).toContainText("11/");
+    await tour.getByRole("button", { name: "The one before" }).click();
+    await expect(tour).toContainText("10/");
+    await tour.getByRole("button", { name: "The next one" }).click();
+    await expect(tour).toContainText("11/");
+    await tour.getByRole("button", { name: "Stop" }).click();
+    await expect(demoSlip(page).getByRole("button", { name: "Show me" })).toBeVisible();
+    await demoSlip(page).getByRole("button", { name: "Show me" }).click();
+    await expect(page.getByRole("button", { name: "Go on from 11" })).toBeVisible();
+  });
 });
 
 test("setting up in the demo ends in a Feed that nobody has written in", async ({ page }) => {

@@ -24,12 +24,12 @@ export interface Hands extends AppHands {
   /** Waits; and ends the scene there, if another has been chosen meanwhile. */
   pause: (ms: number) => Promise<void>;
 }
-type Scene = (to: Hands) => unknown;
+export type Scene = (to: Hands) => unknown;
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const root = document.documentElement;
 /** Waits for something to be on the page. */
-async function there<T extends Element>(selector: string, hidden = false): Promise<T> {
+export async function there<T extends Element>(selector: string, hidden = false): Promise<T> {
   for (let i = 0; i < 200; i++) {
     const found = [...document.querySelectorAll<T>(selector)].find(
       (each) => hidden || each.checkVisibility(),
@@ -41,18 +41,18 @@ async function there<T extends Element>(selector: string, hidden = false): Promi
 }
 const tap = async (selector: string) => (await there<HTMLElement>(selector)).click();
 /** Puts words into a field as typing them would. */
-function type(into: HTMLInputElement | HTMLTextAreaElement, words: string): void {
+export function fill(into: HTMLInputElement | HTMLTextAreaElement, words: string): void {
   // (Past React, which would otherwise think that it had put them there itself.)
   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(into), "value")?.set?.call(into, words);
   into.dispatchEvent(new Event("input", { bubbles: true }));
 }
 async function print(words: string): Promise<void> {
-  type(await there<HTMLTextAreaElement>(".write-sheet textarea"), words);
+  fill(await there<HTMLTextAreaElement>(".write-sheet textarea"), words);
   await wait(700);
   await tap("[data-print]");
 }
-async function digits(typed: string): Promise<void> {
-  await there(".lock-sheet .keys:not([data-resting])");
+export async function digits(typed: string, on = ".lock-sheet"): Promise<void> {
+  await there(`${on} .keys:not([data-resting])`);
   for (const key of typed) {
     dispatchEvent(new KeyboardEvent("keydown", { key }));
     await wait(110);
@@ -81,7 +81,7 @@ let leaving = false;
 /** This page is on its way out: it has no more to show. */
 export const isLeaving = () => leaving;
 /** Opens the app anew with a journal, at an address, and goes on with a scene there. */
-function reopen(journal: Journal, place: Place = { view: "write" }, then?: string): void {
+export function reopen(journal: Journal, place: Place = { view: "write" }, then?: string): void {
   freshLock();
   nextJournal(journal);
   // (Until this page is gone, whatever is chosen last is what the next one is opened for.)
@@ -134,7 +134,10 @@ const locked =
     lock();
     await after?.();
   };
-const settings = (page?: SettingsPage): Place => ({ view: "settings", ...(page ? { page } : {}) });
+export const settings = (page?: SettingsPage): Place => ({
+  view: "settings",
+  ...(page ? { page } : {}),
+});
 /** Whether a story is one that was written, and not the shape of one that is being read. */
 const isThere = (story: HTMLElement | null) => /^[0-9a-f-]{36}$/.test(story?.dataset.story ?? "");
 const onPaper =
@@ -368,7 +371,7 @@ export const SCENES: Record<string, Record<string, Scene>> = {
     "Too early for a crossword": anew("few", { view: "back" }),
     "A search that finds nothing": async ({ go }) => {
       await go({ view: "papers" });
-      type(await there<HTMLInputElement>('.papers-sheet input[type="search"]'), "giraffe tram");
+      fill(await there<HTMLInputElement>('.papers-sheet input[type="search"]'), "giraffe tram");
     },
     "Nothing thrown away": ({ go }) => go(settings("thrown-away")),
   },
@@ -445,12 +448,16 @@ export const SCENES: Record<string, Record<string, Scene>> = {
 };
 
 /** The story that leads the paper on show. */
-async function newest() {
-  const lead = await there<HTMLElement>(".paper-sheet [data-story]");
-  const storyId = lead.dataset.story as string;
-  const row = await (await journal()).get(storyId);
-  if (!row) throw new Error("The paper has no story.");
-  return { storyId, row };
+export async function newest() {
+  // (On a page that has only just been opened, the journal may be behind the paper.)
+  for (let i = 0; i < 100; i++) {
+    const lead = await there<HTMLElement>(".paper-sheet [data-story]");
+    const storyId = lead.dataset.story as string;
+    const row = await (await journal()).get(storyId);
+    if (row) return { storyId, row };
+    await wait(40);
+  }
+  throw new Error("The paper has no story.");
 }
 
 /**
