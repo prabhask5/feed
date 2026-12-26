@@ -133,6 +133,8 @@ html {
   background: var(--paper);
   color: var(--ink);
   outline: none;
+  /* A word with no end to it goes on in the next line, on every sheet. */
+  overflow-wrap: break-word;
 }
 .scroll {
   position: relative;
@@ -825,6 +827,13 @@ mark::before {
   font-style: normal;
   font-weight: 700;
 }
+/* Where a long answer has little room its boxes are narrower, and so are its letters. */
+.boxes i {
+  container-type: inline-size;
+}
+.boxes b {
+  font-size: min(17px, 95cqi);
+}
 .clue em {
   color: var(--soft);
   font-size: 15px;
@@ -1132,9 +1141,10 @@ mark::before {
 .more summary {
   min-height: 44px;
   margin-top: 12px;
+  padding: 12px 0 11px;
   color: var(--soft);
   font-size: 15px;
-  line-height: 44px;
+  line-height: 21px;
   cursor: pointer;
 }
 .setup-sheet .top {
@@ -1780,6 +1790,9 @@ mark::before {
 .half {
   inset: 0 0 50%;
   overflow: hidden;
+  /* Without a stacking context of its own, Safari takes the whole sheet in it for painted, also what
+     is cut off here, and fills that with black. */
+  isolation: isolate;
 }
 .flap-of-paper {
   inset: 50% 0 0;
@@ -2088,6 +2101,13 @@ mark::before {
   }
   :is(.story-sheet, .settings-sheet, .page-sheet) .printed {
     max-width: 760px;
+  }
+}
+
+/* The name leaves room for the weather beside it. */
+@container stage (min-width: 900px) and (max-width: 1010px) {
+  .press .paper-sheet:not([data-close]) .name {
+    font-size: 86px;
   }
 }
 

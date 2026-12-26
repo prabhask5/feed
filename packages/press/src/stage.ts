@@ -67,6 +67,10 @@ const find = (root: Element, selector: string): HTMLElement => {
   return found;
 };
 
+/** How far on its way the lower half of an opening paper is when only its edge is seen (90 of the 179
+ * degrees that it turns from 0.3 of the way on). */
+const ON_EDGE = 0.3 + 0.7 * (89 / 179);
+
 /** A copy of a sheet as it now looks: where it is scrolled to, what is drawn and what is typed. */
 interface Copy {
   sheet: HTMLElement;
@@ -191,7 +195,8 @@ export class Stage {
     const paper = [...sheet.classList].filter((name) => name.startsWith("paper-")).join(" ");
     const top = element("half");
     const face = element("face");
-    const flap = element(`flap-of-paper ${paper}`, face, element("back"));
+    const back = element("back");
+    const flap = element(`flap-of-paper ${paper}`, face, back);
     const whole = element("folding", top, flap);
     put(whole, at);
     const upper = this.#copy(sheet).into(top);
@@ -222,6 +227,26 @@ export class Stage {
     await Promise.all([
       move(whole, way(flight), ms, "inOut"),
       move(flap, way(opening), ms, "inOut"),
+      // Each side is only there for its part of the way, as when the paper turns over (see `turnTo`):
+      // in Safari too the keys are seen through the back of the sheet, upside down.
+      ...(
+        [
+          [face, 0],
+          [back, 1],
+        ] as const
+      ).map(([side, first]) =>
+        move(
+          side,
+          way(
+            [0, ON_EDGE, ON_EDGE, 1].map((offset, i) => ({
+              opacity: i < 2 ? first : 1 - first,
+              offset,
+            })),
+          ),
+          ms,
+          "inOut",
+        ),
+      ),
     ]);
     whole.remove();
     sheet.style.visibility = "";

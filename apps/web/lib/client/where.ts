@@ -116,3 +116,14 @@ export async function switchPlaceOff(): Promise<void> {
   kick();
   for (const listener of listeners) listener();
 }
+
+/** What the owner calls where they are: their own place nearby, or the nearest town. */
+export async function ownName(here: Named): Promise<string> {
+  const [store, { placesNear }, { SAME_PLACE_M }] = await Promise.all([
+    journal(),
+    import("@feed/local/places"),
+    import("@feed/local"),
+  ]);
+  const [near] = await placesNear(store, here.lat, here.lng, SAME_PLACE_M);
+  return near?.name ?? here.name;
+}

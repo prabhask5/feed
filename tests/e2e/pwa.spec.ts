@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { ensureSetup, signIn } from "../support/journal.ts";
-import { field, inStep, open, slip, still, workerReady } from "../support/app.ts";
+import { field, inStep, open, sheet, slip, still, workerReady } from "../support/app.ts";
 import { fromRoot } from "../support/paths.ts";
 import { expect, test } from "./support/fixtures.ts";
 
@@ -91,6 +91,64 @@ test("a keyboard over the page leaves the words and the key that prints them in 
   await covered(0);
   await expect.poll(async () => (await key.boundingBox())?.y ?? 0).toBeGreaterThan(seen);
   expect(await top()).toBe(before);
+});
+
+test("a page that opens while the keyboard is still going has its whole height from the first", async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, "a computer's keyboard covers nothing");
+  // (The paper has been read once: it opens at once, and not in blind type first.)
+  await page.goto("/demo/paper");
+  await expect(sheet(page, "paper").locator(".lead")).toBeVisible({ timeout: 30_000 });
+  await still(page);
+  await sheet(page, "paper").getByRole("button", { name: "Write" }).click();
+  await still(page);
+  // (Played as above; and it stays, as it does for a moment on a phone after its field is left.)
+  const covered = (left: number) =>
+    page.evaluate((by) => {
+      Object.defineProperty(visualViewport!, "height", {
+        value: innerHeight - by,
+        configurable: true,
+      });
+      visualViewport!.dispatchEvent(new Event("resize"));
+    }, left);
+  const stage = page.locator(".stage");
+  const whole = await page.evaluate(() => innerHeight);
+  // What moves is a copy, made as the movement begins: how high is the lowest and the highest?
+  await page.evaluate(() => {
+    const heights: number[] = [];
+    Object.assign(window, { heights });
+    const look = () => {
+      for (const each of document.querySelectorAll<HTMLElement>(".folding"))
+        heights.push(each.offsetHeight);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await field(page).click();
+  await covered(330);
+  await expect(stage).toHaveCSS("height", `${whole - 330}px`);
+  // The key that prints stays where it is under the finger, and prints.
+  await field(page).fill("Ntfjm".repeat(14));
+  await page.getByRole("button", { name: "Print it" }).click();
+  await expect(field(page)).toHaveValue("");
+  await expect(stage).toHaveCSS("height", `${whole - 330}px`);
+  await still(page);
+  await page.locator("[data-paper-icon]").click();
+  await expect(sheet(page, "paper")).toBeVisible();
+  await still(page);
+  const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights);
+  expect(heights.length).toBeGreaterThan(0);
+  expect(new Set(heights)).toEqual(new Set([whole]));
+  // A word with no end to it goes on in the next line.
+  const words = sheet(page, "paper").getByText("NtfjmNtfjm").first();
+  await expect(words).toBeVisible();
+  const right = await words.evaluate((each) => {
+    const range = document.createRange();
+    range.selectNodeContents(each);
+    return range.getBoundingClientRect().right;
+  });
+  expect(right).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
 test("after one visit the app opens with no network at all", async ({ page, context, request }) => {

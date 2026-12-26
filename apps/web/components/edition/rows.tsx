@@ -1,7 +1,13 @@
 "use client";
 
 // The rows of the settings (spec 23). Setting up has two of the same.
-import { type ReactNode, type SelectHTMLAttributes, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  type SelectHTMLAttributes,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { Settings } from "@feed/local";
 import { journal, kick } from "@/lib/client/journal";
 import { allowedHere, switchPlaceOff, switchPlaceOn } from "@/lib/client/where";
@@ -97,7 +103,16 @@ export function useSettings(): [
 }
 
 /** Whether a thought gets a place. The only moment a browser may ask for its permission is here. */
+/** What this is called to the owner: a computer is not a phone. */
+export const useKindOfDevice = () =>
+  useSyncExternalStore(
+    () => () => undefined,
+    () => (matchMedia("(min-width: 900px)").matches ? "device" : "phone"),
+    () => "phone",
+  );
+
 export function PlaceSwitch() {
+  const kind = useKindOfDevice();
   const [settings] = useSettings();
   const [here, setHere] = useState(false);
   const [waiting, setWaiting] = useState(false);
@@ -112,7 +127,7 @@ export function PlaceSwitch() {
           ? "This device would not say. Its own settings may need to allow it."
           : elsewhere
             ? "On, on your other devices. Switch it on here for this one."
-            : "Each thought gets a place name, worked out on your phone."
+            : `Each thought gets a place name, worked out on your ${kind}.`
       }
       on={settings && settings.place && here}
       waiting={waiting}

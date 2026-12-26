@@ -15,6 +15,11 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 ### Fixed
 
+- On a phone, the paper opens at its whole height also when the keyboard was up, and with nothing black under it.
+- A word with no end to it no longer runs off the page.
+- Pressed quickly, the keys no longer lead past the page that was asked for, or out of Feed.
+- A place that is renamed and a setting that is changed reach other devices at once, as thoughts do, in the app and through the API.
+- The letters of a clue fit their boxes in a narrow window, large numbers have their comma, and the dates of a file that is brought in are written out.
 - Bringing in and taking out, in the demo, were of the real journal on a device that had one. They are the demo's.
 - The night edition and the place, switched in the demo, changed the device's own setting.
 - An export that takes long no longer pushes the page down when it is ready.

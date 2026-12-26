@@ -142,7 +142,8 @@ function allClues(entries: readonly Entry[], squares: readonly Square[], first: 
     return counts;
   };
   const clues: Partial<Record<ClueKind, Omit<Clue, "kind">>> = {};
-  const ofAll = (n: number) => `${n} of ${entries.length}`;
+  const ofAll = (n: number) =>
+    `${n.toLocaleString("en")} of ${entries.length.toLocaleString("en")}`;
 
   // Monday first, as a week is read.
   const day = most(

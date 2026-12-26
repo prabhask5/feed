@@ -80,6 +80,18 @@ describe.skipIf(!available)("migrations", () => {
     expect(grants.rows).toEqual([]);
   });
 
+  it("Supabase tells of everything a device keeps up with", async () => {
+    // (Its image makes the publication; a plain Postgres has none, and needs none.)
+    const told = await db.query<{ tablename: string }>(
+      "select tablename from pg_publication_tables where pubname = 'supabase_realtime' and tablename like 'fd\\_%' order by 1",
+    );
+    expect(told.rows.map((row) => row.tablename)).toEqual([
+      "fd_places",
+      "fd_settings",
+      "fd_thoughts",
+    ]);
+  });
+
   it("running them again changes nothing", async () => {
     const before = await snapshot(db);
     const again = await runMigrations(DATABASE_URL);

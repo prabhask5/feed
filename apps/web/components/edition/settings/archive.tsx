@@ -22,6 +22,16 @@ const COLUMNS = [
   ["lat", "latitude"],
   ["lng", "longitude"],
 ] as const;
+/** A day as it is written, wherever this is. */
+const day = (date: string | null | undefined) =>
+  date
+    ? new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : "";
 const count = (n: number, one: string) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
 
 export function Archive() {
@@ -133,7 +143,7 @@ export function Archive() {
           <p className="say">
             {preview.count === 0
               ? "Nothing in it can be brought in."
-              : `${count(preview.count, "thought")}, ${preview.from === preview.to ? `on ${preview.from}` : `from ${preview.from} to ${preview.to}`}, read as ${FORMATS[preview.format]}.`}
+              : `${count(preview.count, "thought")}, ${preview.from === preview.to ? `on ${day(preview.from)}` : `from ${day(preview.from)} to ${day(preview.to)}`}, read as ${FORMATS[preview.format]}.`}
           </p>
           {preview.sample.length > 0 && (
             <ul className="list">
