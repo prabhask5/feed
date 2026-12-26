@@ -292,6 +292,11 @@ test.describe("Show me", () => {
     await expect(tour).toContainText("10/");
     await tour.getByRole("button", { name: "The next one" }).click();
     await expect(tour).toContainText("11/");
+    // A touch on the page holds it, as it does a film, and presses nothing.
+    const before = address(page);
+    await page.mouse.click(200, 400);
+    await expect(tour.getByRole("button", { name: "Go on", exact: true })).toBeVisible();
+    expect(address(page)).toBe(before);
     await tour.getByRole("button", { name: "Stop" }).click();
     await expect(demoSlip(page).getByRole("button", { name: "Show me" })).toBeVisible();
     await demoSlip(page).getByRole("button", { name: "Show me" }).click();

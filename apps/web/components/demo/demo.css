@@ -82,6 +82,17 @@
   background: var(--spot);
   color: var(--on);
 }
+.press .demo-list .demo-note {
+  margin-top: 12px;
+  font-size: 15px;
+}
+/* Lies over the app while everything plays. */
+.demo-pane {
+  position: fixed;
+  z-index: 7;
+  inset: 0;
+  touch-action: none;
+}
 /* Where a finger presses, in the tour. */
 .demo-finger {
   position: fixed;

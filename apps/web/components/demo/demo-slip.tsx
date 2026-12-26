@@ -135,6 +135,9 @@ export function DemoSlip({ app }: { app: AppHands }) {
   const hold = (is: boolean) => {
     held.current = is;
     setIsHeld(is);
+    // The phone does not go dark while it is only looked at. (Safari allows this only to a page that
+    // has been touched, and the film opens some anew: the list says so.)
+    void navigator.wakeLock?.request("screen").catch(() => undefined);
   };
   /** Plays all of it, from a step on. `opened`: on a page that was opened for that step. */
   const tour = async (from: number, opened?: "for it" | "by it") => {
@@ -142,8 +145,6 @@ export function DemoSlip({ app }: { app: AppHands }) {
     let how = opened;
     setLast(undefined);
     hold(false);
-    // The phone does not go dark while it is only looked at.
-    void navigator.wakeLock?.request("screen").catch(() => undefined);
     for (let step = from; step < TOUR.length; step++) {
       const { name, run, scene, on, hold: ms = 1300, anywhere = false, touch } = TOUR[step] as Step;
       const wide = matchMedia("(min-width: 900px)").matches;
@@ -346,6 +347,10 @@ export function DemoSlip({ app }: { app: AppHands }) {
               {slow ? "In slow motion" : "Slow motion"}
             </button>
           </div>
+          <p className="say demo-note">
+            It takes about eight minutes. Touch the page to hold it. A phone goes dark on its own,
+            so make its Auto-Lock longer first.
+          </p>
           {Object.entries(SCENES).map(([group, scenes]) => (
             <div key={group} role="group" aria-label={group}>
               <h3>{group}</h3>
@@ -367,6 +372,10 @@ export function DemoSlip({ app }: { app: AppHands }) {
             Every movement, paper, size and picture
           </a>
         </section>
+      )}
+      {/* (Touched, the page holds still. Held, it is all there to be pressed.) */}
+      {at !== undefined && !isHeld && (
+        <div className="demo-pane" aria-hidden="true" onClick={() => hold(true)} />
       )}
       {at !== undefined && (
         <div className="demo-slip touring" key="tour" role="region" aria-label="The demo">
