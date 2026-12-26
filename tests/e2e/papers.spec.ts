@@ -279,42 +279,54 @@ test("the year is pressed to go back one, and too few thoughts have no clues", a
   if (!isWide(page)) await press(page, "back", "Write", "write");
 });
 
-test("pressed as fast as one can, Feed is where the address says, and is never left", async ({
-  page,
-}) => {
-  await page.goto("/demo/settings");
-  await page.goto("/demo/paper");
-  await expect(sheet(page, "paper").locator(".lead")).toBeVisible({ timeout: 30_000 });
-  await still(page);
-  for (const seed of [4, 11, 23]) {
-    await page.evaluate(async (from) => {
-      let at = from * 7919;
-      const dice = () => (at = (at * 16807) % 2147483647) / 2147483647;
-      const names = ["Papers", "Back page", "Front page", "Today", "Settings", "Devices"];
-      for (let i = 0; i < 30; i++) {
-        const keys = [...document.querySelectorAll<HTMLElement>(".stage button")].filter(
-          (each) =>
-            each.checkVisibility() &&
-            (names.includes(each.textContent.trim()) ||
-              each.matches(".lead, .settings-sheet .row, .top button")),
-        );
-        const key = keys[Math.floor(dice() * keys.length)];
-        key?.click();
-        // As a finger that slips presses twice.
-        if (dice() < 0.4) setTimeout(() => key?.click(), 10);
-        await new Promise((done) => setTimeout(done, 20 + dice() * 120));
-      }
-    }, seed);
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const [, , view = "write", under] = location.pathname.split("/");
-          const at = { t: "story", settings: under ? "page" : "settings" }[view] ?? view;
-          return document.querySelector(`.stage > [data-view="${at}"]`)?.checkVisibility() === true;
-        }),
-      )
-      .toBe(true);
+test.describe("in a hurry", () => {
+  // The page presses its own keys here, and what moves for that is not the owner's asking to a browser.
+  test.use({ checkInvariants: false });
+  test("pressed as fast as one can, Feed is where the address says, and is never left", async ({
+    page,
+  }) => {
+    const wrong: string[] = [];
+    page.on("pageerror", (error) => wrong.push(error.message));
+    // Something to go back to that is Feed's too.
+    await page.goto("/demo/settings");
     await still(page);
-    expect(await page.evaluate(() => location.pathname)).toMatch(/^\/demo/);
-  }
+    await page.goto("/demo/paper");
+    await expect(sheet(page, "paper").locator(".lead")).toBeVisible({ timeout: 30_000 });
+    await still(page);
+    // (Safari takes 100 changes of the address in ten seconds, which no finger comes near.)
+    for (const seed of [4, 11, 23]) {
+      await page.evaluate(async (from) => {
+        let at = from * 7919;
+        const dice = () => (at = (at * 16807) % 2147483647) / 2147483647;
+        const names = ["Papers", "Back page", "Front page", "Today", "Settings", "Devices"];
+        for (let i = 0; i < 9; i++) {
+          const keys = [...document.querySelectorAll<HTMLElement>(".stage button")].filter(
+            (each) =>
+              each.checkVisibility() &&
+              (names.includes(each.textContent.trim()) ||
+                each.matches(".lead, .settings-sheet .row, .top button")),
+          );
+          const key = keys[Math.floor(dice() * keys.length)];
+          key?.click();
+          // As a finger that slips presses twice.
+          if (dice() < 0.4) setTimeout(() => key?.click(), 10);
+          await new Promise((done) => setTimeout(done, 20 + dice() * 120));
+        }
+      }, seed);
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const [, , view = "write", under] = location.pathname.split("/");
+            const at = { t: "story", settings: under ? "page" : "settings" }[view] ?? view;
+            return (
+              document.querySelector(`.stage > [data-view="${at}"]`)?.checkVisibility() === true
+            );
+          }),
+        )
+        .toBe(true);
+      await still(page);
+      expect(await page.evaluate(() => location.pathname)).toMatch(/^\/demo/);
+    }
+    expect(wrong).toEqual([]);
+  });
 });

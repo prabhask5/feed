@@ -234,7 +234,8 @@ test.describe("Show me", () => {
       "The tables, by hand": () => expect(page.getByText("Setup SQL")).toBeVisible(),
       "A reset that was left on": () =>
         expect(page.getByRole("alert").filter({ hasText: "RESET_PASSCODE" })).toBeVisible(),
-      "A file to bring in": () => expect(page.getByText(/^2 thoughts, from 2020/)).toBeVisible(),
+      "A file to bring in": () =>
+        expect(page.getByText(/^2 thoughts, from 1 May 2020/)).toBeVisible(),
     };
     for (const scene of scenes) {
       await test.step(scene, async () => {
