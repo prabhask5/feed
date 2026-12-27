@@ -17,6 +17,15 @@ function page() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("the theme", () => {
+  it("comes with the word that this is an app on a Home Screen, where Safari says so", () => {
+    for (const standalone of [true, false, undefined]) {
+      const { dataset } = page();
+      vi.stubGlobal("navigator", { standalone });
+      new Function(THEME_SCRIPT)();
+      expect("home" in dataset).toBe(standalone === true);
+    }
+  });
+
   it("is set on the page and kept, and the script sets the same on the next page", () => {
     for (const theme of ["night", "day"] as const) {
       const first = page();

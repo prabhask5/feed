@@ -90,24 +90,10 @@ test("on an iPhone's Home Screen nothing stands in the soft edge under its clock
   page,
 }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 900, "a computer has none");
-  // No browser under test is an app on a Home Screen: the rules for one are let loose instead.
-  const asAnApp = () =>
-    page.evaluate(() => {
-      const rules: string[] = [];
-      const walk = (all: CSSRuleList, isIn: boolean) => {
-        for (const rule of all) {
-          const inside =
-            isIn || (rule instanceof CSSMediaRule && rule.conditionText.includes("display-mode"));
-          if (rule instanceof CSSGroupingRule) walk(rule.cssRules, inside);
-          else if (inside) rules.push(rule.cssText.replaceAll(".press", ":where(html) .press"));
-        }
-      };
-      for (const sheet of document.styleSheets) walk(sheet.cssRules, false);
-      const style = document.createElement("style");
-      style.textContent = rules.join("\n");
-      document.head.append(style);
-      return rules.length;
-    });
+  // As Safari says it of an app on a Home Screen, before the page is drawn.
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "standalone", { value: true, configurable: true }),
+  );
   const highest = () =>
     page.evaluate(() => {
       const tops: number[] = [];
@@ -134,7 +120,6 @@ test("on an iPhone's Home Screen nothing stands in the soft edge under its clock
     if (bare) await page.addInitScript(() => sessionStorage.setItem("fd-demo", "bare"));
     await page.goto(address);
     await still(page);
-    expect(await asAnApp()).toBeGreaterThan(1);
     expect(await highest(), `${address}${bare ? ", as the app" : ""}`).toBeGreaterThanOrEqual(33);
   }
 });

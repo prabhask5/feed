@@ -64,15 +64,13 @@ html {
   .press {
     --head-room: calc(max(14px, calc(var(--inset-top) + 6px)));
   }
-  /* And from iOS 27 its edge is soft: the first 34 points of a page are blurred under it. What is
-     scrolled goes away in them, and nothing stands there. (ARCHITECTURE.md § Outside programs.) */
-  @supports (-webkit-touch-callout: none) {
-    .press {
-      --head-room: calc(max(34px, calc(var(--inset-top) + 6px)));
-      --slip-room: 34px;
-      --tuck: -12px;
-    }
-  }
+}
+/* And from iOS 27 its edge is soft: the first 34 points of a page are blurred under it. What is
+   scrolled goes away in them, and nothing stands there. (ARCHITECTURE.md § Outside programs.) */
+[data-home] .press {
+  --head-room: calc(max(34px, calc(var(--inset-top) + 6px)));
+  --slip-room: 34px;
+  --tuck: -12px;
 }
 /* In the demo there is a slip at the head of every page (spec 18). Its room is there from the start. */
 [data-demo]:not([data-demo="bare"]) .press {
