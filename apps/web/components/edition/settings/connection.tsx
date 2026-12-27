@@ -10,6 +10,7 @@ import type { Connection as Told, ConnectionTest, MigrateResponse } from "@feed/
 import { journal } from "@/lib/client/journal";
 import { asOwner } from "@/lib/client/owner";
 import { watchWire } from "@/lib/client/wire";
+import { settle } from "@/lib/edition/settle";
 import { Key, Rule } from "../parts";
 import { readDevices } from "./devices";
 
@@ -229,7 +230,13 @@ export function Connection() {
         <Dial
           name="Devices"
           says={
-            devices === undefined ? "…" : devices === 1 ? "Only this" : `${count(devices)} in all`
+            devices === undefined
+              ? online
+                ? "…"
+                : "Not known"
+              : devices === 1
+                ? "Only this"
+                : `${count(devices)} in all`
           }
           well={devices !== undefined ? true : undefined}
         >
@@ -423,9 +430,8 @@ function ServerSide({ seen }: { seen: boolean }) {
       const line = lines()[i] as HTMLElement;
       // What comes after one that failed may not have been looked at.
       if (!check) continue;
-      if (check.ok) line.dataset.done = "";
-      else line.dataset.wrong = "";
-      await stamp(line.querySelector("b span") as Element, line);
+      line.dataset[check.ok ? "done" : "wrong"] = "";
+      await (check.ok ? stamp(line.querySelector("b span") as Element, line) : shake(line));
       await wait(110);
     }
     const wrong = found.find((each) => !each.ok);
@@ -447,7 +453,7 @@ function ServerSide({ seen }: { seen: boolean }) {
       return void shake(key);
     }
     if (made.ok) {
-      setSql(undefined);
+      settle("page", () => setSql(undefined));
       const { length } = made.applied;
       setSaid(
         length === 0
@@ -462,7 +468,8 @@ function ServerSide({ seen }: { seen: boolean }) {
     }
     void read();
     const script = await asOwner("/setup/sql");
-    setSql(script?.ok ? await script.text() : "");
+    const text = script?.ok ? await script.text() : "";
+    settle("page", () => setSql(text));
     setSaid(sql === undefined ? "Your server has no way in to do it by itself." : made.message);
     if (sql !== undefined) void shake(key);
   };

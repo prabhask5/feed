@@ -59,6 +59,33 @@ test("nothing written or pressed is under an iPhone's insets", async ({ page }) 
   }
 });
 
+test("the strip behind an iPhone's clock is always the colour of the page", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, "a computer has none");
+  // iOS paints it as `body` is, for as long as nothing `fixed` lies at the top of the page: that it
+  // would take once and keep, and a page that got dark would have a light strip over it.
+  await page.goto("/demo/settings");
+  await still(page);
+  const colours = () =>
+    page.evaluate(() => {
+      const [stage, view] = [".stage", ".view:not([hidden])"].map(
+        (each) => document.querySelector(each) as Element,
+      );
+      return {
+        body: getComputedStyle(document.body).backgroundColor,
+        page: getComputedStyle(view as Element).backgroundColor,
+        position: getComputedStyle(stage as Element).position,
+      };
+    });
+  const day = await colours();
+  expect(day.body).toBe(day.page);
+  expect(day.position).not.toBe("fixed");
+  await page.getByRole("switch", { name: "Night edition" }).click();
+  await expect.poll(async () => (await colours()).page).not.toBe(day.page);
+  await still(page);
+  const night = await colours();
+  expect(night.body).toBe(night.page);
+});
+
 test("a keyboard over the page leaves the words and the key that prints them in sight", async ({
   page,
 }) => {

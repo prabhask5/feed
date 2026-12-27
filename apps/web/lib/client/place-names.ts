@@ -21,8 +21,11 @@ function refreshPlaceNames(): Promise<ReadonlyMap<string, string>> {
 export function placeNames(): Promise<ReadonlyMap<string, string>> {
   if (!listening) {
     listening = true;
-    // A place is made with a thought, or pulled with one: read again when thoughts change.
-    void journal().then((store) => store.onChange(() => void refreshPlaceNames()));
+    // A place is made with a thought, or pulled with one, or called something else.
+    void journal().then((store) => {
+      store.onChange(() => void refreshPlaceNames());
+      store.onPlaces(() => void refreshPlaceNames());
+    });
   }
   return (reading ?? refreshPlaceNames().then(() => undefined)).then(() => names);
 }

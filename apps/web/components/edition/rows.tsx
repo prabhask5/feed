@@ -118,7 +118,7 @@ export function PlaceSwitch() {
   const [waiting, setWaiting] = useState(false);
   const [refused, setRefused] = useState(false);
   useEffect(() => setHere(allowedHere()), []);
-  const elsewhere = settings?.place === true && !here;
+  const elsewhere = settings?.place === true && !here && !waiting;
   return (
     <Switch
       name="Say where I am"

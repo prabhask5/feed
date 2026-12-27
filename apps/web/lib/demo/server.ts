@@ -36,7 +36,7 @@ const token = (name: string, hint: string, used: number | null): ApiToken => ({
   created_at: ago(60),
 });
 
-/** How the server is just now. What "Show me" changes about it is here. */
+/** How the server is just now. What a journey changes about it is here. */
 export const server = {
   /** How long an answer takes, in milliseconds. */
   slow: 140,
@@ -51,8 +51,13 @@ export const server = {
   reset: false,
   /** What its own check of the connection finds wrong. */
   wrong: undefined as "service" | "live" | undefined,
-  /** Setting up goes wrong once, in one of the ways it can. */
-  trouble: undefined as "key" | "tables" | "quiet" | undefined,
+  /**
+   * What goes wrong, each of them once: a key is refused, the tables have to be made by hand, and
+   * there are no live updates (which stays so).
+   */
+  troubles: [] as ("key" | "tables" | "quiet")[],
+  /** `APP_SECRET` is another one now, and the keys are in its environment. */
+  isLost: false,
   fails: 0,
   until: 0,
   devices: [
@@ -70,8 +75,13 @@ const refused = (status: number, code: string, message: string, retry_after_seco
 
 const state = (): SetupState => ({
   stage: server.stage,
-  unreadable: false,
-  from_env: { supabase_url: false, anon_key: false, service_role_key: false, database_url: false },
+  unreadable: server.isLost,
+  from_env: {
+    supabase_url: server.isLost,
+    anon_key: server.isLost,
+    service_role_key: server.isLost,
+    database_url: false,
+  },
   passcode: server.stage === "complete" ? shapeOf(passcode.now) : null,
   passcode_version: 1,
 });
@@ -112,6 +122,13 @@ alter table public.fd_thoughts enable row level security;
 `.repeat(9);
 const check = (id: string, ok: boolean, message = "") => ({ id, label: id, ok, message });
 
+/** Whether that goes wrong now. It does so once. */
+const isTrouble = (what: "key" | "tables"): boolean => {
+  const at = server.troubles.indexOf(what);
+  if (at >= 0) server.troubles.splice(at, 1);
+  return at >= 0;
+};
+
 const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
   "GET /auth/session": () => said(session()),
   "POST /auth/passcode": ({ passcode: typed }) => {
@@ -146,16 +163,15 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
   },
   "GET /setup/state": () => said(state()),
   "POST /setup/connect": () => {
-    const wrong = server.trouble === "key";
+    const wrong = isTrouble("key");
     const checks = [
       check("url", true),
       check("auth", true),
       check("rest", true),
       check("service", !wrong, KEY_REFUSED),
-      check("live", server.trouble !== "quiet"),
+      check("live", !server.troubles.includes("quiet")),
     ];
-    if (wrong) server.trouble = undefined;
-    else server.stage = "database";
+    if (!wrong) server.stage = "database";
     return said({ ok: !wrong, checks, state: state() });
   },
   "GET /connection": () =>
@@ -188,10 +204,9 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
   "POST /setup/migrate": () => {
     // The tables of a Feed that is in use, which are brought up to date.
     if (server.stage === "complete") {
-      const ok = server.byItself || server.trouble !== "tables";
+      const ok = server.byItself || !isTrouble("tables");
       const applied = ok ? Array.from({ length: server.behind }, (_, i) => LATEST - i) : [];
       if (ok) server.behind = 0;
-      else server.trouble = undefined;
       return said({
         ok,
         method: server.byItself ? "pg-meta" : "manual",
@@ -202,9 +217,8 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
         state: state(),
       });
     }
-    const manual = server.trouble === "tables";
-    if (manual) server.trouble = undefined;
-    else server.stage = "passcode";
+    const manual = isTrouble("tables");
+    if (!manual) server.stage = "passcode";
     return said({
       ok: !manual,
       method: manual ? "manual" : "pg-meta",

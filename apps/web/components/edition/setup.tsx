@@ -11,6 +11,7 @@ import { base } from "@/lib/client/demo";
 import { stampSeen, writeLock } from "@/lib/client/lock";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
+import { minds } from "@/lib/edition/keyboard";
 import { todayHere } from "@/lib/edition/today";
 import { Choosing, type Refusal } from "./choosing";
 import { Key } from "./parts";
@@ -35,6 +36,7 @@ export function Setup() {
   useEffect(() => {
     setToday(todayHere());
     const on = (stage.current = new Stage(root.current as HTMLDivElement));
+    const unmind = minds(on.root);
     void call<SetupState>("/setup/state").then((answer) => {
       if (!answer.ok) return setSaid(answer.message);
       if (answer.data.stage === "complete") return location.replace("/signin");
@@ -45,6 +47,7 @@ export function Setup() {
         on.show("two");
       }
     });
+    return unmind;
   }, []);
 
   const on = (name: string) => (stage.current as Stage).view(name);

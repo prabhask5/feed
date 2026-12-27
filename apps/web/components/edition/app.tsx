@@ -29,7 +29,6 @@ import type * as Whereabouts from "@/lib/client/where";
 import { addressOf, type Place, placeAt, samePlace } from "@/lib/edition/address";
 import { arrivedFrom } from "@/lib/edition/arrive";
 import { minds, putAway } from "@/lib/edition/keyboard";
-import { newEditions, wantsHomeScreen } from "@/lib/edition/new-edition";
 import type * as Reading from "@/lib/edition/read";
 import { minutesHere, todayHere } from "@/lib/edition/today";
 import type { DemoSlip } from "@/components/demo/demo-slip";
@@ -197,6 +196,7 @@ export function App() {
     if (!wheel) return;
     const text = String(thoughts);
     const key = wheel.closest("button") as HTMLElement;
+    key.dataset.counted = "";
     key.style.transform = text.length > 1 ? `translateX(${1 - text.length}ch)` : "";
     if (wheel.textContent) return void roll(wheel, text);
     // The first time, it is there and not on its way.
@@ -448,9 +448,11 @@ export function App() {
   const backWords = (from: Place): string =>
     from.view === "papers"
       ? "Papers"
-      : from.view === "paper" && from.day && from.day !== now.current.today
-        ? "The paper"
-        : "Today";
+      : from.view === "write" && !on().wide
+        ? "Write"
+        : from.view === "paper" && from.day && from.day !== now.current.today
+          ? "The paper"
+          : "Today";
 
   const icon = () => on().view("write").querySelector("[data-paper-icon]") as Element;
   /** Where a day lies among the papers, brought into sight if it is not. */
@@ -803,7 +805,7 @@ export function App() {
       return row.id;
     } catch {
       putBack(body);
-      say("This device has no room to keep it. It is still on the page.", 8000);
+      say("No room left. It is still on the page.", 8000);
       return undefined;
     }
   };
@@ -946,7 +948,9 @@ export function App() {
   const themed = useRef<Theme>("system");
   /** The theme and the lock are the journal's: what was chosen elsewhere is this device's too. */
   const adopt = async (seen: boolean) => {
-    const settings = await (await journal()).settings();
+    // (Before the first word of the server a device goes by what it has on.)
+    const theme = document.documentElement.dataset.theme as Theme | undefined;
+    const settings = await (await journal()).settings(theme && { theme });
     themed.current = settings.theme;
     applyTheme(settings.theme);
     if (readLock()?.after !== settings.lock_after_s) updateLock({ after: settings.lock_after_s });
@@ -1154,14 +1158,17 @@ export function App() {
     const paper = latest.current.shown.paper;
     return direction > 0 ? paper?.after : paper?.before?.day;
   };
-  const passTo = (direction: 1 | -1, hand = 0) => {
+  const passTo = async (direction: 1 | -1, hand = 0) => {
     const day = beyond(direction);
-    if (on().current !== "paper" || !day) return;
-    void go(paperOf(day), { direction, hand, history: "replace" });
+    if (on().current === "paper" && day)
+      await go(paperOf(day), { direction, hand, history: "replace" });
   };
   const paperHands = useHands({
-    canPass: (direction: 1 | -1) => beyond(direction) !== undefined,
-    onPass: (direction: 1 | -1, from: number) => passTo(direction, from),
+    beside: (direction: 1 | -1) => {
+      const day = beyond(direction);
+      return day && `paper-${weekday(day)}`;
+    },
+    onPass: passTo,
     onPull: () => hands.write(),
   });
 
@@ -1247,25 +1254,24 @@ export function App() {
         );
         void start.whereabouts();
         if (!isLocked()) void start.passcode();
-        undo.push(
-          newEditions((take) =>
+        if (isDemo() && demoMode() !== "bare")
+          void import("@/components/demo/demo-slip").then((found) => setDemo(() => found.DemoSlip));
+        void import("@/lib/edition/new-edition").then(({ newEditions, wantsHomeScreen }) => {
+          undo.push(
+            newEditions((take) =>
+              start.give({
+                about: "new edition",
+                text: "A new edition is ready",
+                action: { name: "Open it", run: take },
+              }),
+            ),
+          );
+          if (!isDemo() && wantsHomeScreen())
             start.give({
-              about: "new edition",
-              text: "A new edition is ready",
-              action: { name: "Open it", run: take },
-            }),
-          ),
-        );
-        if (isDemo()) {
-          if (demoMode() !== "bare")
-            void import("@/components/demo/demo-slip").then((found) =>
-              setDemo(() => found.DemoSlip),
-            );
-        } else if (wantsHomeScreen())
-          start.give({
-            about: "home screen",
-            text: "To keep Feed as an app: Share, then Add to Home Screen.",
-          });
+              about: "home screen",
+              text: "To keep Feed as an app: Share, then Add to Home Screen.",
+            });
+        });
         void rest();
         // So is how many thoughts each day has, which takes a moment when there are many days.
         void import("@/lib/client/back").then(({ countDays }) => countDays());

@@ -26,6 +26,9 @@ export function minds(stage: HTMLElement): () => void {
       stage.style.height = `${seen.height}px`;
       document.documentElement.dataset.keyboard = "";
       scrollTo(0, 0);
+      // The field that is written in is not left behind it.
+      if (document.activeElement?.matches("[data-scroll] input"))
+        document.activeElement.scrollIntoView({ block: "center" });
     } else {
       stage.style.height = "";
       delete document.documentElement.dataset.keyboard;

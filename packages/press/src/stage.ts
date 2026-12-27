@@ -349,6 +349,8 @@ export class Stage {
   async cover(name: string, change?: () => void, side: 1 | -1 = -1, from = 0): Promise<void> {
     const sheet = this.view(name);
     const same = name === this.current;
+    // Where the finger left it is where it starts from.
+    if (from) sheet.style.transform = "";
     const old = same ? this.#copy(sheet).into(this.root, sheet) : this.view(this.current);
     if (same) {
       old.inert = true;

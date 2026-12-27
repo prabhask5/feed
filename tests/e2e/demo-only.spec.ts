@@ -18,7 +18,7 @@ for (const path of [
     await expect(page).toHaveURL(new RegExp(`^${DEMO_ONLY_URL}/demo(/|$)`));
     await expect(page.locator(".wheel")).toHaveText(/\d/);
     // There is nothing to go back to.
-    await expect(page.getByRole("button", { name: "Show me" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Journeys" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Exit" })).toHaveCount(0);
   });
 }

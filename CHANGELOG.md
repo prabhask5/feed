@@ -9,13 +9,23 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - **Real time through the API.** A program with nothing but Feed's address and an API token hears of every change as it happens (`GET /api/v1/live`), which is what a native iPhone app needs: [`docs/iphone-app.md`](docs/iphone-app.md).
 - **Connection**, in Settings: a wire room for your Supabase. Ink runs along the wire for each request, a tape prints what was asked and how it was answered, dials say whether the database answers and live updates are heard, and one key tests all of it. Its tables can be brought up to date from there. Every state of it is in the demo.
 - **Demo mode is a switch**, in Settings, and is the whole app: devices, tokens, the passcode, the lock and the sync are in it, on an invented server. A slip at the head of the page says that it is the demo and leads out of it.
-- **"Show me"** in the demo has every screen, movement and message that nobody comes by just by looking around: setting up, signing in, the first time on a device, the lock, no signal, what comes from another device, the empty pages and more, as often as wanted and in slow motion.
-- **"Play everything"** in the demo is a film of all of Feed: about eight minutes of every screen, movement and message, with a dot where a finger would press. It can be held with a touch, taken a step on or back, and gone on with later.
+- **Journeys** in the demo play all of Feed by themselves, slowly: setting it up, an ordinary day, looking back, a train with no signal, another device, every setting, your Supabase, and all of it again by night. Each is one walk through the app, by pressing what is on the page, with a line that says what is going on. A touch has it stand still, in the middle of a movement as well.
+- The next paper lies against the one a finger pushes aside.
 - On a Home Screen the demo is an app of its own.
 - A gate in front of Feed, such as Cloudflare Access, need only leave out `/demo` and `/api`. New editions reach an app on a Home Screen even when the gate has shut.
 
 ### Fixed
 
+- **In Safari the line at the head of a page was never dotted with no signal, and no ink ran along it** when something was sent: Safari cut both off.
+- On an iPhone the strip behind the clock stayed light when the page got dark.
+- The place on the papers changes at once when it gets another name, and so does the line on the blank page.
+- A story keeps its line breaks, and "Leave it as it was" is where one can press it with the keyboard up.
+- While a paper is pushed aside and let go it no longer jumps back for a moment.
+- Lines that go from a page fade in their own look, and what stood under them closes up instead of jumping.
+- With no room left on the device, what it says fits the page.
+- A file that cannot be read says why at once.
+- In a check of the connection a mark in a square always means that it is so.
+- A device that is signed in at night no longer gets light for a moment.
 - On a phone, the paper opens at its whole height also when the keyboard was up, and with nothing black under it.
 - A word with no end to it no longer runs off the page.
 - While it is set up, Feed no longer empties the form that has just been accepted.

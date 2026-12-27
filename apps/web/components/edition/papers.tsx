@@ -89,7 +89,13 @@ export const PapersSheet = memo(function PapersSheet({
           placeholder="Find a story"
           autoComplete="off"
           enterKeyHint="search"
-          onFocus={() => void warmSearch()}
+          onFocus={({ currentTarget: field }) => {
+            void warmSearch();
+            // The keyboard goes as soon as what was found is looked through, as in the phone's own apps.
+            const away = () => field.blur();
+            field.closest("[data-scroll]")?.addEventListener("touchmove", away, { once: true });
+          }}
+          onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
           onChange={(event) => setAsked(event.target.value)}
         />
       </label>

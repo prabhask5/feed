@@ -4,6 +4,24 @@ import { leaveFrom } from "@/lib/edition/arrive";
 import { DEMO_COOKIE } from "@/lib/server/cookies";
 
 const KEY = "fd-demo";
+/** Which journey plays, and where it is, from one page to the next. */
+export const JOURNEY = "fd-demo-journey";
+/** What stands on the sheet that lies over a page while a journey is opened under it. */
+const CARD = "fd-demo-card";
+
+/** Lays a sheet with a journey's name over the page. It lies on the next page from its first paint. */
+export function showCard(title: string, about: string): void {
+  const { dataset, style } = document.documentElement;
+  const card = [JSON.stringify(title), JSON.stringify(about).replace(/\\n/g, "\\a ")];
+  sessionStorage.setItem(CARD, JSON.stringify(card));
+  card.forEach((words, i) => style.setProperty(`--card-${i}`, words));
+  dataset.card = "comes";
+}
+export function hideCard(): void {
+  sessionStorage.removeItem(CARD);
+  const { dataset } = document.documentElement;
+  if (dataset.card !== undefined) dataset.card = "goes";
+}
 
 /**
  * Runs before anything else of the page. Whoever opens `/demo` has demo mode on, in that tab and
@@ -14,10 +32,13 @@ const KEY = "fd-demo";
  * It also says what a Home Screen would keep: the journal and the demo are the same page, and are
  * two apps.
  *
+ * While a journey plays, what is over the page is there from its first paint as well: the sheet with
+ * the journey's name, or the bar at its head.
+ *
  * From here on nothing of the page can ask the owner's server for anything, whatever is wrong with
  * the rest: what is not a file of the app is answered by the demo's own server, when that is there.
  */
-export const DEMO_SCRIPT = `(function(){try{var d=document.documentElement,l=location,p=l.pathname,s=sessionStorage,m=s.getItem("${KEY}"),w=/^\\/demo(\\/|$)/.test(p),h=document.head,n=document.createElement("link"),a=document.createElement("meta");n.rel="manifest";n.href=w?"/demo/demo.webmanifest":"/demo/feed.webmanifest";a.name="apple-mobile-web-app-title";a.content=w?"Feed demo":"Feed";h.append(n,a);if(!w){if(m){var q=p==="/signin"&&new URLSearchParams(l.search).get("next");d.dataset.arriving="";l.replace("/demo"+(q||(p==="/"?"":p)+l.search))}return}if(/(^|; )${DEMO_COOKIE}=/.test(document.cookie))m="only";s.setItem("${KEY}",d.dataset.demo=m=m||"on");var t=s.getItem("fd-theme");if(t)d.dataset.theme=t;var f=window.fetch,go,r=new Promise(function(y){go=y});window.__demo=go;window.fetch=function(a,b){var u=new URL(a.url||a,l.href);if(u.origin===l.origin&&u.pathname.slice(0,5)!=="/api/")return f.call(window,a,b);return r.then(function(e){return e(u,b)})}}catch(e){}})()`;
+export const DEMO_SCRIPT = `(function(){try{var d=document.documentElement,l=location,p=l.pathname,s=sessionStorage,m=s.getItem("${KEY}"),w=/^\\/demo(\\/|$)/.test(p),h=document.head,n=document.createElement("link"),a=document.createElement("meta");n.rel="manifest";n.href=w?"/demo/demo.webmanifest":"/demo/feed.webmanifest";a.name="apple-mobile-web-app-title";a.content=w?"Feed demo":"Feed";h.append(n,a);if(!w){if(m){var q=p==="/signin"&&new URLSearchParams(l.search).get("next");d.dataset.arriving="";l.replace("/demo"+(q||(p==="/"?"":p)+l.search))}return}if(/(^|; )${DEMO_COOKIE}=/.test(document.cookie))m="only";s.setItem("${KEY}",d.dataset.demo=m=m||"on");var t=s.getItem("fd-theme");if(t)d.dataset.theme=t;var c=JSON.parse(s.getItem("${CARD}")||"null");if(c){c.forEach(function(w,i){d.style.setProperty("--card-"+i,w)});d.dataset.card=""}else if(s.getItem("${JOURNEY}"))d.dataset.bar="";var f=window.fetch,go,r=new Promise(function(y){go=y});window.__demo=go;window.fetch=function(a,b){var u=new URL(a.url||a,l.href);if(u.origin===l.origin&&u.pathname.slice(0,5)!=="/api/")return f.call(window,a,b);return r.then(function(e){return e(u,b)})}}catch(e){}})()`;
 
 /** Forgets what the demo kept in this tab. */
 function forget(): void {

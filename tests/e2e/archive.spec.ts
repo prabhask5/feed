@@ -229,7 +229,7 @@ test("an export is one zip of plain files; brought into an empty journal it is t
   // Nothing is written before the owner says so.
   expect((await db.query("select count(*)::int as n from fd_thoughts")).rows[0].n).toBe(0);
   await preview(fresh).getByRole("button", { name: "Bring them in" }).click();
-  await expect(said(fresh)).toHaveText("4 thoughts brought in; 0 were here already.", {
+  await expect(said(fresh)).toHaveText("4 thoughts brought in.", {
     timeout: 30_000,
   });
   await expect.poll(journal, { timeout: 30_000 }).toEqual(before);
@@ -241,7 +241,7 @@ test("an export is one zip of plain files; brought into an empty journal it is t
     buffer: bytes,
   } as never);
   await preview(fresh).getByRole("button", { name: "Bring them in" }).click();
-  await expect(said(fresh)).toHaveText("0 thoughts brought in; 4 were here already.");
+  await expect(said(fresh)).toHaveText("Nothing new: 4 were here already.");
   await fresh.waitForTimeout(1500);
   expect(await journal()).toEqual(before);
   expect((await db.query("select count(*)::int as n from fd_places")).rows[0].n).toBe(1);
@@ -294,11 +294,7 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   // "Leave it" brings nothing.
   await preview(page).getByRole("button", { name: "Leave it" }).click();
   await expect(preview(page)).toHaveCount(0);
-  await twice(
-    fixture("journal.md"),
-    "3 thoughts brought in; 0 were here already.",
-    "0 thoughts brought in; 3 were here already.",
-  );
+  await twice(fixture("journal.md"), "3 thoughts brought in.", "Nothing new: 3 were here already.");
   await expect
     .poll(async () => (await bodies("import:markdown")).map((row) => row[0]))
     .toEqual([
@@ -318,15 +314,11 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   // Mapped wrongly, nothing can be read; mapped back, it can.
   await preview(page).getByLabel("Which column is the date?").selectOption("2");
   await expect(preview(page)).toContainText("Nothing in it can be brought in.");
-  await expect(preview(page).getByRole("button", { name: "Bring them in" })).toBeDisabled();
+  await expect(preview(page).getByRole("button", { name: "Bring them in" })).toHaveCount(0);
   await preview(page).getByLabel("Which column is the date?").selectOption("0");
   await expect(preview(page)).toContainText("2 thoughts,");
   await preview(page).getByRole("button", { name: "Leave it" }).click();
-  await twice(
-    fixture("rows.csv"),
-    "2 thoughts brought in; 0 were here already.",
-    "0 thoughts brought in; 2 were here already.",
-  );
+  await twice(fixture("rows.csv"), "2 thoughts brought in.", "Nothing new: 2 were here already.");
   await expect
     .poll(() => bodies("import:csv"))
     .toEqual([
@@ -342,8 +334,8 @@ test("each kind of file is shown before it is brought in, brought in once, and n
   await preview(page).getByRole("button", { name: "Leave it" }).click();
   await twice(
     fixture("dayone.json"),
-    "2 thoughts brought in; 0 were here already.",
-    "0 thoughts brought in; 2 were here already.",
+    "2 thoughts brought in.",
+    "Nothing new: 2 were here already.",
   );
   await expect
     .poll(() => bodies("import:dayone"))
@@ -368,12 +360,7 @@ test("each kind of file is shown before it is brought in, brought in once, and n
       "1 thought, on 2 February 2022, read as notes, one thought each.",
     );
   };
-  await twice(
-    note,
-    "1 thought brought in; 0 were here already.",
-    "0 thoughts brought in; 1 were here already.",
-    asNotes,
-  );
+  await twice(note, "1 thought brought in.", "Nothing new: 1 was here already.", asNotes);
   await expect
     .poll(async () => (await bodies("import:notes")).map((row) => row[0]))
     .toEqual(["Shopping\n\nmilk, and the good bread"]);

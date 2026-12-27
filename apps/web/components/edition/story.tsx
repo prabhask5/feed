@@ -9,6 +9,7 @@ import { wallTime } from "@feed/shared/time";
 import type { Told } from "@/lib/edition/read";
 import { Drawing } from "./drawing";
 import { Icon, Key, Rule, Sheet, TextKey } from "./parts";
+import { settle } from "@/lib/edition/settle";
 import { byline } from "./paper";
 
 export interface StoryProps {
@@ -60,7 +61,14 @@ export const StorySheet = memo(function StorySheet({
     const at = field.current;
     if (!at) return;
     at.style.height = "auto";
-    at.style.height = `${Math.max(at.scrollHeight + 8, 160)}px`;
+    const words = at.scrollHeight;
+    at.style.height = `${Math.max(words + 8, 160)}px`;
+    // What is written at the end stays in sight, over the keyboard and the key.
+    const scroll = at.closest("[data-scroll]");
+    const bar = scroll?.nextElementSibling;
+    if (!scroll || !bar || at.selectionEnd < at.value.length) return;
+    const under = at.getBoundingClientRect().top + words + 8 - bar.getBoundingClientRect().top;
+    if (under > 0) scroll.scrollTop += under;
   };
   useLayoutEffect(() => {
     if (!editing) return;
@@ -68,6 +76,10 @@ export const StorySheet = memo(function StorySheet({
     const at = field.current;
     at?.focus({ preventScroll: true });
     at?.setSelectionRange(at.value.length, at.value.length);
+    // The keyboard comes a moment later, and takes half of the page.
+    const page = window.visualViewport;
+    page?.addEventListener("resize", fit);
+    return () => page?.removeEventListener("resize", fit);
   }, [editing]);
 
   const print = async () => {
@@ -163,8 +175,10 @@ export const StorySheet = memo(function StorySheet({
             className="link"
             aria-expanded={versions === "open"}
             onClick={() => {
-              if (versions !== "closed") return setVersions("closed");
-              void onVersions().then((there) => setVersions(there ? "open" : "away"));
+              if (versions !== "closed") return settle("story", () => setVersions("closed"));
+              void onVersions().then((there) =>
+                settle("story", () => setVersions(there ? "open" : "away")),
+              );
             }}
           >
             {versions === "open" ? "Hide the first version" : "See the first version"}
