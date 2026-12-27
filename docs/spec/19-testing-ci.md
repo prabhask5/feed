@@ -39,7 +39,7 @@ The generator is in `packages/shared/src/seed/` (it also makes the demo) and `te
 
 ## CI
 
-CI is [prabhask5/standards](https://github.com/prabhask5/standards), called by `.github/workflows/ci.yml` on pull requests, on pushes to `main` and every night. It finds the unit tests, format, lint, types, unused code, links, hygiene and the image by itself; `tests/ci.toml` declares the rest. `perf`, `sync-perf` and `soak` run on `main` and at night, because what they measure depends on the machine. A test file no suite runs fails the build, and **`ci / required`** is the only check the ruleset needs. A test that fails runs once more by itself; one that then passes is reported as flaky. `.githooks/pre-push` runs `standards check` before a push.
+CI is [prabhask5/standards](https://github.com/prabhask5/standards), called by `.github/workflows/ci.yml` on pull requests, on pushes to `main` and every night. It finds the unit tests, format, lint, types, unused code, links, hygiene and the image by itself; `tests/ci.toml` declares the rest. `perf` and `sync-perf` run before a merge too where the change can matter to them, and `soak`, one test of twenty minutes, at night only. A test file no suite runs fails the build, and **`ci / required`** is the only check the ruleset needs. A test that fails runs once more by itself; one that then passes is reported as flaky. `.githooks/pre-push` runs `standards check` before a push.
 
 Never make CI green by weakening a test, the comparison with the design, or a budget.
 

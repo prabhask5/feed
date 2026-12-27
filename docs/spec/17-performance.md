@@ -39,7 +39,7 @@ The framework sets the floor of the first: an empty page of Next.js 16.4 with Re
 
 ## How it is measured
 
-`tests/perf` runs in Chromium against the production build. `pnpm perf` runs all of it (with a soak of five minutes) and prints a table against `budgets.json`. On pull requests the bundles, long tasks and layout shift are held; what measures frames, times and memory runs on `main` and every night, since it says little on a machine that changes from run to run.
+`tests/perf` runs in Chromium against the production build. `pnpm perf` runs all of it (with a soak of five minutes) and prints a table against `budgets.json`. The bundles, long tasks, layout shift, frames and times are held before a merge and every night; the soak, which weighs the memory for twenty minutes, every night only.
 
 - **Time to the cursor** is the first frame in which the field has the cursor. Launching is done with the network off and everything on the device, which is what opening the Home Screen app is.
 - **Frames** are timed with the frame rate uncapped, so the time between two frames is what a frame cost. A page at rest is still given a frame at the browser's idle beat (18.7 ms here); intervals within 2.5 ms of that beat are beats, not frames, and are left out.

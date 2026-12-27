@@ -29,7 +29,7 @@ needs = "build:app"
 services = "dev/supabase/docker-compose.yml"
 
 # The layers of tests/layers.config.ts. The ones that measure frames and memory say little on a machine
-# that changes from run to run: they run on main and at night, and hold up no pull request.
+# that changes from run to run. The soak is one test of twenty minutes, which cannot be divided: at night only.
 [suite.board]
 script = "test:board"
 needs = "build:app"
@@ -55,7 +55,7 @@ nightly = true
 script = "test:soak"
 needs = "build:app"
 services = "dev/supabase/docker-compose.yml"
-nightly = true
+nightly = "only"
 
 [hygiene]
 allow = ["apps/web/public/geo/*"]
