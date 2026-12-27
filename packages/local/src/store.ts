@@ -451,13 +451,13 @@ export class Store {
     );
   }
 
-  /** The settings as the device has them: the server's, or the defaults before a first sync. */
-  settings(): Promise<Settings> {
+  /** The settings as the device has them: the server's, or `before` and the defaults before a first sync. */
+  settings(before?: Partial<Settings>): Promise<Settings> {
     return transact(this.db, [S.settings], "readonly", async (stores) => {
       const kept = (await request((stores[S.settings] as IDBObjectStore).get("settings"))) as
         Record<string, unknown> | undefined;
       // Only what is a setting: the row as the server sends it has more on it.
-      const settings: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+      const settings: Record<string, unknown> = { ...DEFAULT_SETTINGS, ...before };
       for (const key of Object.keys(DEFAULT_SETTINGS)) {
         if (kept && kept[key] !== undefined) settings[key] = kept[key];
       }

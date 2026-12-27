@@ -18,7 +18,6 @@ import {
   settings,
   settingsPage,
   sheet,
-  slip,
   still,
   toSettings,
   workerReady,
@@ -37,13 +36,6 @@ test.afterAll(() => db.end());
 const SECRET = "Only the owner may read this one.";
 const demoSlip = (page: Page) => page.getByRole("region", { name: "The demo" });
 const address = (page: Page) => new URL(page.url()).pathname;
-const showMe = async (page: Page, scene: string) => {
-  await demoSlip(page).getByRole("button", { name: "Show me" }).click();
-  await page
-    .getByRole("region", { name: "Show me" })
-    .getByRole("button", { name: scene, exact: true })
-    .click();
-};
 async function openDemo(page: Page): Promise<void> {
   await page.goto("/demo");
   await expect(demoSlip(page)).toBeVisible();
@@ -67,6 +59,9 @@ test("a visitor has the whole app, and asks for nothing but what is under /demo"
   const asked = outside(page);
   await openDemo(page);
   await still(page);
+  // What scrolls goes out of sight under the slip on a phone. A wide page has it beside the sheets.
+  const shade = await write(page).evaluate((at) => getComputedStyle(at, "::before").height);
+  expect(shade).toBe(isWide(page) ? "0px" : "62px");
   await print(page, "Tried the demo.");
   await toSettings(page, "Devices");
   expect(address(page)).toBe("/demo/settings/devices");
@@ -176,136 +171,123 @@ test("a lock that is on asks when the demo is left: somebody else may be holding
   await expect(sheet(page, "lock")).toBeVisible();
 });
 
-test.describe("Show me", () => {
-  // What it shows is pressed by the page itself, and moves as if the owner had.
+test.describe("The journeys", () => {
+  // What is pressed is pressed by the page itself, and moves as if the owner had.
   test.use({ checkInvariants: false });
-  test("everything in it plays, and nothing goes wrong on the page", async ({ page }) => {
-    test.setTimeout(420_000);
-    const wrong: string[] = [];
-    page.on("pageerror", (error) => wrong.push(error.message));
-    await openDemo(page);
-    await demoSlip(page).getByRole("button", { name: "Show me" }).click();
-    const scenes = await page.locator("button.demo-scene").allTextContents();
-    expect(scenes.length).toBeGreaterThan(50);
-    await demoSlip(page).getByRole("button", { name: "Close" }).click();
-    /** What says that a scene has come to what it is about. */
-    const comesTo: Record<string, () => Promise<void>> = {
-      "Setting up: a key is wrong": () =>
-        expect(page.getByText("The service role key was refused.")).toBeVisible(),
-      "Setting up: the tables have to be made by hand": () =>
-        expect(page.getByRole("button", { name: "Check again" })).toBeVisible(),
-      "Setting up: no live updates": () =>
-        expect(page.getByRole("heading", { name: "Choose a passcode" })).toBeVisible(),
-      "Signing in: too many tries": () => expect(page.getByText(/Too many tries/)).toBeVisible(),
-      "The first time on a device": () => expect(sheet(page, "first")).toBeVisible(),
-      "Too many tries": () => expect(page.getByText(/Too many tries/)).toBeVisible(),
-      "Two written with no signal, then sent": () =>
-        expect(page.locator(".stage[data-away]")).toHaveCount(1),
-      "The server will not take a thought": () =>
-        expect(slip(page)).toContainText("would not take a thought"),
-      "Signed out from somewhere else": () => expect(slip(page)).toContainText("Sign in to send"),
-      "One more is printed there": () => expect(slip(page)).toContainText("One more from another"),
-      "One is thrown away there": () => expect(slip(page)).toContainText("has changed on another"),
-      "The same story edited on both": () =>
-        expect(page.getByText("Edited on two devices")).toBeVisible(),
-      "Thrown away, with a way back": () => expect(slip(page)).toContainText("Thrown away."),
-      "Today, before anything is printed": () =>
-        expect(page.getByText("Nothing happened today. Yet.")).toBeVisible(),
-      "Too early for a crossword": () =>
-        expect(page.getByText("Too early for a crossword.")).toBeVisible(),
-      "A search that finds nothing": () =>
-        expect(page.getByText(/^Nothing printed mentions/)).toBeVisible(),
-      "A token is cut out": () => expect(page.getByText("Shown this once")).toBeVisible(),
-      "The device will not say where it is": () =>
-        expect(page.getByText("This device would not say.")).toBeVisible(),
-      "The wire, on a busy minute": () =>
-        expect(sheet(page, "page").locator(".times i").nth(5)).toBeVisible(),
-      "The wire goes dead, and comes back": () =>
-        expect(page.locator(".dials > div", { hasText: "Database" })).toContainText("Answers"),
-      "Your Supabase does not answer": () =>
-        expect(page.getByRole("heading", { name: "What went wrong" })).toBeVisible(),
-      "The connection is tested": () => expect(page.getByText("All of it works.")).toBeVisible(),
-      "Tested: a key is refused": () =>
-        expect(page.locator(".checks li[data-wrong]")).toHaveText(/service role key/),
-      "Tested: no live updates": () =>
-        expect(page.locator(".checks li[data-wrong]")).toHaveText(/tells of changes/),
-      "The tables are brought up to date": () =>
-        expect(page.getByText("2 changes were made to the tables.")).toBeVisible(),
-      "The tables, by hand": () => expect(page.getByText("Setup SQL")).toBeVisible(),
-      "A reset that was left on": () =>
-        expect(page.getByRole("alert").filter({ hasText: "RESET_PASSCODE" })).toBeVisible(),
-      "A file to bring in": () =>
-        expect(page.getByText(/^2 thoughts, from 1 May 2020/)).toBeVisible(),
-    };
-    for (const scene of scenes) {
-      await test.step(scene, async () => {
-        await showMe(page, scene);
-        await comesTo[scene]?.();
-        await page.waitForTimeout(400);
-        await expect(demoSlip(page)).toBeVisible();
-      });
-      expect(wrong, scene).toEqual([]);
-    }
-  });
-
-  const touring = (page: Page) => demoSlip(page).filter({ hasText: /\d+\/\d+ · / });
-  const goOnFrom = async (page: Page, step: number, quick: number) => {
-    await page.evaluate(
-      ([at, fast]) => {
-        sessionStorage.setItem("fd-demo-left", at as string);
-        sessionStorage.setItem("fd-demo-quick", fast as string);
-      },
-      [String(step - 1), String(quick)],
-    );
-    await demoSlip(page).getByRole("button", { name: "Show me" }).click();
+  const NAMES = [
+    "A new Feed",
+    "An ordinary day",
+    "Looking back",
+    "On the train",
+    "Another device",
+    "Making it yours",
+    "Your Supabase",
+    "By night",
+    "A first night",
+  ];
+  const playing = (page: Page) => page.getByRole("region", { name: "The journey" });
+  const list = async (page: Page) => {
+    await demoSlip(page).getByRole("button", { name: "Journeys" }).click();
+    return page.getByRole("region", { name: "Journeys" });
   };
+  const start = async (page: Page, name: string, quick: number) => {
+    await page.evaluate((by) => sessionStorage.setItem("fd-demo-quick", String(by)), quick);
+    const there = await list(page);
+    await there.getByRole("button", { name }).click();
+  };
+  const kept = (page: Page, key: string) =>
+    page.evaluate((of) => sessionStorage.getItem(of), key).catch(() => undefined);
 
-  test("all of it plays by itself, one thing after another", async ({ page }) => {
-    test.setTimeout(420_000);
+  test("the list has all of them, and each is tested here", async ({ page }) => {
     await openDemo(page);
-    await page.evaluate(() => sessionStorage.setItem("fd-demo-quick", "0.15"));
-    await demoSlip(page).getByRole("button", { name: "Show me" }).click();
-    await page.getByRole("button", { name: "Play everything" }).click();
-    await expect(touring(page)).toContainText("1/");
-    // It goes from page to page, and ends where one can look around again.
-    await expect
-      .poll(() => page.evaluate(() => sessionStorage.getItem("fd-demo-missed")).catch(() => null), {
-        timeout: 400_000,
-      })
-      .not.toBeNull();
-    expect(await page.evaluate(() => sessionStorage.getItem("fd-demo-missed"))).toBe("[]");
-    await expect(demoSlip(page).getByRole("button", { name: "Show me" })).toBeVisible();
+    const names = await (
+      await list(page)
+    )
+      .locator(".demo-journey span")
+      .evaluateAll((all) => all.map((each) => each.firstChild?.textContent));
+    expect(names).toEqual(NAMES);
   });
 
-  test("it can be held, taken a step on or back, stopped, and gone on with", async ({ page }) => {
+  for (const [i, name] of NAMES.entries()) {
+    test(`${i + 1}, ${name}, plays from its beginning to its end`, async ({ page }) => {
+      test.setTimeout(240_000);
+      const wrong: string[] = [];
+      page.on("pageerror", (error) => wrong.push(error.message));
+      await openDemo(page);
+      await start(page, name, 0.15);
+      await expect(playing(page)).toBeVisible({ timeout: 30_000 });
+      // It goes from page to page by itself. What it could not do is written down.
+      await expect.poll(() => kept(page, "fd-demo-missed"), { timeout: 220_000 }).toBeTruthy();
+      expect(await kept(page, "fd-demo-missed")).toBe("[]");
+      expect(wrong).toEqual([]);
+      // It ends where one can look around, with the list to choose from.
+      await expect(page.getByRole("region", { name: "Journeys" })).toBeVisible();
+    });
+  }
+
+  test("a touch has it stand still, and it can be begun again, passed over and stopped", async ({
+    page,
+  }) => {
+    test.slow();
     await openDemo(page);
-    await goOnFrom(page, 10, 1);
-    await page.getByRole("button", { name: "Go on from 10" }).click();
-    const tour = touring(page);
-    await expect(tour).toContainText("10/");
-    await tour.getByRole("button", { name: "Hold it" }).click();
-    await page.waitForTimeout(12_000);
-    await expect(tour).toContainText("10/");
-    await tour.getByRole("button", { name: "Go on", exact: true }).click();
-    await expect(tour).toContainText("11/");
-    await tour.getByRole("button", { name: "The one before" }).click();
-    await expect(tour).toContainText("10/");
-    await tour.getByRole("button", { name: "The next one" }).click();
-    await expect(tour).toContainText("11/");
-    // A touch on the page holds it, as it does a film, and presses nothing.
-    const before = address(page);
-    await page.mouse.click(200, 400);
-    await expect(tour.getByRole("button", { name: "Go on", exact: true })).toBeVisible();
-    expect(address(page)).toBe(before);
-    await tour.getByRole("button", { name: "Stop" }).click();
-    await expect(demoSlip(page).getByRole("button", { name: "Show me" })).toBeVisible();
-    await demoSlip(page).getByRole("button", { name: "Show me" }).click();
-    await expect(page.getByRole("button", { name: "Go on from 11" })).toBeVisible();
+    const all = await list(page);
+    await all.getByRole("button", { name: "Play all" }).click();
+    const bar = playing(page);
+    await expect(bar).toContainText("Feed keeps everything", { timeout: 30_000 });
+    // It passes over to the next, under a sheet with its name on it.
+    await bar.getByRole("button", { name: "The next journey" }).click();
+    await expect(bar).toContainText("A new edition", { timeout: 30_000 });
+    // A touch on the page has all of it stand still, and presses nothing.
+    const key = page.getByRole("button", { name: "Open it" });
+    await expect(key).toBeVisible();
+    await page.getByRole("button", { name: "Stand still" }).click({ position: { x: 200, y: 400 } });
+    await expect(page.getByText("Touch to go on")).toBeVisible();
+    const face = await page.locator("[data-view='write']").innerText();
+    await page.waitForTimeout(5000);
+    await expect(key).toBeVisible();
+    expect(await page.locator("[data-view='write']").innerText()).toBe(face);
+    await page.getByText("Touch to go on").click();
+    await expect(bar).toContainText("Something crosses your mind", { timeout: 30_000 });
+    // From its beginning.
+    await bar.getByRole("button", { name: "From its beginning" }).click();
+    await expect(bar).toContainText("A new edition", { timeout: 30_000 });
+    // Stopped, one is where it was, with everything one's own to press; and it goes on from there.
+    await bar.getByRole("button", { name: "Stop here" }).click();
+    await expect(demoSlip(page)).toBeVisible();
+    await field(page).fill("Mine again.");
+    await expect(
+      (await list(page)).getByRole("button", { name: "Go on with 2, An ordinary day" }),
+    ).toBeVisible();
+  });
+
+  test("what is said of it fits its two lines on a phone", async ({ page }) => {
+    const said = readFileSync(fromRoot("apps/web/components/demo/journeys.ts"), "utf8");
+    const words = [...said.matchAll(/\bsays:\s*"((?:[^"\\]|\\.)+)"/g)].map((each) => each[1]);
+    expect(words.length).toBeGreaterThan(80);
+    await page.setViewportSize({ width: 402, height: 812 });
+    await openDemo(page);
+    await start(page, NAMES[1] as string, 1);
+    const line = playing(page).locator("p");
+    await expect(line).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Hold it" }).click();
+    const long = await line.evaluate((at, all) => {
+      const span = at.firstElementChild as HTMLElement;
+      const height = Number.parseFloat(getComputedStyle(at).lineHeight);
+      return all.filter((each) => {
+        span.textContent = each as string;
+        return span.getBoundingClientRect().height > height * 2 + 2;
+      });
+    }, words);
+    expect(long).toEqual([]);
   });
 });
 
 test("setting up in the demo ends in a Feed that nobody has written in", async ({ page }) => {
   await page.goto("/demo/setup");
+  // It takes whatever is typed: nothing of it goes anywhere.
+  await page.getByLabel("Supabase address").fill("https://supabase.example");
+  await page.getByLabel("Anon key").fill("invented");
+  await page.getByLabel("Service role key").fill("invented too");
   await page.getByRole("button", { name: "Connect" }).click();
   await expect(page.getByRole("heading", { name: "Choose a passcode" })).toBeVisible();
   for (const _ of ["first", "again"]) {

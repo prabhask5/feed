@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { type ThoughtRow } from "@feed/local";
 import { longDate } from "@feed/shared/edition/words";
 import { journal, kick } from "@/lib/client/journal";
+import { settle } from "@/lib/edition/settle";
 
 const DAY = 86_400_000;
 const left = (iso: string) => Math.max(1, 30 - Math.floor((Date.now() - Date.parse(iso)) / DAY));
@@ -17,7 +18,14 @@ export function ThrownAway() {
     let wanted = true;
     let stop: (() => void) | undefined;
     void journal().then((store) => {
-      const read = () => void store.trash().then((found) => wanted && setRows(found));
+      let there = false;
+      const read = () =>
+        void store.trash().then((found) => {
+          if (!wanted) return;
+          if (there) settle("page", () => setRows(found));
+          else setRows(found);
+          there = true;
+        });
       stop = store.onChange(read);
       read();
     });
@@ -28,12 +36,12 @@ export function ThrownAway() {
   }, []);
   const act = async (what: "restoreThought" | "purgeThought", id: string) => {
     await (await journal())[what](id);
-    setSure(undefined);
+    if (what === "restoreThought") setSure(undefined);
     kick();
   };
   return (
     <>
-      <p className="say">
+      <p className="say" key={String(rows?.length === 0)}>
         {rows?.length === 0
           ? "Nothing here. What you throw away waits here for thirty days."
           : "Kept for thirty days, and then gone for good."}

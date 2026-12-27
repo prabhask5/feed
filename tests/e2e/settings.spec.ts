@@ -7,6 +7,7 @@ import {
   inStep,
   insert,
   onServer,
+  OWNER,
   paper,
   settings,
   settingsPage,
@@ -316,6 +317,34 @@ test("what was thrown away is kept for thirty days, and is brought back or delet
   ]);
   await page.goto("/paper/2024-05-06");
   await expect(paper(page).locator(".lead")).toContainText("Thrown away by mistake.");
+});
+
+test("a place gets the owner’s own name, on the papers that are there already as well", async ({
+  page,
+}) => {
+  const id = "0190a0c0-0000-7000-8000-00000000000a";
+  await db.query(
+    `insert into fd_places (id, user_id, name, lat, lng, source) values ($1, ${OWNER}, 'Leith', 55.9756, -3.1703, 'device')`,
+    [id],
+  );
+  await insert(db, "By the water.", "2024-05-06T10:00:00Z", { place_id: id });
+  await open(page);
+  await page.goto("/paper/2024-05-06");
+  await expect(paper(page).locator(".lead")).toContainText("Leith");
+  await toSettings(page, "Places");
+  await settingsPage(page).getByRole("button", { name: "Rename: Leith" }).click();
+  const name = settingsPage(page).getByRole("textbox", { name: "A name for Leith" });
+  await expect(name).toBeFocused();
+  await name.fill("The old harbour");
+  await settingsPage(page).getByRole("button", { name: "Keep" }).click();
+  await expect(settingsPage(page).getByRole("list", { name: "Places" })).toContainText(
+    "The old harbour",
+  );
+  for (const _ of ["Settings", "Papers", "the paper"]) {
+    await page.goBack();
+    await still(page);
+  }
+  await expect(paper(page).locator(".lead")).toContainText("The old harbour");
 });
 
 test("the connection shows what goes over the wire, and that Supabase tells of changes", async ({

@@ -25,7 +25,7 @@
 - **No key and no thought is on it.** A request is noted with its path alone, without what was asked for, and the server's answer names no key. It is held in memory, and is gone when Feed is closed.
 - What goes to Feed's own server (a token renewed) is counted with the rest: without it nothing reaches Supabase.
 - Everything it shows is there from the start at its own size, so nothing moves when an answer comes. With reduced motion the words and numbers change and nothing runs.
-- Every state of it is in "Show me": busy, dead, not answering, tested well and badly, tables behind, tables by hand, and a reset left on.
+- Every state of it is in the demo's journeys: busy, dead, not answering, tested well and badly, tables behind, tables by hand, and a reset left on.
 
 ## Acceptance criteria
 

@@ -34,7 +34,7 @@ export function Drawing({ id, className }: { id: string; className: string }) {
           ))}
         </svg>
       ) : drawing === null ? (
-        <p className="byline">A drawing, not on this device yet</p>
+        <p className="byline">A drawing. It comes when there is signal.</p>
       ) : null}
     </div>
   );

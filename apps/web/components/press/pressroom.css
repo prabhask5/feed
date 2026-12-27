@@ -1,4 +1,9 @@
 /* The pressroom (spec 23): the page at /design/press, around the stage. */
+html:has(.press-page),
+html:has(.press-page) body.press {
+  height: auto;
+  overflow: visible;
+}
 .press-page {
   --margin: max(24px, calc(50% - 540px));
   min-height: 100dvh;

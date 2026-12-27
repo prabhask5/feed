@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { Device } from "@feed/shared/api";
 import { journal, signOutDevice } from "@/lib/client/journal";
 import { asOwner } from "@/lib/client/owner";
+import { settle } from "@/lib/edition/settle";
 import { Arriving, dayInWords, recall, remember } from "../arriving";
 import { Key } from "../parts";
 
@@ -33,8 +34,11 @@ export function Devices() {
   }, []);
   // What would be lost is counted as it is asked for, and not when the page was opened.
   const ask = async (what: "this" | "everywhere") => {
-    setUnsent((await (await journal()).status()).unsent);
-    setSure(what);
+    const { unsent } = await (await journal()).status();
+    settle("page", () => {
+      setUnsent(unsent);
+      setSure(what);
+    });
   };
   const signOut = async (device: Device) => {
     const answer = await asOwner(`/devices/${device.id}`, { method: "DELETE" });
@@ -106,7 +110,7 @@ export function Devices() {
             <Key main disabled={busy} onClick={() => void leave()}>
               Sign out
             </Key>
-            <Key disabled={busy} onClick={() => setSure(undefined)}>
+            <Key disabled={busy} onClick={() => settle("page", () => setSure(undefined))}>
               Stay
             </Key>
           </div>

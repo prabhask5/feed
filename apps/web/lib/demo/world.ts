@@ -5,7 +5,7 @@ import { readLock, writeLock } from "@/lib/client/lock";
 import type { Theme } from "@/lib/client/theme";
 import { allowedHere } from "@/lib/client/where";
 import { todayHere } from "@/lib/edition/today";
-import type { DemoAsk, DemoTold, Journal } from "@/workers/demo.worker";
+import type { DemoAsk, DemoTold, Journal, Written } from "@/workers/demo.worker";
 import { passcode, serve, server } from "./server";
 
 /** The demo's passcode as a device keeps it, so that its lock can be switched on. */
@@ -29,9 +29,11 @@ export function freshLock(): void {
 /** Which journal the page is opened with the next time. After that it is the ten years again. */
 const NEXT = "fd-demo-journal";
 let journal: Journal = "years";
-/** Which one this page was opened with. */
-export const opened = () => journal;
 export const nextJournal = (next: Journal) => sessionStorage.setItem(NEXT, next);
+/** What is in it beside the invented thoughts, on this page and those after it. */
+const WRITTEN = "fd-demo-written";
+export const nextWritten = (written: Written[]) =>
+  sessionStorage.setItem(WRITTEN, JSON.stringify(written));
 
 let worker: Worker | undefined;
 let asked = 0;
@@ -92,7 +94,7 @@ export function makeWorld(): void {
           () =>
             whereabouts.refuse
               ? not({ code: 1, message: "refused" })
-              : found({ coords: { latitude: 45.5231, longitude: -122.6765, accuracy: 40 } }),
+              : found({ coords: { latitude: 35.0116, longitude: 135.7712, accuracy: 40 } }),
           500,
         ),
     },
@@ -113,6 +115,7 @@ export async function openDemo(name: string): Promise<Store> {
     lock_after_s: readLock()?.after ?? null,
     place: allowedHere(),
   };
-  await world({ kind: "open", name, today: todayHere(), journal, settings });
+  const written = JSON.parse(sessionStorage.getItem(WRITTEN) ?? "[]") as Written[];
+  await world({ kind: "open", name, today: todayHere(), journal, settings, written });
   return store;
 }

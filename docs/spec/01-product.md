@@ -22,7 +22,7 @@ Everything is one page of the browser, and each screen is a sheet on it (spec 23
 | Settings       | `/settings`, `/settings/…`    | Night, place, weather, the lock; and a page each for the rest    | 05, 10, 13, 15, 24 |
 | The lock       | over whatever was opened      | The passcode, in squares                                         | 05                 |
 | Sign-in, setup | `/signin`, `/setup`           | The same squares; and three sheets, once                         | 05, 18             |
-| Demo           | `/demo`, `/demo/…`            | Demo mode: the whole app on invented things, and "Show me"       | 18                 |
+| Demo           | `/demo`, `/demo/…`            | Demo mode: the whole app on invented things, and its journeys    | 18                 |
 
 On a computer (from 900 px) the blank page stays on the left, beside whatever is on the right.
 

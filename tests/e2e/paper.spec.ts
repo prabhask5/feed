@@ -1,7 +1,7 @@
 // A day's paper and a story on it (spec 23): how a day is laid out, getting into a story and out
 // again, and what can be done with it.
 import type pg from "pg";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   empty,
   emptyJournal,
@@ -396,7 +396,7 @@ test("the days are turned with the arrows, or with a finger, and end where the p
   if (browserName !== "chromium" || !testInfo.project.use.hasTouch) return;
   // A finger that pushes the paper aside; Chromium alone can be given one.
   const cdp = await page.context().newCDPSession(page);
-  const drag = async (dx: number, dy: number) => {
+  const drag = async (dx: number, dy: number, held?: () => Promise<void>) => {
     const [x, y] = [200, 300];
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
     for (let i = 1; i <= 8; i++)
@@ -404,9 +404,23 @@ test("the days are turned with the arrows, or with a finger, and end where the p
         type: "touchMove",
         touchPoints: [{ x: x + (dx * i) / 8, y: y + (dy * i) / 8 }],
       });
+    await held?.();
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   };
-  await turned(() => drag(-150, 5), "2024-06-01");
+  // Held, it is where the finger is, and the sheet of the next day, a Saturday, lies against it.
+  const next = page.locator(".next-sheet");
+  const left = (of: Locator) => of.evaluate((each) => Math.round(each.getBoundingClientRect().x));
+  await turned(
+    () =>
+      drag(-150, 5, async () => {
+        await expect(next).toHaveClass(/paper-6/);
+        const width = page.viewportSize()?.width ?? 0;
+        expect(await left(next)).toBe(width + 30 - 150);
+        expect(await left(sheet(page, "paper"))).toBe(-150);
+      }),
+    "2024-06-01",
+  );
+  await expect(next).toHaveCount(0);
   // There is no paper after the last: it gives a little, and comes back.
   await turned(() => drag(-150, 5), "2024-06-01");
   await turned(() => drag(150, 5), "2024-05-09");

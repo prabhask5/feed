@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import { pressLines, printLines } from "@feed/press";
 import { kept } from "@/lib/client/demo";
 import { whileLaid } from "@/lib/edition/laid";
+import { settle } from "@/lib/edition/settle";
 
 type What = "devices" | "tokens";
 /** What was read since the page was opened. */
@@ -62,7 +63,7 @@ export function Arriving<T extends { id: string }>({
       const at = list.current;
       if (!at) return;
       const change = () => flushSync(() => setShown(lines));
-      if (shown) change();
+      if (shown) settle("page", () => setShown(lines));
       else void printLines(at, blind.current ?? document.createElement("div"), change);
     });
   }, [lines, shown]);

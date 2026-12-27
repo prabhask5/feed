@@ -134,6 +134,32 @@ test("what is not printed yet is still there when the app is opened again", asyn
   await expect(field(page)).toHaveValue("");
 });
 
+test("on a device with no room left the words stay on the page, and it says so", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => {
+    const { prototype } = IDBObjectStore;
+    const { add } = prototype;
+    prototype.add = function (this: IDBObjectStore, ...what: Parameters<typeof add>) {
+      if (this.name !== "thoughts") return add.apply(this, what);
+      prototype.add = add;
+      this.transaction.abort();
+      throw new DOMException("There is no room.", "QuotaExceededError");
+    };
+  });
+  await field(page).fill("Kept on the page.");
+  await page.getByRole("button", { name: "Print it" }).click();
+  await expect(line(page)).toHaveText("No room left. It is still on the page.");
+  await expect(field(page)).toHaveValue("Kept on the page.");
+  // All of it can be read.
+  const over = await line(page).evaluate((each) => each.scrollWidth - each.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
+  await still(page);
+  await page.getByRole("button", { name: "Print it" }).click();
+  await expect(field(page)).toHaveValue("");
+});
+
 test("words can be handed over in an address, and are not printed by it", async ({ page }) => {
   await open(page, `/new?text=${encodeURIComponent("Seen on a van: “Same day, every day.”")}`);
   await expect(field(page)).toHaveValue("Seen on a van: “Same day, every day.”");

@@ -72,7 +72,8 @@ export function WriteSheet({
         >
           <Icon name="paper" data-paper-icon />
           <span>
-            Paper, <span className="wheel" ref={count} />
+            Paper<span className="comma">, </span>
+            <span className="wheel" ref={count} />
           </span>
         </button>
       </div>

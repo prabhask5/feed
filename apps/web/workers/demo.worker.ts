@@ -17,8 +17,9 @@ import {
 import { MemoryServer } from "@feed/local/memory";
 import { type Thought } from "@feed/shared";
 import { archive, generateArchive } from "@feed/shared/seed";
+import { AWAY, HOMES } from "@feed/shared/seed/places";
 import { tagsOf } from "@feed/shared/tags";
-import { dayNumber } from "@feed/shared/time";
+import { dayNumber, wallTime } from "@feed/shared/time";
 import { type WeatherKind } from "@feed/shared/weather";
 
 /**
@@ -36,18 +37,38 @@ export type Happening =
   /** It is asked, and does not answer; and is itself again. */
   | "stumbles"
   | "recovers";
+/** A thought that is there from the start, beside the invented ones. */
+export interface Written {
+  body: string;
+  /** Epoch milliseconds. */
+  at: number;
+  /** One from the Feed before this one, which had drawings. */
+  drawn?: boolean;
+  /** What it said before another device corrected it. */
+  was?: string;
+  /** It lies among what was thrown away. */
+  thrown?: boolean;
+}
 export type DemoAsk =
-  | { kind: "open"; name: string; today: string; journal: Journal; settings: Partial<Settings> }
+  | {
+      kind: "open";
+      name: string;
+      today: string;
+      journal: Journal;
+      settings: Partial<Settings>;
+      written: Written[];
+    }
   | { kind: "signal"; there: boolean }
   | { kind: "ask"; what: "total" | "revisions" | "sketch"; of?: string }
   /** Ops that another device sent. The page hears of them as it always does. */
   | { kind: "elsewhere"; ops: Op[]; quietly?: boolean }
-  | { kind: "happens"; what: Happening }
-  /** A thought of the Feed before this one, which had drawings. */
-  | { kind: "drawing"; body: string; written_at: string; tz: string };
+  | { kind: "happens"; what: Happening };
 type Asked = DemoAsk & { id: number };
 /** "all" once every year is in, for whoever measures; and the answers. */
 export type DemoTold = "open" | "all" | { id: number; answer?: unknown };
+
+/** Where the invented places are. */
+const SPOTS = [...HOMES, ...AWAY].flatMap(({ spots }) => spots);
 
 /** An invented sky: the same all day, and snow only in winter. */
 function skyOf(day: string): WeatherKind {
@@ -92,9 +113,23 @@ const RECENT = 150;
 const PAGE = 1500;
 const say = (told: DemoTold) => self.postMessage(told);
 
+/** Today is not over: what would be written in its evening was written in the part of it there has been. */
+function byNow(minutes: number): number {
+  const morning = new Date().setHours(0, 0, 0, 0);
+  return Math.round(morning + (minutes / 1440) * (Date.now() - morning));
+}
+
 /** Ten invented years as the server would have them, or the forty that the budgets are for. */
 function invent(today: string, years: "demo" | "large") {
-  const thoughts = generateArchive(archive(years, today));
+  const thoughts = generateArchive(archive(years, today)).map((thought) =>
+    thought.localDate === today
+      ? {
+          ...thought,
+          tz: zone(),
+          writtenAt: byNow(wallTime(thought.writtenAt, thought.tz).minutes),
+        }
+      : thought,
+  );
   const places = new Map(
     [...new Set(thoughts.flatMap((thought) => thought.place ?? []))].map((place, i) => [
       place,
@@ -108,6 +143,7 @@ function invent(today: string, years: "demo" | "large") {
       name,
       lat: null,
       lng: null,
+      ...SPOTS.find((spot) => spot.name === name),
       source: "device" as const,
     })),
   };
@@ -155,11 +191,54 @@ const aWhile = (usually: number) => {
   );
 };
 
+/** Puts one on the server, with what belongs to it. */
+function put({ body, at, drawn, was, thrown }: Written): ThoughtRow {
+  const tz = zone();
+  const row = rowOf(
+    {
+      id: uuidv7(),
+      body,
+      writtenAt: at,
+      tz,
+      localDate: wallTime(at, tz).date,
+      lat: null,
+      lng: null,
+      place: null,
+      sketchId: null,
+      replyTo: null,
+      pinned: false,
+      source: "app",
+      revision: 1,
+    } as Thought,
+    0,
+    new Map(),
+  );
+  row.weather = null;
+  if (drawn) {
+    row.sketch_id = uuidv7();
+    server.sketches.set(row.sketch_id, { id: row.sketch_id, data: DRAWN, aspect: "landscape" });
+  }
+  if (was) {
+    row.revision = 2;
+    server.revisions.push({
+      thought_id: row.id,
+      revision: 1,
+      body: was,
+      replaced_at: new Date(at + 60_000).toISOString(),
+    } as (typeof server.revisions)[number]);
+  }
+  if (thrown) row.deleted_at = new Date(Date.now() - 86_400_000).toISOString();
+  return row;
+}
+
 async function open(ask: Asked & { kind: "open" }): Promise<void> {
   const { name, journal, settings, id } = ask;
   const store = await Store.open({ name });
-  const { rows, places } =
-    journal === "empty" ? { rows: [], places: [] } : invent(ask.today, "demo");
+  const invented = journal === "empty" ? { rows: [], places: [] } : invent(ask.today, "demo");
+  const { places } = invented;
+  const rows = [...ask.written.map(put), ...invented.rows]
+    .sort((a, b) => Date.parse(b.written_at) - Date.parse(a.written_at))
+    .map((row, i) => ({ ...row, seq: i + 1 }));
   const all = journal === "few" ? rows.slice(0, 4) : rows;
   // What the server has.
   const seq = (server.seq = rows.length);
@@ -336,22 +415,6 @@ async function answer(ask: Asked): Promise<void> {
   }
   if (ask.kind === "elsewhere") await elsewhere(ask.ops, ask.quietly);
   if (ask.kind === "happens") await HAPPENS[ask.what]();
-  if (ask.kind === "drawing") {
-    const sketch = uuidv7();
-    const { body, written_at, tz } = ask;
-    await elsewhere([
-      {
-        op_id: op_id(),
-        kind: "sketch.create",
-        sketch: { id: sketch, data: DRAWN, aspect: "landscape" },
-      },
-      {
-        op_id: op_id(),
-        kind: "thought.create",
-        thought: { id: uuidv7(), body, written_at, tz, sketch_id: sketch },
-      },
-    ]);
-  }
   if (ask.kind === "ask") {
     const found =
       ask.what === "total"

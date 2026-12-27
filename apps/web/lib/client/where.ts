@@ -85,9 +85,14 @@ export async function seek(): Promise<void> {
 export const whereNow = (): Named | undefined =>
   freshFix(current, Date.now()) ? current : undefined;
 
+/** Hears of a new fix, and of a new name for a place: it may be the one the device is at. */
 export function onWhere(listener: () => void): () => void {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  const named = journal().then((store) => store.onPlaces(() => current && listener()));
+  return () => {
+    listeners.delete(listener);
+    void named.then((stop) => stop());
+  };
 }
 
 /** A thought was stamped with no place: a fix within thirty seconds completes it. */

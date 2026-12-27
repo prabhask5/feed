@@ -4,6 +4,7 @@
 // is what the owner sees of them.
 import { useEffect, useRef, useState } from "react";
 import { kick, storeName } from "@/lib/client/journal";
+import { settle } from "@/lib/edition/settle";
 import { Key } from "../parts";
 import { Choice } from "../rows";
 import type { ArchiveAnswer, ArchiveAsk, Preview } from "@/workers/archive.worker";
@@ -72,14 +73,22 @@ export function Archive() {
                 : ""),
           );
         } else if (answer.type === "preview") {
-          setPreview(answer.preview);
-          setSaid("");
+          settle("page", () => {
+            setPreview(answer.preview);
+            setSaid("");
+          });
         } else if (answer.type === "brought") {
-          setPreview(undefined);
           files.current = [];
-          setSaid(
-            `${count(answer.added, "thought")} brought in; ${answer.already.toLocaleString("en")} were here already.`,
-          );
+          settle("page", () => {
+            setPreview(undefined);
+            const { added, already } = answer;
+            const here = `${already.toLocaleString("en")} ${already === 1 ? "was" : "were"} here already.`;
+            setSaid(
+              !added && already
+                ? `Nothing new: ${here}`
+                : `${count(added, "thought")} brought in${already ? `; ${here}` : "."}`,
+            );
+          });
           kick();
         } else setSaid(answer.message);
       });
@@ -182,7 +191,7 @@ export function Archive() {
                 </Choice>
               </label>
             ))}
-          {preview.notable && (
+          {preview.notable && preview.count > 0 && (
             <label className="row">
               <span>
                 One thought in each file
@@ -203,7 +212,8 @@ export function Archive() {
             </label>
           )}
           {preview.problems.length > 0 && (
-            <details className="more">
+            // (Where nothing else is said of the file, why is said at once.)
+            <details className="more" open={preview.count === 0 || undefined}>
               <summary>{count(preview.problems.length, "thing")} could not be read</summary>
               <ul className="list">
                 {preview.problems.map((problem, i) => (
@@ -213,18 +223,16 @@ export function Archive() {
             </details>
           )}
           <div className="two-keys">
-            <Key
-              main
-              disabled={busy !== undefined || preview.count === 0}
-              onClick={() => ask({ type: "bring" })}
-            >
-              Bring them in
-            </Key>
+            {preview.count > 0 && (
+              <Key main disabled={busy !== undefined} onClick={() => ask({ type: "bring" })}>
+                Bring them in
+              </Key>
+            )}
             <Key
               disabled={busy !== undefined}
               onClick={() => {
-                setPreview(undefined);
                 files.current = [];
+                settle("page", () => setPreview(undefined));
               }}
             >
               Leave it

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { PlaceRow } from "@feed/local";
 import { thoughts } from "@feed/shared/edition/words";
 import { journal, kick } from "@/lib/client/journal";
+import { settle } from "@/lib/edition/settle";
 import { useSettings, Switch } from "../rows";
 
 export function Places() {
@@ -38,13 +39,13 @@ export function Places() {
     };
   }, []);
   const rename = async (id: string, name: string) => {
-    setNaming(undefined);
+    settle("page", () => setNaming(undefined));
     if (!name.trim()) return;
     await (await journal()).renamePlace(id, name.trim());
     kick();
   };
   const forget = async (id: string) => {
-    setNaming(undefined);
+    settle("page", () => setNaming(undefined));
     await (await journal()).clearPlace(id);
     kick();
   };
@@ -98,7 +99,7 @@ export function Places() {
                 type="button"
                 className="small-key"
                 aria-label={`Rename: ${place.name}`}
-                onClick={() => setNaming(place.id)}
+                onClick={() => settle("page", () => setNaming(place.id))}
               >
                 Rename
               </button>
