@@ -120,7 +120,10 @@ test("on an iPhone's Home Screen nothing stands in the soft edge under its clock
     if (bare) await page.addInitScript(() => sessionStorage.setItem("fd-demo", "bare"));
     await page.goto(address);
     await still(page);
-    expect(await highest(), `${address}${bare ? ", as the app" : ""}`).toBeGreaterThanOrEqual(33);
+    // (What comes in from above passes through it.)
+    await expect
+      .poll(highest, { message: `${address}${bare ? ", as the app" : ""}` })
+      .toBeGreaterThanOrEqual(33);
   }
 });
 
