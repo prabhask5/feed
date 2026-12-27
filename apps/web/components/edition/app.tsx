@@ -941,20 +941,25 @@ export function App() {
     // The phone's own choice is not written down: it is followed again.
     const theme: Theme = night === dark() ? "system" : night ? "night" : "day";
     applyTheme(theme);
+    turning.current = theme;
     await (await journal()).setSettings({ theme });
+    turning.current = undefined;
     kick();
     await wear(night, true);
   };
   const themed = useRef<Theme>("system");
+  /** What was chosen here and is not written down yet: whoever reads what is, reads the old one. */
+  const turning = useRef<Theme>(undefined);
   /** The theme and the lock are the journal's: what was chosen elsewhere is this device's too. */
   const adopt = async (seen: boolean) => {
     // (Before the first word of the server a device goes by what it has on.)
     const theme = document.documentElement.dataset.theme as Theme | undefined;
     const settings = await (await journal()).settings(theme && { theme });
-    themed.current = settings.theme;
-    applyTheme(settings.theme);
+    const chosen = turning.current ?? settings.theme;
+    themed.current = chosen;
+    applyTheme(chosen);
     if (readLock()?.after !== settings.lock_after_s) updateLock({ after: settings.lock_after_s });
-    await wear(settings.theme === "system" ? dark() : settings.theme === "night", seen);
+    await wear(chosen === "system" ? dark() : chosen === "night", seen);
   };
 
   // ── The lock ─────────────────────────────────────────────────────────────
@@ -1028,24 +1033,31 @@ export function App() {
       if (place.view === "write" && !document.querySelector("[data-lock]"))
         words.current?.focus({ preventScroll: true });
     };
-    if (out || place.view === "write") arrives();
     if (place.view === "write" && !on().wide) {
-      if (out === "fresh")
-        await on().next(() =>
-          move(
-            on().view("write"),
-            [{ transform: "translateY(102%)" }, { transform: "none" }],
-            TIMES.freshSheet,
-          ),
-        );
-      else if (out) await on().next(() => on().unfold("write", out));
-      else on().show("write");
+      // (And not before: it would be there for a moment, gone, and then come.)
+      if (out)
+        await on().next(() => {
+          arrives();
+          return out === "fresh"
+            ? move(
+                on().view("write"),
+                [{ transform: "translateY(102%)" }, { transform: "none" }],
+                TIMES.freshSheet,
+              )
+            : on().unfold("write", out);
+        });
+      else {
+        arrives();
+        on().show("write");
+      }
       tint("write");
-    } else
+    } else {
+      if (out || place.view === "write") arrives();
       await go(place, {
         history: "none",
         ...(out && out !== "fresh" ? { from: out } : { still: true }),
       });
+    }
     arrives();
     say(quiet());
     again();

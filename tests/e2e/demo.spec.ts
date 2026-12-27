@@ -91,7 +91,7 @@ test("on the owner's own device the demo shows and touches nothing of theirs", a
   await insert(db, SECRET, new Date());
   await open(page);
   await toSettings(page);
-  await settings(page).getByRole("switch", { name: "Demo mode" }).click();
+  await settings(page).getByRole("button", { name: "Open the demo" }).click();
   await page.waitForURL("**/demo");
   await expect(demoSlip(page)).toBeVisible();
   await inStep(page);
@@ -162,7 +162,7 @@ test("a lock that is on asks when the demo is left: somebody else may be holding
   );
   await toSettings(page);
   await settings(page).getByRole("switch", { name: "Lock" }).click();
-  await settings(page).getByRole("switch", { name: "Demo mode" }).click();
+  await settings(page).getByRole("button", { name: "Open the demo" }).click();
   await page.waitForURL("**/demo");
   // The demo has a lock of its own, and it is off.
   await expect(field(page)).toBeVisible();
@@ -242,22 +242,43 @@ test.describe("The journeys", () => {
     await expect(key).toBeVisible();
     await page.getByRole("button", { name: "Stand still" }).click({ position: { x: 200, y: 400 } });
     await expect(page.getByText("Touch to go on")).toBeVisible();
-    const face = await page.locator("[data-view='write']").innerText();
+    // (Whatever stands still, the minute may turn.)
+    const words = async () =>
+      (await page.locator("[data-view='write']").innerText()).replace(/\d+:\d\d [ap]m/, "");
+    const face = await words();
     await page.waitForTimeout(5000);
     await expect(key).toBeVisible();
-    expect(await page.locator("[data-view='write']").innerText()).toBe(face);
+    expect(await words()).toBe(face);
     await page.getByText("Touch to go on").click();
     await expect(bar).toContainText("Something crosses your mind", { timeout: 30_000 });
+    // A phone's own keyboard stays away from what is written by itself.
+    await expect(field(page)).toHaveAttribute("inputmode", "none");
     // From its beginning.
     await bar.getByRole("button", { name: "From its beginning" }).click();
     await expect(bar).toContainText("A new edition", { timeout: 30_000 });
     // Stopped, one is where it was, with everything one's own to press; and it goes on from there.
     await bar.getByRole("button", { name: "Stop here" }).click();
     await expect(demoSlip(page)).toBeVisible();
+    await expect(field(page)).not.toHaveAttribute("inputmode");
     await field(page).fill("Mine again.");
     await expect(
       (await list(page)).getByRole("button", { name: "Go on with 2, An ordinary day" }),
     ).toBeVisible();
+  });
+
+  test("a journey by night is by night, whatever the page before it still had to do", async ({
+    page,
+  }) => {
+    await openDemo(page);
+    await start(page, "By night", 1);
+    // The app that is left reads its own setting, and puts it back.
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "day";
+      sessionStorage.setItem("fd-theme", "day");
+    });
+    await expect(playing(page)).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
   });
 
   test("what is said of it fits its two lines on a phone", async ({ page }) => {

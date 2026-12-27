@@ -33,6 +33,9 @@
   --head-room: calc(max(44px, calc(var(--inset-top) + 8px)));
   --foot-room: max(26px, var(--inset-bottom));
   --shade: var(--inset-top);
+  /* Where the demo's slip begins, and how far a line of keys at the head goes up. */
+  --slip-room: 6px;
+  --tuck: 0px;
   margin: 0;
   background: var(--paper);
   color: var(--ink);
@@ -62,10 +65,18 @@ html {
     --head-room: calc(max(14px, calc(var(--inset-top) + 6px)));
   }
 }
+/* And from iOS 27 its edge is soft: the first 34 points of a page are blurred under it. What is
+   scrolled goes away in them, and nothing stands there. (ARCHITECTURE.md § Outside programs.) */
+[data-home] .press {
+  --head-room: calc(max(34px, calc(var(--inset-top) + 6px)));
+  --slip-room: 34px;
+  --tuck: -12px;
+}
 /* In the demo there is a slip at the head of every page (spec 18). Its room is there from the start. */
 [data-demo]:not([data-demo="bare"]) .press {
-  --head-room: calc(var(--inset-top) + 62px);
-  --shade: calc(var(--inset-top) + 62px);
+  --head-room: calc(var(--inset-top) + calc(var(--slip-room) + 56px));
+  --shade: calc(var(--inset-top) + calc(var(--slip-room) + 56px));
+  --tuck: 0px;
 }
 .press [class*="paper-"] {
   --line: color-mix(in srgb, var(--ink) 55%, transparent);
@@ -162,7 +173,7 @@ html {
   }
 }
 [data-bar] body::after {
-  inset: calc(var(--inset-top) + 6px) 8px auto;
+  inset: calc(var(--inset-top) + var(--slip-room)) 8px auto;
   height: 48px;
   max-width: 460px;
   margin-inline: auto;
@@ -186,6 +197,8 @@ html {
 .view {
   position: absolute;
   inset: 0;
+  /* What stands over the rest of one sheet stands over nothing of another. */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -224,7 +237,7 @@ html {
   align-items: center;
   justify-content: space-between;
   height: 44px;
-  margin-bottom: 6px;
+  margin: var(--tuck) 0 6px;
   font-weight: 600;
 }
 .press .text-key:disabled {
@@ -1659,6 +1672,11 @@ mark::before {
 [data-arriving] .stage > .view {
   visibility: hidden;
 }
+@media (max-width: 899px) {
+  [data-arriving] .stage {
+    background: var(--paper);
+  }
+}
 
 /* ── The first time on a device ──────────────────────────────────────────── */
 .first-sheet {
@@ -2086,6 +2104,7 @@ mark::before {
     --head-room: 20px;
     /* (Nothing lies over the head of a sheet here: it stands on the desk.) */
     --shade: 0px;
+    --tuck: 0px;
     /* What is left of the desk above the sheets. */
     --edge: 26px;
   }

@@ -23,6 +23,7 @@ import {
   isStill,
   keepMoving,
   move,
+  moveAway,
   run,
   TIMES,
   wait,
@@ -317,9 +318,9 @@ export class Stage {
     this.#scrollAlike(sheet, old);
     change();
     find(sheet, "[data-scroll]").scrollTop = 0;
-    const inking = this.#drawings(sheet).map((draw) => run(draw, 420, 200));
+    const inking = this.#inkAnew(sheet, 200);
     await Promise.all([
-      ...inking,
+      inking,
       move(
         old,
         [{ transform: "none" }, { transform: "translateY(-26%) scale(.95)" }],
@@ -424,11 +425,10 @@ export class Stage {
     const foot = this.root.clientHeight;
     /** Whether anyone can see something go from one place to the other. */
     const seen = (...places: Place[]) => places.some((at) => at.y < foot && at.y + at.height > 0);
-    const inking = this.#drawings(sheet).map((draw) =>
-      stories()[0]?.dataset.story === lead ? draw(1) : run(draw, 420, 120),
-    );
+    const led = stories()[0]?.dataset.story === lead;
+    if (led) for (const draw of this.#drawings(sheet)) draw(1);
     await Promise.all([
-      ...inking,
+      led ? undefined : this.#inkAnew(sheet, 120),
       ...[...stands].map(([name, { part, at }]) => {
         const before = stood.get(name)?.at;
         if (!before || !seen(before, at)) return undefined;
@@ -566,10 +566,13 @@ export class Stage {
     const start = this.place(words);
     const size = parseFloat(getComputedStyle(words).fontSize);
     const cut = this.#cutOut(sheet, from, 8);
+    // Over the page it lifts out of, which may come after it: the papers do.
+    sheet.style.zIndex = "1";
     sheet.hidden = false;
     const headline = find(sheet, "[data-headline]");
     await Promise.all([
-      move(old, [THERE, { transform: "scale(.94)", opacity: 0.35 }], TIMES.storyOpens, "inOut"),
+      // It is under the story before the last of the facts has come, and must not be back till then.
+      moveAway(old, [THERE, { transform: "scale(.94)", opacity: 0.35 }], TIMES.storyOpens, "inOut"),
       ...[...sheet.querySelectorAll('[data-beside=""]')].map((part) =>
         move(part, [{ opacity: 0 }, { opacity: 1 }], 200, "out", 240),
       ),
@@ -862,12 +865,15 @@ export class Stage {
     const icon = this.place(into);
     const height = Math.min(box.height, words.scrollHeight) + 40;
     const top = box.y - at.y - 24;
+    // A long thought is printed from where it stands, with its first lines out of sight.
+    const away = words.scrollTop;
     const line = (className: string) => {
       const copy = document.createElement("p");
       copy.className = `written ${className}`;
       copy.textContent = words.value;
       copy.style.fontSize = getComputedStyle(words).fontSize;
-      put(copy, { x: box.x - at.x, y: 24, width: box.width, height });
+      put(copy, { x: box.x - at.x, y: 24 - away, width: box.width, height: height + away });
+      if (away) copy.style.clipPath = `inset(${away}px 0 0)`;
       return copy;
     };
     const inked = element("inked-words", line(""));
@@ -926,6 +932,13 @@ export class Stage {
 
   // ── Copies ───────────────────────────────────────────────────────────────
 
+  /** A picture that was not there before takes ink. On dark paper its ground is light: it fades in. */
+  async #inkAnew(sheet: HTMLElement, delay: number): Promise<void> {
+    const faded = [...sheet.querySelectorAll("canvas")].map((canvas) =>
+      move(canvas, [{ opacity: 0 }, { opacity: 1 }], 260, "out", delay),
+    );
+    await Promise.all([...faded, ...this.#drawings(sheet).map((draw) => run(draw, 420, delay))]);
+  }
   #drawings(sheet: HTMLElement) {
     return [...sheet.querySelectorAll("canvas")].flatMap((canvas) => drawingOf(canvas) ?? []);
   }

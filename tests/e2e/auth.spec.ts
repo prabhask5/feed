@@ -32,6 +32,32 @@ const type = async (page: Page, digits: string) => {
   for (const digit of digits) await page.getByRole("button", { name: digit, exact: true }).click();
 };
 
+test("the page is not seen before it opens out of the squares", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, "on a computer it is beside the paper");
+  // Of every frame: whether the blank page is there, and whether it is on its way.
+  await page.addInitScript(() => {
+    const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+    const look = () => {
+      const view = document.querySelector('.stage > [data-view="write"]');
+      const now = document.querySelector(".air .folding")
+        ? "opens"
+        : view?.checkVisibility({ visibilityProperty: true })
+          ? "there"
+          : "nothing";
+      if (seen.at(-1) !== now) seen.push(now);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto("/signin");
+  await awake(page);
+  await type(page, PASSCODE);
+  await expect(page.getByRole("textbox", { name: "Your thought" })).toBeFocused();
+  const seen = () => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+  await expect.poll(async () => (await seen()).at(-1)).toBe("there");
+  expect((await seen()).filter((each) => each !== "nothing")).toEqual(["opens", "there"]);
+});
+
 test("the passcode opens Feed, and the page never holds the refresh token", async ({
   page,
   context,

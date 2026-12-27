@@ -131,6 +131,35 @@ test("a story is found as it is typed, with what was looked for marked, and lead
   await expect(papers(page).locator(".tile")).toHaveCount(3);
 });
 
+test("a story that was found opens over the papers, which are not seen again behind it", async ({
+  page,
+}) => {
+  await insert(db, "A heron on the wire. It never looked down.", "2024-05-06T10:00:00Z");
+  await open(page, "/papers");
+  await search(page).fill("heron");
+  await expect(hits(page)).toHaveCount(1);
+  await still(page);
+  // Which sheet is on top where the story's own facts come to stand, frame after frame.
+  const seen = await page.evaluate(async () => {
+    const hit = document.querySelector<HTMLElement>(".hit")!;
+    const box = hit.getBoundingClientRect();
+    const of: string[] = [];
+    hit.click();
+    for (let calm = 0; calm < 30; calm++) {
+      await new Promise((done) => requestAnimationFrame(done));
+      const top = document
+        .elementsFromPoint(box.left + box.width / 2, box.top + 20)
+        .map((each) => each.closest<HTMLElement>(".stage > .view")?.dataset.view)
+        .find(Boolean);
+      if (top && of.at(-1) !== top) of.push(top);
+      if (document.getAnimations().length > 0) calm = 0;
+    }
+    return of;
+  });
+  expect(seen.at(-1)).toBe("story");
+  expect(seen.filter((name) => name === "story")).toHaveLength(1);
+});
+
 test("the year is a crossword: its squares are its days, and a white one opens its day", async ({
   page,
 }) => {

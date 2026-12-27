@@ -243,6 +243,8 @@ function fill(into: HTMLInputElement | HTMLTextAreaElement, words: string): void
   // (Past React, which would otherwise think that it had put them there itself.)
   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(into), "value")?.set?.call(into, words);
   into.dispatchEvent(new Event("input", { bubbles: true }));
+  // Who types sees what they type: a browser scrolls to it for a person, and not for a script.
+  into.scrollTop = into.scrollHeight;
 }
 /** Writes into a field, letter by letter, after what is in it already. */
 export async function write(

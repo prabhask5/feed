@@ -86,6 +86,44 @@ test("the strip behind an iPhone's clock is always the colour of the page", asyn
   expect(night.body).toBe(night.page);
 });
 
+test("on an iPhone's Home Screen nothing stands in the soft edge under its clock", async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, "a computer has none");
+  // As Safari says it of an app on a Home Screen, before the page is drawn.
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "standalone", { value: true, configurable: true }),
+  );
+  const highest = () =>
+    page.evaluate(() => {
+      const tops: number[] = [];
+      const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      while (texts.nextNode()) {
+        const parent = texts.currentNode.parentElement;
+        if (!texts.currentNode.textContent?.trim() || !parent?.checkVisibility()) continue;
+        if (parent.closest(".only-read, script, style, noscript, [aria-hidden]")) continue;
+        range.selectNodeContents(texts.currentNode);
+        const box = range.getBoundingClientRect();
+        if (box.height > 0 && box.right > 0 && box.left < innerWidth) tops.push(box.top);
+      }
+      return Math.min(...tops);
+    });
+  for (const [address, bare] of [
+    ["/demo", false],
+    ["/demo", true],
+    ["/demo/paper", true],
+    ["/demo/papers", true],
+    ["/demo/back", true],
+    ["/demo/settings", true],
+  ] as const) {
+    if (bare) await page.addInitScript(() => sessionStorage.setItem("fd-demo", "bare"));
+    await page.goto(address);
+    await still(page);
+    expect(await highest(), `${address}${bare ? ", as the app" : ""}`).toBeGreaterThanOrEqual(33);
+  }
+});
+
 test("a keyboard over the page leaves the words and the key that prints them in sight", async ({
   page,
 }) => {

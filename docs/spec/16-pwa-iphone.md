@@ -27,6 +27,7 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 - Touch: a tick when a thought is printed and a firmer one when a passcode is wrong (`navigator.vibrate`), where there is such a thing. Safari on iOS has none for web apps.
 - What geolocation, the keyboard and the insets do in the Home Screen app is seen on a real device and written in ARCHITECTURE.md § Outside programs.
 - The system's own back swipe goes back a sheet.
+- The strip behind the clock is always the colour of the paper on show. From iOS 27 its lower edge is soft and blurs the first points of the page: nothing stands there, and what is scrolled goes away in it.
 
 ## Acceptance criteria
 
@@ -34,4 +35,5 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 - [x] The full app works offline after one online launch: every screen opens and every local feature works with the network off (e2e suite in offline mode). (`tests/offline/journal.spec.ts`)
 - [x] A new edition comes in when it is asked for or on the next launch, never by itself (e2e with two builds). (`tests/e2e/pwa.spec.ts` "a new edition waits")
 - [x] Safe areas: nothing written or pressed is under an iPhone's insets. (The styles read them through `--inset-top` and `--inset-bottom`; the screens are compared with the design with an iPhone's 59 and 34 points set, `tests/board/screens.spec.ts`. That a real iPhone's insets are those is the owner's to see.)
+- [x] On an iPhone's Home Screen nothing stands in the first 34 points of the page. (`tests/e2e/pwa.spec.ts` "nothing stands in the soft edge". That it is sharp was seen on Apple's simulator.)
 - [x] What is written stays above the keyboard with no jump. (`tests/e2e/write.spec.ts`. Playwright has no keyboard to raise: it is played by the window growing shorter. On a real iPhone it is the owner's to see.)

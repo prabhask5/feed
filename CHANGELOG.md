@@ -8,7 +8,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 - **Real time through the API.** A program with nothing but Feed's address and an API token hears of every change as it happens (`GET /api/v1/live`), which is what a native iPhone app needs: [`docs/iphone-app.md`](docs/iphone-app.md).
 - **Connection**, in Settings: a wire room for your Supabase. Ink runs along the wire for each request, a tape prints what was asked and how it was answered, dials say whether the database answers and live updates are heard, and one key tests all of it. Its tables can be brought up to date from there. Every state of it is in the demo.
-- **Demo mode is a switch**, in Settings, and is the whole app: devices, tokens, the passcode, the lock and the sync are in it, on an invented server. A slip at the head of the page says that it is the demo and leads out of it.
+- **Demo mode** is opened with a key in Settings, and is the whole app: devices, tokens, the passcode, the lock and the sync are in it, on an invented server. A slip at the head of the page says that it is the demo and leads out of it.
 - **Journeys** in the demo play all of Feed by themselves, slowly: setting it up, an ordinary day, looking back, a train with no signal, another device, every setting, your Supabase, and all of it again by night. Each is one walk through the app, by pressing what is on the page, with a line that says what is going on. A touch has it stand still, in the middle of a movement as well.
 - The next paper lies against the one a finger pushes aside.
 - On a Home Screen the demo is an app of its own.
@@ -17,7 +17,12 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 ### Fixed
 
 - **In Safari the line at the head of a page was never dotted with no signal, and no ink ran along it** when something was sent: Safari cut both off.
-- On an iPhone the strip behind the clock stayed light when the page got dark.
+- On an iPhone the strip behind the clock is always the colour of the paper, and nothing at the head of a page is blurred by the soft edge that iOS 27 gives it.
+- While a journey plays, an iPhone's own keyboard no longer comes up over it.
+- A story opened from the search came up behind the papers, which flashed over it when it had landed.
+- Signed in, the page no longer shows for a moment before it opens out of the squares.
+- At night a new picture no longer begins as a bright field.
+- A story that closes takes its earlier versions with it, and a long thought is printed from where it stands.
 - The place on the papers changes at once when it gets another name, and so does the line on the blank page.
 - A story keeps its line breaks, and "Leave it as it was" is where one can press it with the keyboard up.
 - While a paper is pushed aside and let go it no longer jumps back for a moment.

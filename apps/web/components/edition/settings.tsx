@@ -106,16 +106,24 @@ export const SettingsSheet = memo(function SettingsSheet({
       <Row name="Thrown away" about="Kept for thirty days" onPress={() => onPage("thrown-away")} />
       <Row name="Places" about="Your own names for them" onPress={() => onPage("places")} />
       {demoMode() !== "only" && (
-        <Switch
-          name="Demo mode"
-          about="Ten invented years, to show somebody. Yours stay out of it."
-          on={isDemo()}
-          onSwitch={(on) =>
-            void import("@/lib/demo/door").then(({ enterDemo, exitDemo }) =>
-              (on ? enterDemo : exitDemo)(),
-            )
-          }
-        />
+        <div className="row">
+          <span>
+            Demo mode
+            <small>Ten invented years, to show somebody. Yours stay out of it.</small>
+          </span>
+          <button
+            type="button"
+            className="small-key"
+            aria-label={isDemo() ? "Leave the demo" : "Open the demo"}
+            onClick={() =>
+              void import("@/lib/demo/door").then(({ enterDemo, exitDemo }) =>
+                (isDemo() ? exitDemo : enterDemo)(),
+              )
+            }
+          >
+            {isDemo() ? "Leave" : "Open"}
+          </button>
+        </div>
       )}
       <p className="note">
         Place names are from <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.

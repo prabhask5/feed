@@ -7,8 +7,12 @@ import { kept } from "./demo";
 export type Theme = "system" | "day" | "night";
 export const THEME_KEY = "fd-theme";
 
-/** Runs before the page is painted (in the root layout). A unit test holds it to `applyTheme`. */
-export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");if(t==="day"||t==="night")document.documentElement.dataset.theme=t}catch(e){}})()`;
+/**
+ * Runs before the page is painted (in the root layout). A unit test holds it to `applyTheme`. It also
+ * says that this is an app on an iPhone's Home Screen: only Safari knows `standalone`, and a page
+ * that it opened without a manifest is not in `display-mode: standalone` for it.
+ */
+export const THEME_SCRIPT = `(function(){try{var d=document.documentElement.dataset;if(navigator.standalone)d.home="";var t=localStorage.getItem("${THEME_KEY}");if(t==="day"||t==="night")d.theme=t}catch(e){}})()`;
 
 /** Shows the page by a theme now, and keeps it for the next opening. */
 export function applyTheme(theme: Theme): void {

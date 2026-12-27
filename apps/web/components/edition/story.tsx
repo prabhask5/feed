@@ -158,7 +158,7 @@ export const StorySheet = memo(function StorySheet({
             {headline || story || "A drawing"}
           </h2>
           {headline && story && (
-            <p className="story-text" data-beside="there">
+            <p className="story-text" data-beside="">
               {story}
             </p>
           )}
@@ -191,12 +191,12 @@ export const StorySheet = memo(function StorySheet({
         </p>
       )}
       {versions === "away" && (
-        <p className="say">
+        <p className="say" data-beside="there">
           The first version is on your server. It will be here when there is signal.
         </p>
       )}
       {versions === "open" && (
-        <ol className="versions" aria-label="Earlier versions">
+        <ol className="versions" aria-label="Earlier versions" data-beside="there">
           {revisions.map((revision) => (
             <li key={revision.revision}>
               <p className="story-text">{revision.body}</p>
@@ -208,7 +208,7 @@ export const StorySheet = memo(function StorySheet({
         </ol>
       )}
       {refused && !editing && (
-        <div className="refused" role="group" aria-label="Not sent">
+        <div className="refused" role="group" aria-label="Not sent" data-beside="">
           <p>Your server would not take this: {refused.message}</p>
           <p>It is kept here. Change it and it is sent again, or take a copy.</p>
           <Key
