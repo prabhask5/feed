@@ -1037,7 +1037,8 @@ export function App() {
       // (And not before: it would be there for a moment, gone, and then come.)
       if (out)
         await on().next(() => {
-          arrives();
+          // The cursor comes when the sheet has: a phone goes to wherever the field is.
+          delete document.documentElement.dataset.arriving;
           return out === "fresh"
             ? move(
                 on().view("write"),

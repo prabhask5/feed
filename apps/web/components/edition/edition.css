@@ -1671,6 +1671,13 @@ mark::before {
 /* A page that opens out of another, or on another sheet, is not seen before it does. */
 [data-arriving] .stage > .view {
   visibility: hidden;
+  /* Whatever goes wrong on the way, not for ever. */
+  animation: seen 0s 3s forwards;
+}
+@keyframes seen {
+  to {
+    visibility: visible;
+  }
 }
 @media (max-width: 899px) {
   [data-arriving] .stage {

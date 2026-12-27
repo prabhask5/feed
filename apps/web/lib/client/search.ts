@@ -21,6 +21,8 @@ const ready: ((opened: "read" | "made") => void)[] = [];
 function start(): Worker {
   if (worker) return worker;
   worker = new Worker("/demo/workers/search.js");
+  // (As the one that syncs: see `startSync`.)
+  addEventListener("pagehide", () => worker?.terminate(), { once: true });
   worker.addEventListener("message", (event: MessageEvent<Answer>) => {
     const answer = event.data;
     if (answer.type === "found") {

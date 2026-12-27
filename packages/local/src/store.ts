@@ -791,9 +791,12 @@ export class Store {
 
   /** Keeps the draft. It is the device's own: a half-written thought is not sent anywhere. */
   async saveDraft(text: string): Promise<void> {
-    await transact(this.db, [S.meta], "readwrite", (stores) => {
+    await transact(this.db, [S.meta], "readwrite", (stores, tx) => {
       if (text) (stores[S.meta] as IDBObjectStore).put(text, "draft");
       else (stores[S.meta] as IDBObjectStore).delete("draft");
+      // It is also kept as the page is left, and Safari may freeze a page there: a change that still
+      // waits for a word from it would keep the next page from the store for ever.
+      tx.commit?.();
     });
   }
 

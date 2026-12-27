@@ -16,6 +16,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 ### Fixed
 
+- **On an iPhone, leaving the demo ended on an empty page** until the app was closed. The page that had been left kept its hold on the thoughts of the device, and the next one waited for it.
 - **In Safari the line at the head of a page was never dotted with no signal, and no ink ran along it** when something was sent: Safari cut both off.
 - On an iPhone the strip behind the clock is always the colour of the paper, and nothing at the head of a page is blurred by the soft edge that iOS 27 gives it.
 - While a journey plays, an iPhone's own keyboard no longer comes up over it, no cursor blinks through the sheet with its name, and the page is not moved up under the clock.
