@@ -1,7 +1,7 @@
 /* The demo's slip and its list (spec 18). The room for the slip is kept in edition.css. */
 .demo-slip {
   position: absolute;
-  top: calc(var(--inset-top) + 6px);
+  top: calc(var(--inset-top) + var(--slip-room));
   left: 50%;
   z-index: 8;
   display: flex;
@@ -135,7 +135,7 @@
 }
 /* (The bar at the head stays in reach.) */
 .press > .demo-pane {
-  top: calc(var(--inset-top) + 58px);
+  top: calc(var(--inset-top) + calc(var(--slip-room) + 52px));
 }
 .demo-pane span {
   position: absolute;
@@ -237,7 +237,7 @@
 }
 .demo-list {
   position: absolute;
-  inset: calc(var(--inset-top) + 58px) 12px max(12px, var(--inset-bottom));
+  inset: calc(var(--inset-top) + calc(var(--slip-room) + 52px)) 12px max(12px, var(--inset-bottom));
   z-index: 7;
   max-width: 420px;
   margin-inline: auto;

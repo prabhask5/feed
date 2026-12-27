@@ -188,6 +188,16 @@ test("a correction is printed over the words, and the first version is kept", as
   expect(await onServer(db, mark)).toMatchObject([{ revision: 2 }]);
   await story(page).getByRole("button", { name: "See the first version" }).click();
   await expect(story(page).getByRole("list", { name: "Earlier versions" })).toContainText("smels");
+  // Whatever is around the words goes with them when the story closes: none of it stays behind.
+  const left = await story(page)
+    .locator("[data-body] > *")
+    .evaluateAll((all) =>
+      all
+        .filter((each) => !each.matches("[data-headline],[data-beside]"))
+        .filter((each) => !each.querySelector("[data-beside]"))
+        .map((each) => each.className),
+    );
+  expect(left).toEqual([]);
   await story(page).getByRole("button", { name: "Hide the first version" }).click();
   await expect(story(page).getByRole("list", { name: "Earlier versions" })).toHaveCount(0);
   await still(page);

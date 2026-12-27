@@ -86,6 +86,59 @@ test("the strip behind an iPhone's clock is always the colour of the page", asyn
   expect(night.body).toBe(night.page);
 });
 
+test("on an iPhone's Home Screen nothing stands in the soft edge under its clock", async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, "a computer has none");
+  // No browser under test is an app on a Home Screen: the rules for one are let loose instead.
+  const asAnApp = () =>
+    page.evaluate(() => {
+      const rules: string[] = [];
+      const walk = (all: CSSRuleList, isIn: boolean) => {
+        for (const rule of all) {
+          const inside =
+            isIn || (rule instanceof CSSMediaRule && rule.conditionText.includes("display-mode"));
+          if (rule instanceof CSSGroupingRule) walk(rule.cssRules, inside);
+          else if (inside) rules.push(rule.cssText.replaceAll(".press", ":where(html) .press"));
+        }
+      };
+      for (const sheet of document.styleSheets) walk(sheet.cssRules, false);
+      const style = document.createElement("style");
+      style.textContent = rules.join("\n");
+      document.head.append(style);
+      return rules.length;
+    });
+  const highest = () =>
+    page.evaluate(() => {
+      const tops: number[] = [];
+      const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      while (texts.nextNode()) {
+        const parent = texts.currentNode.parentElement;
+        if (!texts.currentNode.textContent?.trim() || !parent?.checkVisibility()) continue;
+        if (parent.closest(".only-read, script, style, noscript, [aria-hidden]")) continue;
+        range.selectNodeContents(texts.currentNode);
+        const box = range.getBoundingClientRect();
+        if (box.height > 0 && box.right > 0 && box.left < innerWidth) tops.push(box.top);
+      }
+      return Math.min(...tops);
+    });
+  for (const [address, bare] of [
+    ["/demo", false],
+    ["/demo", true],
+    ["/demo/paper", true],
+    ["/demo/papers", true],
+    ["/demo/back", true],
+    ["/demo/settings", true],
+  ] as const) {
+    if (bare) await page.addInitScript(() => sessionStorage.setItem("fd-demo", "bare"));
+    await page.goto(address);
+    await still(page);
+    expect(await asAnApp()).toBeGreaterThan(1);
+    expect(await highest(), `${address}${bare ? ", as the app" : ""}`).toBeGreaterThanOrEqual(33);
+  }
+});
+
 test("a keyboard over the page leaves the words and the key that prints them in sight", async ({
   page,
 }) => {

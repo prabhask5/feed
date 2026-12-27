@@ -119,6 +119,24 @@ test("the headline is smaller the longer it is", async ({ page }) => {
   }
 });
 
+test("a long thought is printed from where it stands", async ({ page }) => {
+  await open(page);
+  await field(page).fill(Array.from({ length: 60 }, (_, i) => `Line ${i}.`).join("\n"));
+  const off = await field(page).evaluate(async (area) => {
+    area.scrollTop = area.scrollHeight;
+    const text = area.getBoundingClientRect().top - area.scrollTop;
+    document.querySelector<HTMLElement>("[data-print]")!.click();
+    for (let i = 0; i < 100; i++) {
+      const copy = document.querySelector(".flying .written");
+      if (copy) return copy.getBoundingClientRect().top - text;
+      await new Promise((done) => requestAnimationFrame(done));
+    }
+    return undefined;
+  });
+  expect(Math.abs(off ?? 99)).toBeLessThan(2);
+  await still(page);
+});
+
 test("what is not printed yet is still there when the app is opened again", async ({ page }) => {
   await open(page);
   await field(page).fill("Half a tho");

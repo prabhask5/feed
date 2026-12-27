@@ -22,7 +22,6 @@ export function arrivedFrom(): Place | "fresh" | undefined {
   try {
     const place = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Place | "fresh" | null;
     sessionStorage.removeItem(KEY);
-    delete document.documentElement.dataset.arriving;
     return place ?? undefined;
   } catch {
     return undefined;

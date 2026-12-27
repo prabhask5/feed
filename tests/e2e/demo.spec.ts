@@ -91,7 +91,7 @@ test("on the owner's own device the demo shows and touches nothing of theirs", a
   await insert(db, SECRET, new Date());
   await open(page);
   await toSettings(page);
-  await settings(page).getByRole("switch", { name: "Demo mode" }).click();
+  await settings(page).getByRole("button", { name: "Open the demo" }).click();
   await page.waitForURL("**/demo");
   await expect(demoSlip(page)).toBeVisible();
   await inStep(page);
@@ -162,7 +162,7 @@ test("a lock that is on asks when the demo is left: somebody else may be holding
   );
   await toSettings(page);
   await settings(page).getByRole("switch", { name: "Lock" }).click();
-  await settings(page).getByRole("switch", { name: "Demo mode" }).click();
+  await settings(page).getByRole("button", { name: "Open the demo" }).click();
   await page.waitForURL("**/demo");
   // The demo has a lock of its own, and it is off.
   await expect(field(page)).toBeVisible();
@@ -258,6 +258,21 @@ test.describe("The journeys", () => {
     await expect(
       (await list(page)).getByRole("button", { name: "Go on with 2, An ordinary day" }),
     ).toBeVisible();
+  });
+
+  test("a journey by night is by night, whatever the page before it still had to do", async ({
+    page,
+  }) => {
+    await openDemo(page);
+    await start(page, "By night", 1);
+    // The app that is left reads its own setting, and puts it back.
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "day";
+      sessionStorage.setItem("fd-theme", "day");
+    });
+    await expect(playing(page)).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
   });
 
   test("what is said of it fits its two lines on a phone", async ({ page }) => {

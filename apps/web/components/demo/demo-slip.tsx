@@ -117,7 +117,10 @@ export function DemoSlip({ app }: { app: AppHands }) {
     // The sheet itself gets dark, or light, before what is under it is another page.
     const { dataset } = document.documentElement;
     const was = document.querySelector<HTMLElement>(".stage")?.dataset.theme;
-    applyTheme(next.night ? "night" : "day");
+    const wear = () => applyTheme(next.night ? "night" : "day");
+    wear();
+    // (The app that is left may still be reading its own setting, and put that back.)
+    addEventListener("pagehide", wear, { once: true });
     if (was !== dataset.theme) await new Promise((done) => setTimeout(done, 460 * quick()));
     freshLock();
     sessionStorage.removeItem("fd-place-here");
