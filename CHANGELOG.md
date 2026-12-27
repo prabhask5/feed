@@ -18,7 +18,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 - **In Safari the line at the head of a page was never dotted with no signal, and no ink ran along it** when something was sent: Safari cut both off.
 - On an iPhone the strip behind the clock is always the colour of the paper, and nothing at the head of a page is blurred by the soft edge that iOS 27 gives it.
-- While a journey plays, an iPhone's own keyboard no longer comes up over it.
+- While a journey plays, an iPhone's own keyboard no longer comes up over it, no cursor blinks through the sheet with its name, and the page is not moved up under the clock.
 - A story opened from the search came up behind the papers, which flashed over it when it had landed.
 - Signed in, the page no longer shows for a moment before it opens out of the squares.
 - At night a new picture no longer begins as a bright field.
