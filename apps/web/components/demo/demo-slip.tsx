@@ -65,8 +65,8 @@ const CARD_MS = 3000;
 
 /** The app has read its journal and shows what it was opened at. */
 async function begun(): Promise<void> {
-  for (let i = 0; i < 250 && !document.querySelector(".stage[data-sync]"); i++)
-    await new Promise((done) => setTimeout(done, 40));
+  const isHere = () => document.querySelector("html:not([data-arriving]) .stage[data-sync]");
+  for (let i = 0; i < 250 && !isHere(); i++) await new Promise((done) => setTimeout(done, 40));
 }
 
 export function DemoSlip({ app }: { app: AppHands }) {
@@ -222,6 +222,10 @@ export function DemoSlip({ app }: { app: AppHands }) {
     if (was?.on && !isOver) sessionStorage.setItem(LEFT, String(journey));
     else sessionStorage.removeItem(LEFT);
     sessionStorage.removeItem(JOURNEY);
+    // A field brings its keyboard up again (see DEMO_SCRIPT).
+    (document.activeElement as HTMLElement | null)?.blur();
+    for (const each of document.querySelectorAll("[inputmode=none]"))
+      each.removeAttribute("inputmode");
     // Everything around the app is well again.
     Object.assign(server, {
       behind: 0,

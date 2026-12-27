@@ -1672,6 +1672,11 @@ mark::before {
 [data-arriving] .stage > .view {
   visibility: hidden;
 }
+@media (max-width: 899px) {
+  [data-arriving] .stage {
+    background: var(--paper);
+  }
+}
 
 /* ── The first time on a device ──────────────────────────────────────────── */
 .first-sheet {
