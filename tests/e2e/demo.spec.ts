@@ -242,10 +242,13 @@ test.describe("The journeys", () => {
     await expect(key).toBeVisible();
     await page.getByRole("button", { name: "Stand still" }).click({ position: { x: 200, y: 400 } });
     await expect(page.getByText("Touch to go on")).toBeVisible();
-    const face = await page.locator("[data-view='write']").innerText();
+    // (Whatever stands still, the minute may turn.)
+    const words = async () =>
+      (await page.locator("[data-view='write']").innerText()).replace(/\d+:\d\d [ap]m/, "");
+    const face = await words();
     await page.waitForTimeout(5000);
     await expect(key).toBeVisible();
-    expect(await page.locator("[data-view='write']").innerText()).toBe(face);
+    expect(await words()).toBe(face);
     await page.getByText("Touch to go on").click();
     await expect(bar).toContainText("Something crosses your mind", { timeout: 30_000 });
     // From its beginning.
