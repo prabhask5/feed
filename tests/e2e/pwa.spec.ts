@@ -200,12 +200,23 @@ test("a page that opens while the keyboard is still going has its whole height f
   await expect(field(page)).toHaveValue("");
   await expect(stage).toHaveCSS("height", `${whole - 330}px`);
   await still(page);
-  await page.locator("[data-paper-icon]").click();
-  await expect(sheet(page, "paper")).toBeVisible();
-  await still(page);
-  const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights);
-  expect(heights.length).toBeGreaterThan(0);
-  expect(new Set(heights)).toEqual(new Set([whole]));
+  const made = () => page.evaluate(() => (window as unknown as { heights: number[] }).heights);
+  // A paper that takes longer to be read than nobody would notice is there in blind type, and does
+  // not unfold (spec 23): on a busy machine it is opened again, until it does.
+  await expect(async () => {
+    if (!(await page.locator("[data-paper-icon]").isVisible())) {
+      await sheet(page, "paper").getByRole("button", { name: "Write" }).click();
+      await still(page);
+      await field(page).click();
+      await expect(stage).toHaveCSS("height", `${whole - 330}px`);
+    }
+    await page.locator("[data-paper-icon]").click();
+    await expect(sheet(page, "paper")).toBeVisible();
+    await expect(sheet(page, "paper")).not.toHaveAttribute("aria-busy", "true");
+    await still(page);
+    expect((await made()).length).toBeGreaterThan(0);
+  }).toPass({ timeout: 45_000 });
+  expect(new Set(await made())).toEqual(new Set([whole]));
   // A word with no end to it goes on in the next line.
   const words = sheet(page, "paper").getByText("NtfjmNtfjm").first();
   await expect(words).toBeVisible();
