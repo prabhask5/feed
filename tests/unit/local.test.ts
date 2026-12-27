@@ -4,7 +4,7 @@ import { keepSketch } from "@feed/local/kept";
 import { placesNear } from "@feed/local/places";
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   bringIn,
   DEFAULT_SETTINGS,
@@ -192,6 +192,22 @@ describe("writing", () => {
     await again.sync.kick();
     // Only the two thoughts were sent: a draft is the device's own.
     expect(server.received.map((op) => op.kind)).toEqual(["thought.create", "thought.create"]);
+  });
+
+  it("ends the change that keeps the draft by itself: the page may be frozen as it is left", async () => {
+    const { store } = await device(new MemoryServer());
+    const begun: IDBTransaction[] = [];
+    const begin = store.db.transaction.bind(store.db);
+    store.db.transaction = (...how: Parameters<typeof begin>) => {
+      const tx = begin(...how);
+      tx.commit = vi.fn(tx.commit?.bind(tx));
+      begun.push(tx);
+      return tx;
+    };
+    await store.saveDraft("Begun, and left.");
+    expect(begun).toHaveLength(1);
+    expect(begun[0]!.commit).toHaveBeenCalledOnce();
+    expect(await store.draft()).toBe("Begun, and left.");
   });
 
   it("tells whoever is listening which thoughts changed", async () => {

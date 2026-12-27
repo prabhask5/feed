@@ -44,6 +44,10 @@ export function startSync(): () => void {
   let away = !navigator.onLine;
   const begin = () => new Worker("/demo/workers/sync.js", { name: away ? "offline" : "online" });
   let worker = begin();
+  // Safari keeps a page that is left, frozen as it was, and its worker with a hold on the store: the
+  // next page would wait for it for ever. So it goes with the page, and a page come back to is new.
+  addEventListener("pagehide", () => worker.terminate());
+  window.addEventListener("pageshow", (event) => event.persisted && location.reload());
   const onVisibility = () => kick(document.visibilityState === "visible" ? "visible" : "hidden");
   const onOnline = () => {
     if (!away) return kick("online");

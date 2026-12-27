@@ -11,6 +11,8 @@ const waiting = new Map<number, (answer: CountAnswer) => void>();
 async function ask(what: { year: number; today: string } | { days: true }): Promise<CountAnswer> {
   if (!worker) {
     worker = new Worker("/demo/workers/back.js");
+    // (As the one that syncs: see `startSync`.)
+    addEventListener("pagehide", () => worker?.terminate(), { once: true });
     worker.addEventListener("message", (event: MessageEvent<CountAnswer>) => {
       waiting.get(event.data.id)?.(event.data);
       waiting.delete(event.data.id);

@@ -235,3 +235,19 @@ test("the first time on a device its papers are brought in, with a page to write
   await expect(first).toHaveCount(0);
   await empty(db);
 });
+
+test("a page that is left lets go of the journal, for the one that comes after it", async ({
+  page,
+}) => {
+  await open(page);
+  await inStep(page);
+  const leads = () =>
+    page.evaluate(async () => {
+      const { held = [] } = await navigator.locks.query();
+      return held.filter((each) => each.name === "feed-sync").length;
+    });
+  await expect.poll(leads).toBe(1);
+  // (Safari then freezes it as it is, and no other browser does.)
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide")));
+  await expect.poll(leads).toBe(0);
+});
