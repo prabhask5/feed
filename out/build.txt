@@ -1,0 +1,1085 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test -project Look.xcodeproj -scheme Look -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /tmp/dd
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'UITests' in project 'Look'
+        ➜ Explicit dependency on target 'Host' in project 'Look'
+    Target 'Host' in project 'Look' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 8acbe794e7b076b164e126868da11ada
+Build description path: /tmp/dd/Build/Intermediates.noindex/XCBuildData/8acbe794e7b076b164e126868da11ada.xcbuilddata
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+    cd /Users/runner/work/feed/feed/look/Look.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -o /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+
+CreateBuildDirectory /tmp/dd/Build/Products
+    cd /Users/runner/work/feed/feed/look/Look.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Products
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex
+    cd /Users/runner/work/feed/feed/look/Look.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Look-c3f0a56ea084f757df82bdf40cd5ab63-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/runner/work/feed/feed/look/Look.xcodeproj
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Look-c3f0a56ea084f757df82bdf40cd5ab63-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory /tmp/dd/Build/Products/Debug-iphonesimulator
+    cd /Users/runner/work/feed/feed/look/Look.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/feed/feed/look/Look.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/feed/feed/look/Look.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/runner/work/feed/feed/look/Look.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/empty-UITests.plist (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/empty-UITests.plist
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests.hmap (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests.DependencyStaticMetadataFileList (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests.DependencyMetadataFileList (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests.DependencyMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-project-headers.hmap (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-project-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-own-target-headers.hmap (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-own-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-generated-files.hmap (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-generated-files.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-all-target-headers.hmap (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-all-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-all-non-framework-target-headers.hmap (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/ProductTypeInfoPlistAdditions.plist (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/ProductTypeInfoPlistAdditions.plist
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests_const_extract_protocols.json (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests_const_extract_protocols.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.SwiftFileList (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.SwiftFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.SwiftConstValuesFileList (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.LinkFileList (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.LinkFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-OutputFileMap.json (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-OutputFileMap.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/empty-Host.plist (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/empty-Host.plist
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_const_extract_protocols.json (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_const_extract_protocols.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftConstValuesFileList (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.LinkFileList (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.LinkFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-OutputFileMap.json (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-OutputFileMap.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host.hmap (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host.DependencyStaticMetadataFileList (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host.DependencyMetadataFileList (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host.DependencyMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-project-headers.hmap (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-project-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-own-target-headers.hmap (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-own-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-generated-files.hmap (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-generated-files.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-all-target-headers.hmap (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-all-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-all-non-framework-target-headers.hmap (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-DebugDylibPath-normal-arm64.txt (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-DebugDylibInstallName-normal-arm64.txt (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    write-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-DebugDylibInstallName-normal-arm64.txt
+
+MkDir /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest
+
+MkDir /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app
+
+Ld /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/__preview.dylib normal (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios18.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/tmp/dd/Build/Products/Debug-iphonesimulator -F/tmp/dd/Build/Products/Debug-iphonesimulator -install_name @rpath/Host.debug.dylib -Xlinker -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_dependency_info.dat -o /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/__preview.dylib
+
+ProcessInfoPlistFile /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Info.plist /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/empty-Host.plist (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-infoPlistUtility /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/empty-Host.plist -producttype com.apple.product-type.application -genpkginfo /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -o /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Info.plist
+
+SwiftDriver Host normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Host -Onone @/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -F /tmp/dd/Build/Products/Debug-iphonesimulator -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-Swift.h -working-directory /Users/runner/work/feed/feed/look -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_stddef-B8MKV6G4X8QGM2KA31XLRW4H7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/ptrcheck-EIUDL08BRHIWW03PEZTDRRMIH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_stdbool-8XLNB4HG7FAAO8XBX8B9FPFK7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_stdarg-268EQEQZDUD6V3CEHKTODWLXF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/ptrauth-EO90QZH9PM0TDUI0FUJXGU5UM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_SwiftConcurrencyShims-YSGBX46BN2KNFK5XJLVGHB3P.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_float-4U0K5KED6USVLJF2N883IA1UM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/SwiftShims-C23EZFKUR14EOIXGRD6NCJW4N.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_AvailabilityInternal-44L0B0FR5EUSER9KJ1YUG7YFR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/DeveloperToolsSupport-5Y332BQTZ0WV8NXKDNDT5A95P.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation1-3KHRXPI6H0WNO32LF29G9Z7R2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_limits-BDP5YWZCPH2T7XWND9YMOWNB6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation2-3F2XYU46081BJMJ1Q5QW0YZQK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_tgmath-7V83RHJ9P51ZSWZEETYX9UJQJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_stdint-68IZ5UYJ39PPPIM8I92GWDYBI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/sys_types-5U2CLS0UQ17VEY0DIRWRUZQE7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_intrinsics-A0QG0WCELP0QVK6G4J0TFE1OD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_stdatomic-3U4TP3CYIKT3DGQ6C967195ZA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation3-8VFVIWB6NNQOBQXATW5W7OPCY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_inttypes-4KYSC572LVTDGW0COLBYPF9OG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Darwin-7HISZVUYAFRL0OR65Y5D3RSUA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/simd-1DV7TJOT382OXT87MSZHYWID.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/ObjectiveC-D285FDLIJM3XF8J47DXJAM6GZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/MachO-7TITKNIPA2NZEFNLPK5A13A7M.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/os_object-9L0H1CZGF4QQ6ZB2LZJB8H75U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/os_workgroup-8ZVIVCF37VB9WY5P1GK7IXGJM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Spatial-5VHQOBB1WAY80KM1JGH0R6KF6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Dispatch-9L6RDQCFZ625XFP425PYL5Y1H.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreFoundation-CH1C5B6NX9YE1LDP4R2L15I48.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/XPC-LB2R402ZGFFKRQGQMA0FRDP5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/os-8OACVNA2I68STD7AVTZVL6ACG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Security-9GUXF41TIDMY34ZL9F1HXSLMZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CFNetwork-BXWVPPJ8KPUEVO5VBLLEHXD5Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreGraphics-7ZOX92HNO5W4D82RWB634OR6E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Foundation-6OFEHI7AYTI1J5FGAW31RXR06.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/ImageIO-28XRQ7EG427KNQEAG64HUSZ4E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreText-CCX2C0GCMQC9KGVWFCEVXR553.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/UserNotifications-5ZRBPG9H0U1RFTJ7M6CIJ2Z66.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/DataDetection-5VNG3WGFZOM3J353D49QGVLAF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/OpenGLES-7HLDUNTQF3TD8T88REDM3G2J9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/UniformTypeIdentifiers-73UAY5YVA43RAMMZ3GAJLF5KZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/FileProvider-8217HDDZR0DFEVBKC8GXK4672.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreData-CAC7LHEMLNEVCI9EJW7SN4RT8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/OSLog-5IG8M4FS1QEFQ91GVHMQJE7DW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/IOSurface-5NLDO0A7K5NA6SICV56JTOK51.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Accessibility-AD8RGAFMS58TJAZKV6NGTKRSP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/UIUtilities-EIS2FGADA6T45THJYQ1CB3D2X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Metal-6731IE3Y0QR8SYUBUUKBM1X3G.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Symbols-2L5RUQE3NSQ0V89MV2FIQAD2T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreTransferable-E58LD4DJZ2WM2QQW285K57LK7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreVideo-79CI0TRNF1BOCXRJ875GJRKJI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/QuartzCore-4O2VN3DQ70EDT8QL8EU5XLL1B.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreImage-9HTNHHW6R002DSHY4XAZ68VM4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/SwiftUICore-CC854WK625ZRBJ8DYW2JD4D4V.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/UIKit-6K6JQOW6S77WDPES0D7IJ31O5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/SwiftUI-TRFETXF9V6XQCPIFGOQG3Y8N.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Host (in target 'Host' from project 'Look')
+
+SwiftCompile normal arm64 /Users/runner/work/feed/feed/look/Host/App.swift (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    
+
+SwiftCompile normal arm64 Compiling\ App.swift /Users/runner/work/feed/feed/look/Host/App.swift (in target 'Host' from project 'Look')
+SwiftCompile normal arm64 /Users/runner/work/feed/feed/look/Host/App.swift (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for Host (in target 'Host' from project 'Look')
+
+SwiftDriver\ Compilation\ Requirements Host normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Host -Onone @/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -F /tmp/dd/Build/Products/Debug-iphonesimulator -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-Swift.h -working-directory /Users/runner/work/feed/feed/look -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources/Host-Swift.h /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-Swift.h (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-swiftHeaderTool -arch arm64 /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-Swift.h -o /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources/Host-Swift.h
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.swiftmodule /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule /tmp/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.swiftdoc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftdoc (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftdoc /tmp/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.abi.json /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.abi.json (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.abi.json /tmp/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftsourceinfo (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftsourceinfo /tmp/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriver UITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name UITests -Onone @/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-Swift.h -working-directory /Users/runner/work/feed/feed/look -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-DJ7Q1EPX6XQEHX0XM5ZCEBUKC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-2PBZ9MKQH6E58BZGMEGRRGSIV.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-I9GKARSR93K0.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-2JIJHPYIF30RD.swiftmodule
+
+SwiftCompile normal arm64 Compiling\ Look.swift /Users/runner/work/feed/feed/look/UITests/Look.swift (in target 'UITests' from project 'Look')
+
+SwiftCompile normal arm64 /Users/runner/work/feed/feed/look/UITests/Look.swift (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ UITests (in target 'UITests' from project 'Look')
+
+SwiftCompile normal arm64 /Users/runner/work/feed/feed/look/UITests/Look.swift (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for UITests (in target 'UITests' from project 'Look')
+
+SwiftDriver\ Compilation\ Requirements UITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name UITests -Onone @/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-Swift.h -working-directory /Users/runner/work/feed/feed/look -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources/UITests-Swift.h /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-Swift.h (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-swiftHeaderTool -arch arm64 /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-Swift.h -o /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources/UITests-Swift.h
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests.swiftmodule/arm64-apple-ios-simulator.swiftmodule /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.swiftmodule (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.swiftmodule /tmp/dd/Build/Products/Debug-iphonesimulator/UITests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests.swiftmodule/arm64-apple-ios-simulator.swiftdoc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.swiftdoc (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.swiftdoc /tmp/dd/Build/Products/Debug-iphonesimulator/UITests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests.swiftmodule/arm64-apple-ios-simulator.abi.json /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.abi.json (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.abi.json /tmp/dd/Build/Products/Debug-iphonesimulator/UITests.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.swiftsourceinfo (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.swiftsourceinfo /tmp/dd/Build/Products/Debug-iphonesimulator/UITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling Look.swift (in target 'UITests' from project 'Look')
+
+SwiftDriver\ Compilation UITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name UITests -Onone @/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-Swift.h -working-directory /Users/runner/work/feed/feed/look -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling App.swift (in target 'Host' from project 'Look')
+
+SwiftDriver\ Compilation Host normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Host -Onone @/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios18.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -F /tmp/dd/Build/Products/Debug-iphonesimulator -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-Swift.h -working-directory /Users/runner/work/feed/feed/look -experimental-emit-module-separately -disable-cmo
+
+Ld /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib normal (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios18.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/tmp/dd/Build/Products/Debug-iphonesimulator -F/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/tmp/dd/Build/Products/Debug-iphonesimulator -filelist /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.LinkFileList -install_name @rpath/Host.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule @/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-linker-args.resp -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -o /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib
+
+ConstructStubExecutorLinkFileList /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-ExecutorLinkFileList-normal-arm64.txt (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    construct-stub-executor-link-file-list /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'Host' from project 'Look')
+
+Ld /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Host normal (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios18.0-simulator -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/tmp/dd/Build/Products/Debug-iphonesimulator -F/tmp/dd/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host-ExecutorLinkFileList-normal-arm64.txt /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib -o /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Host
+
+ExtractAppIntentsMetadata (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.LKct1X/Metal.xctoolchain --module-name Host --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 18.0 --bundle-identifier test.look.Host --output /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app --target-triple arm64-apple-ios18.0-simulator --binary-file /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Host --dependency-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_dependency_info.dat --stringsdata-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList --metadata-file-list /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host.DependencyMetadataFileList --static-metadata-file-list /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host.DependencyStaticMetadataFileList --swift-const-vals-list /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-27 16:20:21.787 appintentsmetadataprocessor[5881:23976] Starting appintentsmetadataprocessor export
+2026-12-27 16:20:21.796 appintentsmetadataprocessor[5881:23976] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Frameworks --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/PlugIns --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/SystemExtensions --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.LKct1X/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+AppIntentsSSUTraining (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Info.plist --temp-dir-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/ssu --bundle-id test.look.Host --product-path /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app --extracted-metadata-path /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Metadata.appintents --metadata-file-list /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/Host.build/Host.DependencyMetadataFileList --source-file /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app/Info.plist --archive-ssu-assets
+2026-12-27 16:20:21.857 appintentsnltrainingprocessor[5883:23980] Parsing options for appintentsnltrainingprocessor
+2026-12-27 16:20:21.858 appintentsnltrainingprocessor[5883:23980] Starting AppIntents SSU YAML Generation
+2026-12-27 16:20:21.863 appintentsnltrainingprocessor[5883:23980] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app
+
+Validate /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-validationUtility /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /usr/bin/touch -c /tmp/dd/Build/Products/Debug-iphonesimulator/Host.app
+
+ProcessInfoPlistFile /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/Info.plist /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/empty-UITests.plist (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-infoPlistUtility /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/empty-UITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/ProductTypeInfoPlistAdditions.plist -o /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/Info.plist
+
+Ld /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/UITests normal (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios18.0-simulator -bundle -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/tmp/dd/Build/Products/Debug-iphonesimulator -L/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/tmp/dd/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -filelist /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.swiftmodule @/tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests-linker-args.resp -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -o /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/UITests
+
+CopySwiftLibs /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/UITests --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/Frameworks --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/PlugIns --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/SystemExtensions --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.LKct1X/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ExtractAppIntentsMetadata (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.LKct1X/Metal.xctoolchain --module-name UITests --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 18.0 --bundle-identifier test.look.UITests --output /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest --target-triple arm64-apple-ios18.0-simulator --binary-file /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/UITests --dependency-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests_dependency_info.dat --stringsdata-file /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.SwiftFileList --metadata-file-list /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests.DependencyMetadataFileList --static-metadata-file-list /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests.DependencyStaticMetadataFileList --swift-const-vals-list /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/Objects-normal/arm64/UITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-27 16:20:22.251 appintentsmetadataprocessor[5887:24007] Starting appintentsmetadataprocessor export
+2026-12-27 16:20:22.252 appintentsmetadataprocessor[5887:24007] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+AppIntentsSSUTraining (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/Info.plist --temp-dir-path /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/ssu --bundle-id test.look.UITests --product-path /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest --extracted-metadata-path /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/Metadata.appintents --metadata-file-list /tmp/dd/Build/Intermediates.noindex/Look.build/Debug-iphonesimulator/UITests.build/UITests.DependencyMetadataFileList --source-file /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/Info.plist --archive-ssu-assets
+2026-12-27 16:20:22.272 appintentsnltrainingprocessor[5888:24008] Parsing options for appintentsnltrainingprocessor
+2026-12-27 16:20:22.272 appintentsnltrainingprocessor[5888:24008] Starting AppIntents SSU YAML Generation
+2026-12-27 16:20:22.272 appintentsnltrainingprocessor[5888:24008] No AppShortcuts found - Skipping.
+
+MkDir /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app
+
+CopyPlistFile /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Info.plist /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copyPlist --validate --convert xml1 --macro-expansion WRAPPEDPRODUCTNAME UITests-Runner --macro-expansion WRAPPEDPRODUCTBUNDLEIDENTIFIER test.look.UITests.xctrunner --macro-expansion TESTPRODUCTNAME UITests --macro-expansion TESTPRODUCTBUNDLEIDENTIFIER test.look.UITests --copy-value UIDeviceFamily /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest/Info.plist --outdir /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app -- /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist
+
+CopyAndPreserveArchs /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/UITests-Runner (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/XCTRunner -output /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/UITests-Runner -extract arm64
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PkgInfo /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks/libXCTestSwiftSupport.dylib /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks/XCUnit.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks/XCUIAutomation.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks/XCTestSupport.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks/XCTestCore.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks/XCTest.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks/XCTAutomationSupport.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks/Testing.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/Frameworks
+
+RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    builtin-RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest
+
+Touch /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest (in target 'UITests' from project 'Look')
+    cd /Users/runner/work/feed/feed/look
+    /usr/bin/touch -c /tmp/dd/Build/Products/Debug-iphonesimulator/UITests-Runner.app/PlugIns/UITests.xctest
+
+2026-12-27 16:21:00.267278+0000 UITests-Runner[6922:26817] [Default] Running tests...
+objc[6922]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10687c310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x1068b0398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-27 16:21:13.630.
+Test Suite 'UITests.xctest' started at 2026-12-27 16:21:13.631.
+Test Suite 'Look' started at 2026-12-27 16:21:13.631.
+Test Case '-[UITests.Look testLook]' started.
+    t =     0.00s Start Test at 2026-12-27 16:21:13.633
+    t =     1.28s Set Up
+    t =     1.28s Open com.apple.mobilesafari
+    t =     1.28s     Launch com.apple.mobilesafari
+    t =     3.40s         Setting up automation session
+    t =     4.21s         Wait for com.apple.mobilesafari to idle
+    t =    10.67s Opening default application for URL http://127.0.0.1:8002/first.html
+    t =    12.17s     Wait for com.apple.mobilesafari to idle
+    t =    27.30s Requesting snapshot of accessibility hierarchy for app with pid 7137
+    t =    27.91s Requesting snapshot of accessibility hierarchy for app with pid 7137
+    t =    27.98s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    28.04s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    28.41s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    28.45s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    28.85s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    28.93s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    29.29s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    30.34s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    31.37s Get number of matches for: Elements matching predicate 'label ==[c] "More" OR identifier ==[c] "More"'
+    t =    31.60s Checking existence of `Any (Element at index 0)`
+    t =    31.73s Find the Any (Element at index 0)
+    t =    32.08s Tap "MoreMenuButton" Button
+    t =    32.09s     Wait for com.apple.mobilesafari to idle
+    t =    32.35s     Find the "MoreMenuButton" Button
+    t =    32.46s     Check for interrupting elements affecting "MoreMenuButton" Button
+    t =    32.59s     Synthesize event
+    t =    33.12s     Wait for com.apple.mobilesafari to idle
+    t =    37.71s Requesting snapshot of accessibility hierarchy for app with pid 7137
+    t =    39.27s Requesting snapshot of accessibility hierarchy for app with pid 7137
+    t =    39.45s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    39.53s Checking existence of `Any (Element at index 0)`
+    t =    39.59s Find the Any (Element at index 0)
+    t =    39.66s Tap "ShareButton" Button
+    t =    39.66s     Wait for com.apple.mobilesafari to idle
+    t =    39.67s     Find the "ShareButton" Button
+    t =    39.73s     Check for interrupting elements affecting "ShareButton" Button
+    t =    39.81s     Synthesize event
+    t =    40.18s     Wait for com.apple.mobilesafari to idle
+    t =    45.51s Requesting snapshot of accessibility hierarchy for app with pid 7137
+    t =    47.20s Requesting snapshot of accessibility hierarchy for app with pid 7137
+    t =    47.35s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    47.74s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    48.13s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    48.53s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    48.98s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    49.43s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    49.83s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    50.25s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    50.66s Get number of matches for: Elements matching predicate 'label ==[c] "View More" OR identifier ==[c] "View More"'
+    t =    50.78s Checking existence of `Any (Element at index 0)`
+    t =    50.87s Find the Any (Element at index 0)
+    t =    51.00s Tap "actionGroupCell" Cell
+    t =    51.00s     Wait for com.apple.mobilesafari to idle
+    t =    51.00s     Find the "actionGroupCell" Cell
+    t =    51.14s     Check for interrupting elements affecting "actionGroupCell" Cell
+    t =    51.25s     Synthesize event
+    t =    51.57s     Wait for com.apple.mobilesafari to idle
+    t =    52.89s Requesting snapshot of accessibility hierarchy for app with pid 7137
+    t =    54.05s Requesting snapshot of accessibility hierarchy for app with pid 7137
+    t =    54.30s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    54.54s Checking existence of `Any (Element at index 0)`
+    t =    54.65s Find the Any (Element at index 0)
+    t =    54.77s Tap "actionGroupCell" Cell
+    t =    54.77s     Wait for com.apple.mobilesafari to idle
+    t =    54.78s     Find the "actionGroupCell" Cell
+    t =    54.89s     Check for interrupting elements affecting "actionGroupCell" Cell
+    t =    55.05s     Synthesize event
+    t =    55.45s     Wait for com.apple.mobilesafari to idle
+    t =    58.18s Requesting snapshot of accessibility hierarchy for app with pid 7137
+    t =    60.02s Requesting snapshot of accessibility hierarchy for app with pid 7137
+    t =    61.99s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    62.46s Checking existence of `Any (Element at index 0)`
+    t =    62.71s Find the Any (Element at index 0)
+    t =    63.00s Tap "Add" Button
+    t =    63.00s     Wait for com.apple.mobilesafari to idle
+    t =    63.00s     Find the "Add" Button
+    t =    63.24s     Check for interrupting elements affecting "Add" Button
+    t =    63.43s     Synthesize event
+    t =    63.80s     Wait for com.apple.mobilesafari to idle
+    t =    66.89s Terminate com.apple.mobilesafari:7137
+    t =    67.96s Open com.apple.mobilesafari
+    t =    67.96s     Launch com.apple.mobilesafari
+    t =    71.18s         Setting up automation session
+    t =    71.31s         Wait for com.apple.mobilesafari to idle
+    t =    74.40s Opening default application for URL http://127.0.0.1:8000/demo/paper
+    t =    74.51s     Wait for com.apple.mobilesafari to idle
+    t =    89.18s Requesting snapshot of accessibility hierarchy for app with pid 8085
+    t =    89.73s Requesting snapshot of accessibility hierarchy for app with pid 8085
+    t =    89.80s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    89.84s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    90.18s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    90.22s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    90.59s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    90.62s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    90.96s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    91.00s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    91.34s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    91.37s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    91.72s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    91.76s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    92.12s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    92.16s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    92.51s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    92.54s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    92.88s Get number of matches for: Elements matching predicate 'label ==[c] "More" OR identifier ==[c] "More"'
+    t =    92.92s Checking existence of `Any (Element at index 0)`
+    t =    92.97s Find the Any (Element at index 0)
+    t =    93.04s Tap "MoreMenuButton" Button
+    t =    93.04s     Wait for com.apple.mobilesafari to idle
+    t =    93.04s     Find the "MoreMenuButton" Button
+    t =    93.08s     Check for interrupting elements affecting "MoreMenuButton" Button
+    t =    93.12s     Synthesize event
+    t =    93.45s     Wait for com.apple.mobilesafari to idle
+    t =    95.94s Requesting snapshot of accessibility hierarchy for app with pid 8085
+    t =    96.57s Requesting snapshot of accessibility hierarchy for app with pid 8085
+    t =    96.67s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    96.72s Checking existence of `Any (Element at index 0)`
+    t =    96.77s Find the Any (Element at index 0)
+    t =    96.83s Tap "ShareButton" Button
+    t =    96.83s     Wait for com.apple.mobilesafari to idle
+    t =    96.83s     Find the "ShareButton" Button
+    t =    96.88s     Check for interrupting elements affecting "ShareButton" Button
+    t =    96.93s     Synthesize event
+    t =    97.25s     Wait for com.apple.mobilesafari to idle
+    t =   101.42s Requesting snapshot of accessibility hierarchy for app with pid 8085
+    t =   102.35s Requesting snapshot of accessibility hierarchy for app with pid 8085
+    t =   102.49s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   102.89s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   103.28s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   103.68s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   104.07s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   104.45s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   104.82s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   105.21s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   105.60s Get number of matches for: Elements matching predicate 'label ==[c] "View More" OR identifier ==[c] "View More"'
+    t =   105.67s Checking existence of `Any (Element at index 0)`
+    t =   105.79s Find the Any (Element at index 0)
+    t =   105.93s Tap "actionGroupCell" Cell
+    t =   105.93s     Wait for com.apple.mobilesafari to idle
+    t =   105.93s     Find the "actionGroupCell" Cell
+    t =   106.01s     Check for interrupting elements affecting "actionGroupCell" Cell
+    t =   106.11s     Synthesize event
+    t =   106.43s     Wait for com.apple.mobilesafari to idle
+    t =   107.74s Requesting snapshot of accessibility hierarchy for app with pid 8085
+    t =   108.80s Requesting snapshot of accessibility hierarchy for app with pid 8085
+    t =   109.00s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   109.11s Checking existence of `Any (Element at index 0)`
+    t =   109.23s Find the Any (Element at index 0)
+    t =   109.37s Tap "actionGroupCell" Cell
+    t =   109.37s     Wait for com.apple.mobilesafari to idle
+    t =   109.37s     Find the "actionGroupCell" Cell
+    t =   109.49s     Check for interrupting elements affecting "actionGroupCell" Cell
+    t =   109.62s     Synthesize event
+    t =   109.98s     Wait for com.apple.mobilesafari to idle
+    t =   113.66s Requesting snapshot of accessibility hierarchy for app with pid 8085
+    t =   114.93s Requesting snapshot of accessibility hierarchy for app with pid 8085
+    t =   115.08s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   115.48s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   115.90s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   116.31s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   116.74s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   117.16s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   117.57s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   117.97s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   118.38s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   118.78s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   119.19s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   119.64s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   120.08s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   123.54s Pressing Home button
+    t =   125.04s Pressing Home button
+    t =   127.53s Get all elements bound by index for: Elements matching predicate 'label == "Feed demo"'
+    t =   140.56s Ignoring failure to get hierarchy for remote element in process 3080 (Error getting main window kAXErrorInvalidUIElement)
+    t =   140.56s Get all elements bound by index for: Elements matching predicate 'label == "Feed"'
+    t =   140.68s Ignoring failure to get hierarchy for remote element in process 3080 (Error getting main window kAXErrorInvalidUIElement)
+    t =   140.69s Swipe left Application 'com.apple.springboard'
+    t =   140.69s     Wait for com.apple.springboard to idle
+    t =   140.69s     Find the Application 'com.apple.springboard'
+    t =   140.78s Ignoring failure to get hierarchy for remote element in process 3080 (Error getting main window kAXErrorInvalidUIElement)
+    t =   140.79s     Check for interrupting elements affecting " " Application
+    t =   140.96s Ignoring failure to get hierarchy for remote element in process 3080 (Error getting main window kAXErrorInvalidUIElement)
+    t =   140.98s     Synthesize event
+    t =   141.53s     Wait for com.apple.springboard to idle
+    t =   143.02s Get all elements bound by index for: Elements matching predicate 'label == "Feed demo"'
+    t =   143.10s Get all elements bound by index for: Elements matching predicate 'label == "Feed"'
+    t =   143.17s Swipe left Application 'com.apple.springboard'
+    t =   143.17s     Wait for com.apple.springboard to idle
+    t =   143.17s     Find the Application 'com.apple.springboard'
+    t =   143.26s     Check for interrupting elements affecting " " Application
+    t =   143.37s     Synthesize event
+    t =   144.01s     Wait for com.apple.springboard to idle
+    t =   145.37s Get all elements bound by index for: Elements matching predicate 'label == "Feed demo"'
+    t =   145.52s Get all elements bound by index for: Elements matching predicate 'label == "Feed"'
+    t =   145.62s Swipe left Application 'com.apple.springboard'
+    t =   145.62s     Wait for com.apple.springboard to idle
+    t =   145.63s     Find the Application 'com.apple.springboard'
+    t =   145.69s     Check for interrupting elements affecting " " Application
+    t =   145.78s     Synthesize event
+    t =   146.23s     Wait for com.apple.springboard to idle
+    t =   147.41s Terminate com.apple.mobilesafari:0
+    t =   147.42s Open com.apple.mobilesafari
+    t =   147.42s     Launch com.apple.mobilesafari
+    t =   159.23s         Setting up automation session
+    t =   159.33s         Wait for com.apple.mobilesafari to idle
+    t =   160.36s Opening default application for URL http://127.0.0.1:8000/demo/paper
+    t =   160.57s     Wait for com.apple.mobilesafari to idle
+    t =   178.75s Requesting snapshot of accessibility hierarchy for app with pid 10063
+    t =   184.91s Requesting snapshot of accessibility hierarchy for app with pid 10063
+    t =   184.98s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   185.04s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   185.40s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   185.45s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   185.81s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   185.86s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   186.21s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   186.30s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   186.66s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   186.91s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   187.45s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   187.50s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   187.85s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   187.92s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   188.32s Get number of matches for: Elements matching predicate 'label ==[c] "More" OR identifier ==[c] "More"'
+    t =   188.38s Checking existence of `Any (Element at index 0)`
+    t =   188.42s Find the Any (Element at index 0)
+    t =   188.53s Tap "MoreMenuButton" Button
+    t =   188.53s     Wait for com.apple.mobilesafari to idle
+    t =   188.54s     Find the "MoreMenuButton" Button
+    t =   188.60s     Check for interrupting elements affecting "MoreMenuButton" Button
+    t =   188.74s     Synthesize event
+    t =   189.19s     Wait for com.apple.mobilesafari to idle
+    t =   191.44s Requesting snapshot of accessibility hierarchy for app with pid 10063
+    t =   192.47s Requesting snapshot of accessibility hierarchy for app with pid 10063
+    t =   192.59s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   192.96s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   193.30s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   193.66s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   194.02s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   194.37s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   194.72s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   195.08s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   195.43s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   195.81s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   196.19s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   196.56s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   196.93s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   197.28s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   199.95s Requesting snapshot of accessibility hierarchy for app with pid 10063
+    t =   219.08s Requesting snapshot of accessibility hierarchy for app with pid 10063
+    t =   219.30s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   219.65s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   220.01s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   220.38s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   220.76s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   221.13s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   221.50s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   221.88s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   222.24s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   222.62s Get number of matches for: Elements matching predicate 'label ==[c] "View More" OR identifier ==[c] "View More"'
+    t =   222.67s Get number of matches for: Elements matching predicate 'label ==[c] "More" OR identifier ==[c] "More"'
+    t =   222.72s Checking existence of `Any (Element at index 0)`
+    t =   222.77s Find the Any (Element at index 0)
+    t =   222.88s Tap "MoreMenuButton" Button
+    t =   222.88s     Wait for com.apple.mobilesafari to idle
+    t =   222.89s     Find the "MoreMenuButton" Button
+    t =   222.94s     Check for interrupting elements affecting "MoreMenuButton" Button
+    t =   223.03s     Synthesize event
+    t =   223.38s     Wait for com.apple.mobilesafari to idle
+    t =   226.98s Requesting snapshot of accessibility hierarchy for app with pid 10063
+    t =   227.86s Requesting snapshot of accessibility hierarchy for app with pid 10063
+    t =   228.03s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   228.40s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   228.78s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   229.19s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   229.58s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   229.97s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   230.37s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   230.76s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   231.14s Swipe up Application 'com.apple.mobilesafari'
+    t =   231.14s     Wait for com.apple.mobilesafari to idle
+    t =   231.15s     Find the Application 'com.apple.mobilesafari'
+    t =   231.20s     Check for interrupting elements affecting "Safari" Application
+    t =   231.27s     Synthesize event
+    t =   231.72s     Wait for com.apple.mobilesafari to idle
+    t =   233.56s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   233.96s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   234.32s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   234.69s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   235.07s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   235.43s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   235.79s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   236.14s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   236.50s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   236.90s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   237.28s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   240.04s Requesting snapshot of accessibility hierarchy for app with pid 10063
+    t =   241.39s Requesting snapshot of accessibility hierarchy for app with pid 10063
+    t =   241.54s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   241.63s Checking existence of `Any (Element at index 0)`
+    t =   241.70s Find the Any (Element at index 0)
+    t =   241.97s Tap "plus" Image
+    t =   241.97s     Wait for com.apple.mobilesafari to idle
+    t =   241.97s     Find the "plus" Image
+    t =   242.06s     Check for interrupting elements affecting "plus" Image
+    t =   242.14s     Synthesize event
+    t =   242.62s     Wait for com.apple.mobilesafari to idle
+    t =   268.34s Pressing Home button
+    t =   269.82s Pressing Home button
+    t =   272.32s Get all elements bound by index for: Elements matching predicate 'label == "Feed demo"'
+    t =   272.42s Get all elements bound by index for: Elements matching predicate 'label == "Feed"'
+    t =   272.47s Swipe left Application 'com.apple.springboard'
+    t =   272.47s     Wait for com.apple.springboard to idle
+    t =   272.47s     Find the Application 'com.apple.springboard'
+    t =   272.51s     Check for interrupting elements affecting " " Application
+    t =   272.56s     Synthesize event
+    t =   273.08s     Wait for com.apple.springboard to idle
+    t =   274.48s Get all elements bound by index for: Elements matching predicate 'label == "Feed demo"'
+    t =   274.56s Get all elements bound by index for: Elements matching predicate 'label == "Feed"'
+    t =   274.61s Swipe left Application 'com.apple.springboard'
+    t =   274.61s     Wait for com.apple.springboard to idle
+    t =   274.61s     Find the Application 'com.apple.springboard'
+    t =   274.66s     Check for interrupting elements affecting " " Application
+    t =   274.71s     Synthesize event
+    t =   275.15s     Wait for com.apple.springboard to idle
+    t =   276.35s Get all elements bound by index for: Elements matching predicate 'label == "Feed demo"'
+    t =   276.44s Get all elements bound by index for: Elements matching predicate 'label == "Feed"'
+    t =   276.52s Swipe left Application 'com.apple.springboard'
+    t =   276.52s     Wait for com.apple.springboard to idle
+    t =   276.52s     Find the Application 'com.apple.springboard'
+    t =   276.59s     Check for interrupting elements affecting " " Application
+    t =   276.65s     Synthesize event
+    t =   277.10s     Wait for com.apple.springboard to idle
+    t =   278.27s Terminate com.apple.mobilesafari:10063
+    t =   279.32s Open com.apple.mobilesafari
+    t =   279.32s     Launch com.apple.mobilesafari
+    t =   287.39s         Setting up automation session
+    t =   287.61s         Wait for com.apple.mobilesafari to idle
+    t =   288.63s Opening default application for URL http://127.0.0.1:8000/demo/paper
+    t =   288.70s     Wait for com.apple.mobilesafari to idle
+    t =   303.65s Requesting snapshot of accessibility hierarchy for app with pid 14200
+    t =   304.14s Requesting snapshot of accessibility hierarchy for app with pid 14200
+    t =   304.21s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   304.25s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   304.61s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   304.65s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   304.99s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   305.02s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   305.36s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   305.41s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   305.76s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   305.81s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   306.16s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   306.20s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   306.55s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   306.60s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   306.94s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   306.99s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =   307.35s Get number of matches for: Elements matching predicate 'label ==[c] "More" OR identifier ==[c] "More"'
+    t =   307.40s Checking existence of `Any (Element at index 0)`
+    t =   307.46s Find the Any (Element at index 0)
+    t =   307.53s Tap "MoreMenuButton" Button
+    t =   307.53s     Wait for com.apple.mobilesafari to idle
+    t =   307.54s     Find the "MoreMenuButton" Button
+    t =   307.58s     Check for interrupting elements affecting "MoreMenuButton" Button
+    t =   307.65s     Synthesize event
+    t =   308.01s     Wait for com.apple.mobilesafari to idle
+    t =   310.78s Requesting snapshot of accessibility hierarchy for app with pid 14200
+    t =   311.53s Requesting snapshot of accessibility hierarchy for app with pid 14200
+    t =   311.62s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =   311.73s Checking existence of `Any (Element at index 0)`
+    t =   311.79s Find the Any (Element at index 0)
+    t =   311.89s Tap "ShareButton" Button
+    t =   311.89s     Wait for com.apple.mobilesafari to idle
+    t =   311.90s     Find the "ShareButton" Button
+    t =   311.96s     Check for interrupting elements affecting "ShareButton" Button
+    t =   312.03s     Synthesize event
+    t =   312.38s     Wait for com.apple.mobilesafari to idle
+    t =   316.99s Requesting snapshot of accessibility hierarchy for app with pid 14200
+    t =   318.08s Requesting snapshot of accessibility hierarchy for app with pid 14200
+    t =   318.24s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   318.63s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   319.06s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   319.53s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   320.00s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   320.45s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   320.86s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   321.26s Get number of matches for: Elements matching predicate 'label ==[c] "View More" OR identifier ==[c] "View More"'
+    t =   321.37s Checking existence of `Any (Element at index 0)`
+    t =   321.48s Find the Any (Element at index 0)
+    t =   321.61s Tap "actionGroupCell" Cell
+    t =   321.61s     Wait for com.apple.mobilesafari to idle
+    t =   321.62s     Find the "actionGroupCell" Cell
+    t =   321.73s     Check for interrupting elements affecting "actionGroupCell" Cell
+    t =   321.85s     Synthesize event
+    t =   322.24s     Wait for com.apple.mobilesafari to idle
+    t =   323.67s Requesting snapshot of accessibility hierarchy for app with pid 14200
+    t =   324.89s Requesting snapshot of accessibility hierarchy for app with pid 14200
+    t =   325.11s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   325.24s Checking existence of `Any (Element at index 0)`
+    t =   325.38s Find the Any (Element at index 0)
+    t =   325.72s Tap "actionGroupCell" Cell
+    t =   325.73s     Wait for com.apple.mobilesafari to idle
+    t =   325.73s     Find the "actionGroupCell" Cell
+    t =   325.95s     Check for interrupting elements affecting "actionGroupCell" Cell
+    t =   326.23s     Synthesize event
+    t =   326.69s     Wait for com.apple.mobilesafari to idle
+    t =   344.08s Requesting snapshot of accessibility hierarchy for app with pid 14200
+    t =   349.32s Requesting snapshot of accessibility hierarchy for app with pid 14200
+    t =   349.55s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   349.72s Checking existence of `Any (Element at index 0)`
+    t =   349.95s Find the Any (Element at index 0)
+    t =   350.25s Tap "Add" Button
+    t =   350.25s     Wait for com.apple.mobilesafari to idle
+    t =   350.25s     Find the "Add" Button
+    t =   350.42s     Check for interrupting elements affecting "Add" Button
+    t =   350.61s     Synthesize event
+    t =   351.10s     Wait for com.apple.mobilesafari to idle
+    t =   355.11s Pressing Home button
+    t =   356.84s Pressing Home button
+    t =   359.32s Get all elements bound by index for: Elements matching predicate 'label == "Feed demo"'
+    t =   359.55s Find the Icon (Element at index 0)
+    t =   359.75s Get all elements bound by index for: Elements matching predicate 'label == "Feed"'
+    t =   359.83s Swipe left Application 'com.apple.springboard'
+    t =   359.83s     Wait for com.apple.springboard to idle
+    t =   359.84s     Find the Application 'com.apple.springboard'
+    t =   359.91s     Check for interrupting elements affecting " " Application
+    t =   359.99s     Synthesize event
+    t =   360.42s     Wait for com.apple.springboard to idle
+    t =   361.89s Get all elements bound by index for: Elements matching predicate 'label == "Feed demo"'
+    t =   361.95s Find the Icon (Element at index 0)
+    t =   362.05s Terminate com.apple.webapp:0
+    t =   362.05s Pressing Home button
+    t =   363.56s Pressing Home button
+    t =   366.02s Get all elements bound by index for: Elements matching predicate 'label == "Feed demo"'
+    t =   366.11s Find the Icon (Element at index 0)
+    t =   366.23s Get all elements bound by index for: Elements matching predicate 'label == "Feed"'
+    t =   366.31s Swipe left Application 'com.apple.springboard'
+    t =   366.31s     Wait for com.apple.springboard to idle
+    t =   366.31s     Find the Application 'com.apple.springboard'
+    t =   366.38s     Check for interrupting elements affecting " " Application
+    t =   366.48s     Synthesize event
+    t =   366.94s     Wait for com.apple.springboard to idle
+    t =   368.42s Get all elements bound by index for: Elements matching predicate 'label == "Feed demo"'
+    t =   368.47s Find the Icon (Element at index 0)
+    t =   370.03s Tap "Feed demo" Icon
+    t =   370.03s     Wait for com.apple.springboard to idle
+    t =   370.03s     Find the "Feed demo" Icon
+    t =   370.09s     Check for interrupting elements affecting "Feed demo" Icon
+    t =   370.17s     Synthesize event
+    t =   370.81s     Wait for com.apple.springboard to idle
+    t =   371.09s Get all elements bound by index for: Elements matching predicate 'label == "Feed"'
+    t =   408.07s Tap Application 'com.apple.springboard'[0.00, 0.00] -> (207.0, 118.0)
+    t =   408.08s     Wait for com.apple.springboard to idle
+    t =   408.09s     Find the Application 'com.apple.springboard'
+    t =   408.24s     Check for interrupting elements affecting " " Application
+    t =   408.27s         Wait for com.apple.webapp to idle
+    t =   408.62s     Synthesize event
+    t =   408.62s         Find the Application 'com.apple.springboard'
+    t =   408.66s         Find the Application 'com.apple.springboard'
+    t =   408.70s         Find the Application 'com.apple.springboard'
+    t =   409.09s     Wait for com.apple.springboard to idle
+    t =   413.69s Tap Application 'com.apple.springboard'[0.00, 0.00] -> (201.0, 520.0)
+    t =   413.69s     Wait for com.apple.springboard to idle
+    t =   413.70s     Find the Application 'com.apple.springboard'
+    t =   413.73s     Check for interrupting elements affecting " " Application
+    t =   413.74s         Wait for com.apple.webapp to idle
+    t =   413.80s     Synthesize event
+    t =   413.80s         Find the Application 'com.apple.springboard'
+    t =   413.84s         Find the Application 'com.apple.springboard'
+    t =   413.88s         Find the Application 'com.apple.springboard'
+    t =   414.21s     Wait for com.apple.springboard to idle
+    t =   476.95s Tap Application 'com.apple.springboard'[0.00, 0.00] -> (355.0, 118.0)
+    t =   476.95s     Wait for com.apple.springboard to idle
+    t =   476.97s     Find the Application 'com.apple.springboard'
+    t =   477.22s     Check for interrupting elements affecting " " Application
+    t =   477.28s         Wait for com.apple.webapp to idle
+    t =   477.38s     Synthesize event
+    t =   477.39s         Find the Application 'com.apple.springboard'
+    t =   477.44s         Find the Application 'com.apple.springboard'
+    t =   477.51s         Find the Application 'com.apple.springboard'
+    t =   477.96s     Wait for com.apple.springboard to idle
+    t =   482.17s Tap Application 'com.apple.springboard'[0.00, 0.00] -> (200.0, 260.0)
+    t =   482.17s     Wait for com.apple.springboard to idle
+    t =   482.18s     Find the Application 'com.apple.springboard'
+    t =   482.26s     Check for interrupting elements affecting " " Application
+    t =   482.27s         Wait for com.apple.webapp to idle
+    t =   482.34s     Synthesize event
+    t =   482.34s         Find the Application 'com.apple.springboard'
+    t =   482.42s         Find the Application 'com.apple.springboard'
+    t =   482.53s         Find the Application 'com.apple.springboard'
+    t =   482.89s     Wait for com.apple.springboard to idle
+    t =   487.08s Pressing Home button
+    t =   488.56s Pressing Home button
+    t =   491.16s Terminate com.apple.webapp:16407
+    t =   494.19s Pressing Home button
+    t =   495.68s Pressing Home button
+    t =   498.15s Get all elements bound by index for: Elements matching predicate 'label == "now"'
+    t =   498.42s Find the Icon (Element at index 0)
+    t =   498.56s Swipe left Application 'com.apple.springboard'
+    t =   498.56s     Wait for com.apple.springboard to idle
+    t =   498.57s     Find the Application 'com.apple.springboard'
+    t =   498.69s     Check for interrupting elements affecting " " Application
+    t =   498.82s     Synthesize event
+    t =   499.56s     Wait for com.apple.springboard to idle
+    t =   500.81s Get all elements bound by index for: Elements matching predicate 'label == "now"'
+    t =   500.87s Find the Icon (Element at index 0)
+    t =   500.99s Tap "now" Icon
+    t =   500.99s     Wait for com.apple.springboard to idle
+    t =   500.99s     Find the "now" Icon
+    t =   501.05s     Check for interrupting elements affecting "now" Icon
+    t =   501.14s     Synthesize event
+    t =   501.70s     Wait for com.apple.springboard to idle
+    t =   543.02s Tear Down
+    t =   552.81s Checking for crash reports corresponding to unexpected termination of com.apple.mobilesafari
+Test Case '-[UITests.Look testLook]' passed (563.053 seconds).
+Test Suite 'Look' passed at 2026-12-27 16:30:36.687.
+	 Executed 1 test, with 0 failures (0 unexpected) in 563.053 (563.056) seconds
+Test Suite 'UITests.xctest' passed at 2026-12-27 16:30:36.688.
+	 Executed 1 test, with 0 failures (0 unexpected) in 563.053 (563.057) seconds
+Test Suite 'All tests' passed at 2026-12-27 16:30:36.688.
+	 Executed 1 test, with 0 failures (0 unexpected) in 563.053 (563.058) seconds
+2026-12-27 16:31:56.315 xcodebuild[3283:16270] [MT] IDETestOperationsObserverDebug: 693.922 elapsed -- Testing started completed.
+2026-12-27 16:31:56.316 xcodebuild[3283:16270] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-27 16:31:56.316 xcodebuild[3283:16270] [MT] IDETestOperationsObserverDebug: 693.922 sec, +693.922 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Look-2026.12.27_16-19-47-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
