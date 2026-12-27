@@ -32,9 +32,13 @@ export function minds(stage: HTMLElement): () => void {
     } else {
       stage.style.height = "";
       delete document.documentElement.dataset.keyboard;
+      // Safari moves the page to a field that gets the cursor also with no keyboard, and leaves it
+      // there: a few points up, with its head in the soft edge under the clock.
+      if (seen.scale <= 1.01 && (scrollY || seen.offsetTop)) scrollTo(0, 0);
     }
   };
   const gone = new AbortController();
   for (const name of ["resize", "scroll"]) seen.addEventListener(name, fit, gone);
+  window.addEventListener("scroll", fit, gone);
   return () => gone.abort();
 }

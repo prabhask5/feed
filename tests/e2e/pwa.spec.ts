@@ -158,6 +158,21 @@ test("a keyboard over the page leaves the words and the key that prints them in 
   expect(await top()).toBe(before);
 });
 
+test("a page that Safari moves to its field is put back where it was", async ({ page }) => {
+  await page.goto("/demo");
+  await still(page);
+  const moved = await page.evaluate(async () => {
+    // Something for it to be moved over: Safari needs nothing.
+    const more = document.createElement("div");
+    more.style.cssText = "position:absolute;top:0;width:1px;height:calc(100vh + 80px)";
+    document.body.append(more);
+    scrollTo(0, 18);
+    return scrollY;
+  });
+  expect(moved).toBe(18);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
 test("a page that opens while the keyboard is still going has its whole height from the first", async ({
   page,
 }) => {

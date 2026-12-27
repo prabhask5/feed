@@ -277,8 +277,14 @@ test.describe("The journeys", () => {
       document.documentElement.dataset.theme = "day";
       sessionStorage.setItem("fd-theme", "day");
     });
+    // No cursor blinks through the sheet with its name; what is written after it is written.
+    await expect(page.locator('html[data-card=""]')).toBeAttached({ timeout: 30_000 });
+    await expect(page.locator(".stage[data-sync]")).toBeAttached();
+    await expect(field(page)).not.toBeFocused();
     await expect(playing(page)).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+    await expect(field(page)).toHaveValue(/^The street/, { timeout: 30_000 });
+    await expect(field(page)).toBeFocused();
   });
 
   test("what is said of it fits its two lines on a phone", async ({ page }) => {
