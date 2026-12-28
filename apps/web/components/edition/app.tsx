@@ -3,7 +3,7 @@
 // Feed, the app (spec 23): one page, on which everything is a sheet of the stage. The blank page is
 // in it as sent; the rest is fetched once that can be written on. The address says where one is,
 // and is read here: the server is never told.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   fitHeadline,
@@ -18,7 +18,6 @@ import {
   wait,
 } from "@feed/press";
 import type { SyncStatus } from "@feed/local";
-import type { SetupState } from "@feed/shared/api";
 import { clock, moonName, weekday, where } from "@feed/shared/edition/words";
 import type { CountedYear } from "@/lib/client/back";
 import { demoMode, isDemo, toSignIn } from "@/lib/client/demo";
@@ -53,6 +52,9 @@ interface Shown {
   settings?: boolean;
   page?: Extract<Place, { view: "settings" }>["page"];
   first?: boolean;
+  lost?: boolean;
+  /** The sheet that could not be read. */
+  broke?: string;
 }
 
 /** How something was asked for. */
@@ -246,41 +248,21 @@ export function App() {
       return [parts, read];
     }));
 
-  /**
-   * Reads something, and while a first sync is bringing the papers in, goes on reading until it is
-   * among them: what is not here yet is not shown as if it were not there at all.
-   */
-  const brought = async <T,>(read: () => Promise<T>, there: (found: T) => boolean): Promise<T> => {
-    const store = await journal();
-    for (;;) {
-      const found = await read();
-      if (there(found) || now.current.away || !(await store.status()).unpacking) return found;
-      await new Promise<void>((resolve) => {
-        const stop = store.onChange(() => {
-          stop();
-          resolve();
-        });
-        setTimeout(() => {
-          stop();
-          resolve();
-        }, 1000);
-      });
-    }
-  };
-
   /** Reads what a place shows. Gives what puts it on its sheet. */
   const prepare = async (to: Place): Promise<() => void> => {
     const [, read] = await rest();
+    const isAway = () => now.current.away;
     if (to.view === "write" || to.view === "paper") {
       const day = (to.view === "paper" && to.day) || now.current.today;
-      const paper = await brought(
+      const paper = await read.brought(
+        isAway,
         () => read.readPaper(day, now.current.today),
         (found) => found.entries.length > 0,
       );
       return () => show({ paper });
     }
     if (to.view === "story") {
-      const told = await brought(() => read.readStory(to.id), Boolean);
+      const told = await read.brought(isAway, () => read.readStory(to.id), Boolean);
       return () => show({ told });
     }
     if (to.view === "papers") {
@@ -291,12 +273,14 @@ export function App() {
       const { countYear } = await import("@/lib/client/back");
       const year = to.year ?? Number(now.current.today.slice(0, 4));
       // A year is counted once it is all here: half of one is another crossword.
-      const counted = await brought(
+      const counted = await read.brought(
+        isAway,
         () => countYear(year, now.current.today),
         () => false,
       );
       return () => show({ year: { year, ...counted } });
     }
+    if (to.view === "lost") return () => show({ lost: true });
     return () => show(to.page ? { page: to.page, settings: true } : { settings: true });
   };
   /** The shape of a place whose words are still being read. */
@@ -397,14 +381,23 @@ export function App() {
     const name = asked.view === "write" ? "paper" : sheetOf(asked);
     if (asked.view === "story") show({ back: backWords(from) });
 
-    const ready = prepare(asked);
+    // What cannot be read is a page that broke: it says so, and the rest goes on.
+    const ready = prepare(asked).then(
+      (apply) => () => (latest.current.shown.broke && show({ broke: undefined }), apply()),
+      (error: unknown) => (console.error(error), () => show({ broke: name })),
+    );
     // A paper, the papers and the back page have a shape to wait in; what else there is comes with
     // its words.
     const soon = await (["paper", "papers", "back"].includes(name)
       ? Promise.race([ready, wait(TIMES.unseen)])
       : ready);
     if (mine !== it.asked) return;
-    if (asked.view === "story" && soon && !latestTold(asked.id, soon)) {
+    if (
+      asked.view === "story" &&
+      soon &&
+      !latestTold(asked.id, soon) &&
+      !latest.current.shown.broke
+    ) {
       // Thrown away since, or never here: the paper is what there is.
       return go({ view: "paper" }, { history: "replace", still: true });
     }
@@ -601,23 +594,21 @@ export function App() {
     if (seen.paper && (current === "paper" || current === "story")) {
       const paper = await read.readPaper(seen.paper.day, it.today);
       if (latest.current.shown.paper?.day !== paper.day || it.flying > 0) return;
-      const had = new Set(seen.paper.entries.map((entry) => entry.id));
-      const has = new Set(paper.entries.map((entry) => entry.id));
-      const come = paper.entries.filter((entry) => !had.has(entry.id) && !it.mine.has(entry.id));
-      const gone = seen.paper.entries.filter((e) => !has.has(e.id) && !it.mine.has(e.id));
+      const { isEmpty, come, gone, other } = read.changes(seen.paper, paper, it.mine);
       // Nothing on the page moves under whoever is reading it: they are told, and choose.
-      if (current === "paper" && had.size > 0 && come.length + gone.length > 0 && !status.unpacking)
+      if (current === "paper" && !isEmpty && come.length + gone > 0 && !status.unpacking)
         give(({ more }) =>
-          more(come.length, () => void bring(true, true).then(() => come.map(({ id }) => lit(id)))),
+          more(come.length, () => void bring(true, true).then(() => come.map(lit))),
         );
       // Their own, printed faster than it could be laid out, make room for themselves; and so does
       // one that reads otherwise now.
       else {
-        const other = paper.entries.filter(
-          ({ id, body }) => seen.paper?.entries.find((e) => e.id === id)?.body !== body,
+        await bring(
+          seen.paper.entries.length !== paper.entries.length || other.length > 0,
+          false,
+          paper,
         );
-        await bring(had.size !== has.size || other.length > 0, false, paper);
-        if (!status.unpacking) for (const { id } of other) if (!it.mine.has(id)) lit(id);
+        if (!status.unpacking) for (const id of other) if (!it.mine.has(id)) lit(id);
       }
     }
     if (current === "back" && seen.year) {
@@ -651,13 +642,17 @@ export function App() {
     const state = reading.current;
     if (state.busy) return void (state.again = true);
     state.busy = true;
-    void fresh.current().finally(() => {
-      state.busy = false;
-      if (state.again) {
-        state.again = false;
-        again();
-      }
-    });
+    void fresh
+      .current()
+      // (What cannot be read again stays as it is on the page.)
+      .catch(console.error)
+      .finally(() => {
+        state.busy = false;
+        if (state.again) {
+          state.again = false;
+          again();
+        }
+      });
   };
   const fresh = useRef(refresh);
   fresh.current = refresh;
@@ -915,6 +910,8 @@ export function App() {
     papers: () => void go({ view: "papers" }),
     back: () => void go({ view: "back" }),
     settings: () => void go({ view: "settings" }),
+    front: () => void go({ view: "write" }, { history: "replace" }),
+    again: () => go(now.current.place, { history: "none", still: true }),
     page: (page: NonNullable<Shown["page"]>) => void go({ view: "settings", page }),
     leavePage: () =>
       void go({
@@ -1137,26 +1134,15 @@ export function App() {
     whereabouts: async () => {
       const found = await import("@/lib/client/where");
       now.current.whereabouts = found;
-      const read = async () => {
-        const here = found.whereNow();
-        now.current.place_name = here && (await found.ownName(here));
+      await found.follow((name) => {
+        now.current.place_name = name;
         tick();
-      };
-      found.onWhere(() => void read());
-      await found.seek();
-      await read();
+      });
     },
     passcode: async () => {
-      // Open, and with a network, the device asks whether the passcode it knows is still the one.
       const known = readLock();
-      if (!known || known.stale || !navigator.onLine) return;
-      const { call } = await import("@/lib/client/api");
-      const answer = await call<SetupState>("/setup/state");
-      if (!answer.ok) return;
-      const { passcode, passcode_version, passkeys } = answer.data;
-      updateLock({ passkeys });
-      if (passcode && passcode_version !== known.version)
-        updateLock({ stale: true, shape: passcode });
+      if (known && !known.stale && navigator.onLine)
+        await (await import("@/lib/client/passcode-now")).askPasscode(known);
     },
     keepDraft: () => void keepDraft(),
     sized: () => {
@@ -1331,6 +1317,25 @@ export function App() {
 
   const date = today ?? "2000-01-05";
   const paper = shown.paper ?? sheets?.guessPaper(date);
+  /** A sheet, once there is something for it. One that breaks breaks alone. */
+  const sheet = <T,>(
+    name: string,
+    has: T,
+    made: (parts: Sheets, of: NonNullable<T>) => ReactNode,
+  ) =>
+    sheets &&
+    locked !== "yes" &&
+    (has || shown.broke === name) && (
+      <sheets.Keeps
+        name={name}
+        today={date}
+        of={has}
+        isUnread={shown.broke === name}
+        onAgain={hands.again}
+      >
+        {has && made(sheets, has)}
+      </sheets.Keeps>
+    );
 
   return (
     // (Its paper is the paper of the sheet on it: see `tint`.)
@@ -1346,7 +1351,7 @@ export function App() {
         onPaper={hands.paper}
         beside={wide}
       />
-      {sheets && locked !== "yes" && paper && (
+      {sheet("paper", paper, (sheets, paper) => (
         <sheets.PaperSheet
           paper={paper}
           guess={!shown.paper}
@@ -1359,24 +1364,24 @@ export function App() {
           onStory={hands.story}
           onBeneath={hands.day}
         />
-      )}
-      {sheets && locked !== "yes" && shown.told && (
+      ))}
+      {sheet("story", shown.told, (sheets, told) => (
         <sheets.StorySheet
-          key={shown.told.row.id}
-          told={shown.told}
+          key={told.row.id}
+          told={told}
           today={date}
           back={shown.back ?? "Today"}
-          leading={sheets.isLead(shown.told.entry, shown.paper)}
+          leading={sheets.isLead(told.entry, shown.paper)}
           onBack={hands.leaveStory}
           onCorrect={hands.correct}
           onLead={hands.lead}
           onThrowAway={hands.throwAway}
           onVersions={hands.versions}
         />
-      )}
-      {sheets && locked !== "yes" && shown.months && (
+      ))}
+      {sheet("papers", shown.months, (sheets, months) => (
         <sheets.PapersSheet
-          months={shown.months}
+          months={months}
           today={date}
           across={across}
           reveal={shown.reveal}
@@ -1387,24 +1392,22 @@ export function App() {
           onDay={hands.day}
           onStory={hands.story}
         />
-      )}
-      {sheets && locked !== "yes" && shown.year && (
+      ))}
+      {sheet("back", shown.year, (sheets, year) => (
         <sheets.BackSheet
-          page={shown.year.page}
-          year={shown.year.year}
+          page={year.page}
+          year={year.year}
           today={date}
           onYear={
-            shown.year.before != null || shown.year.year !== Number(date.slice(0, 4))
-              ? hands.year
-              : undefined
+            year.before != null || year.year !== Number(date.slice(0, 4)) ? hands.year : undefined
           }
           onWrite={hands.write}
           onPapers={hands.papers}
           onFront={hands.paper}
           onDay={hands.day}
         />
-      )}
-      {sheets && locked !== "yes" && shown.settings && (
+      ))}
+      {sheet("settings", shown.settings, (sheets) => (
         <sheets.SettingsSheet
           today={date}
           night={night}
@@ -1412,19 +1415,22 @@ export function App() {
           onClose={hands.papers}
           onPage={hands.page}
         />
-      )}
-      {sheets && locked !== "yes" && shown.page && (
+      ))}
+      {sheet("page", shown.page, (sheets, page) => (
         <sheets.SettingsPageSheet
-          page={shown.page}
+          page={page}
           today={date}
           onPage={hands.page}
           onLeave={hands.leavePage}
           onSay={hands.say}
         />
-      )}
-      {sheets && locked !== "yes" && shown.first && (
+      ))}
+      {sheet("first", shown.first, (sheets) => (
         <sheets.First today={date} onWrite={hands.write} onDone={hands.cameIn} />
-      )}
+      ))}
+      {sheet("lost", shown.lost, (sheets) => (
+        <sheets.Lost today={date} onFront={hands.front} />
+      ))}
       {sheets && locked !== "no" && <sheets.Lock today={date} onOpen={hands.opened} />}
       <div className="air" data-air aria-hidden="true" />
       <div className="slips" role="status">

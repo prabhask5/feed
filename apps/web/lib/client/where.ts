@@ -65,7 +65,7 @@ const position = (options: PositionOptions) =>
 
 let seeking = false;
 /** Asks the device where it is, if place is on and this device may ask. Never prompts. */
-export async function seek(): Promise<void> {
+async function seek(): Promise<void> {
   if (seeking || !allowedHere()) return;
   // A fix of the last few minutes is not asked for again.
   if (current && Date.now() - current.at < FIX_MAX_AGE_MS / 2) return;
@@ -86,7 +86,7 @@ export const whereNow = (): Named | undefined =>
   freshFix(current, Date.now()) ? current : undefined;
 
 /** Hears of a new fix, and of a new name for a place: it may be the one the device is at. */
-export function onWhere(listener: () => void): () => void {
+function onWhere(listener: () => void): () => void {
   listeners.add(listener);
   const named = journal().then((store) => store.onPlaces(() => current && listener()));
   return () => {
@@ -123,7 +123,7 @@ export async function switchPlaceOff(): Promise<void> {
 }
 
 /** What the owner calls where they are: their own place nearby, or the nearest town. */
-export async function ownName(here: Named): Promise<string> {
+async function ownName(here: Named): Promise<string> {
   const [store, { placesNear }, { SAME_PLACE_M }] = await Promise.all([
     journal(),
     import("@feed/local/places"),
@@ -131,4 +131,15 @@ export async function ownName(here: Named): Promise<string> {
   ]);
   const [near] = await placesNear(store, here.lat, here.lng, SAME_PLACE_M);
   return near?.name ?? here.name;
+}
+
+/** Says what the owner calls where they are, now and whenever that changes. */
+export async function follow(tell: (name: string | undefined) => void): Promise<void> {
+  const read = async () => {
+    const here = whereNow();
+    tell(here && (await ownName(here)));
+  };
+  onWhere(() => void read());
+  await seek();
+  await read();
 }

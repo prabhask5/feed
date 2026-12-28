@@ -41,6 +41,7 @@ A day's picture is dots of the day's ink. It follows from the lead thought: its 
 
 | Movement                                   | ms        | Curve             |
 | ------------------------------------------ | --------- | ----------------- |
+| Feed opens                                 | 2600      | drawn by the time |
 | A headline changes size                    | 200       | quick, then soft  |
 | Print it: roller, then flight              | 250 + 430 | steady, then ease |
 | A story opens; closes                      | 420; 340  | ease in and out   |
@@ -71,6 +72,13 @@ The times are in one place, `TIMES` in `packages/press/src/motion.ts`.
 - **With `prefers-reduced-motion`** the pages change at once: no roller, no press.
 - **Only the cat moves by itself**, and the sheet in the draught, on a page with nothing on it; and, the first time on a device, the press that brings the papers in.
 
+## Before there is a page, and where there is none
+
+- **Feed opens** when it is started from its icon or in a new tab: a roller rules the page, the F of the icon comes up in dots and is struck like type, and its ink opens onto the blank page. It is drawn over that page, by a worker, and the page has the cursor from the first moment: a key ends it and is written, and so does a touch. Nothing opens for a page that is loaded again, come back to or led to by a link, nor with `prefers-reduced-motion`. (`packages/press/src/opening.ts`, `apps/web/lib/edition/opening.ts`)
+- **The whole app on its way** to a page that is not the blank one shows nothing for 700 ms, then a cat that watches papers go by, 640 px wide at most, until the app is there. The blank page needs nothing of the app and never waits. A part that takes time to read shows its own shape, as ever.
+- **An address of nothing** is answered by a cat that looks through a hole in a paper: _That page was never printed. The address may be an old one._, and _To the front page_. An address of the API that is none is answered `404`, in the API's own words.
+- **A page that breaks** takes only itself with it. In its place a bottle of ink has fallen over: _Somebody spilled the ink. This page broke. What you wrote is kept._, with _Try again_, which reads it again, and _Reload_. The other sheets go on, and the blank page with what is on it. What went wrong is in the browser's console. (`components/edition/trouble.tsx`)
+
 ## How it is made
 
 - `packages/press` has no React in it. `Stage` owns the sheets (which one is on show) and every way between them. What flies is always a copy, in a layer of its own, and the sheet itself is there, whole, when the copy is gone; a movement that is cut short is never half way.
@@ -80,10 +88,14 @@ The times are in one place, `TIMES` in `packages/press/src/motion.ts`.
 - **Settings** are one list: the switches in it, and a page for each thing that needs more. On a computer a page is 640 px wide. **API tokens** has a page of its own, where a new token stands once beside the address, each with a key that copies it. **About** says which version runs, and leads to the API's description and to the source.
 - **What the app says by itself** is one build in all of the owner's apps: a box over the keys on a phone, 420 px in the middle of the paper on a computer, with a key when there is something to do. It says something for four seconds, and six with _Undo_, while a thin line runs out; one that has to be answered stays, and can be put away. One at a time: what can be undone comes first, then what there is to answer, and last how things are (signed out, a server away). Nothing on the page moves for it. The words are in `lib/edition/messages.ts`.
 - **What cannot be undone is asked first**, in a window that comes up from the foot of a phone and stands in the middle on a computer: the question, a line about what happens, a red key with the action's own verb, and _Stay_. Escape and a touch beside it stay, too. So it is for signing out a device, here and everywhere, stopping a token, removing a passkey, forgetting where a place is, and deleting for good. What can be undone does not ask: it is done, and _Undo_ is offered.
-- The design it was made from is a working prototype, kept in `tests/board/approved` and compared with the app (spec 19). The owner approved it on 24 December 2026, and after the first days of use, the same day, the changes to it: pages that cover, a paper that fills, full-width pictures, slips beside the keys, lists that arrive, the coupon, and the passcode on its own squares. On 27 December 2026 he approved the parts that Feed shares with his other apps; the prototype has those from then on, drawn as they were approved (the passcode's page and its stand, the list of the settings, the devices, the tokens, the window that asks and what the app says by itself).
+- The design it was made from is a working prototype, kept in `tests/board/approved` and compared with the app (spec 19). The owner approved it on 24 December 2026, and after the first days of use, the same day, the changes to it: pages that cover, a paper that fills, full-width pictures, slips beside the keys, lists that arrive, the coupon, and the passcode on its own squares. On 27 December 2026 he approved the parts that Feed shares with his other apps; the prototype has those from then on, drawn as they were approved (the passcode's page and its stand, the list of the settings, the devices, the tokens, the window that asks, what the app says by itself, an address of nothing and a page that broke).
 
 ## Acceptance criteria
 
+- [x] The opening leaves the cursor and every key to the page, ends in time by itself, and is seen only when Feed is started. (`tests/e2e/opening.spec.ts`)
+- [x] While the whole app is on its way there is a picture, and none when it is quick. (`tests/e2e/opening.spec.ts`)
+- [x] An address of nothing says so and leads back; one of the API is answered as the API answers. (`tests/e2e/trouble.spec.ts`)
+- [x] A page that breaks, while it is read or while it is drawn, takes only itself with it and can be tried again. (`tests/e2e/trouble.spec.ts`)
 - [x] Everything that is read meets WCAG AA on all seven papers, by day and by night. (`tests/unit/press.test.ts`)
 - [x] A headline's size and its split into headline and story follow from the text alone, and no text is lost in the split. (`tests/unit/press.test.ts`)
 - [x] A picture is the same every time for the same thought, and differs with the hour, the moon, the weather and the place. (`tests/unit/press.test.ts`)

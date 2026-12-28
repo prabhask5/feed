@@ -83,6 +83,7 @@ On a stage of 900 px or more the blank page stays on the left. The stage says ho
 - **Sizes are read once**, before anything moves, and only `transform`, `opacity` and `clip-path` are changed after that, so a movement never makes the browser lay out the page. A story that opens is its headline carried from its place on the page to its place at the top, with what is around it faded.
 - **`read(sheet, ready)`** is the only loading state: nothing for 120 ms; then the page's own shape as blind type with a roller going over it; and when the words are there they are printed from the top within 480 ms.
 - **`motion.ts`** has every time (`TIMES`) and curve (`CURVES`) in one place, `setPace` for slow motion, and the rule for `prefers-reduced-motion`: everything arrives at once.
+- **`opening.ts`** draws a moment of how Feed opens from the time alone. A worker plays it over the page when the app is started (`lib/edition/opening.ts`, `workers/opening.worker.ts`): the script that begins it is in the page itself and runs before anything of the app does, and the canvas is the worker's, so the app starting under it costs it no frame. Where there is no `OffscreenCanvas` nothing opens. A journey of the demo draws the same on the page, by its own clock.
 - **`rotary.ts`** is the press of a first sync, which lets papers fall as they are brought in.
 
 `/design/press` is the pressroom: every movement by itself, on invented words.
@@ -93,6 +94,7 @@ On a stage of 900 px or more the blank page stays on the left. The stage says ho
 - **A list the server knows** (`arriving.tsx`, `packages/press/src/lists.ts`): devices and tokens. How many there were the last time is kept on the device, so that the list has its height, in blind type, until the answer comes; then each line is printed over its own shape. What was read since the page was opened is there at once, and is read again behind it.
 - **The picture** (`scene.ts` decides what it is of; `packages/press/src/picture.ts` draws it): the hour, the moon, the weather and the kind of place, drawn in tones and then printed as a screen of dots on a canvas, in the ink of the day. It is inked in once when a paper is first seen.
 - **Type** (`packages/press/src/type.ts`): a headline's size follows from its length alone, so that it is known before anything is laid out. The four faces are subsets made by `pnpm fonts`; the name's own face is inside the CSS (`name.css`), since the name must be there with the first frame.
+- **A sheet that breaks** (`components/edition/trouble.tsx`): every sheet is in a `Keeps` of its own, an error boundary that puts the page of the spilled ink in its place. What cannot even be read ends in the same page (`shown.broke`). `Keeps` also puts on show what takes the place of a sheet that was: the stage knows nothing of the exchange. What breaks outside every sheet is caught by `app/error.tsx`.
 - **Papers** (`packages/ui-tokens/papers.json`): two colours a day of the week, by day and by night, from which the rest are worked out (`src/papers.ts`). A test holds all of them to WCAG AA.
 
 ## The on-device store and sync

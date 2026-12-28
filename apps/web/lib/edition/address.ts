@@ -25,9 +25,12 @@ export type Place =
   | { view: "story"; id: string }
   | { view: "papers" }
   | { view: "back"; year?: number }
-  | { view: "settings"; page?: SettingsPage };
+  | { view: "settings"; page?: SettingsPage }
+  /** Nowhere. */
+  | { view: "lost"; at: string };
 
 export function addressOf(place: Place): string {
+  if (place.view === "lost") return place.at;
   const path =
     place.view === "write"
       ? ""
@@ -43,23 +46,28 @@ export function addressOf(place: Place): string {
   return base() + path || "/";
 }
 
-/** The place an address is of. One that is of nothing is of the blank page. */
+/** The place an address is of. */
 export function placeAt(pathname: string): Place {
-  const [view, rest] = pathname
+  const [view = "", rest, ...more] = pathname
     .replace(/^\/demo(?=\/|$)/, "")
+    .replace(/\/$/, "")
     .split("/")
     .slice(1);
-  if (view === "paper")
-    return /^\d{4}-\d\d-\d\d$/.test(rest ?? "") ? { view, day: rest } : { view };
-  if (view === "t" && /^[0-9a-f-]{36}$/.test(rest ?? ""))
-    return { view: "story", id: rest as string };
-  if (view === "papers") return { view };
-  if (view === "back") return /^\d{4}$/.test(rest ?? "") ? { view, year: Number(rest) } : { view };
-  if (view === "settings") {
-    const page = SETTINGS_PAGES.find((each) => each === rest);
-    return page ? { view, page } : { view };
+  const is = (shape: RegExp) => rest !== undefined && shape.test(rest) && more.length === 0;
+  if (rest === undefined) {
+    // (Handed words, `/new`, setting up and signing in are the blank page's, in the demo.)
+    if (["", "new", "setup", "signin"].includes(view)) return { view: "write" };
+    if (view === "paper" || view === "papers" || view === "back" || view === "settings")
+      return { view };
   }
-  return { view: "write" };
+  if (view === "paper" && is(/^\d{4}-\d\d-\d\d$/)) return { view, day: rest };
+  if (view === "t" && is(/^[0-9a-f-]{36}$/)) return { view: "story", id: rest as string };
+  if (view === "back" && is(/^\d{4}$/)) return { view, year: Number(rest) };
+  if (view === "settings" && more.length === 0) {
+    const page = SETTINGS_PAGES.find((each) => each === rest);
+    if (page) return { view, page };
+  }
+  return { view: "lost", at: pathname };
 }
 
 export const samePlace = (a: Place, b: Place): boolean => JSON.stringify(a) === JSON.stringify(b);

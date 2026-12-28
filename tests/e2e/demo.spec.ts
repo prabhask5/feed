@@ -191,9 +191,9 @@ test.describe("The journeys", () => {
   /** What each of them begins with. */
   const FIRST = [
     "Feed keeps everything",
-    "A new edition",
+    "You press its icon",
     "Yesterday’s paper",
-    "A tunnel",
+    "Hardly any signal",
     "A new phone",
     "The settings are behind",
     "Everything that goes between",
@@ -347,18 +347,18 @@ test.describe("The journeys", () => {
     await arrived(page);
     await key(page, "The next part").click();
     await arrived(page);
-    expect(await part(page)).toBe("Printing");
+    expect(await part(page)).toBe("A new edition");
     await key(page, "The next part").click();
     await arrived(page);
-    expect(await part(page)).toBe("Today’s paper");
+    expect(await part(page)).toBe("Printing");
     // Later than that it is this one again.
     await page.waitForTimeout(4000);
     await key(page, "The part before").click();
     await arrived(page);
-    expect(await part(page)).toBe("Today’s paper");
+    expect(await part(page)).toBe("Printing");
     await key(page, "The part before").click();
     await arrived(page);
-    expect(await part(page)).toBe("Printing");
+    expect(await part(page)).toBe("A new edition");
     await page.waitForTimeout(4000);
     await key(page, "The journey before").click();
     await expect(bar).toContainText(FIRST[1] as string, { timeout: 30_000 });

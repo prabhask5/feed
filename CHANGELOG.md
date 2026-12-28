@@ -2,6 +2,19 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.6.0, 28 December 2026
+
+### Added
+
+- **Feed opens**: an F is struck, and its ink opens onto the page. The page has the cursor meanwhile, and a key or a touch ends it. It is seen when Feed is started, not when it is loaded again.
+- While the whole app takes long to come to a page there is a cat to look at.
+- **An address that leads nowhere** says so, with a way to the front page. It was the server's own bare page before.
+- **A page that breaks** takes only itself with it, and can be tried again. The rest of Feed goes on.
+
+### Changed
+
+- An address of the API that is none is answered with `404` and an error in JSON.
+
 ## 2.5.0, 28 December 2026
 
 ### Added

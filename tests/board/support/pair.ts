@@ -7,7 +7,7 @@ import path from "node:path";
 import type pg from "pg";
 import sharp from "sharp";
 import { type Browser, expect, type Page, test as base } from "@playwright/test";
-import { empty, emptyJournal, inStep, OWNER, still } from "../../support/app.ts";
+import { empty, emptyJournal, inStep, openedAlready, OWNER, still } from "../../support/app.ts";
 import { signIn } from "../../support/journal.ts";
 import { fromRoot } from "../../support/paths.ts";
 import { hold, withClock } from "./clock.ts";
@@ -144,6 +144,7 @@ export class Pairs {
       await (await this.#browser.newContext(how)).newPage(),
     ];
     this.#open = [app, board];
+    await app.addInitScript(openedAlready);
     await app.addInitScript(() => {
       // What a worker says can be made to come late, by the page's own clock.
       const listen = Worker.prototype.addEventListener;

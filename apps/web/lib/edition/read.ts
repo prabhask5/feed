@@ -99,12 +99,58 @@ export async function readMonths(): Promise<Month[]> {
 /** The first words of each day's lead, for a month's papers. */
 export async function readLeads(store: Store, month: string): Promise<Map<string, string>> {
   const rows = await store.between(`${month}-01`, `${month}-31`);
-  const days = new Map<string, Entry[]>();
-  const names = new Map<string, string>();
+  const days = new Map<string, ThoughtRow[]>();
   for (const row of rows) {
     const day = days.get(row.local_date);
-    if (day) day.push(entryOf(row, names));
-    else days.set(row.local_date, [entryOf(row, names)]);
+    if (day) day.push(row);
+    else days.set(row.local_date, [row]);
   }
-  return new Map([...days].map(([day, all]) => [day, layOut(all).lead?.body.slice(0, 120) ?? ""]));
+  return new Map([...days].map(([day, all]) => [day, firstWords(all)]));
+}
+/** (Of a day that cannot be read there are none, and the others of its month have theirs.) */
+function firstWords(rows: ThoughtRow[]): string {
+  try {
+    const names = new Map<string, string>();
+    return layOut(rows.map((row) => entryOf(row, names))).lead?.body.slice(0, 120) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** How a paper that is on show differs from what it is now. `mine` were printed on this page. */
+export function changes(was: Paper, is: Paper, mine: Set<string>) {
+  const had = new Map(was.entries.map(({ id, body }) => [id, body]));
+  const has = new Set(is.entries.map(({ id }) => id));
+  return {
+    isEmpty: had.size === 0,
+    come: [...has].filter((id) => !had.has(id) && !mine.has(id)),
+    gone: [...had.keys()].filter((id) => !has.has(id) && !mine.has(id)).length,
+    /** Those that read otherwise now, and those that are new. */
+    other: is.entries.filter(({ id, body }) => had.get(id) !== body).map(({ id }) => id),
+  };
+}
+
+/**
+ * Reads something, and while a first sync is bringing the papers in, goes on reading until it is
+ * among them: what is not here yet is not shown as if it were not there at all.
+ */
+export async function brought<T>(
+  isAway: () => boolean,
+  read: () => Promise<T>,
+  there: (found: T) => boolean,
+): Promise<T> {
+  const store = await journal();
+  for (;;) {
+    const found = await read();
+    if (there(found) || isAway() || !(await store.status()).unpacking) return found;
+    await new Promise<void>((resolve) => {
+      const go = () => {
+        stop();
+        clearTimeout(late);
+        resolve();
+      };
+      const stop = store.onChange(go);
+      const late = setTimeout(go, 1000);
+    });
+  }
 }

@@ -8,5 +8,6 @@ export { guessPaper, isLead, PaperSheet } from "./paper";
 export { guessMonths, PapersSheet } from "./papers";
 export { SettingsPageSheet, SettingsSheet } from "./settings";
 export { StorySheet } from "./story";
+export { Broke, Keeps, Lost } from "./trouble";
 export { MESSAGES, queued } from "@/lib/edition/messages";
 export { correct, solveAll, takesHands } from "@feed/press";
