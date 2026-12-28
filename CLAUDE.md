@@ -61,7 +61,7 @@ How a change goes:
 
 1. Read the spec section for the behaviour you touch. Decide what the behaviour should be before writing code.
 2. Write the test first, in `tests/`. Then make it pass.
-3. Every screen, movement and message is in one of the demo's journeys (`components/demo/journeys.ts`): the owner looks at the design there, and only there. A new one gets its moment where somebody would come by it, reached by pressing what is on the page and never by a jump. Then watch that journey from its beginning, on a phone's size and on a computer's.
+3. Every screen, movement and message is in one of the demo's journeys (`components/demo/journeys.ts`): the owner looks at the design there, and only there. A new one gets its moment where somebody would come by it, reached by pressing what is on the page and never by a jump. It belongs to one of the journey's parts, and a journey that has changed is measured again (`pnpm demo:lengths`). Then watch that journey from its beginning, on a phone's size and on a computer's.
 4. Update `README.md` for what the owner can see, the spec for behaviour, and this file for what the next developer must know.
 
 Rules:

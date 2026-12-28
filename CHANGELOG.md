@@ -14,6 +14,11 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - On a Home Screen the demo is an app of its own.
 - A gate in front of Feed, such as Cloudflare Access, need only leave out `/demo` and `/api`. New editions reach an app on a Home Screen even when the gate has shut.
 
+### Changed
+
+- **The bar of the demo's journeys** is a player's. Its line is cut into the parts of the journey, each as long as it really takes, and fills with the time. Touch a part, or draw a finger along the line, to go there; back goes to the beginning of a part first, and then to the one before. It folds up into a small ring, and lies over the page, which no longer makes room for it. At the end of a journey the next one begins.
+- A first sync puts a lifetime of thoughts on the device faster.
+
 ### Fixed
 
 - **On an iPhone, leaving the demo ended on an empty page** until the app was closed. The page that had been left kept its hold on the thoughts of the device, and the next one waited for it.

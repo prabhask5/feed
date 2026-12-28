@@ -59,9 +59,6 @@ test("a visitor has the whole app, and asks for nothing but what is under /demo"
   const asked = outside(page);
   await openDemo(page);
   await still(page);
-  // What scrolls goes out of sight under the slip on a phone. A wide page has it beside the sheets.
-  const shade = await write(page).evaluate((at) => getComputedStyle(at, "::before").height);
-  expect(shade).toBe(isWide(page) ? "0px" : "62px");
   await print(page, "Tried the demo.");
   await toSettings(page, "Devices");
   expect(address(page)).toBe("/demo/settings/devices");
@@ -185,16 +182,40 @@ test.describe("The journeys", () => {
     "By night",
     "A first night",
   ];
+  /** What each of them begins with. */
+  const FIRST = [
+    "Feed keeps everything",
+    "A new edition",
+    "Yesterday’s paper",
+    "A tunnel",
+    "A new phone",
+    "The settings are behind",
+    "Everything that goes between",
+    "It is late",
+    "The server lost the secret",
+  ];
   const playing = (page: Page) => page.getByRole("region", { name: "The journey" });
   const list = async (page: Page) => {
     await demoSlip(page).getByRole("button", { name: "Journeys" }).click();
     return page.getByRole("region", { name: "Journeys" });
   };
+  const at = (page: Page, quick: number) =>
+    page.evaluate((by) => sessionStorage.setItem("fd-demo-quick", String(by)), quick);
   const start = async (page: Page, name: string, quick: number) => {
-    await page.evaluate((by) => sessionStorage.setItem("fd-demo-quick", String(by)), quick);
+    await at(page, quick);
     const there = await list(page);
     await there.getByRole("button", { name }).click();
   };
+  const key = (page: Page, name: string) =>
+    playing(page).getByRole("button", { name, exact: true });
+  /** The sheet with a name has gone, and what is under it can be seen. */
+  const arrived = (page: Page) =>
+    expect(page.locator('html:not([data-card]), html[data-card="goes"]')).toBeAttached({
+      timeout: 60_000,
+    });
+  const part = (page: Page) =>
+    playing(page).getByRole("slider").getAttribute("aria-valuetext", { timeout: 30_000 });
+  // (Between two pages there is nobody to ask.)
   const kept = (page: Page, key: string) =>
     page.evaluate((of) => sessionStorage.getItem(of), key).catch(() => undefined);
 
@@ -217,53 +238,240 @@ test.describe("The journeys", () => {
       await start(page, name, 0.15);
       await expect(playing(page)).toBeVisible({ timeout: 30_000 });
       // It goes from page to page by itself. What it could not do is written down.
-      await expect.poll(() => kept(page, "fd-demo-missed"), { timeout: 220_000 }).toBeTruthy();
-      expect(await kept(page, "fd-demo-missed")).toBe("[]");
+      const over = `fd-demo-over-${i}`;
+      await expect.poll(() => kept(page, over), { timeout: 220_000 }).toBeTruthy();
+      expect(JSON.parse((await kept(page, over)) as string)).toMatchObject({ missed: [] });
       expect(wrong).toEqual([]);
-      // It ends where one can look around, with the list to choose from.
-      await expect(page.getByRole("region", { name: "Journeys" })).toBeVisible();
+      // The next one begins. After the last there is the list again, on a page to look around on.
+      if (i + 1 < NAMES.length)
+        await expect(playing(page)).toContainText(FIRST[i + 1] as string, { timeout: 30_000 });
+      else await expect(page.getByRole("region", { name: "Journeys" })).toBeVisible();
     });
   }
 
-  test("a touch has it stand still, and it can be begun again, passed over and stopped", async ({
-    page,
-  }) => {
+  for (const [i, name] of NAMES.entries()) {
+    test(`${i + 1}, ${name}, is taken to each of its parts at once`, async ({ page }) => {
+      test.setTimeout(240_000);
+      await openDemo(page);
+      await start(page, name, 1);
+      const line = playing(page).getByRole("slider");
+      await expect(line).toBeVisible({ timeout: 30_000 });
+      const many = Number(await line.getAttribute("aria-valuemax"));
+      const slow: number[] = [];
+      // From the last to the first: each of them is a way through everything before it.
+      for (let to = many; to > 1; to--) {
+        await page.evaluate(() => sessionStorage.removeItem("fd-demo-jumps"));
+        const { width } = (await line.boundingBox()) as { width: number };
+        // (Where the part is on the line, which is cut by how long each takes.)
+        const place = await page.evaluate((nth) => {
+          const all = [...document.querySelectorAll(".demo-bar .line path:not(.done)")];
+          const box = (all[nth - 1] as Element).getBoundingClientRect();
+          const along = document.querySelector(".demo-bar .along") as Element;
+          return box.left + box.width / 2 - along.getBoundingClientRect().left;
+        }, to);
+        expect(place).toBeLessThan(width);
+        await line.click({ position: { x: place, y: 9 } });
+        await expect.poll(() => kept(page, "fd-demo-jumps"), { timeout: 60_000 }).toBeTruthy();
+        const [{ ms }] = JSON.parse((await kept(page, "fd-demo-jumps")) as string);
+        slow.push(ms);
+        expect(await line.getAttribute("aria-valuenow")).toBe(String(to));
+        await arrived(page);
+        const { missed } = JSON.parse((await kept(page, "fd-demo-journey")) as string);
+        expect(missed).toEqual([]);
+      }
+      test.info().annotations.push({ type: "jumps", description: slow.join(", ") });
+    });
+  }
+
+  test("a touch has it stand still, and the space bar is one", async ({ page }) => {
     test.slow();
     await openDemo(page);
-    const all = await list(page);
-    await all.getByRole("button", { name: "Play all" }).click();
+    await (await list(page)).getByRole("button", { name: "An ordinary day" }).click();
     const bar = playing(page);
-    await expect(bar).toContainText("Feed keeps everything", { timeout: 30_000 });
-    // It passes over to the next, under a sheet with its name on it.
-    await bar.getByRole("button", { name: "The next journey" }).click();
     await expect(bar).toContainText("A new edition", { timeout: 30_000 });
-    // A touch on the page has all of it stand still, and presses nothing.
-    const key = page.getByRole("button", { name: "Open it" });
-    await expect(key).toBeVisible();
-    await page.getByRole("button", { name: "Stand still" }).click({ position: { x: 200, y: 400 } });
-    await expect(page.getByText("Touch to go on")).toBeVisible();
+    const open = page.getByRole("button", { name: "Open it" });
+    await expect(open).toBeVisible();
+    await arrived(page);
+    // It presses nothing.
+    await page.locator(".demo-pane").click({ position: { x: 200, y: 400 } });
+    await expect(page.getByText("Touch to go on")).toHaveCSS("opacity", "1");
     // (Whatever stands still, the minute may turn.)
     const words = async () =>
       (await page.locator("[data-view='write']").innerText()).replace(/\d+:\d\d [ap]m/, "");
-    const face = await words();
+    const far = () => bar.locator(".done").first().getAttribute("d");
+    await page.waitForTimeout(600);
+    const [face, was] = [await words(), await far()];
     await page.waitForTimeout(5000);
-    await expect(key).toBeVisible();
+    await expect(open).toBeVisible();
     expect(await words()).toBe(face);
-    await page.getByText("Touch to go on").click();
+    expect(await far()).toBe(was);
+    await page.keyboard.press(" ");
+    await expect(page.getByText("Touch to go on")).toHaveCSS("opacity", "0");
     await expect(bar).toContainText("Something crosses your mind", { timeout: 30_000 });
-    // A phone's own keyboard stays away from what is written by itself.
+    // A phone's own keyboard stays away from what is written by itself, and so does the owner's.
     await expect(field(page)).toHaveAttribute("inputmode", "none");
-    // From its beginning.
-    await bar.getByRole("button", { name: "From its beginning" }).click();
+    await page.keyboard.type("zzz");
+    await expect(field(page)).toHaveValue(/^It s/, { timeout: 30_000 });
+    expect(await field(page).inputValue()).not.toContain("z");
+  });
+
+  test("the keys go back and on as in a music player", async ({ page }) => {
+    test.slow();
+    await openDemo(page);
+    await (await list(page)).getByRole("button", { name: "Play all" }).click();
+    const bar = playing(page);
+    await expect(bar).toContainText(FIRST[0] as string, { timeout: 30_000 });
+    // There is nothing before the beginning.
+    await expect(key(page, "The part before")).toBeDisabled();
+    await expect(key(page, "The journey before")).toBeDisabled();
+    await arrived(page);
+    await expect(key(page, "The journey before")).toBeEnabled({ timeout: 10_000 });
+    await key(page, "The next journey").click();
+    await expect(bar).toContainText(FIRST[1] as string, { timeout: 30_000 });
+    // Right after its beginning, back is the one before.
+    await key(page, "The journey before").click();
+    await expect(bar).toContainText(FIRST[0] as string, { timeout: 30_000 });
+    await key(page, "The next journey").click();
+    await expect(bar).toContainText(FIRST[1] as string, { timeout: 30_000 });
+    await key(page, "The next part").click();
+    await arrived(page);
+    expect(await part(page)).toBe("Printing");
+    await key(page, "The next part").click();
+    await arrived(page);
+    expect(await part(page)).toBe("Today’s paper");
+    // Later than that it is this one again.
+    await page.waitForTimeout(4000);
+    await key(page, "The part before").click();
+    await arrived(page);
+    expect(await part(page)).toBe("Today’s paper");
+    await key(page, "The part before").click();
+    await arrived(page);
+    expect(await part(page)).toBe("Printing");
+    await page.waitForTimeout(4000);
+    await key(page, "The journey before").click();
+    await expect(bar).toContainText(FIRST[1] as string, { timeout: 30_000 });
+    // The last has none after it, and its last part none either.
+    await key(page, "Stop the journey").click();
+    await page.evaluate(() =>
+      sessionStorage.setItem("fd-demo-left", JSON.stringify({ journey: 8, part: 3 })),
+    );
+    await (await list(page)).getByRole("button", { name: "Go on with 9, A first night" }).click();
+    await arrived(page);
+    await expect(key(page, "The next part")).toBeDisabled();
+    await expect(key(page, "The next journey")).toBeDisabled();
+  });
+
+  test("the bar lies over the page, folds into a ring, and stays as it is", async ({ page }) => {
+    test.slow();
+    await openDemo(page);
+    // Nothing of the page is where it would not be without the demo.
+    const places = () =>
+      page.locator('[data-view="write"]').evaluate((at) =>
+        [at, ...at.querySelectorAll("h1, button, textarea")].map((each) => {
+          const { x, y, width, height } = each.getBoundingClientRect();
+          return [x, y, width, height].map(Math.round).join(" ");
+        }),
+      );
+    const free = await places();
+    await start(page, "An ordinary day", 1);
+    const bar = playing(page);
     await expect(bar).toContainText("A new edition", { timeout: 30_000 });
-    // Stopped, one is where it was, with everything one's own to press; and it goes on from there.
-    await bar.getByRole("button", { name: "Stop here" }).click();
+    await arrived(page);
+    await page.locator(".demo-pane").click({ position: { x: 200, y: 400 } });
+    expect((await places()).at(0)).toBe(free.at(0));
+    expect((await places()).at(1)).toBe(free.at(1));
+    const box = () => bar.locator("rect").evaluate((at) => at.getBoundingClientRect().toJSON());
+    const open = await box();
+    expect([open.width, open.height]).toEqual([
+      isWide(page) ? 420 : Math.min(386, (page.viewportSize()?.width ?? 0) - 16),
+      108,
+    ]);
+    await key(page, "Collapse").click();
+    await expect.poll(async () => (await box()).width).toBe(48);
+    const ring = await box();
+    expect(ring.right).toBe((page.viewportSize()?.width ?? 0) - 12);
+    // Standing still there is a small sign in it.
+    await expect(bar.locator(".stands")).toHaveCSS("opacity", "1");
+    // It is a ring on the next page as well, from its first paint.
+    await page.keyboard.press(" ");
+    await expect(bar.locator(".stands")).toHaveCSS("opacity", "0");
+    await expect(bar).toContainText("Something crosses your mind", { timeout: 30_000 });
+    expect((await box()).width).toBe(48);
+    await key(page, "Open the bar").click();
+    await expect.poll(async () => (await box()).width).toBe(open.width);
+    // Drawn along the line, a finger is told the name of the part, and let go it goes there.
+    const line = bar.getByRole("slider");
+    const { x, y, width } = (await line.boundingBox()) as { x: number; y: number; width: number };
+    await page.mouse.move(x + 20, y + 9);
+    await page.mouse.down();
+    await page.mouse.move(x + width - 12, y + 9, { steps: 6 });
+    const last = isWide(page) ? "Thrown away" : "A blank page";
+    await expect(bar.locator("p")).toHaveText(last);
+    await page.mouse.up();
+    await arrived(page);
+    expect(await part(page)).toBe(last);
+  });
+
+  test("with less motion the bar changes at once, and the journey plays all the same", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openDemo(page);
+    await start(page, "An ordinary day", 0.3);
+    const bar = playing(page);
+    await expect(bar).toContainText("A new edition", { timeout: 30_000 });
+    await arrived(page);
+    await key(page, "Collapse").click();
+    // (Two frames, and not half a second.)
+    const width = await bar
+      .locator("rect")
+      .evaluate(
+        (at) =>
+          new Promise<number>((done) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => done(at.getBoundingClientRect().width)),
+            ),
+          ),
+      );
+    expect(width).toBe(48);
+    await expect(bar).toContainText("Something crosses your mind", { timeout: 30_000 });
+    await expect(bar).toContainText("Today’s paper", { timeout: 60_000 });
+  });
+
+  test("stopped, one is where it was, with everything one’s own to press", async ({ page }) => {
+    test.slow();
+    await openDemo(page);
+    await start(page, "An ordinary day", 1);
+    await expect(playing(page)).toContainText("A new edition", { timeout: 30_000 });
+    await key(page, "The next part").click();
+    await arrived(page);
+    await key(page, "Stop the journey").click();
     await expect(demoSlip(page)).toBeVisible();
     await expect(field(page)).not.toHaveAttribute("inputmode");
     await field(page).fill("Mine again.");
-    await expect(
-      (await list(page)).getByRole("button", { name: "Go on with 2, An ordinary day" }),
-    ).toBeVisible();
+    // It goes on in the part where it was stopped.
+    await (await list(page)).getByRole("button", { name: "Go on with 2, An ordinary day" }).click();
+    await expect(playing(page)).toBeVisible();
+    await arrived(page);
+    expect(await part(page)).toBe("Printing");
+  });
+
+  test("each part of the line is as long as it takes", async ({ page }) => {
+    test.setTimeout(240_000);
+    await openDemo(page);
+    await start(page, "A first night", 1);
+    await expect.poll(() => kept(page, "fd-demo-over-8"), { timeout: 220_000 }).toBeTruthy();
+    const { took } = JSON.parse((await kept(page, "fd-demo-over-8")) as string) as {
+      took: number[];
+    };
+    const size = isWide(page) ? "computer" : "phone";
+    const known = JSON.parse(
+      readFileSync(fromRoot("apps/web/components/demo/lengths.json"), "utf8"),
+    )[size]["A first night"] as number[];
+    const all = (each: number[]) => each.reduce((sum, ms) => sum + ms, 0);
+    // (A slower machine takes longer for all of it, and the parts are of the same share.)
+    const shares = (each: number[]) => each.map((ms) => ms / all(each));
+    shares(took).forEach((share, i) => expect(share).toBeCloseTo(shares(known)[i] as number, 1));
   });
 
   test("a journey by night is by night, whatever the page before it still had to do", async ({
@@ -296,7 +504,7 @@ test.describe("The journeys", () => {
     await start(page, NAMES[1] as string, 1);
     const line = playing(page).locator("p");
     await expect(line).toBeVisible({ timeout: 30_000 });
-    await page.getByRole("button", { name: "Hold it" }).click();
+    await key(page, "Stand still").click();
     const long = await line.evaluate((at, all) => {
       const span = at.firstElementChild as HTMLElement;
       const height = Number.parseFloat(getComputedStyle(at).lineHeight);
