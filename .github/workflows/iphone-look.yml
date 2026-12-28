@@ -9,11 +9,12 @@ jobs:
     timeout-minutes: 85
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         include:
           - { kind: sim, os: macos-15, what: all }
-          - { kind: sim, os: macos-26, what: less }
+          - { kind: sim, os: macos-26, what: all }
+          - { kind: sim, os: macos-latest, what: all }
           - { kind: sim, os: xcode-27, what: all }
     steps:
       - uses: actions/checkout@v4
