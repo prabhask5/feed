@@ -1,0 +1,40 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Look.xcodeproj -scheme Look -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /tmp/dd
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-28 21:28:00.254507+0000 UITests-Runner[5812:23682] [Default] Running tests...
+objc[5812]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x104b20310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x107a18398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-28 21:28:08.899.
+Test Suite 'UITests.xctest' started at 2026-12-28 21:28:08.900.
+Test Suite 'Look' started at 2026-12-28 21:28:08.901.
+Test Case '-[UITests.Look testLook]' started.
+    t =     0.00s Start Test at 2026-12-28 21:28:08.904
+    t =     4.43s Set Up
+    t =     4.43s Open com.apple.mobilesafari
+    t =     4.44s     Launch com.apple.mobilesafari
+/Users/runner/work/feed/feed/look/UITests/Look.swift:48: error: -[UITests.Look testLook] : Failed to launch com.apple.mobilesafari: Timed out attempting to launch app.
+    t =    72.02s Tear Down
+Test Case '-[UITests.Look testLook]' failed (72.686 seconds).
+Test Suite 'Look' failed at 2026-12-28 21:29:21.597.
+	 Executed 1 test, with 1 failure (0 unexpected) in 72.686 (72.696) seconds
+Test Suite 'UITests.xctest' failed at 2026-12-28 21:29:21.598.
+	 Executed 1 test, with 1 failure (0 unexpected) in 72.686 (72.698) seconds
+Test Suite 'All tests' failed at 2026-12-28 21:29:21.599.
+	 Executed 1 test, with 1 failure (0 unexpected) in 72.686 (72.700) seconds
+2026-12-28 21:29:36.911710+0000 UITests-Runner[5812:32361] [Default] Xcode took 14.12 seconds to acknowledge that testing finished.
+2026-12-28 21:31:24.204 xcodebuild[4261:18206] [MT] IDETestOperationsObserverDebug: 330.144 elapsed -- Testing started completed.
+2026-12-28 21:31:24.249 xcodebuild[4261:18206] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 21:31:24.249 xcodebuild[4261:18206] [MT] IDETestOperationsObserverDebug: 330.145 sec, +330.145 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Look-2026.12.28_21-25-48-+0000.xcresult
+
+Failing tests:
+	Look.testLook()
+
+** TEST EXECUTE FAILED **
+
+Testing started
