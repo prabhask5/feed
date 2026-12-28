@@ -264,14 +264,15 @@ test("thrown away it is gone from the page, and can be had back for a while", as
   await story(page).getByRole("button", { name: "Throw away" }).click();
   await expect(paper(page)).toBeVisible();
   await expect(slip(page)).toContainText("Thrown away.");
-  // It lies over no key: beside them on a computer, above them on a phone.
+  // It lies over no key: beside them where there is room for it, and above them where there is not.
   await still(page);
   const [lies, keys] = await Promise.all(
     [slip(page).locator(".slip"), paper(page).locator(".bar .key:visible").first()].map((each) =>
       each.boundingBox(),
     ),
   );
-  if (isWide(page)) expect(lies!.x + lies!.width).toBeLessThan(keys!.x);
+  const isBeside = page.viewportSize()!.width >= 1360;
+  if (isBeside) expect(lies!.x + lies!.width).toBeLessThan(keys!.x);
   else expect(lies!.y + lies!.height).toBeLessThan(keys!.y);
   await expect(item(page, "Thought 1.")).toHaveCount(0);
   await expect(paper(page).locator(".dateline")).toContainText("Two thoughts");
