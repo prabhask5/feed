@@ -71,7 +71,7 @@ final class Look: XCTestCase {
     var icon = board.icons.matching(named).firstMatch
     for _ in 0..<5 where !(icon.exists && icon.isHittable) { board.swipeLeft(); sleep(1); icon = board.icons.matching(named).firstMatch }
     guard icon.exists else { say("no icon"); tree(board, "home"); return }
-    icon.tap(); sleep(12); shot("bigh"); tree(web, "app")
+    icon.tap(); sleep(45); shot("bigh"); tree(web, "app")
     if what == "less" { journey(8, 200); shot("bigh"); journeyEnd(); return }
     at(120, 300).tap(); sleep(3); shot("bigh"); say("home: keyboard up: \(web.keyboards.count) print it \(web.buttons["Print it"].frame) keyboard \(web.keyboards.firstMatch.frame)")
     web.typeText("A thought from the simulator."); sleep(1); shot("bigh")
