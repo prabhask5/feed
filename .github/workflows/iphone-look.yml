@@ -6,30 +6,20 @@ jobs:
   look:
     name: ${{ matrix.kind }} ${{ matrix.os }} ${{ matrix.size }} ${{ matrix.what }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 14
+    timeout-minutes: 85
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
         include:
-          - { kind: sim, os: macos-26, what: safari }
-          - { kind: sim, os: macos-26, what: hand }
-          - { kind: webkit, os: macos-26, size: phone, what: "2" }
-          - { kind: webkit, os: macos-26, size: phone, what: "3" }
+          - { kind: sim, os: macos-26, what: all }
+          - { kind: webkit, os: macos-26, size: phone, what: "0" }
           - { kind: sim, os: macos-26, what: less }
-          - { kind: webkit, os: macos-26, size: phone, what: "4" }
-          - { kind: webkit, os: macos-26, size: phone, what: "5" }
-          - { kind: webkit, os: macos-26, size: phone, what: "6" }
-          - { kind: webkit, os: macos-26, size: phone, what: "7" }
-          - { kind: webkit, os: macos-26, size: phone, what: "8" }
-          - { kind: webkit, os: macos-26, size: phone, what: "9" }
-          - { kind: sim, os: xcode-27, what: hand }
-          - { kind: sim, os: macos-26, what: j2 }
-          - { kind: sim, os: macos-26, what: j5 }
+          - { kind: sim, os: xcode-27, what: all }
     steps:
       - uses: actions/checkout@v4
       - if: matrix.kind == 'sim'
-        timeout-minutes: 12
+        timeout-minutes: 75
         run: |
           set -x
           for x in $(ls -d /Applications/Xcode_27*.app 2>/dev/null | tail -1); do sudo xcode-select -s $x; done
@@ -48,7 +38,7 @@ jobs:
           xcrun simctl bootstatus $D -b
           for d in com.apple.keyboard.preferences com.apple.Preferences; do xcrun simctl spawn $D defaults write $d DidShowContinuousPathIntroduction -bool true; done
           if [ ${{ matrix.what }} = less ]; then xcrun simctl spawn $D defaults write com.apple.Accessibility ReduceMotionEnabled -bool true; xcrun simctl ui $D appearance dark; fi
-          (while :; do xcrun simctl io $D screenshot /tmp/look/$(date +%s)-all.png >/dev/null 2>&1; sleep 1.2; done) & L=$!
+          (while :; do xcrun simctl io $D screenshot /tmp/look/$(date +%s)-all.png >/dev/null 2>&1; sleep 2.5; done) & L=$!
           (cd look && TEST_RUNNER_URL=$URL TEST_RUNNER_WHAT=${{ matrix.what }} TEST_RUNNER_OUT=/tmp/look xcodebuild test-without-building -project Look.xcodeproj -scheme Look -destination "id=$D" -derivedDataPath /tmp/dd > /tmp/look/build.txt 2>&1) || true
           kill $L; grep -h "said:\|error:" /tmp/look/build.txt | head -30 | tee /tmp/look/said.txt
       - if: always() && matrix.kind == 'sim'
@@ -57,7 +47,7 @@ jobs:
           B=look-sim-${{ matrix.os }}-${{ matrix.what }}; git checkout -q --orphan $B; git rm -rfq --cached . ; mkdir -p out; cp /tmp/look/*.{txt,jpg} out/ || true; git add -f out
           git -c user.name=look -c user.email=look@example.com commit -qm look; git push -fq origin $B
       - if: matrix.kind == 'webkit'
-        timeout-minutes: 12
+        timeout-minutes: 75
         run: |
           python3 -m venv /tmp/v && . /tmp/v/bin/activate && pip install -q playwright pillow && playwright install webkit
           mkdir -p /tmp/look; python look/watch.py $URL /tmp/look ${{ matrix.size }} ${{ matrix.what }} 2>&1 | tee /tmp/look/said.txt
