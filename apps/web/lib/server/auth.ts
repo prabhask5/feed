@@ -1,13 +1,23 @@
 import { randomBytes } from "node:crypto";
 import type { Access } from "@feed/local/supabase";
-import type { ApiToken, Device, PasscodeRequest } from "@feed/shared/api";
+import type {
+  AddPasskeyRequest,
+  ApiToken,
+  ClientSession,
+  Device,
+  PasscodeRequest,
+  Passkey,
+  PasskeyRequest,
+  Session,
+} from "@feed/shared/api";
 import { type AuthError, isAuthSessionMissingError } from "@supabase/supabase-js";
 import type { NextRequest, NextResponse } from "next/server";
 import { getConfig, type ReadyConfig, requireConfig, updateStoredConfig } from "./config";
 import { AUTH_COOKIE, DEVICE_COOKIE } from "./cookies";
-import { ApiError, clientIp, isSecure, limit } from "./http";
+import { ApiError, clientIp, isSecure, json, limit } from "./http";
 import { clearLockout, readLockout, recordFailure, remainingLockMs } from "./lockout";
-import { hashPasscode, isValidPasscode, sha256, shapeOf, verifyPasscode } from "./passcode";
+import { hashPasscode, LONGEST, sha256, shapeOf, verifyPasscode } from "./passcode";
+import { addPasskey, checkPasskey, removePasskey } from "./passkeys";
 import { forget, forgetAll, keep, KEPT_FOR_S, tokenOf } from "./sessions";
 import { OWNER_EMAIL, passcodeProblem, runSql } from "./setup";
 import { adminClient, type Db, decodeJwt, statelessClient, tokenClient } from "./supabase";
@@ -17,6 +27,10 @@ type AuthEvent =
   | "passcode_failure"
   | "passcode_locked"
   | "passcode_changed"
+  | "passkey_success"
+  | "passkey_failure"
+  | "passkey_added"
+  | "passkey_removed"
   | "signed_out"
   | "signed_out_everywhere"
   | "device_revoked"
@@ -68,7 +82,7 @@ async function checkPasscode(
   const turn = passcodeQueue.then(async () => {
     const locked = remainingLockMs(readLockout(), Date.now());
     if (locked > 0) return { kind: "locked" as const, ms: locked };
-    if (isValidPasscode(passcode) && (await verifyPasscode(config.passcodeHash, passcode))) {
+    if (passcode.length <= LONGEST && (await verifyPasscode(config.passcodeHash, passcode))) {
       clearLockout();
       return { kind: "ok" as const };
     }
@@ -313,23 +327,62 @@ async function recordDevice(
   return data.id as string;
 }
 
-/** Signs the hidden owner in after a correct passcode. */
-export async function signIn(
+/** What whoever has just signed in is answered. */
+export function welcome(
   req: NextRequest,
-  body: PasscodeRequest,
-): Promise<{ session: Held; key: string; deviceId: string | null }> {
-  const config = await checkPasscode(req, body.passcode, body.device.kind);
+  kind: PasscodeRequest["device"]["kind"],
+  { session, key, deviceId }: SignedIn,
+): NextResponse {
+  const config = requireConfig();
+  const answer: Session = {
+    access_token: session.accessToken,
+    expires_at: session.expiresAt,
+    user_id: config.ownerUserId,
+    device_id: deviceId,
+    supabase_url: config.supabaseUrl,
+    anon_key: config.supabaseAnonKey,
+  };
+  // A client that is not a browser keeps its own tokens, and is sent no cookie (spec 22).
+  if (kind === "client")
+    return json({ ...answer, refresh_token: session.refreshToken } satisfies ClientSession);
+  return setSessionCookies(req, json(answer), key, deviceId);
+}
+
+interface SignedIn {
+  session: Held;
+  key: string;
+  deviceId: string | null;
+}
+/** Signs the hidden owner in after a correct passcode. */
+export async function signIn(req: NextRequest, body: PasscodeRequest): Promise<SignedIn> {
+  await checkPasscode(req, body.passcode, body.device.kind);
+  return enter(req, body.device, "passcode_success");
+}
+/** The same after a passkey. */
+export async function signInWithPasskey(req: NextRequest, body: PasskeyRequest): Promise<SignedIn> {
+  await checkPasskey(req, body.response).catch(async (error: unknown) => {
+    await logEvent("passkey_failure", req, body.device.kind);
+    throw error;
+  });
+  return enter(req, body.device, "passkey_success");
+}
+async function enter(
+  req: NextRequest,
+  device: PasscodeRequest["device"],
+  how: AuthEvent,
+): Promise<SignedIn> {
+  const config = requireConfig();
   const session = await ownerSignIn(config);
   // A browser's session is held here, by its key; a client holds its own.
   const key = randomBytes(32).toString("base64url");
-  if (body.device.kind !== "client") hold(key, session);
+  if (device.kind !== "client") hold(key, session);
   const deviceId = await recordDevice(
     config,
-    body.device,
+    device,
     session,
     req.cookies.get(DEVICE_COOKIE)?.value ?? null,
   );
-  await logEvent("passcode_success", req, body.device.kind);
+  await logEvent(how, req, device.kind);
   return { session, key, deviceId };
 }
 
@@ -434,6 +487,24 @@ export async function revokeDevice(req: NextRequest, deviceId: string): Promise<
   await admin.from("fd_push_subscriptions").delete().eq("device_id", deviceId);
   await logEvent("device_revoked", req);
   return true;
+}
+
+// ── passkeys ───────────────────────────────────────────────────────────────
+export async function addPasskeyOf(req: NextRequest, body: AddPasskeyRequest): Promise<Passkey> {
+  const made = await addPasskey(req, body.response, body.name);
+  await logEvent("passkey_added", req);
+  return made;
+}
+export async function removePasskeyOf(req: NextRequest, id: string): Promise<boolean> {
+  const done = removePasskey(id);
+  if (done) await logEvent("passkey_removed", req);
+  return done;
+}
+/** What only the owner in person may do: no token gives another way in, or takes one away. */
+export async function authenticateOwner(req: NextRequest): Promise<Caller> {
+  const caller = await authenticate(req);
+  if (caller.via === "session") return caller;
+  throw new ApiError("forbidden", "A token cannot do this. Sign in on Feed's own page.");
 }
 
 // ── API tokens ─────────────────────────────────────────────────────────────

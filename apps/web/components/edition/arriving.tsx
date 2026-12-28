@@ -10,7 +10,7 @@ import { kept } from "@/lib/client/demo";
 import { whileLaid } from "@/lib/edition/laid";
 import { settle } from "@/lib/edition/settle";
 
-type What = "devices" | "tokens";
+type What = "devices" | "tokens" | "passkeys";
 /** What was read since the page was opened. */
 const known = new Map<What, unknown[]>();
 /** How many there were the last time, for the shape of the list: kept on the device. */

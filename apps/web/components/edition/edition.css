@@ -1517,13 +1517,117 @@ mark::before {
 
 /* ── The lock ────────────────────────────────────────────────────────────── */
 .lock-sheet {
-  align-items: center;
-  padding: calc(var(--head-room) + 20px) 24px calc(var(--foot-room) + 4px);
+  align-items: stretch;
 }
-.press .lock-day {
-  min-height: 22px;
-  margin-top: 14px;
-  font-weight: 600;
+/* The picture: a stand that is not open yet. It gives way where a page is short, down to its cat. */
+.stand {
+  flex: 1 1 286px;
+  min-height: 142px;
+  max-height: 286px;
+  margin-top: calc(var(--inset-top) + var(--slip-room));
+  overflow: hidden;
+}
+.stand svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.stand :is(pattern circle, .slat, .twine) {
+  fill: var(--spot);
+}
+.stand :is(.slat, .twine) {
+  stroke: var(--spot);
+  stroke-width: 2px;
+}
+.stand .twine {
+  fill: none;
+  stroke-width: 4px;
+}
+.stand .sheet-fill {
+  fill: var(--paper);
+}
+.stand .ink-fill {
+  fill: var(--ink);
+}
+.stand .ink {
+  fill: none;
+  stroke: var(--ink);
+}
+.stand :is(.hangs, .edged, .bundle, .scallop) {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+.stand .scallop[data-dark] {
+  fill: var(--ink);
+}
+.stand .edged {
+  fill: var(--ink);
+  stroke: var(--paper);
+}
+.stand .edge {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2px;
+}
+.stand .shutter {
+  transform: translateY(calc(var(--typed) * var(--far)));
+  transition: transform calc(500ms * var(--pace)) cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.stand[data-open] .shutter {
+  transform: translateY(-100%);
+  transition: transform calc(900ms * var(--pace)) cubic-bezier(0.5, 0, 0.3, 1);
+}
+.stand .breathes {
+  animation: breathes 3400ms ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes breathes {
+  50% {
+    transform: scale(1.02, 1.05);
+  }
+}
+.stand .tail {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-width: 8px;
+  animation: tail 4200ms ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 10% 0;
+}
+@keyframes tail {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: rotate(-13deg);
+  }
+  82% {
+    transform: rotate(7deg);
+  }
+}
+.pin {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 24px calc(var(--foot-room) + 8px);
+}
+.pin .slots {
+  margin: 0;
+}
+.press .pin .lock-said {
+  flex: none;
+  margin: 8px 0 22px;
+}
+.press .use-passkey {
+  flex: none;
+  width: 280px;
+  margin-top: 16px;
 }
 .slots {
   --slot: 42px;
@@ -1562,18 +1666,12 @@ mark::before {
   color: var(--ink);
   font: 500 17px/1 var(--ui);
 }
-.lock-sheet form {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-.press .lock-sheet form .key {
-  width: 280px;
-}
 .press .lock-said {
   min-height: 22px;
   color: var(--soft);
   font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   text-align: center;
 }
 .keys {
@@ -1635,7 +1733,35 @@ mark::before {
 .choosing .keys {
   margin-top: 28px;
 }
-/* What shows of a locked app until it asks, and of one that is out of sight: its name. */
+/* A passkey is offered, in the middle of a page. */
+.offer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+.offer-about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+.press .offer .offer-about .icon {
+  width: 96px;
+  height: 96px;
+  color: var(--spot);
+  stroke-width: 1.3;
+}
+.press .offer .title {
+  margin: 0 0 6px;
+}
+.renewing-sheet {
+  padding: calc(var(--head-room) + 20px) 24px var(--foot-room);
+}
+/* What shows of an app that is out of sight: its name. A locked one shows only its paper until it asks. */
 .cover {
   position: absolute;
   inset: 0;
@@ -1651,6 +1777,9 @@ mark::before {
 [data-lock="locked"] .cover,
 [data-cover] .cover {
   display: flex;
+}
+[data-lock="locked"]:not([data-cover]) .cover .name {
+  visibility: hidden;
 }
 /* A page that opens out of another, or on another sheet, is not seen before it does. */
 [data-arriving] .stage > .view {
@@ -2212,14 +2341,36 @@ mark::before {
     flex-wrap: wrap;
     gap: 4px 14px;
   }
-  .stage > :is(.lock-sheet, .setup-sheet, .first-sheet) {
+  .stage > :is(.renewing-sheet, .setup-sheet, .first-sheet) {
     inset: var(--edge) 26px 26px;
   }
-  .stage > :is(.lock-sheet, .first-sheet) {
+  .stage > :is(.renewing-sheet, .first-sheet) {
     padding-inline: max(24px, calc(50% - 200px));
   }
+  /* The picture has the left of the page, and the keys the middle of what is right of it. */
   .stage > .lock-sheet {
-    padding-top: 64px;
+    inset: 0;
+    flex-direction: row;
+    border-radius: 0;
+  }
+  .stand {
+    flex: 0 0 58.3%;
+    max-height: none;
+    margin: 0;
+    padding-top: 74px;
+  }
+  .pin {
+    justify-content: center;
+    padding: 24px;
+  }
+  .press .pin .lock-said {
+    margin-bottom: 36px;
+  }
+  .pin .keys {
+    margin-top: 0;
+  }
+  .press .use-passkey {
+    margin-top: 22px;
   }
   .setup-sheet .printed {
     max-width: 348px;
@@ -2256,6 +2407,18 @@ mark::before {
     bottom: 122px;
     left: auto;
     max-width: none;
+  }
+}
+/* A phone's browser with its own bars, or a small phone. */
+@container stage (max-width: 899px) and (max-height: 700px) {
+  .pin {
+    padding-top: 14px;
+  }
+  .press .pin .lock-said {
+    margin: 6px 0 12px;
+  }
+  .press .pin .keys button {
+    height: 54px;
   }
 }
 @container stage (max-width: 899px) {

@@ -69,7 +69,7 @@ describe("the OpenAPI document", () => {
       expect(operation, `${route.method} ${route.path}`).toBeDefined();
       expect(operation!.summary.length).toBeGreaterThan(8);
       expect(Boolean(operation!.requestBody)).toBe(Boolean(route.request));
-      expect(Boolean(operation!.security)).toBe(route.auth === "owner" || route.auth === "cookie");
+      expect(Boolean(operation!.security)).toBe(["owner", "person", "cookie"].includes(route.auth));
       expect(Object.keys(operation!.responses)).toEqual([String(route.status ?? 200), "default"]);
     }
     // Every code a failure can carry is in the envelope's schema.

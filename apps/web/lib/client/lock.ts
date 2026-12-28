@@ -7,7 +7,7 @@ import { kept } from "./demo";
 export interface LockState {
   /** argon2id of the passcode with a salt of this device's, as an encoded string. */
   verifier: string;
-  /** How the pad draws itself. */
+  /** How many squares there are. A phrase is from before passcodes were digits only. */
   shape: { kind: "digits" | "phrase"; length: number | null };
   /** Seconds in the background before the lock returns. 0: at once. Null: never. */
   after: number | null;
@@ -18,6 +18,8 @@ export interface LockState {
   /** Wrong passcodes in a row on this device, and until when it will not take another. */
   fails: number;
   until: number;
+  /** The passkeys of this address that open it as well (see passkey.ts). */
+  passkeys?: string[];
 }
 
 export const LOCK_KEY = "fd-lock";

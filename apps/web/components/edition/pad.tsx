@@ -1,9 +1,9 @@
 "use client";
 
-// The passcode, in squares like the crossword's (spec 23). The lock of the app and the sign-in
-// screen are this one sheet: only who checks the passcode is different.
+// The passcode, in squares like the crossword's (spec 05, 23). The lock of the app and the sign-in are
+// this one sheet, and it has no words: a picture, the squares, the keys, and a passkey for whoever has
+// one. Only who checks what is typed is different.
 import {
-  type FormEvent,
   Fragment,
   type ReactNode,
   type Ref,
@@ -13,18 +13,24 @@ import {
   useState,
 } from "react";
 import { shake, turnAway, wait } from "@feed/press";
-import { longDate, weekday } from "@feed/shared/edition/words";
+import { weekday } from "@feed/shared/edition/words";
+import { canHavePasskeys } from "@/lib/client/passkey";
+import { Icon, Key } from "./parts";
+import { Stand } from "./stand";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "spare", "0", "Delete"];
 /** The last square is seen full for a moment, however soon there is an answer. */
 export const FULL_MS = 190;
-/** What is said when nothing else is. */
+/** The shutter is well on its way up before the squares turn. */
+const UP_MS = 420;
+/** What the squares are, for whoever cannot see them. */
 export const YOUR_PASSCODE = "Your passcode";
+export const NOT_THAT = "Not that one.";
 
 export interface PadHands {
   /** Wrong: the squares shake, and are empty again. Resolves when they begin to. */
   wrong: () => Promise<void>;
-  /** Right: they turn away. Gives where they were, for the page that opens out of them. */
+  /** Right: the stand opens and they turn away. Gives where they were, for the page that opens out of them. */
   right: () => Promise<Element>;
 }
 
@@ -32,26 +38,36 @@ export function Pad({
   today,
   shape,
   said,
+  until,
+  onWaited,
   resting,
   closed,
   onDone,
+  onPasskey,
   hands,
   start,
 }: {
   today?: string;
-  /** Six digits, or a phrase. */
+  /** Six digits or more; or a phrase, from before passcodes were digits only. */
   shape: { kind: "digits" | "phrase"; length: number | null };
+  /** What went wrong. There are no other words. */
   said: string;
+  /** None is taken until then, in epoch milliseconds: it is counted down. */
+  until?: number;
+  onWaited?: () => void;
   /** While a passcode is being checked. */
   resting?: boolean;
   /** For as long as none is taken: the keys show it. */
   closed?: boolean;
   onDone: (passcode: string) => void;
+  /** There is a passkey for this address. */
+  onPasskey?: () => void;
   hands: Ref<PadHands>;
   /** It is what the stage opens on. */
   start?: boolean;
 }) {
   const [typed, setTyped] = useState("");
+  const [isRight, setIsRight] = useState(false);
   // What is typed is also kept where the next key can read it at once: two can arrive faster
   // than the pad is drawn again.
   const digits = useRef("");
@@ -60,6 +76,8 @@ export function Pad({
   const length = shape.length ?? 6;
   const filled = useRef(0);
   const shaking = useRef(false);
+  const left = useCountdown(until, onWaited);
+  const isClosed = closed || left > 0;
   const full = () => wait(Math.max(0, filled.current + FULL_MS - performance.now()));
   const set = (next: string) => {
     digits.current = next;
@@ -82,6 +100,8 @@ export function Pad({
     },
     right: async () => {
       await full();
+      setIsRight(true);
+      await wait(UP_MS);
       const box = slots.current as HTMLDivElement;
       await turnAway([...box.children]);
       return box;
@@ -89,7 +109,7 @@ export function Pad({
   }));
 
   const press = (key: string) => {
-    if (resting || closed) return;
+    if (resting || isClosed) return;
     // Whoever types on while the squares still shake begins again.
     const before = shaking.current ? "" : digits.current;
     shaking.current = false;
@@ -112,68 +132,94 @@ export function Pad({
     return undefined;
   }, [digital]);
 
-  const message: ReactNode = (
-    // A new line for each thing said: words that change in place would move.
-    <p key={said} className="lock-said" role={said === YOUR_PASSCODE ? undefined : "alert"}>
-      {said}
-    </p>
+  const words = left > 0 ? `Too many tries. Again in ${waitWords(left * 1000)}.` : said;
+  const passkey = onPasskey && canHavePasskeys() && (
+    <Key className="key use-passkey" disabled={resting} onClick={onPasskey}>
+      <Icon name="passkey" />
+      Use a passkey
+    </Key>
   );
   return (
     <section
-      className={`view lock-sheet paper-${today ? weekday(today) : 3}`}
+      className={`view lock-sheet paper-${today ? weekday(today) : 0}`}
       data-view="lock"
       data-alone
       aria-label="Locked"
       tabIndex={-1}
       hidden={!start}
     >
-      <h1 className="name">Feed</h1>
-      <p className="lock-day">{today && longDate(today)}</p>
-      {digital ? (
-        <>
+      <Stand typed={digital ? typed.length / length : 0} isOpen={isRight} />
+      <div className="pin">
+        {digital ? (
           <div
             className="slots"
             ref={slots}
             role="status"
-            aria-label={`${typed.length} of ${length} digits`}
-            style={
-              length > 8
-                ? ({ "--slot": `${Math.floor(330 / length)}px` } as React.CSSProperties)
-                : undefined
-            }
+            aria-label={`${YOUR_PASSCODE}: ${typed.length} of ${length} digits`}
+            data-many={length > 10 ? "most" : length > 8 ? "more" : undefined}
           >
             {Array.from({ length }, (_, i) => (
               <i key={i} data-filled={i < typed.length || undefined} />
             ))}
           </div>
-          {message}
-          <Keys onKey={press} closed={closed} />
-        </>
-      ) : (
-        <form
-          onSubmit={(event: FormEvent) => {
-            event.preventDefault();
-            if (!resting && !closed && phrase.current?.value) onDone(phrase.current.value);
-          }}
+        ) : (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!resting && !isClosed && phrase.current?.value) onDone(phrase.current.value);
+            }}
+          >
+            <div className="slots phrase" ref={slots}>
+              <input
+                ref={phrase}
+                type="password"
+                aria-label={YOUR_PASSCODE}
+                autoComplete="current-password"
+                enterKeyHint="go"
+                autoFocus
+                required
+              />
+            </div>
+          </form>
+        )}
+        {/* A new line for each thing said: words that change in place would move. (The seconds are
+            not read out one by one.) */}
+        <p
+          key={words}
+          className="lock-said"
+          role={words && left === 0 ? "alert" : undefined}
+          aria-live={left > 0 ? "off" : undefined}
         >
-          <div className="slots phrase" ref={slots}>
-            <input
-              ref={phrase}
-              type="password"
-              aria-label={YOUR_PASSCODE}
-              autoComplete="current-password"
-              autoFocus
-              required
-            />
-          </div>
-          {message}
-          <button type="submit" className="key main" aria-disabled={closed || undefined}>
-            Open
-          </button>
-        </form>
-      )}
+          {words}
+        </p>
+        {digital && <Keys onKey={press} closed={isClosed} />}
+        {passkey}
+      </div>
     </section>
   );
+}
+
+/** The seconds that are left until then. */
+function useCountdown(until: number | undefined, onOver?: () => void): number {
+  const seconds = () => Math.max(0, Math.ceil(((until ?? 0) - Date.now()) / 1000));
+  const [left, setLeft] = useState(seconds);
+  const over = useRef(onOver);
+  useLayoutEffect(() => {
+    over.current = onOver;
+  });
+  useLayoutEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = () => {
+      const now = seconds();
+      setLeft(now);
+      if (now > 0) timer = setTimeout(tick, (((until ?? 0) - Date.now()) % 1000) + 20);
+      else if (until) over.current?.();
+    };
+    tick();
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [until]);
+  return left;
 }
 
 /** The keys under the squares. The place beside the zero is empty, or has a word of its own on it. */
@@ -216,10 +262,10 @@ export function keysTyped(press: (key: string) => void): () => void {
   return () => removeEventListener("keydown", onKey);
 }
 
-/** How long to wait, in the fewest words. */
+/** How long to wait: to the second for as long as somebody would stay for it. */
 export function waitWords(ms: number): string {
   const seconds = Math.max(1, Math.ceil(ms / 1000));
-  if (seconds >= 3000) return "an hour";
-  if (seconds >= 120) return `${Math.ceil(seconds / 60)} minutes`;
-  return seconds === 1 ? "a second" : `${seconds} seconds`;
+  const [minutes, rest] = [Math.floor(seconds / 60), seconds % 60];
+  if (seconds < 60) return seconds === 1 ? "a second" : `${seconds} seconds`;
+  return `${minutes}:${String(rest).padStart(2, "0")} minutes`;
 }
