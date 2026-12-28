@@ -227,8 +227,8 @@ async function begin(journey: number, theme: Theme, to?: number): Promise<void> 
   const was = document.querySelector<HTMLElement>(".stage")?.dataset.theme;
   const wear = () => applyTheme(next.night ? "night" : "day");
   wear();
-  // (The app that is left may still be reading its own setting, and put that back.)
-  addEventListener("pagehide", wear, { once: true });
+  // (The app that is left may still be reading its own settings, and put those back.)
+  addEventListener("pagehide", () => (wear(), freshLock()), { once: true });
   if (was !== dataset.theme && to === undefined) await reallyRest(460 * quick());
   unwind?.();
   Object.assign(server, WELL);
@@ -341,7 +341,9 @@ async function play({ journey, moment: from, goal: to, left, spent: before }: At
     over(at);
   }
   const { theme, missed: not, took } = readAt() as At;
-  sessionStorage.setItem(`${OVER}${journey}`, JSON.stringify({ missed: not, took }));
+  // (What only a phone has took no time.)
+  const each = moments.map((_, i) => took[i] ?? 0);
+  sessionStorage.setItem(`${OVER}${journey}`, JSON.stringify({ missed: not, took: each }));
   if (journey + 1 < JOURNEYS.length) return begin(journey + 1, theme);
   end();
   dispatchEvent(new Event(ENDED));

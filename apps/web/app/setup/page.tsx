@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
 import { Setup } from "@/components/edition/setup";
 import { DEMO_SCRIPT } from "@/lib/demo/door";
-
-export const metadata: Metadata = { title: "Feed — Setup" };
 
 export default function Page() {
   return (

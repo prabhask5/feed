@@ -59,6 +59,7 @@ test("a visitor has the whole app, and asks for nothing but what is under /demo"
   const asked = outside(page);
   await openDemo(page);
   await still(page);
+  await expect(page).toHaveTitle("Feed demo");
   await print(page, "Tried the demo.");
   await toSettings(page, "Devices");
   expect(address(page)).toBe("/demo/settings/devices");
@@ -76,6 +77,8 @@ test("a visitor has the whole app, and asks for nothing but what is under /demo"
   // Left, there is only the way in.
   await demoSlip(page).getByRole("button", { name: "Exit" }).click();
   await page.waitForURL("**/signin");
+  // A tab says the app's name, and never which page it is on.
+  await expect(page).toHaveTitle("Feed");
   await page.goto("/papers");
   await expect(page).toHaveURL(/\/signin\?next=/);
 });
@@ -393,7 +396,7 @@ test.describe("The journeys", () => {
     // Standing still there is a small sign in it.
     await expect(bar.locator(".stands")).toHaveCSS("opacity", "1");
     // It is a ring on the next page as well, from its first paint.
-    await page.keyboard.press(" ");
+    await page.locator(".demo-pane").click({ position: { x: 200, y: 400 } });
     await expect(bar.locator(".stands")).toHaveCSS("opacity", "0");
     await expect(bar).toContainText("Something crosses your mind", { timeout: 30_000 });
     expect((await box()).width).toBe(48);

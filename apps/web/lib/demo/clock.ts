@@ -28,7 +28,7 @@ const paused = new Set<Animation>();
 let watch: ReturnType<typeof setInterval> | undefined;
 
 /** The time of the journey. */
-export const now = () => stopped ?? said + (real.now() - since) * rate;
+const now = () => stopped ?? said + (real.now() - since) * rate;
 const set = (to: number) => {
   said = to;
   since = real.now();
@@ -51,7 +51,7 @@ const armAll = () => {
 /** What lies over the page is not the page's: the bar, and the sheet a jump is made under. */
 const isOver = (each: Animation) => {
   const target = (each.effect as KeyframeEffect | null)?.target;
-  return target === document.body || target?.closest(".demo-bar") != null;
+  return target === document.body || target?.closest(".demo-bar, .demo-pane") != null;
 };
 const still = () => {
   for (const each of document.getAnimations())

@@ -59,6 +59,8 @@ export function DemoSlip({ app }: { app: AppHands }) {
   }, [isPlaying]);
   useEffect(() => {
     makeWorld();
+    // (React has put the page's own title back.)
+    document.title = "Feed demo";
     if (!player.resume({ ...app, over: lay })) {
       hideCard();
       const page = ({ "/demo/setup": "setup", "/demo/signin": "sign in" } as const)[

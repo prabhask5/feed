@@ -1,6 +1,15 @@
 # Changelog
 
-Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is a website deployed from `main`, so there are no version numbers: each part is headed by its month.
+Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
+
+## 2.1.0, 27 December 2026
+
+### Changed
+
+- **The bar of the demo's journeys** is a player's. Its line is cut into the parts of the journey, each as long as it really takes, and fills with the time. Touch a part, or draw a finger along the line, to go there; back goes to the beginning of a part first, and then to the one before. It folds up into a small ring, and lies over the page, which no longer makes room for it. At the end of a journey the next one begins.
+- A first sync puts a lifetime of thoughts on the device faster.
+- A browser's tab says _Feed_, on every page, and _Feed demo_ in the demo.
+- Feed has version numbers from here on.
 
 ## December 2026: after the first days of The Edition
 
@@ -13,11 +22,6 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - The next paper lies against the one a finger pushes aside.
 - On a Home Screen the demo is an app of its own.
 - A gate in front of Feed, such as Cloudflare Access, need only leave out `/demo` and `/api`. New editions reach an app on a Home Screen even when the gate has shut.
-
-### Changed
-
-- **The bar of the demo's journeys** is a player's. Its line is cut into the parts of the journey, each as long as it really takes, and fills with the time. Touch a part, or draw a finger along the line, to go there; back goes to the beginning of a part first, and then to the one before. It folds up into a small ring, and lies over the page, which no longer makes room for it. At the end of a journey the next one begins.
-- A first sync puts a lifetime of thoughts on the device faster.
 
 ### Fixed
 
