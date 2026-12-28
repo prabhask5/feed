@@ -77,6 +77,22 @@ export const connectRequestSchema = z.object({
 });
 export type ConnectRequest = z.infer<typeof connectRequestSchema>;
 
+/** One thing of the connection, looked at by itself as its field is left. */
+const FIELDS = ["supabase_url", "anon_key", "service_role_key"] as const;
+export const checkFieldRequestSchema = z.object({
+  field: z.enum(FIELDS),
+  supabase_url: z.string().trim().max(500).optional(),
+  anon_key: z.string().trim().max(2000).optional(),
+  service_role_key: z.string().trim().max(2000).optional(),
+});
+export type CheckFieldRequest = z.infer<typeof checkFieldRequestSchema>;
+export const fieldCheckSchema = z.object({
+  /** Null: it cannot be told yet, since it takes an address that answers. */
+  ok: z.boolean().nullable(),
+  message: z.string(),
+});
+export type FieldCheck = z.infer<typeof fieldCheckSchema>;
+
 const checkSchema = z.object({
   id: z.enum(["url", "auth", "rest", "service", "live"]),
   label: z.string(),
@@ -598,6 +614,14 @@ export const ROUTES: readonly Route[] = [
     auth: "setup",
     request: connectRequestSchema,
     response: connectResponseSchema,
+  },
+  {
+    method: "POST",
+    path: "/setup/check",
+    summary: "Look at one field of a connection, and say what is wrong with it. Saves nothing.",
+    auth: "setup",
+    request: checkFieldRequestSchema,
+    response: fieldCheckSchema,
   },
   {
     method: "POST",

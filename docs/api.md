@@ -57,16 +57,17 @@ Every route, under `/api/v1`. "Owner" routes need `Authorization: Bearer` with a
 
 ### The instance and setting it up
 
-| Route                  | What it does                                                      |
-| ---------------------- | ----------------------------------------------------------------- |
-| `GET /health`          | Whether the instance is well. Needs no sign-in                    |
-| `GET /instance`        | What the server is (above). Needs no sign-in                      |
-| `GET /openapi.json`    | The machine-readable description of all of this                   |
-| `GET /setup/state`     | How far setup is, and which values the server's environment fixes |
-| `POST /setup/connect`  | The Supabase address and keys, each checked before it is kept     |
-| `POST /setup/migrate`  | Makes the tables, or brings them up to date                       |
-| `GET /setup/sql`       | The same as a script to paste into Supabase's SQL editor          |
-| `POST /setup/passcode` | Chooses the passcode and finishes setup                           |
+| Route                  | What it does                                                            |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `GET /health`          | Whether the instance is well. Needs no sign-in                          |
+| `GET /instance`        | What the server is (above). Needs no sign-in                            |
+| `GET /openapi.json`    | The machine-readable description of all of this                         |
+| `GET /setup/state`     | How far setup is, and which values the server's environment fixes       |
+| `POST /setup/check`    | `{ field, … }`: looks at one field of the connection, and saves nothing |
+| `POST /setup/connect`  | The Supabase address and keys, each checked before it is kept           |
+| `POST /setup/migrate`  | Makes the tables, or brings them up to date                             |
+| `GET /setup/sql`       | The same as a script to paste into Supabase's SQL editor                |
+| `POST /setup/passcode` | Chooses the passcode and finishes setup                                 |
 
 ### Signing in and the owner's own
 

@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
-import type { SetupState } from "@feed/shared/api";
+import type { CheckFieldRequest, FieldCheck, SetupState } from "@feed/shared/api";
 import { connect, LATEST_SCHEMA_VERSION, runMigrations, runMigrationsWith } from "@feed/db";
 import {
   type EffectiveConfig,
@@ -199,6 +199,42 @@ export async function probeSupabase(input: {
       : "Your Supabase does not tell of changes as they happen. Feed asks every few minutes instead.",
   });
   return checks;
+}
+
+const NAMES: Record<string, string> = { anon: "anon", service_role: "service role" };
+/** Looks at one field as it is left. What takes another one that is not there yet is not told. */
+export async function checkField(asked: CheckFieldRequest): Promise<FieldCheck> {
+  const now = getConfig();
+  const url = normalizeSupabaseUrl(asked.supabase_url || (now.supabaseUrl ?? ""));
+  const wrong = (message: string): FieldCheck => ({ ok: false, message });
+  if (asked.field === "supabase_url") {
+    if (!url) return wrong("That is not an address. It looks like https://database.example.com.");
+    // (It wants a key before it says anything, and that is an answer.)
+    const answer = await get(`${url}/auth/v1/health`, asked.anon_key ?? "");
+    if ("error" in answer) return wrong(`Nothing answers there (${answer.error}).`);
+    return answer.status === 404 || answer.status >= 500
+      ? wrong(`Something answers there, and it is not a Supabase (HTTP ${answer.status}).`)
+      : { ok: true, message: "" };
+  }
+  const isAnon = asked.field === "anon_key";
+  const key = (isAnon ? asked.anon_key : asked.service_role_key) ?? "";
+  const [wanted, other] = isAnon ? ["anon", "service_role"] : ["service_role", "anon"];
+  const role = roleOf(key);
+  if (role === other)
+    return wrong(
+      `That is the ${NAMES[other]} key${key === (isAnon ? asked.service_role_key : asked.anon_key) ? " again" : ""}. The ${NAMES[wanted]} key is the other one.`,
+    );
+  if (role !== wanted)
+    return wrong(`That does not look like ${isAnon ? "an anon" : "a service role"} key.`);
+  if (!url) return { ok: null, message: "" };
+  const answer = await get(
+    isAnon ? `${url}/auth/v1/health` : `${url}/auth/v1/admin/users?per_page=1`,
+    key,
+  );
+  if ("error" in answer) return { ok: null, message: "" };
+  return answer.status === 200
+    ? { ok: true, message: "" }
+    : wrong("It was refused. Copy it again from your Supabase settings.");
 }
 
 /** Whether Supabase Realtime lets a channel be joined. */

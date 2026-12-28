@@ -182,6 +182,16 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
     return said({ ok: true });
   },
   "GET /setup/state": () => said(state()),
+  "POST /setup/check": (typed) => {
+    const value = typed[typed.field as string] ?? "";
+    // (The keys of the demo say what they are.)
+    if (typed.field === "service_role_key" && value.endsWith(".anon"))
+      return said({
+        ok: false,
+        message: "That is the anon key again. The service role key is the other one.",
+      });
+    return said({ ok: true, message: "" });
+  },
   "POST /setup/connect": () => {
     const wrong = isTrouble("key");
     const checks = [

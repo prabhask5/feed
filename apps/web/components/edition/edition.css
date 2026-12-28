@@ -1029,6 +1029,44 @@ mark::before {
   width: 100%;
   margin-top: 6px;
 }
+/* What was found when a field was left: that it is right, or what is wrong with it. */
+.field > span {
+  display: block;
+  position: relative;
+}
+.field > span .icon {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: var(--spot);
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.field[data-found="right"] > span .icon {
+  opacity: 1;
+}
+.field[data-found="right"] input {
+  padding-right: 46px;
+}
+.press .field > small {
+  margin-top: 6px;
+  color: light-dark(#a02b2b, #ffb0a6);
+  font-size: 14px;
+}
+/* The way back stands before the way on. */
+.onward {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.press .key.back-key {
+  flex: none;
+  width: 56px;
+}
+.press .onward .key:last-child {
+  flex: 1;
+}
 /* The arrow of a list of choices is as far from its edge as the words are from theirs. */
 .choice {
   position: relative;
