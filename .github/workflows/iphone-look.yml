@@ -1,0 +1,45 @@
+name: iPhone look
+on: { push: { branches: [iphone-look] } }
+permissions: { contents: write }
+env: { URL: "https://feed.prabhas.io" }
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 80
+    strategy: { fail-fast: false, matrix: { mode: [plain, reduced] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -x
+          for x in $(ls -d /Applications/Xcode_27*.app 2>/dev/null | tail -1); do sudo xcode-select -s $x; done
+          brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen
+          mkdir -p /tmp/look; python3 -m pip install -q --break-system-packages pillow || true
+          D=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          d=json.load(sys.stdin)['devices'];b=None
+          for r in sorted(d,key=lambda r:[int(x) for x in re.findall(r'\d+',r)]):
+              if 'iOS' not in r: continue
+              for x in d[r]:
+                  if re.fullmatch(r'iPhone 1[78] Pro',x['name']): b=(r,x['name'],x['udid'])
+          print(b[2]); print(b,file=sys.stderr)")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b
+          if [ ${{ matrix.mode }} = reduced ]; then xcrun simctl spawn $D defaults write com.apple.Accessibility ReduceMotionEnabled -bool true; xcrun simctl ui $D appearance dark; fi
+          cd look && xcodegen -q && TEST_RUNNER_URL=$URL TEST_RUNNER_MODE=${{ matrix.mode }} TEST_RUNNER_OUT=/tmp/look xcodebuild test -project Look.xcodeproj -scheme Look -destination "id=$D" -derivedDataPath /tmp/dd > /tmp/look/build.txt 2>&1 || tail -60 /tmp/look/build.txt
+          python3 sheets.py /tmp/look; ls /tmp/look | head -80
+      - if: always()
+        run: |
+          B=look-sim-${{ matrix.mode }}; git checkout -q --orphan $B; git rm -rfq --cached . ; mkdir -p out; cp /tmp/look/*.{txt,jpg} out/ || true; git add -f out
+          git -c user.name=look -c user.email=look@example.com commit -qm look; git push -fq origin $B
+  webkit:
+    runs-on: macos-26
+    timeout-minutes: 80
+    strategy: { fail-fast: false, matrix: { size: [phone, wide] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv /tmp/v && . /tmp/v/bin/activate && pip install -q playwright pillow && playwright install webkit
+          mkdir -p /tmp/look; python look/watch.py $URL /tmp/look ${{ matrix.size }} 2>&1 | tee /tmp/look/said.txt
+      - if: always()
+        run: |
+          B=look-webkit-${{ matrix.size }}; git checkout -q --orphan $B; git rm -rfq --cached . ; mkdir -p out; cp /tmp/look/* out/ || true; git add -f out
+          git -c user.name=look -c user.email=look@example.com commit -qm look; git push -fq origin $B
