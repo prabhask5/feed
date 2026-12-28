@@ -372,7 +372,7 @@ const MOVEMENTS: Record<string, Movement> = {
           const w = window as unknown as { more: () => void };
           w.more = () =>
             (0, eval)(
-              `slip("Two more from another device.", "Show", () => shuffle(() => { ALL.push(...${JSON.stringify(thoughts)}); drawPaper(); }), 1e6, { x: 1 })`,
+              `slip("Two more from another device.", "Show", () => shuffle(() => { ALL.push(...${JSON.stringify(thoughts)}); drawPaper(); }).then(() => ${JSON.stringify(thoughts.map((each) => each.id))}.forEach((id) => glow(document.querySelector('#paper [data-story="' + id + '"]')))), 1e6, { x: 1 })`,
             );
           w.more();
         },

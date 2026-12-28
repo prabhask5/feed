@@ -19,8 +19,8 @@ export interface SlipOf {
 }
 
 /** How long one stays that only says something, and one that offers to undo it. */
-export const STAYS_MS = 4000;
-export const UNDO_MS = 6000;
+const STAYS_MS = 4000;
+const UNDO_MS = 6000;
 
 const things = (many: number) => `${many} ${many === 1 ? "thing" : "things"}`;
 

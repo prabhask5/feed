@@ -738,13 +738,12 @@ export function App() {
     setKept(undefined);
     give(({ back }) => back(sent));
   };
-  const signal = (away: boolean) => {
+  const signal = (how?: "lost" | "server") => {
     const it = now.current;
-    const how = !away ? undefined : navigator.onLine ? "server" : "lost";
     if (it.how === how) return;
     it.how = how;
-    it.away = away;
-    root.current?.toggleAttribute("data-away", away);
+    it.away = how !== undefined;
+    root.current?.toggleAttribute("data-away", it.away);
     clearTimeout(it.doubt);
     // What waited is about to go, and it is said when it has.
     if (!how) return void (it.unsent.size === 0 && isBack());
@@ -1287,9 +1286,9 @@ export function App() {
     listen(window, "popstate", start.pop as (event: never) => void);
     listen(document, "keydown", start.key as (event: never) => void);
     listen(matchMedia("(prefers-color-scheme: dark)"), "change", start.dark);
-    listen(window, "online", () => start.signal(false));
-    listen(window, "offline", () => start.signal(true));
-    if (!navigator.onLine) start.signal(true);
+    listen(window, "online", () => start.signal());
+    listen(window, "offline", () => start.signal("lost"));
+    if (!navigator.onLine) start.signal("lost");
     const sizes = new ResizeObserver(() => start.sized());
     sizes.observe(at);
     undo.push(() => sizes.disconnect());
@@ -1299,7 +1298,9 @@ export function App() {
       atRest(() => {
         undo.push(
           startSync(),
-          onReach((reached) => start.signal(!reached)),
+          onReach((reached) =>
+            start.signal(reached ? undefined : navigator.onLine ? "server" : "lost"),
+          ),
         );
         void start.whereabouts();
         if (!isLocked()) void start.passcode();
