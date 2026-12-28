@@ -273,8 +273,10 @@ test.describe("The journeys", () => {
       await expect(line).toBeVisible({ timeout: 30_000 });
       const many = Number(await line.getAttribute("aria-valuemax"));
       const slow: number[] = [];
-      // From the last to the first: each of them is a way through everything before it.
-      for (let to = many; to > 1; to--) {
+      // From the last to the first: each of them is a way through everything before it. Then on
+      // from each to the next: what one began is still going on.
+      const back = Array.from({ length: many - 1 }, (_, i) => many - i);
+      for (const to of [...back, ...back.toReversed().slice(1)]) {
         await page.evaluate(() => sessionStorage.removeItem("fd-demo-jumps"));
         const { width } = (await line.boundingBox()) as { width: number };
         // (Where the part is on the line, which is cut by how long each takes.)

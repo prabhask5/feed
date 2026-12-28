@@ -4,6 +4,7 @@ import { ZodError, type z } from "zod";
 import { getConfig, NotConfiguredError } from "./config";
 import { DecryptError } from "./crypto";
 import { rateLimit } from "./rate-limit";
+import { sentence, whatIsWrong } from "./sentence";
 
 /** An error that becomes the envelope `{ error: { code, message } }`. */
 export class ApiError extends Error {
@@ -31,7 +32,7 @@ function errorResponse(
     {
       error: {
         code,
-        message,
+        message: sentence(message),
         ...(retryAfterSeconds ? { retry_after_seconds: retryAfterSeconds } : {}),
       },
     },
@@ -46,16 +47,9 @@ export function json<T>(data: T, init?: { status?: number }): NextResponse {
   });
 }
 
-function zodMessage(err: ZodError): string {
-  const issue = err.issues[0];
-  if (!issue) return "The request was not valid.";
-  const where = issue.path.length ? `${issue.path.join(".")}: ` : "";
-  return `${where}${issue.message}`;
-}
-
 function toErrorResponse(err: unknown): NextResponse {
   if (err instanceof ApiError) return errorResponse(err.code, err.message, err.retryAfterSeconds);
-  if (err instanceof ZodError) return errorResponse("bad_request", zodMessage(err));
+  if (err instanceof ZodError) return errorResponse("bad_request", whatIsWrong(err));
   if (err instanceof NotConfiguredError) return errorResponse("not_configured", err.message);
   if (err instanceof DecryptError) return errorResponse("internal_error", err.message);
   if (err instanceof SyntaxError)

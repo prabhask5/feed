@@ -40,5 +40,10 @@ export function minds(stage: HTMLElement): () => void {
   const gone = new AbortController();
   for (const name of ["resize", "scroll"]) seen.addEventListener(name, fit, gone);
   window.addEventListener("scroll", fit, gone);
+  // The keyboard may have been there before this was: the page has a cursor before it has its script.
+  // (Not for a key that gets the cursor: it would move away from under the finger.)
+  const isField = ({ target }: Event) => (target as Element).matches("input,textarea") && fit();
+  window.addEventListener("focusin", isField, gone);
+  fit();
   return () => gone.abort();
 }

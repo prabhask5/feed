@@ -68,6 +68,8 @@ export async function settled(): Promise<void> {
         return (
           each.playState === "running" &&
           each.effect?.getComputedTiming().iterations !== Infinity &&
+          // (The colour of the desk takes its time under the sheet of a jump, and nobody waits for it.)
+          !(isRushed() && target === document.body) &&
           // (The press runs for as long as there is something to print.)
           !target?.closest("[data-journey], .first-sheet")
         );

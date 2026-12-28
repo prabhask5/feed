@@ -228,15 +228,6 @@ export const pullQuerySchema = z.object({
   before_id: uuid.optional(),
   limit: z.coerce.number().int().min(1).max(2000).default(500),
 });
-/** A page of changes: rows of every kind, as the database has them. */
-export const pullResponseSchema = z.looseObject({
-  seq: z.number().int().optional(),
-  more: z.boolean(),
-  thoughts: z.array(z.looseObject({ id: uuid })).optional(),
-  /** The first sync's next page, while there is more. */
-  next: z.object({ before_written_at: moment, before_id: uuid }).optional(),
-});
-
 export const changePasscodeRequestSchema = z.object({
   current: z.string().min(1).max(200),
   passcode: newPasscode,
@@ -537,6 +528,110 @@ export const importResponseSchema = z.object({
   problems: z.array(z.string()),
 });
 
+// ── keeping in step: what is sent, and what comes (spec 22) ────────────────
+const operation = <Kind extends string, Shape extends z.ZodRawShape>(
+  kind: Kind,
+  what: string,
+  shape: Shape,
+) => z.object({ op_id: uuid, kind: z.literal(kind), ...shape }).describe(what);
+const spot = { lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) };
+
+/** Every kind of operation, for whoever writes a client. The database is what checks them. */
+export const operationSchema = z.discriminatedUnion("kind", [
+  operation("thought.create", "A new thought.", {
+    thought: z.object({
+      id: uuid.describe("Made on the device: UUIDv7, so that ids sort as the thoughts do."),
+      body: z.string().min(1).max(20_000),
+      written_at: moment,
+      tz: z.string().describe("The IANA time zone where it was written: it decides the day."),
+      lat: spot.lat.nullable().optional(),
+      lng: spot.lng.nullable().optional(),
+      accuracy_m: z.number().nullable().optional(),
+      place_id: uuid.nullable().optional(),
+      pinned: z.boolean().optional(),
+      source: z.string().optional().describe("Where it was written: `app` when left out."),
+    }),
+  }),
+  operation(
+    "thought.edit",
+    "Other words, or another moment or place. Only what is named changes.",
+    {
+      id: uuid,
+      base_revision: z.number().int().describe("The `revision` it was changed from."),
+      changes: z.object({
+        body: z.string().min(1).max(20_000).optional(),
+        written_at: moment.optional(),
+        tz: z.string().optional(),
+        lat: spot.lat.nullable().optional(),
+        lng: spot.lng.nullable().optional(),
+        accuracy_m: z.number().nullable().optional(),
+        place_id: uuid.nullable().optional(),
+      }),
+    },
+  ),
+  operation("thought.pin", "It leads its day, or no longer does. A day has one lead.", {
+    id: uuid,
+    pinned: z.boolean(),
+  }),
+  operation("thought.delete", "Thrown away: it is kept for thirty days.", { id: uuid }),
+  operation("thought.restore", "Brought back.", { id: uuid }),
+  operation("thought.purge", "Deleted for good, on every device.", { id: uuid }),
+  operation("thought.locate", "Where it was written, found a moment after it was printed.", {
+    id: uuid,
+    ...spot,
+    accuracy_m: z.number().nullable(),
+    place_id: uuid,
+  }),
+  operation("thought.unlocate", "Its coordinates are forgotten. Its place's name stays.", {
+    id: uuid,
+  }),
+  operation("place.create", "A place, sent before the first thought that names it.", {
+    place: z.object({
+      id: uuid,
+      name: z.string().min(1).max(200),
+      lat: spot.lat.nullable(),
+      lng: spot.lng.nullable(),
+      source: z.enum(["device", "server", "owner"]),
+    }),
+  }),
+  operation("place.rename", "The owner's own word for a place.", { id: uuid, name: z.string() }),
+  operation("place.clear", "Where it is is forgotten, and where its thoughts were written.", {
+    id: uuid,
+  }),
+  operation("settings.set", "Settings. Only what is named changes.", {
+    changes: settingsSchema.partial(),
+  }),
+  operation("sketch.create", "A drawing of an earlier Feed. A new client needs none.", {
+    sketch: sketchSchema.extend({ data: z.string().min(1) }),
+  }),
+  operation("prompt.create", "A card of an earlier Feed. A new client needs none.", {
+    prompt: z.object({ id: uuid, text: z.string() }),
+  }),
+]);
+export type Operation = z.infer<typeof operationSchema>;
+
+const seq = z.number().int();
+/** A page of changes: rows of every kind, as the database has them. A kind with none may be left out. */
+export const pullResponseSchema = z.object({
+  /** How far this goes: the `since` of the next pull. */
+  seq: seq.optional(),
+  more: z.boolean(),
+  thoughts: z
+    .array(thoughtSchema.extend({ seq }).loose())
+    .optional()
+    .describe("New and changed ones. One that was thrown away has its `deleted_at`."),
+  places: z.array(placeSchema.extend({ seq }).loose()).optional(),
+  settings: z.array(settingsSchema.extend({ seq }).loose()).optional(),
+  tombstones: z
+    .array(z.looseObject({ table: z.string(), id: uuid, seq }))
+    .optional()
+    .describe("Rows that are gone for good: `fd_thoughts` is the table of thoughts."),
+  sketches: z.array(sketchSchema.partial({ data: true }).loose()).optional(),
+  prompts: z.array(z.looseObject({ id: z.guid(), text: z.string() })).optional(),
+  /** The first sync's next page, while there is more. */
+  next: z.object({ before_written_at: moment, before_id: uuid }).optional(),
+});
+
 // ── the routes ─────────────────────────────────────────────────────────────
 export interface Route {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -550,6 +645,8 @@ export interface Route {
    */
   auth: "none" | "setup" | "cookie" | "owner" | "person";
   request?: z.ZodType;
+  /** What the document says is asked for, where that is more than the server looks at itself. */
+  described?: z.ZodType;
   /** What a GET may be asked in its query. */
   query?: z.ZodObject;
   /** Left out when the answer is not JSON. */
@@ -582,6 +679,7 @@ export const ROUTES: readonly Route[] = [
     summary: "Apply a batch of operations, each once however often it is sent.",
     auth: "owner",
     request: pushRequestSchema,
+    described: z.object({ ops: z.array(operationSchema).min(1).max(100) }),
     response: pushResponseSchema,
   },
   {
@@ -988,7 +1086,9 @@ export function openApiDocument(version: string): Record<string, unknown> {
       ...(parameters.length ? { parameters } : {}),
       ...(route.auth === "owner" || route.auth === "person" ? { security: [{ bearer: [] }] } : {}),
       ...(route.auth === "cookie" ? { security: [{ cookie: [] }] } : {}),
-      ...(route.request ? { requestBody: { required: true, content: json(route.request) } } : {}),
+      ...(route.request
+        ? { requestBody: { required: true, content: json(route.described ?? route.request) } }
+        : {}),
       responses: {
         [route.status ?? 200]: route.response
           ? { description: "Done.", content: json(route.response) }

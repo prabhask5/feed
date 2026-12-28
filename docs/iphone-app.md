@@ -10,7 +10,7 @@ The server's address and an API token, and nothing else. Everything below is und
 
 ## 2. Fill the phone's store
 
-`GET /sync/pull` with no `since` is the first sync: thoughts from the newest back, so that today is there from the first page. While `more` is true, ask again with `before_written_at` and `before_id` from `next`. **Keep the `seq` of the first page**: it is where keeping up begins.
+`GET /sync/pull` with no `since` is the first sync: thoughts from the newest back, so that today is there from the first page. Rows come as they are: `thoughts`, `places` and `settings`, by `id`. A thought with a `deleted_at` is in the trash, and what is in `tombstones` is gone for good. No `settings` means that none was ever changed: `GET /settings` says what holds then. `prompts` and `sketches` are from earlier Feeds. While `more` is true, ask again with `before_written_at` and `before_id` from `next`. **Keep the `seq` of the first page**: it is where keeping up begins.
 
 ## 3. Hear of changes in real time
 
@@ -39,6 +39,40 @@ data: {"seq":1207}
 ## 4. Write, also with no signal
 
 Put a change in the phone's own store and in a queue, show it, and send the queue in order: `POST /sync/push` with `{ "ops": [...] }`, a hundred at most. Each has an `op_id` made on the phone, so sending one again does nothing. Each is answered for: `applied`, `replayed`, or `refused` with why. What the phone wrote itself comes back as a `change` like any other, and pulling it changes nothing.
+
+| `kind`             | What goes with it                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `thought.create`   | `thought`: `id`, `body`, `written_at`, `tz`; and `lat`, `lng`, `place_id`, `pinned` |
+| `thought.edit`     | `id`, `base_revision`, and `changes` with only what is new                          |
+| `thought.pin`      | `id`, `pinned`: it leads its day, or no longer does                                 |
+| `thought.delete`   | `id`: into the trash, for thirty days                                               |
+| `thought.restore`  | `id`: out of it again                                                               |
+| `thought.purge`    | `id`: gone for good                                                                 |
+| `thought.locate`   | `id`, `lat`, `lng`, `accuracy_m`, `place_id`: found a moment after it was printed   |
+| `thought.unlocate` | `id`: its coordinates are forgotten                                                 |
+| `place.create`     | `place`: `id`, `name`, `lat`, `lng`, `source: "device"`; before its first thought   |
+| `place.rename`     | `id`, `name`                                                                        |
+| `place.clear`      | `id`: where it is is forgotten                                                      |
+| `settings.set`     | `changes` with only what is new                                                     |
+
+Ids are made on the phone, as UUIDv7. `/openapi.json` has every field.
+
+```json
+{
+  "ops": [
+    {
+      "op_id": "01941f29-7c00-7000-8000-000000000001",
+      "kind": "thought.create",
+      "thought": {
+        "id": "01941f29-7c00-7000-8000-000000000002",
+        "body": "The kettle sounds like rain.",
+        "written_at": "2026-12-28T17:20:00.000Z",
+        "tz": "America/New_York"
+      }
+    }
+  ]
+}
+```
 
 A push that is refused as a whole with `400` or `403` is final. Anything else, or no answer, is worth another try: at once when there is signal again or the app is opened, else after 1 second, then 2, 4 and so on up to 30.
 
