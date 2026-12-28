@@ -293,7 +293,9 @@ const MOVEMENTS: Record<string, Movement> = {
     before: async (pair, db) => {
       await inSettings("Passcode")?.(pair, db);
       const { app, board } = pair;
-      await of(app, "page").getByRole("button", { name: /^Change it/ }).click();
+      await of(app, "page")
+        .getByRole("button", { name: /^Change it/ })
+        .click();
       await still(app);
       await app.keyboard.type(PASSCODE);
       await expect(app.getByRole("heading", { name: "A new one" })).toBeVisible();
