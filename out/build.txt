@@ -1,0 +1,16 @@
+Command line invocation:
+    /Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Look.xcodeproj -scheme Look -destination id=F852F897-E237-4900-A00E-504F5C61EED1 -derivedDataPath /tmp/dd
+
+2026-12-28 22:31:45.243 xcodebuild[4740:20004] Writing error result bundle to /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/ResultBundle_2026-28-12_22-31-0044.xcresult
+xcodebuild: error: Unable to find a device matching the provided destination specifier:
+		{ id:F852F897-E237-4900-A00E-504F5C61EED1 }
+
+	The requested device could not be found because no available devices matched the request.
+
+	Destinations compatible with the "Look" scheme:
+		{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:40afe615e4438e0489abf5055991d41e455fb8ea, name:My Mac }
+		{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
+		{ platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
+
+	Destinations incompatible with the "Look" scheme:
+		{ platform:macOS, arch:arm64e, id:40afe615e4438e0489abf5055991d41e455fb8ea, name:My Mac, error:My Mac’s macOS platform doesn’t match Host.app’s supported platforms. You can change Host.app’s Base SDK or Supported Platforms to support My Mac. }

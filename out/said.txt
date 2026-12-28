@@ -1,0 +1,2 @@
+xcodebuild: error: Unable to find a device matching the provided destination specifier:
+		{ platform:macOS, arch:arm64e, id:40afe615e4438e0489abf5055991d41e455fb8ea, name:My Mac, error:My Mac’s macOS platform doesn’t match Host.app’s supported platforms. You can change Host.app’s Base SDK or Supported Platforms to support My Mac. }
