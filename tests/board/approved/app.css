@@ -149,6 +149,9 @@ mark::before{content:"";position:absolute;inset:8% -2px 2%;background:var(--spot
 .field{display:block;margin:14px 0 0;font-size:15px;font-weight:600}
 .field input{display:block;width:100%;height:50px;margin-top:6px;border:0;border-radius:10px;background:var(--dent);padding:0 14px;font-size:16px;color:var(--ink);outline:none}
 .field input:focus{outline:3px solid var(--spot)}
+.field>span{display:block;position:relative}.field>span .i{position:absolute;top:14px;right:14px;color:var(--spot)}
+.field>span input{font-weight:500}.field>small{display:block;margin-top:6px;color:#a02b2b;font-size:14px;font-weight:500}.night .field>small{color:#ffb0a6}
+.more summary{min-height:44px;margin-top:12px;padding:12px 0 11px;color:var(--soft);font-size:15px;line-height:21px}
 .checks{margin:22px 0 0}
 .checks li{display:flex;align-items:center;gap:12px;height:40px;font-size:16px;font-weight:600;color:var(--soft)}
 .checks li.ok{color:var(--ink)}

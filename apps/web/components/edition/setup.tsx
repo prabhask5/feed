@@ -4,24 +4,34 @@
 // live, a passcode, and two small things. A check is ticked when it has really passed.
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { follow, shake, stamp, Stage, wait } from "@feed/press";
-import type { ConnectResponse, MigrateResponse, Session, SetupState } from "@feed/shared/api";
+import type {
+  CheckFieldRequest,
+  ConnectResponse,
+  FieldCheck,
+  MigrateResponse,
+  Session,
+  SetupState,
+} from "@feed/shared/api";
 import { weekday } from "@feed/shared/edition/words";
-import { call, thisDevice } from "@/lib/client/api";
+import { type Answer, call, thisDevice } from "@/lib/client/api";
 import { base } from "@/lib/client/demo";
 import { stampSeen, writeLock } from "@/lib/client/lock";
 import { canHavePasskeys } from "@/lib/client/passkey";
+import { asOwner } from "@/lib/client/owner";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
+import { settle } from "@/lib/edition/settle";
 import { minds } from "@/lib/edition/keyboard";
 import { todayHere } from "@/lib/edition/today";
 import { Choosing, type Refusal } from "./choosing";
+import { changePasscode } from "./renewing";
 import { Offer } from "./offer";
-import { Key } from "./parts";
+import { Icon, Key } from "./parts";
+import { Sign } from "./signs";
 import { PlaceSwitch, WeatherSwitch } from "./rows";
 
 const STEPS = ["one", "two", "three"] as const;
 const CONNECTED = ["Reached it", "Both keys work", "Live updates are on", "Tables are ready"];
-const CHOSEN = ["Your key is made", "This device is signed in"];
 
 export function Setup() {
   const root = useRef<HTMLDivElement>(null);
@@ -36,6 +46,8 @@ export function Setup() {
   const [quiet, setQuiet] = useState(false);
   /** A passcode has been chosen, and a passkey is offered. */
   const [isOffered, setIsOffered] = useState(false);
+  /** How often the passcode's page has been come back to: it begins with empty squares each time. */
+  const [again, setAgain] = useState(0);
 
   useEffect(() => {
     setToday(todayHere());
@@ -82,6 +94,23 @@ export function Setup() {
     void shake(on(STEPS[step] as string).querySelector("[data-go]") as Element);
   };
 
+  /** The one that was chosen, for whoever comes back and chooses another. */
+  const chosen = useRef<string>(undefined);
+  /** Setup is anybody's until there is a passcode. Whoever comes back after that is its owner, and says so. */
+  const ask = async <T,>(path: string, body: unknown): Promise<Answer<T>> => {
+    if (chosen.current === undefined) return call<T>(path, body);
+    const answer = await asOwner(path, { method: "POST", body });
+    const data = (await answer?.json().catch(() => undefined)) as T | undefined;
+    if (answer?.ok && data) return { ok: true, data };
+    return { ok: false, code: "internal_error", message: "Your server cannot be reached." };
+  };
+  /** What is wrong with one field, as it is left. */
+  const look = async (field: CheckFieldRequest["field"], form: HTMLFormElement) => {
+    const typed = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const answer = await ask<FieldCheck>("/setup/check", { ...typed, field });
+    return answer.ok ? answer.data : undefined;
+  };
+
   const connect = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
@@ -90,11 +119,14 @@ export function Setup() {
     );
     setBusy(true);
     setSaid("");
-    // The keys are saved once they work: a second try begins with the tables, and says so. Until
-    // then the form stays as it was filled in, or it would jump, and stand there empty.
-    let saved = state;
+    // What was ticked the last time is of the last time.
+    for (const line of on("one").querySelectorAll<HTMLElement>(".checks li"))
+      delete line.dataset.done;
+    setQuiet(false);
+    // (Keys that were saved before the page was opened are not asked for again. Those that were typed
+    // stay where they are, and are tried again with the rest.)
     if (state?.stage !== "database") {
-      const answer = await call<ConnectResponse>("/setup/connect", typed);
+      const answer = await ask<ConnectResponse>("/setup/connect", typed);
       if (!answer.ok) return fail(answer.message);
       const { checks, ok } = answer.data;
       const passed = (id: string) => checks.some((check) => check.id === id && check.ok);
@@ -103,10 +135,8 @@ export function Setup() {
       await tick(1, 2);
       if (passed("live")) await tick(2, 3);
       else setQuiet(true);
-      saved = answer.data.state;
     }
-    const made = await call<MigrateResponse>("/setup/migrate", {});
-    if (!made.ok || !made.data.ok) setState(saved);
+    const made = await ask<MigrateResponse>("/setup/migrate", {});
     if (!made.ok) return fail(made.message);
     if (!made.data.ok) {
       setManual(made.data.method === "manual");
@@ -114,33 +144,55 @@ export function Setup() {
     }
     await tick(3, 4);
     await next();
+    setManual(false);
   };
 
+  const keep = async (passcode: string, version: number) => {
+    writeLock({
+      // Off until the owner switches it on; what they chose comes with their settings.
+      after: null,
+      verifier: await makeVerifier(passcode),
+      shape: { kind: "digits", length: passcode.length },
+      version,
+      stale: false,
+      fails: 0,
+      until: 0,
+    });
+    stampSeen();
+  };
+  /** Goes back a page. What was typed on it is still there. */
+  const back = async () => {
+    const name = STEPS[step - 1] as string;
+    setSaid("");
+    setIsOffered(false);
+    setAgain(again + 1);
+    setDone(step - 1);
+    setStep(step - 1);
+    await stage.current?.next(() => (stage.current as Stage).cover(name, undefined, -1));
+    on(name).focus({ preventScroll: true });
+  };
   const choose = async (passcode: string): Promise<Refusal | undefined> => {
+    if (chosen.current !== undefined) {
+      const changed = await changePasscode(chosen.current, passcode);
+      if ("said" in changed) return { said: changed.said, ask: "fresh" };
+      chosen.current = passcode;
+      await keep(passcode, changed.version);
+      await next();
+      return undefined;
+    }
     const made = await call<{ state?: SetupState }>("/setup/passcode", {
       passcode,
       confirm: passcode,
     });
     if (!made.ok) return { said: made.message, ask: "fresh" };
-    await tick(0, 1);
     const session = await call<Session>("/auth/passcode", { passcode, device: thisDevice() });
     // The passcode is set. What is left is to sign in with it, which has a page of its own.
     if (!session.ok) {
       location.replace("/signin");
       return undefined;
     }
-    writeLock({
-      // Off until the owner switches it on; what they chose comes with their settings.
-      after: null,
-      verifier: await makeVerifier(passcode),
-      shape: { kind: "digits", length: passcode.length },
-      version: made.data.state?.passcode_version ?? 1,
-      stale: false,
-      fails: 0,
-      until: 0,
-    });
-    stampSeen();
-    await tick(1, 2);
+    chosen.current = passcode;
+    await keep(passcode, made.data.state?.passcode_version ?? 1);
     if (canHavePasskeys()) {
       await wait(480);
       setIsOffered(true);
@@ -158,15 +210,19 @@ export function Setup() {
     >
       <div className="scroll" data-scroll>
         <div className="printed" data-body>
-          <div className="top">
-            <p>Setting up Feed</p>
-            <p>{at + 1} of 3</p>
-          </div>
-          <div className="steps" aria-hidden="true">
-            {STEPS.map((name, i) => (
-              <i key={name} data-done={i < Math.max(at, done) || undefined} />
-            ))}
-          </div>
+          {!(at === 1 && isOffered) && (
+            <>
+              <div className="top">
+                <p>Setting up Feed</p>
+                <p>{at + 1} of 3</p>
+              </div>
+              <div className="steps" aria-hidden="true">
+                {STEPS.map((name, i) => (
+                  <i key={name} data-done={i <= Math.max(at, done) || undefined} />
+                ))}
+              </div>
+            </>
+          )}
           {about && (
             <>
               <h1 className="title">{title}</h1>
@@ -189,6 +245,11 @@ export function Setup() {
         </li>
       ))}
     </ul>
+  );
+  const backKey = (
+    <Key className="key back-key" aria-label="Back" onClick={() => void back()}>
+      <Icon name="back" />
+    </Key>
   );
   const message = (
     <p className="setup-said" role="alert">
@@ -216,13 +277,20 @@ export function Setup() {
               <Field
                 name="supabase_url"
                 label="Supabase address"
+                onLook={look}
                 fixed={state?.from_env.supabase_url}
                 placeholder="https://database.example.com"
               />
-              <Field name="anon_key" label="Anon key" fixed={state?.from_env.anon_key} />
+              <Field
+                name="anon_key"
+                label="Anon key"
+                onLook={look}
+                fixed={state?.from_env.anon_key}
+              />
               <Field
                 name="service_role_key"
                 label="Service role key"
+                onLook={look}
                 fixed={state?.from_env.service_role_key}
                 secret
               />
@@ -264,37 +332,50 @@ export function Setup() {
         ) : (
           <>
             <Choosing
+              key={again}
               first="fresh"
               on={step === 1}
               words={{
                 now: ["", ""],
-                fresh: ["Choose a passcode", "Six digits, or more"],
+                fresh: ["Choose a passcode", ""],
                 again: ["Once more", "So that it is the one you meant"],
               }}
-              about={<p className="say">It opens Feed on every device.</p>}
+              about={<p className="say">Six digits, or more. It opens Feed on every device.</p>}
               onChosen={choose}
             />
-            {checks(CHOSEN)}
+            {backKey}
           </>
         ),
       )}
       {sheet(
         2,
         "Two small things",
-        "Both are optional, and both can change later.",
+        "All of it is optional, and can change later.",
         <>
           <PlaceSwitch />
           <WeatherSwitch />
-          <Key
-            main
-            data-go
-            onClick={() => {
-              leaveFrom("fresh");
-              location.replace(base() || "/");
-            }}
-          >
-            Print the first edition
-          </Key>
+          <div className="made">
+            <b>Two things to do on your server</b>
+            <p>
+              Switch off sign-ups in Supabase: <code>GOTRUE_DISABLE_SIGNUP=true</code>
+            </p>
+            <p>
+              Back up the <code>/data</code> folder. The key to your settings is in it.
+            </p>
+          </div>
+          <div className="onward">
+            {backKey}
+            <Key
+              main
+              data-go
+              onClick={() => {
+                leaveFrom("fresh");
+                location.replace(base() || "/");
+              }}
+            >
+              Print the first edition
+            </Key>
+          </div>
         </>,
       )}
       <div className="air" data-air aria-hidden="true" />
@@ -309,6 +390,7 @@ function Field({
   secret = false,
   optional = false,
   placeholder,
+  onLook,
 }: {
   name: string;
   label: string;
@@ -317,25 +399,60 @@ function Field({
   secret?: boolean;
   optional?: boolean;
   placeholder?: string;
+  /** Looks at what is in it as it is left. */
+  onLook?: (
+    field: CheckFieldRequest["field"],
+    form: HTMLFormElement,
+  ) => Promise<FieldCheck | undefined>;
 }) {
+  const [found, setFound] = useState<FieldCheck>();
+  const looked = useRef("");
+  /** Says it, or takes it back. What is under it makes room, and does not jump. */
+  const say = (form: HTMLFormElement | null, now: FieldCheck | undefined) =>
+    form && now?.message !== found?.message ? settle(form, () => setFound(now)) : setFound(now);
+  const look = async (at: HTMLInputElement) => {
+    const value = at.value.trim();
+    if (!onLook || value === looked.current) return;
+    looked.current = value;
+    if (value === "" || !at.form) return say(at.form, undefined);
+    const answer = await onLook(name as CheckFieldRequest["field"], at.form);
+    // (What is in it by now may be something else.)
+    if (looked.current !== value) return;
+    say(at.form, answer);
+    // What could not be told yet is looked at again when it is left again.
+    if (answer?.ok === null) looked.current = "";
+  };
   return (
-    <label className="field">
-      {label}
+    <div className="field" data-found={found?.ok ? "right" : found?.message ? "wrong" : undefined}>
+      <label htmlFor={fixed ? undefined : name}>{label}</label>
       {fixed ? (
         <em>Set by the server</em>
       ) : (
-        <input
-          name={name}
-          type={secret ? "password" : "text"}
-          inputMode={name.endsWith("url") ? "url" : undefined}
-          required={!optional}
-          placeholder={placeholder}
-          autoComplete="off"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-        />
+        <span>
+          <input
+            id={name}
+            name={name}
+            type={secret ? "password" : "text"}
+            inputMode={name.endsWith("url") ? "url" : undefined}
+            required={!optional}
+            placeholder={placeholder}
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-invalid={found?.ok === false || undefined}
+            onBlur={(event) => void look(event.currentTarget)}
+            aria-describedby={found?.message ? `${name}-said` : undefined}
+            onChange={(event) => found?.ok === false && say(event.currentTarget.form, undefined)}
+          />
+          <Sign name="done" />
+        </span>
       )}
-    </label>
+      {found?.message && (
+        <small role="alert" id={`${name}-said`}>
+          {found.message}
+        </small>
+      )}
+    </div>
   );
 }

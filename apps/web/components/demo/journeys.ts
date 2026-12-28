@@ -191,10 +191,18 @@ const NEW: Journey = {
       does: async () => {
         await write(`${SETUP} [name="supabase_url"]`, "https://supabase.example", { ms: 34 });
         await write(`${SETUP} [name="anon_key"]`, "eyJhbGciOi.anon", { ms: 40 });
-        await write(`${SETUP} [name="service_role_key"]`, "eyJhbGciOi.wrong", { ms: 40 });
-        boardDown();
       },
       hold: 700,
+    },
+    {
+      says: "Each is looked at as you leave it. This one is the same key again.",
+      does: async () => {
+        await write(`${SETUP} [name="service_role_key"]`, "eyJhbGciOi.anon", { ms: 40 });
+        boardDown();
+        (document.activeElement as HTMLElement | null)?.blur();
+        await says("That is the anon key again");
+      },
+      hold: 2800,
     },
     {
       says: "For a Supabase that needs it, there is one more field.",
@@ -209,8 +217,13 @@ const NEW: Journey = {
     },
     {
       part: "A wrong key",
-      says: "It tries what you typed. One of the keys is wrong, and it says which.",
+      says: "Then it tries all of it. One of the keys is refused, and it says which.",
       does: async () => {
+        await write(`${SETUP} [name="service_role_key"]`, "eyJhbGciOi.wrong", {
+          ms: 40,
+          instead: true,
+        });
+        boardDown();
         await key("Connect", SETUP);
         await says("The service role key was refused");
       },
@@ -269,12 +282,36 @@ const NEW: Journey = {
     },
     {
       part: "Two small things",
-      says: "A passkey can wait. Two small things, and then the first edition.",
-      does: async ({ leaves }) => {
+      says: "A passkey can wait. You look back, and nothing you typed is lost.",
+      passed: () => key("Not now", SETUP),
+      does: async () => {
         await key("Not now", SETUP);
         await there(`${SETUP} [aria-label="Note the weather"]`);
         await settled();
-        await rest(1200);
+        await rest(1400);
+        await key("Back", SETUP);
+        await there(`${SETUP} .slots`);
+        await settled();
+        await rest(900);
+        await key("Back", SETUP);
+        await there(`${SETUP} [name="supabase_url"]`);
+        await settled();
+        await rest(1600);
+        await key("Connect", SETUP);
+        await there(`${SETUP} .keys`);
+        await settled();
+        for (const _ of ["once", "twice"]) {
+          await code(CODE, SETUP);
+          await settled();
+          await rest(400);
+        }
+        await there(`${SETUP} [aria-label="Note the weather"]`);
+      },
+      hold: 1200,
+    },
+    {
+      says: "Two small things, if you like them. Then the first edition.",
+      does: async ({ leaves }) => {
         await press(await named("Say where I am", SETUP));
         await rest(1500);
         await press(await named("Note the weather", SETUP));

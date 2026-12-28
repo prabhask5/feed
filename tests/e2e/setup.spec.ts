@@ -7,6 +7,7 @@ import {
   DATA_DIR,
   ensureSetup,
   PASSCODE,
+  post,
   resetInstance,
   signIn,
   stack,
@@ -32,13 +33,29 @@ test("a new server leads to setting up, which ends with a page to write on", asy
   await expect(one.getByRole("heading", { name: "Where do your papers live?" })).toBeVisible();
   const done = one.locator(".checks li[data-done]");
 
-  // The two keys the wrong way round: what passed is ticked, what is wrong is said, and nothing is saved.
   const { url, anonKey, serviceRoleKey, databaseUrl } = stack();
+  // A field says what is wrong with it as it is left, and is ticked when it is right.
+  const address = one.locator(".field", { hasText: "Supabase address" });
+  const service = one.locator(".field", { hasText: "Service role key" });
+  await one.getByLabel("Supabase address").fill("my server");
+  await one.getByLabel("Anon key").fill(anonKey);
+  await expect(address.getByRole("alert")).toHaveText(/^That is not an address\./);
+  await one.getByLabel("Supabase address").fill(url);
+  await expect(address.getByRole("alert")).toHaveCount(0);
+  await one.getByLabel("Service role key").fill(anonKey);
+  await expect(address).toHaveAttribute("data-found", "right");
+  await one.getByLabel("Anon key").focus();
+  await expect(service.getByRole("alert")).toHaveText(
+    "That is the anon key again. The service role key is the other one.",
+  );
+  await expect(one.getByLabel("Service role key")).toHaveAttribute("aria-invalid", "true");
+
+  // The two keys the wrong way round: what passed is ticked, what is wrong is said, and nothing is saved.
   await one.getByLabel("Supabase address").fill(`${url}/rest/v1/`);
   await one.getByLabel("Anon key").fill(serviceRoleKey);
   await one.getByLabel("Service role key").fill(anonKey);
   await one.getByRole("button", { name: "Connect" }).click();
-  await expect(one.getByRole("alert")).toHaveText(
+  await expect(one.locator(".setup-said")).toHaveText(
     "That is the service_role key. The anon key goes here.",
   );
   await expect(done).toHaveText([/Reached it/]);
@@ -52,6 +69,18 @@ test("a new server leads to setting up, which ends with a page to write on", asy
     timeout: 20_000,
   });
   await expect(one).toBeHidden();
+
+  // The way back: what was typed is still there, and going on again takes it as it is.
+  await two.getByRole("button", { name: "Back" }).click();
+  await expect(one).toBeVisible();
+  await expect(two).toBeHidden();
+  await expect(one.getByLabel("Anon key")).toHaveValue(anonKey);
+  await expect(one.getByLabel("Service role key")).toHaveValue(serviceRoleKey);
+  await still(page);
+  await one.getByRole("button", { name: "Connect" }).click();
+  await expect(two.getByRole("heading", { name: "Choose a passcode" })).toBeVisible({
+    timeout: 20_000,
+  });
 
   // On the squares it is then asked for with: one that is not the same the second time is asked again.
   const squares = two.locator(".slots");
@@ -67,9 +96,25 @@ test("a new server leads to setting up, which ends with a page to write on", asy
   for (const digit of PASSCODE) await two.getByRole("button", { name: digit, exact: true }).click();
   await asked("Once more");
   await page.keyboard.type(PASSCODE);
-  await expect(three.getByRole("heading", { name: "Two small things" })).toBeVisible({
-    timeout: 20_000,
-  });
+  const last = three.getByRole("heading", { name: "Two small things" });
+  await expect(last).toBeVisible({ timeout: 20_000 });
+  await expect(three).toContainText("Two things to do on your server");
+  // Back again, for another passcode: it is changed, and the first one opens nothing.
+  await three.getByRole("button", { name: "Back" }).click();
+  await still(page);
+  for (const heading of ["Choose a passcode", "Once more"]) {
+    await asked(heading);
+    await page.keyboard.type("730291");
+  }
+  await expect(last).toBeVisible({ timeout: 20_000 });
+  const device = { name: "Another device", kind: "web" };
+  for (const [passcode, status] of [
+    [PASSCODE, 401],
+    ["730291", 200],
+  ] as const)
+    expect((await post(page.request, "/auth/passcode", { passcode, device })).status()).toBe(
+      status,
+    );
   await three.getByRole("switch", { name: "Note the weather" }).click();
   await expect(three.getByRole("switch", { name: "Note the weather" })).toBeChecked();
   await three.getByRole("button", { name: "Print the first edition" }).click();
@@ -109,6 +154,7 @@ test("once set up, setup is closed to everyone but the owner", async ({ page, re
   const { url, anonKey, serviceRoleKey } = stack();
   const connection = { supabase_url: url, anon_key: anonKey, service_role_key: serviceRoleKey };
   for (const [path, data] of [
+    ["/api/v1/setup/check", { ...connection, field: "anon_key" }],
     ["/api/v1/setup/connect", connection],
     ["/api/v1/setup/migrate", {}],
   ] as const) {
