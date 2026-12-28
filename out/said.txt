@@ -1,0 +1,19 @@
+journey 1 jumps [379, 855, 1134, 1406, 1998, 2585, 2847]
+journey 2 jumps [611, 628, 1203, 1668, 1926, 2169, 2742, 3015]
+journey 3 jumps [815, 1139, 1773, 3075, 3499, 3633, 4409, 3371]
+journey 4 jumps [649, 1374, 1953, 2199, 2792, 4394, 4786, 4671]
+journey 5 jumps [569, 1490, 1709, 2288, 2575, 2359]
+journey 6 jumps [722, 1334, 2838, 4758, 5632, 6718, 6646]
+journey 7 jumps [641, 925, 927, 1172, 1828, 1974]
+journey 8 jumps [718, 1105, 2610, 4343, 3611, 4468, 3016]
+journey 9 jumps [361, 519, 1067, 1725]
+journey 1 missed [] 181
+journey 2 missed [] 337
+journey 3 missed [] 564
+journey 4 missed [] 818
+journey 5 missed [] 957
+journey 6 missed [] 1301
+journey 7 missed [] 1443
+journey 8 missed [] 1585
+journey 9 missed [] 1681
+errors [] bad [] outside ['https://feed.prabhas.io/cdn-cgi/challenge-platform/h/g/jsd/oneshot/17ee31ac63b7/0.44762167691410326:1798488644:xUeIDBSk2', 'https://feed.prabhas.io/cdn-cgi/challenge-platform/h/g/scripts/jsd/17ee31ac63b7/main.js?ray=a7135f356b262fe9', 'https://feed.prabhas.io/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7135f356b262fe9']
