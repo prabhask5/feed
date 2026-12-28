@@ -3,7 +3,7 @@
 // What the app says by itself (spec 23): a box at the foot of the page, one at a time, which moves
 // nothing on it. And while there is no signal, a small sign that says so.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { move, moveAway, signIn, slipIn, slipOut } from "@feed/press";
+import { isStill, move, moveAway, signIn, slipIn, slipOut } from "@feed/press";
 import { number } from "@feed/shared/edition/words";
 
 export interface SlipOf {
@@ -236,6 +236,8 @@ export async function glow(at: Element | null | undefined): Promise<void> {
   light.className = "glow";
   light.ariaHidden = "true";
   at.append(light);
+  // (Without movement it is there, and goes.)
+  if (isStill()) await new Promise((done) => setTimeout(done, 1900));
   await move(
     light,
     [

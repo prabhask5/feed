@@ -637,7 +637,7 @@ export function App() {
         const was = latest.current.shown.told.row;
         show({ told });
         if (was.body !== told.row.body && !it.mine.has(told.row.id))
-          void glow(on().view("story").querySelector("[data-words]"));
+          void glow(on().view("story").querySelector("[data-headline]"));
       }
     }
   };

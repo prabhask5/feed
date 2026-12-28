@@ -25,6 +25,8 @@ export interface LockState {
 export const LOCK_KEY = "fd-lock";
 /** When the app was last on screen, in epoch milliseconds. Its own key: it is written often. */
 export const SEEN_KEY = "fd-lock-seen";
+/** This device has signed out, and the server does not know it yet (see sign-out.ts). */
+export const LEFT_KEY = "fd-left";
 export const DEFAULT_AFTER_S = 300;
 
 /** Whether the app is locked now, given what the device keeps and when it was last on screen. */
@@ -43,7 +45,7 @@ export function shouldLock(
  * The same rule as a script that runs before the page is painted, so that a locked app never
  * shows what is behind the lock, not even for a frame. A unit test holds the two together.
  */
-export const LOCK_SCRIPT = `(function(){try{var d=document.documentElement,k=d.dataset.demo?sessionStorage:localStorage,s=JSON.parse(k.getItem("${LOCK_KEY}")||"null");if(!s||s.after===null)return;var t=Number(k.getItem("${SEEN_KEY}"));if(!t||Date.now()-t>=s.after*1000)d.dataset.lock="locked"}catch(e){}})()`;
+export const LOCK_SCRIPT = `(function(){try{var d=document.documentElement;if(!d.dataset.demo&&localStorage.getItem("${LEFT_KEY}")&&!/^\\/(signin|setup)/.test(location.pathname))location.replace("/signin");var k=d.dataset.demo?sessionStorage:localStorage,s=JSON.parse(k.getItem("${LOCK_KEY}")||"null");if(!s||s.after===null)return;var t=Number(k.getItem("${SEEN_KEY}"));if(!t||Date.now()-t>=s.after*1000)d.dataset.lock="locked"}catch(e){}})()`;
 
 export function readLock(): LockState | null {
   try {

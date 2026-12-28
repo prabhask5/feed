@@ -8,6 +8,7 @@ import { call, thisDevice } from "@/lib/client/api";
 import { base } from "@/lib/client/demo";
 import { readLock, stampSeen, writeLock } from "@/lib/client/lock";
 import { signWithPasskey } from "@/lib/client/passkey";
+import { tellLeft } from "@/lib/client/sign-out";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
 import { todayHere } from "@/lib/edition/today";
@@ -32,11 +33,15 @@ export function SignIn() {
 
   useEffect(() => {
     setToday(todayHere());
+    // One that signed out with no signal says so first.
+    void tellLeft();
+    addEventListener("online", tellLeft);
     void call<SetupState>("/setup/state").then((answer) => {
       if (!answer.ok) return setSaid(answer.message);
       if (answer.data.stage !== "complete") return location.replace("/setup");
       setSetup(answer.data);
     });
+    return () => removeEventListener("online", tellLeft);
   }, []);
 
   /** The device keeps its own way of checking the passcode, for the lock of the app. */
@@ -67,6 +72,7 @@ export function SignIn() {
     if (busy) return;
     setBusy(true);
     setSaid("");
+    await tellLeft();
     const answer = await call<Session>("/auth/passcode", { passcode, device: thisDevice() });
     if (!answer.ok) {
       await pad.current?.wrong();
@@ -83,6 +89,7 @@ export function SignIn() {
     setBusy(true);
     setSaid("");
     const asked = await call<Record<string, unknown>>("/auth/passkey/options", {});
+    await tellLeft();
     const response = asked.ok ? await signWithPasskey(asked.data) : undefined;
     const answer = response
       ? await call<Session>("/auth/passkey", { response, device: thisDevice() })
