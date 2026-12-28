@@ -115,6 +115,8 @@ const SETUP = ".setup-sheet:not([hidden])";
 const PAGE = '[data-view="page"]';
 const STORY = ".story-sheet";
 const PAPER = ".paper-sheet";
+/** The first story under the lead. On a very full day each of them is only a line. */
+const UNDER = `${PAPER} .column :is(.item, .brief)`;
 const PAPERS = ".papers-sheet";
 const BACK = '[data-view="back"]';
 const SETTINGS = ".settings-sheet";
@@ -363,7 +365,7 @@ const ORDINARY: Journey = {
       },
       hold: 900,
     },
-    { says: "A story opens.", does: () => press(`${PAPER} .column .item`), hold: 3000 },
+    { says: "A story opens.", does: () => press(UNDER), hold: 3000 },
     {
       says: "You would rather have this one on top.",
       does: () => key("Make it the lead", STORY),
@@ -416,7 +418,7 @@ const ORDINARY: Journey = {
     {
       says: "This one you do mean. After a moment the way back is gone.",
       does: async () => {
-        await press(`${PAPER} .column .item`);
+        await press(UNDER);
         await settled();
         await rest(900);
         await press(`${STORY} [aria-label="Throw away"]`);
