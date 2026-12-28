@@ -188,7 +188,9 @@ test("words can be handed over in an address, and are not printed by it", async 
 
 test("a server that does not answer is said to be away when there is signal, and asked again at once on a key", async ({
   page,
+  browserName,
 }) => {
+  test.skip(browserName === "webkit", "Playwright does not keep back what a worker of WebKit asks");
   const mark = marker();
   await open(page);
   await inStep(page);

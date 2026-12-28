@@ -24,9 +24,10 @@ worker.addEventListener("install", (event) => {
       // so that a gate in front of the app that has gone shut does not keep a new edition out.
       await Promise.all(
         __SHELLS__.map(async (path) => {
-          // (The page to sign in on is one of its own: whoever signs out with no signal ends there.)
+          // (The page to sign in on is one of its own: whoever signs out with no signal ends there.
+          // Under /demo its address is another, since the demo has no sign-in.)
           const response = await fetch(
-            path === "/signin" ? "/signin?left" : `/demo${path === "/" ? "" : path}`,
+            path === "/signin" ? "/demo/door" : `/demo${path === "/" ? "" : path}`,
           );
           if (response.ok && !response.redirected) await cache.put(path, response);
         }),

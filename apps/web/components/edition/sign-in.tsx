@@ -23,6 +23,9 @@ function destination(): string {
   return next.startsWith("/") && !next.startsWith("//") ? next : "/";
 }
 
+/** A server that did not answer is asked again after this. */
+const AGAIN_MS = 5000;
+
 export function SignIn() {
   const [today, setToday] = useState<string>();
   const [setup, setSetup] = useState<SetupState>();
@@ -35,12 +38,17 @@ export function SignIn() {
 
   useEffect(() => {
     setToday(todayHere());
+    let later: ReturnType<typeof setTimeout> | undefined;
     const begin = async () => {
+      clearTimeout(later);
       // One that signed out with no signal says so first.
       await tellLeft();
       const answer = await call<SetupState>("/setup/state");
-      if (!answer.ok)
+      if (!answer.ok) {
+        // (Asked again by itself as well: a browser does not always say that there is signal again.)
+        later = setTimeout(again, AGAIN_MS);
         return setSaid(navigator.onLine ? AWAY : "There is no signal to sign in with.");
+      }
       if (answer.data.stage !== "complete") return location.replace("/setup");
       setSaid("");
       setSetup(answer.data);
@@ -48,7 +56,10 @@ export function SignIn() {
     const again = () => void begin();
     again();
     addEventListener("online", again);
-    return () => removeEventListener("online", again);
+    return () => {
+      clearTimeout(later);
+      removeEventListener("online", again);
+    };
   }, []);
 
   /** The device keeps its own way of checking the passcode, for the lock of the app. */

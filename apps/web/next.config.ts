@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
         destination: `${files}/:path*`,
       })),
       { source: "/demo/sw.js", destination: "/sw.js" },
+      // The page to sign in on, for the service worker to keep (sw/sw.ts).
+      { source: "/demo/door", destination: "/signin" },
     ];
   },
   // On every answer, files included. The Content-Security-Policy names the owner's Supabase,

@@ -298,6 +298,8 @@ async function compare(
 for (const [name, screen] of Object.entries(SCREENS))
   for (const night of [false, true])
     test(`${name}${night ? ", at night" : ""}`, async ({ pairs, journal }, info) => {
+      // (What comes from another device may take half a minute, when nobody says that it is there.)
+      test.setTimeout(90_000);
       const pair = await pairs.open({ ...screen, night });
       await screen.ready?.(pair, journal);
       const { other, at } = await compare(pair, info.outputPath("pair.png"), screen.above);
