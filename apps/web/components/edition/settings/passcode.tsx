@@ -7,7 +7,8 @@ import { thisDevice } from "@/lib/client/api";
 import { updateLock } from "@/lib/client/lock";
 import { addPasskey, canHavePasskeys, readPasskeys, removePasskey } from "@/lib/client/passkey";
 import { Arriving, dayInWords, recall, remember } from "../arriving";
-import { Icon, Key } from "../parts";
+import { Key } from "../parts";
+import { Sign } from "../signs";
 import { Choice, Row, useSettings } from "../rows";
 import type { PageProps } from "./pages";
 
@@ -130,7 +131,7 @@ function Passkeys() {
       />
       {canHavePasskeys() && (
         <Key aria-disabled={busy || undefined} onClick={() => !busy && void add()}>
-          <Icon name="plus" />
+          <Sign name="plus" />
           Add a passkey
         </Key>
       )}

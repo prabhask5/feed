@@ -46,7 +46,7 @@ export function Renewing({
   return (
     <section
       className={`view renewing-sheet paper-${today ? weekday(today) : 0}`}
-      data-view="renewing"
+      data-view="lock"
       data-alone
       aria-label="Choose a passcode"
     >

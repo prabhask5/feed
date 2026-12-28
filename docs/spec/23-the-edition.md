@@ -75,7 +75,7 @@ The times are in one place, `TIMES` in `packages/press/src/motion.ts`.
 - `Stage.read(sheet, ready)` is the only loading state. The page is laid out by something of its own shape until `ready` changes it for the real words. Anyone who asks for another sheet meanwhile is not kept.
 - The sheets are in `apps/web/components/edition`, and `app.tsx` there says which movement leads from which to which. All of it is one page (spec 02).
 - The pressroom, `/design/press`, has every movement by itself, with slow motion, and under it every paper, size, picture and empty page.
-- The design it was made from is a working prototype, kept in `tests/board/approved` and compared with the app (spec 19). The owner approved it on 24 December 2026, and after the first days of use, the same day, the changes to it: pages that cover, a paper that fills, full-width pictures, slips beside the keys, lists that arrive, the coupon, and the passcode on its own squares.
+- The design it was made from is a working prototype, kept in `tests/board/approved` and compared with the app (spec 19). The owner approved it on 24 December 2026, and after the first days of use, the same day, the changes to it: pages that cover, a paper that fills, full-width pictures, slips beside the keys, lists that arrive, the coupon, and the passcode on its own squares. On 27 December 2026 he approved the parts that Feed shares with his other apps; the prototype has those from then on, drawn as they were approved (the passcode's page and its stand).
 
 ## Acceptance criteria
 

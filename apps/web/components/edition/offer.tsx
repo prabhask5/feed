@@ -4,7 +4,8 @@
 import { useState } from "react";
 import { thisDevice } from "@/lib/client/api";
 import { addPasskey } from "@/lib/client/passkey";
-import { Icon, Key } from "./parts";
+import { Key } from "./parts";
+import { Sign } from "./signs";
 
 export function Offer({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -20,14 +21,14 @@ export function Offer({ onDone }: { onDone: () => void }) {
   return (
     <div className="offer">
       <div className="offer-about">
-        <Icon name="passkey" />
+        <Sign name="passkey" />
         <h1 className="title">Add a passkey?</h1>
         <p className="say">
           Then Face ID or Touch ID opens Feed here. Your passcode goes on working, on every device.
         </p>
       </div>
       <Key main data-go aria-disabled={busy || undefined} onClick={() => !busy && void add()}>
-        <Icon name="passkey" />
+        <Sign name="passkey" />
         Add a passkey
       </Key>
       <Key onClick={onDone}>Not now</Key>

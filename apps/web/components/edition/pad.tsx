@@ -15,7 +15,8 @@ import {
 import { shake, turnAway, wait } from "@feed/press";
 import { weekday } from "@feed/shared/edition/words";
 import { canHavePasskeys } from "@/lib/client/passkey";
-import { Icon, Key } from "./parts";
+import { Key } from "./parts";
+import { Sign } from "./signs";
 import { Stand } from "./stand";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "spare", "0", "Delete"];
@@ -24,7 +25,7 @@ export const FULL_MS = 190;
 /** The shutter is well on its way up before the squares turn. */
 const UP_MS = 420;
 /** What the squares are, for whoever cannot see them. */
-export const YOUR_PASSCODE = "Your passcode";
+const YOUR_PASSCODE = "Your passcode";
 export const NOT_THAT = "Not that one.";
 
 export interface PadHands {
@@ -135,7 +136,7 @@ export function Pad({
   const words = left > 0 ? `Too many tries. Again in ${waitWords(left * 1000)}.` : said;
   const passkey = onPasskey && canHavePasskeys() && (
     <Key className="key use-passkey" disabled={resting} onClick={onPasskey}>
-      <Icon name="passkey" />
+      <Sign name="passkey" />
       Use a passkey
     </Key>
   );
@@ -188,14 +189,25 @@ export function Pad({
           key={words}
           className="lock-said"
           role={words && left === 0 ? "alert" : undefined}
-          aria-live={left > 0 ? "off" : undefined}
+          aria-hidden={left > 0 || undefined}
         >
           {words}
         </p>
+        {left > 0 && <Once>{words}</Once>}
         {digital && <Keys onKey={press} closed={isClosed} />}
         {passkey}
       </div>
     </section>
+  );
+}
+
+/** Read out as it was when it came, and not again for each second. */
+function Once({ children }: { children: string }) {
+  const [first] = useState(children);
+  return (
+    <p className="only-read" role="alert">
+      {first}
+    </p>
   );
 }
 
