@@ -32,6 +32,8 @@ async function access(fresh: boolean): Promise<Access | null> {
 
 /** How long a page's word that there is no network stands against what the worker sees itself. */
 const DOUBT_MS = 3000;
+/** A phone that is put down for a moment does not have to be found again. */
+const OUT_OF_SIGHT_MS = 30_000;
 
 async function lead(): Promise<void> {
   const store = await Store.open();
@@ -49,6 +51,8 @@ async function lead(): Promise<void> {
     self.name === "offline" ? Date.now() : 0,
   ];
   let shown = true;
+  /** Out of sight the server is listened to for a little longer: whoever is back by then missed nothing. */
+  let leaving: ReturnType<typeof setTimeout> | undefined;
   let seenAt = navigator.onLine ? Date.now() : 0;
   const look = () => {
     if (navigator.onLine) seenAt = Date.now();
@@ -86,14 +90,19 @@ async function lead(): Promise<void> {
       hearing = undefined;
       return;
     }
-    if (event.data.kind === "visible") shown = true;
+    if (event.data.kind === "visible") {
+      shown = true;
+      clearTimeout(leaving);
+    }
     if ((event.data.kind === "visible" || event.data.kind === "online") && isOnline())
       hearing ??= hear();
     if (event.data.kind === "hidden") {
       shown = false;
-      // The server is listened to only while the app is on screen.
-      hearing?.();
-      hearing = undefined;
+      clearTimeout(leaving);
+      leaving = setTimeout(() => {
+        hearing?.();
+        hearing = undefined;
+      }, OUT_OF_SIGHT_MS);
     }
     if (event.data.kind === "stop") {
       sync.stop();

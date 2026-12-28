@@ -74,16 +74,16 @@ export async function pulse(rule: Element, times = 1): Promise<void> {
   ink.remove();
 }
 
-/** A slip rises a little, and is there; it sinks a little, and is gone. */
+/** What the app says by itself comes up from the foot of the page, and sinks a little to go. */
 export const slipIn = (slip: Element): Promise<void> =>
   move(
     slip,
     [
-      { transform: "translateY(26px)", opacity: 0 },
+      { transform: "translateY(36px)", opacity: 0 },
       { transform: "none", opacity: 1 },
     ],
     TIMES.slip,
-    "cover",
+    "rise",
   );
 
 export const slipOut = (slip: Element): Promise<void> =>
@@ -91,9 +91,20 @@ export const slipOut = (slip: Element): Promise<void> =>
     slip,
     [
       { transform: "none", opacity: 1 },
-      { transform: "translateY(14px)", opacity: 0 },
+      { transform: "translateY(20px)", opacity: 0 },
     ],
-    200,
+    180,
+    "fall",
+  );
+/** The small sign comes out of the box that folds up into it. */
+export const signIn = (sign: Element): Promise<void> =>
+  move(
+    sign,
+    [
+      { transform: "scale(2.2, 1.5)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
+    360,
     "inOut",
   );
 

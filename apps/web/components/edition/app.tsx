@@ -17,6 +17,7 @@ import {
   typeset,
   wait,
 } from "@feed/press";
+import type { SyncStatus } from "@feed/local";
 import type { SetupState } from "@feed/shared/api";
 import { clock, moonName, number, weekday, where } from "@feed/shared/edition/words";
 import type { CountedYear } from "@/lib/client/back";
@@ -33,7 +34,7 @@ import type * as Reading from "@/lib/edition/read";
 import { minutesHere, todayHere } from "@/lib/edition/today";
 import type { DemoSlip } from "@/components/demo/demo-slip";
 import type * as SheetsOf from "./sheets";
-import { Slip, type SlipOf, UNDO_MS } from "./slip";
+import type { SlipOf } from "./messages";
 import { WriteSheet } from "./write";
 
 type Sheets = typeof SheetsOf;
@@ -80,8 +81,8 @@ const cameFrom = () => (history.state as { from?: Place } | null)?.from;
 const DRAFT_MS = 250;
 /** What was said about a printed thought stays this long before the quiet line is back. */
 const SAID_MS = 1600;
-/** How long a slip stays that only says something. */
-const SLIP_MS = 4000;
+/** A server that is back within this is not worth a word. */
+const DOUBT_MS = 3000;
 /** A first sync shorter than this shows nothing. */
 const FIRST_MS = 300;
 
@@ -119,6 +120,8 @@ export function App() {
   const [waiting, setWaiting] = useState<ReadonlySet<string>>(new Set());
   const [locked, setLocked] = useState<"yes" | "opening" | "no">("no");
   const [slip, setSlip] = useState<SlipOf>();
+  /** How many changes wait for a signal; nothing while there is one. */
+  const [kept, setKept] = useState<number>();
   const [night, setNight] = useState(false);
   const [wide, setWide] = useState(false);
   const [across, setAcross] = useState(3);
@@ -141,6 +144,11 @@ export function App() {
     /** Those that waited for a signal: that they have gone is said once, of all of them. */
     owed: undefined as Set<string> | undefined,
     refused: 0,
+    /** That there is no signal, or no answer, has been said: then so is that it is back. */
+    told: undefined as "lost" | "server" | undefined,
+    doubt: undefined as ReturnType<typeof setTimeout> | undefined,
+    /** Today's thoughts as they were last counted: one more from elsewhere is seen to come. */
+    todays: undefined as Set<string> | undefined,
     said: undefined as ReturnType<typeof setTimeout> | undefined,
     drafting: undefined as ReturnType<typeof setTimeout> | undefined,
     /** How the step back that the browser was asked for is to look. */
@@ -163,33 +171,30 @@ export function App() {
 
   // ── Slips ────────────────────────────────────────────────────────────────
 
-  /** Shows a slip, or keeps it until the one that is there has been answered. */
-  const give = (next: SlipOf) => {
-    const { slips } = now.current;
-    const same = slips.findIndex((each) => each.about === next.about);
-    if (same >= 0) slips[same] = next;
-    // What can be undone is said at once, over whatever was being said.
-    else if (next.stays !== undefined) slips.unshift(next);
-    else slips.push(next);
-    setSlip(slips[0]);
-  };
-  const take = (about: string) => {
-    now.current.slips = now.current.slips.filter((each) => each.about !== about);
-    setSlip(now.current.slips[0]);
-  };
+  /** Says something, or keeps it until what is being said has been answered. */
+  const give = (make: SlipOf | ((words: Sheets["MESSAGES"]) => SlipOf)) =>
+    void rest().then(([{ MESSAGES, queued }]) => {
+      const it = now.current;
+      it.slips = queued(it.slips, typeof make === "function" ? make(MESSAGES) : make);
+      setSlip(it.slips[0]);
+    });
+  const take = (about: string) =>
+    void rest().then(() => {
+      const it = now.current;
+      it.slips = it.slips.filter((each) => each.about !== about);
+      setSlip(it.slips[0]);
+    });
 
   // ── The quiet line ───────────────────────────────────────────────────────
 
   const quiet = () =>
-    now.current.away
-      ? "No signal. Your thoughts are kept here."
-      : [
-          clock(minutesHere()),
-          now.current.place_name && where(now.current.place_name),
-          moonName(now.current.today).toLowerCase(),
-        ]
-          .filter(Boolean)
-          .join(", ");
+    [
+      clock(minutesHere()),
+      now.current.place_name && where(now.current.place_name),
+      moonName(now.current.today).toLowerCase(),
+    ]
+      .filter(Boolean)
+      .join(", ");
   /** How many thoughts today has. The key it is on makes room for every figure after the first. */
   const counted = (thoughts: number) => {
     const wheel = count.current;
@@ -581,9 +586,15 @@ export function App() {
     await news(status);
     if (status.unpacking && !it.away) void firstTime();
     if (it.flying > 0) return;
-    counted((await store.idsOf(it.today)).length);
+    const todays = await store.idsOf(it.today);
+    counted(todays.length);
+    // On the blank page it is seen there that one has come.
+    const isNew = it.todays && todays.some((id) => !it.todays?.has(id) && !it.mine.has(id));
+    it.todays = new Set(todays);
     if (!latest.current.sheets) return;
-    const [, read] = await rest();
+    const [{ glow }, read] = await rest();
+    if (isNew && !status.unpacking && on().current === "write")
+      void glow(count.current?.closest("button"));
     const { shown: seen } = latest.current;
     const current = on().current;
     if (seen.paper && (current === "paper" || current === "story")) {
@@ -595,25 +606,18 @@ export function App() {
       const gone = seen.paper.entries.filter((e) => !has.has(e.id) && !it.mine.has(e.id));
       // Nothing on the page moves under whoever is reading it: they are told, and choose.
       if (current === "paper" && had.size > 0 && come.length + gone.length > 0 && !status.unpacking)
-        give({
-          about: "more",
-          text:
-            come.length > 0
-              ? `${number(come.length)} more from another device`
-              : "This paper has changed on another device",
-          action: { name: "Show", run: () => void bring(true, true) },
-        });
+        give(({ more }) =>
+          more(come.length, () => void bring(true, true).then(() => come.map(({ id }) => lit(id)))),
+        );
       // Their own, printed faster than it could be laid out, make room for themselves; and so does
       // one that reads otherwise now.
-      else
-        await bring(
-          had.size !== has.size ||
-            paper.entries.some(
-              ({ id, body }) => seen.paper?.entries.find((e) => e.id === id)?.body !== body,
-            ),
-          false,
-          paper,
+      else {
+        const other = paper.entries.filter(
+          ({ id, body }) => seen.paper?.entries.find((e) => e.id === id)?.body !== body,
         );
+        await bring(had.size !== has.size || other.length > 0, false, paper);
+        if (!status.unpacking) for (const { id } of other) if (!it.mine.has(id)) lit(id);
+      }
     }
     if (current === "back" && seen.year) {
       const { countYear } = await import("@/lib/client/back");
@@ -623,13 +627,23 @@ export function App() {
     }
     if (current === "papers") {
       const months = await read.readMonths();
-      if (JSON.stringify(months) !== JSON.stringify(latest.current.shown.months)) show({ months });
+      const had = latest.current.shown.months;
+      if (JSON.stringify(months) !== JSON.stringify(had)) show({ months });
+      if (isNew && had && !status.unpacking) void glow(tileOf(it.today));
     }
     if (current === "story" && seen.told) {
       const told = await read.readStory(seen.told.row.id);
-      if (told && latest.current.shown.told?.row.id === told.row.id) show({ told });
+      if (told && latest.current.shown.told?.row.id === told.row.id) {
+        const was = latest.current.shown.told.row;
+        show({ told });
+        if (was.body !== told.row.body && !it.mine.has(told.row.id))
+          void glow(on().view("story").querySelector("[data-words]"));
+      }
     }
   };
+  /** A story that has come, or changed, from somewhere else. */
+  const lit = (id: string) =>
+    void latest.current.sheets?.glow(on().view("paper").querySelector(`[data-story="${id}"]`));
   /** Many changes at once, as in a first sync, are read as one. */
   const reading = useRef<{ busy: boolean; again: boolean }>({ busy: false, again: false });
   const again = () => {
@@ -666,7 +680,7 @@ export function App() {
   };
 
   /** What the sending of thoughts has to say: ink along the rule for each that went, and slips. */
-  const news = async (status: { refused: number; signedOut: boolean; unsent: number }) => {
+  const news = async (status: SyncStatus) => {
     const it = now.current;
     const store = await journal();
     const entries = status.unsent > 0 ? await store.outbox(300) : [];
@@ -684,41 +698,59 @@ export function App() {
     if (sent > 0 && status.refused <= it.refused) {
       const wire = root.current?.querySelector("[data-view]:not([hidden]) [data-rule]");
       if (wire && document.visibilityState === "visible") void pulse(wire, Math.min(sent, 5));
-      if (it.owed.size > 0 && ![...it.owed].some((id) => created.has(id))) {
-        say(`${number(it.owed.size)} sent`, SAID_MS);
-        it.owed.clear();
-      }
+      if (!it.away && ![...it.owed].some((id) => created.has(id))) isBack();
     }
+    const kept = new Set(entries.map((entry) => entry.target)).size;
+    setKept(it.told ? kept : undefined);
     if (status.signedOut)
-      give({
-        about: "signed out",
-        text: `Sign in to send ${created.size > 1 ? `${number(created.size).toLowerCase()} thoughts` : created.size === 1 ? "one thought" : "what you changed"}`,
-        action: {
-          name: "Sign in",
-          run: () => toSignIn(location.pathname),
-        },
-      });
+      give(({ signedOut }) => signedOut(kept, () => toSignIn(location.pathname)));
     else take("signed out");
+    const { both } = status;
+    if (both) {
+      const seen = () => void store.seenBoth();
+      give((words) =>
+        words.both(() => {
+          seen();
+          void go({ view: "story", id: both });
+        }, seen),
+      );
+    }
     if (status.refused > it.refused) {
       it.owed.clear();
       const [letter] = (await store.deadLetters()).slice(-1);
       if (letter)
-        give({
-          about: "refused",
-          text: "Your server would not take a thought. It is kept here.",
-          action: { name: "Look", run: () => void go({ view: "story", id: letter.target }) },
-        });
+        give(({ refused }) => refused(() => void go({ view: "story", id: letter.target })));
     } else if (status.refused === 0) take("refused");
     it.refused = status.refused;
   };
 
+  /** What waited has gone: how many there were is said, of all of them. */
+  const isBack = () => {
+    const it = now.current;
+    const sent = it.owed?.size ?? 0;
+    it.owed?.clear();
+    if (!it.told && sent === 0) return;
+    it.told = undefined;
+    setKept(undefined);
+    give(({ back }) => back(sent));
+  };
   const signal = (away: boolean) => {
     const it = now.current;
-    if (it.away === away) return;
+    const how = !away ? undefined : navigator.onLine ? "server" : "lost";
+    if (it.away === away && (!away || it.told === how)) return;
     it.away = away;
-    if (root.current) root.current.toggleAttribute("data-away", away);
-    // What waited is about to go, and the line will say so; or has gone, and it is just saying so.
-    if (away || (it.unsent.size === 0 && !it.said)) say(quiet());
+    root.current?.toggleAttribute("data-away", away);
+    clearTimeout(it.doubt);
+    // What waited is about to go, and it is said when it has.
+    if (!how) return void (it.unsent.size === 0 && isBack());
+    const tell = () => {
+      it.told = how;
+      setKept(it.unsent.size);
+      give(({ lost, server }) => (how === "lost" ? lost() : server(() => kick("online"))));
+      again();
+    };
+    if (how === "lost") tell();
+    else it.doubt = setTimeout(tell, DOUBT_MS);
   };
 
   // ── Writing ──────────────────────────────────────────────────────────────
@@ -853,20 +885,16 @@ export function App() {
     const to: Place = from?.view === "papers" ? from : paperOf(day);
     const back = from && samePlace(from, to);
     await go(to, { tear: true, ...(back ? {} : { history: "replace" }) });
-    give({
-      about: "thrown away",
-      text: "Thrown away.",
-      stays: UNDO_MS,
-      action: {
-        name: "Undo",
-        run: () =>
+    give(({ thrownAway }) =>
+      thrownAway(
+        () =>
           void store.restoreThought(id).then(async () => {
             kick();
             if (on().current === "paper") await bring(true);
             again();
           }),
-      },
-    });
+      ),
+    );
     it.flying--;
     again();
   };
@@ -889,7 +917,7 @@ export function App() {
         view: "settings",
         ...(latest.current.shown.page === "new-passcode" ? { page: "passcode" } : {}),
       }),
-    say: (text: string) => give({ about: "said", text, stays: SLIP_MS }),
+    say: (text: string) => give(({ said }) => said(text)),
     day: (day: string, from?: Element) => void go(paperOf(day), { from }),
     story: (id: string, from: Element) => void go({ view: "story", id }, { from }),
     leaveStory: () => {
@@ -1273,20 +1301,8 @@ export function App() {
         if (isDemo() && demoMode() !== "bare")
           void import("@/components/demo/demo-slip").then((found) => setDemo(() => found.DemoSlip));
         void import("@/lib/edition/new-edition").then(({ newEditions, wantsHomeScreen }) => {
-          undo.push(
-            newEditions((take) =>
-              start.give({
-                about: "new edition",
-                text: "A new edition is ready",
-                action: { name: "Open it", run: take },
-              }),
-            ),
-          );
-          if (!isDemo() && wantsHomeScreen())
-            start.give({
-              about: "home screen",
-              text: "To keep Feed as an app: Share, then Add to Home Screen.",
-            });
+          undo.push(newEditions((take) => start.give(({ edition }) => edition(take))));
+          if (!isDemo() && wantsHomeScreen()) start.give(({ home }) => home());
         });
         void rest();
         // So is how many thoughts each day has, which takes a moment when there are many days.
@@ -1406,8 +1422,14 @@ export function App() {
       {sheets && locked !== "no" && <sheets.Lock today={date} onOpen={hands.opened} />}
       <div className="air" data-air aria-hidden="true" />
       <div className="slips" role="status">
-        {slip && locked === "no" && (
-          <Slip key={slip.about + slip.text} slip={slip} onGone={() => take(slip.about)} />
+        {sheets && locked === "no" && (
+          <sheets.Messages
+            slip={slip}
+            sign={
+              kept === undefined ? undefined : `No signal${kept > 0 ? `, ${kept} waiting` : ""}`
+            }
+            onGone={take}
+          />
         )}
       </div>
       {Demo && <Demo app={start} />}

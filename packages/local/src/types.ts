@@ -211,6 +211,8 @@ export interface SyncStatus {
   refused: number;
   /** A first sync is still bringing older pages. */
   unpacking: boolean;
-  /** There are operations to send and nobody is signed in. */
+  /** The server knows this device no longer: what it has can be read, and signing in sends the rest. */
   signedOut: boolean;
+  /** A thought that was changed on two devices, of which the owner has not been told yet. */
+  both?: string;
 }

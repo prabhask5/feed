@@ -261,9 +261,9 @@ describe("sending", () => {
     });
   });
 
-  it("with no network, waits a second, then twice as long each time up to five minutes, and loses nothing", async () => {
-    expect([1, 2, 3, 4, 9, 10, 30].map(backoffMs)).toEqual([
-      1000, 2000, 4000, 8000, 256_000, 300_000, 300_000,
+  it("with no network, waits a second, then twice as long each time up to half a minute, and loses nothing", async () => {
+    expect([1, 2, 3, 4, 5, 6, 30].map(backoffMs)).toEqual([
+      1000, 2000, 4000, 8000, 16_000, 30_000, 30_000,
     ]);
     const server = new MemoryServer();
     server.offline = true;

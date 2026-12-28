@@ -17,7 +17,14 @@ export class ApiError extends Error {
   }
 }
 
-function errorResponse(code: ErrorCode, message: string, retryAfterSeconds?: number): NextResponse {
+/** When to ask again, for whoever is told to come back later and was not told when. */
+const LATER_S: Partial<Record<ErrorCode, number>> = { rate_limited: 60, not_configured: 30 };
+
+function errorResponse(
+  code: ErrorCode,
+  message: string,
+  retryAfterSeconds = LATER_S[code],
+): NextResponse {
   const headers: Record<string, string> = { "Cache-Control": "no-store" };
   if (retryAfterSeconds) headers["Retry-After"] = String(retryAfterSeconds);
   return NextResponse.json(

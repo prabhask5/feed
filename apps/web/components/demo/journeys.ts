@@ -5,7 +5,7 @@
 //
 // A new screen, movement or message gets its moment here, where it would happen.
 import type { Op } from "@feed/local";
-import type { SlipOf } from "@/components/edition/slip";
+import type { SlipOf } from "@/components/edition/messages";
 import { journal, kick } from "@/lib/client/journal";
 import { updateLock } from "@/lib/client/lock";
 import { makeVerifier } from "@/lib/client/verifier";

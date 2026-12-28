@@ -7,9 +7,9 @@ import { type OutboxEntry, type Transport, TransportError } from "./types.ts";
 const BATCH = 100;
 /** The first page of a first sync is a short one: it is what is waited for. */
 const FIRST = 100;
-/** A second, doubling to five minutes. */
+/** A second, doubling to half a minute. */
 export const backoffMs = (failures: number): number =>
-  Math.min(1000 * 2 ** Math.max(0, failures - 1), 300_000);
+  Math.min(1000 * 2 ** Math.max(0, failures - 1), 30_000);
 
 export interface SyncOptions {
   /** Rows a pull asks for at a time. */

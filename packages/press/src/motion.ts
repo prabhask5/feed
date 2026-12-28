@@ -9,6 +9,8 @@ export const CURVES = {
   cover: "cubic-bezier(.45,.05,.12,1)",
   /** Up from below, and a hair too far. */
   settle: "cubic-bezier(.2,1.05,.35,1)",
+  /** Up from below, a little past, and back: what the app says by itself. */
+  rise: "cubic-bezier(.2,1.25,.4,1)",
   steady: "linear",
 } as const;
 export type Curve = keyof typeof CURVES;
@@ -30,7 +32,7 @@ export const TIMES = {
   follows: 460,
   tear: 560,
   storiesMove: 460,
-  slip: 340,
+  slip: 380,
   /** The rotary press lets a paper go this often, and it falls for this long. */
   pressBeats: 260,
   paperFalls: 300,
