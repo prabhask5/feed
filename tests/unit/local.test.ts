@@ -151,6 +151,17 @@ describe("writing", () => {
     expect(await store.outbox(10)).toHaveLength(6);
   });
 
+  it("a store that was let go of answers nobody, and breaks nothing", async () => {
+    const { store } = await device(new MemoryServer());
+    await write(store, "Before.");
+    store.close();
+    const answer = await Promise.race([
+      store.status(),
+      new Promise((done) => setTimeout(() => done("no answer"), 50)),
+    ]);
+    expect(answer).toBe("no answer");
+  });
+
   it("the newest thoughts come newest first, a page at a time, without the trash", async () => {
     const { store } = await device(new MemoryServer());
     const day = Date.parse("2026-05-01T09:00:00Z");

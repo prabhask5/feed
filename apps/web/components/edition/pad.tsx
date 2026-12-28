@@ -77,8 +77,12 @@ export function Pad({
   const length = shape.length ?? 6;
   const filled = useRef(0);
   const shaking = useRef(false);
+  /** Typed while a passcode was being checked, or before the page knew what it asks for. */
+  const early = useRef<string[]>([]);
   const left = useCountdown(until, onWaited);
   const isClosed = closed || left > 0;
+  /** It takes none just now, and will in a moment: what is typed meanwhile is not lost. */
+  const isBusy = resting || closed;
   const full = () => wait(Math.max(0, filled.current + FULL_MS - performance.now()));
   const set = (next: string) => {
     digits.current = next;
@@ -110,7 +114,8 @@ export function Pad({
   }));
 
   const press = (key: string) => {
-    if (resting || isClosed) return;
+    if (left > 0) return;
+    if (isBusy) return void early.current.push(key);
     // Whoever types on while the squares still shake begins again.
     const before = shaking.current ? "" : digits.current;
     shaking.current = false;
@@ -126,6 +131,9 @@ export function Pad({
   useLayoutEffect(() => {
     latest.current = press;
   });
+  useLayoutEffect(() => {
+    if (!isBusy) for (const key of early.current.splice(0)) latest.current(key);
+  }, [isBusy]);
   // A keyboard types the digits too, from the moment the pad is in the page.
   const digital = shape.kind === "digits";
   useLayoutEffect(() => {
