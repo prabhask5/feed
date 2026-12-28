@@ -60,6 +60,9 @@ test("a visitor has the whole app, and asks for nothing but what is under /demo"
   await openDemo(page);
   await still(page);
   await expect(page).toHaveTitle("Feed demo");
+  // The page's own title may come after the demo's.
+  await page.evaluate(() => (document.title = "Feed"));
+  await expect(page).toHaveTitle("Feed demo");
   await print(page, "Tried the demo.");
   await toSettings(page, "Devices");
   expect(address(page)).toBe("/demo/settings/devices");

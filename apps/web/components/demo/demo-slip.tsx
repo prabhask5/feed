@@ -57,10 +57,18 @@ export function DemoSlip({ app }: { app: AppHands }) {
         "cover",
       );
   }, [isPlaying]);
+  // React puts the page's own title back when it comes to it, which may be late.
+  useEffect(() => {
+    const name = () => {
+      if (document.title !== "Feed demo") document.title = "Feed demo";
+    };
+    const watch = new MutationObserver(name);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    name();
+    return () => watch.disconnect();
+  }, []);
   useEffect(() => {
     makeWorld();
-    // (React has put the page's own title back.)
-    document.title = "Feed demo";
     if (!player.resume({ ...app, over: lay })) {
       hideCard();
       const page = ({ "/demo/setup": "setup", "/demo/signin": "sign in" } as const)[
