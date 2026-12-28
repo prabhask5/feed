@@ -144,6 +144,7 @@ export function Setup() {
     }
     await tick(3, 4);
     await next();
+    setManual(false);
   };
 
   const keep = async (passcode: string, version: number) => {

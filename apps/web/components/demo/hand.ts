@@ -284,6 +284,9 @@ export async function write(
   const keys = [...(board?.querySelectorAll("i") ?? [])];
   if (isRushed()) {
     fill(into, has + words);
+    // (The cursor is taken out of a field at once then, for the phone's keyboard: it is left now.)
+    if (document.activeElement !== into)
+      into.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     return rest(350);
   }
   for (const letter of words) {

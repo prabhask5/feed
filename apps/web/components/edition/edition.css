@@ -1060,9 +1060,11 @@ mark::before {
   margin-top: auto;
   padding-top: 18px;
 }
-.press .key.back-key {
+.press .printed .key.back-key {
   flex: none;
   width: 56px;
+  background: var(--dent);
+  color: var(--ink);
 }
 .press .onward .key:last-child {
   flex: 1;
