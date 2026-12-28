@@ -222,9 +222,29 @@ const SCREENS: Record<string, Screen> = {
       await expect(app.locator(".keys")).not.toHaveAttribute("data-resting");
     },
   },
-  // (The fields hold nothing yet, where the prototype's hold an example; and there is one thing more
-  // to say under them.)
-  "setting up": { hash: "s-setup", unset: true, at: `${LAYERS_URL}/setup`, above: 250 },
+  "setting up": {
+    hash: "s-setup",
+    unset: true,
+    at: `${LAYERS_URL}/setup`,
+    ready: async ({ app, board }) => {
+      await app.route("**/api/v1/setup/check", (route) => {
+        const isWrong = route.request().postDataJSON().field === "service_role_key";
+        const message = "That is the anon key again. The service role key is the other one.";
+        return route.fulfill({ json: { ok: !isWrong, message: isWrong ? message : "" } });
+      });
+      const secret = "123456789012";
+      await app.getByLabel("Supabase address").fill("https://database.example.com");
+      await app.getByLabel("Anon key").fill("eyJhbGciOi…");
+      await app.getByLabel("Service role key").fill(secret);
+      await app.getByLabel("Service role key").blur();
+      await expect(app.locator('[data-found="right"]')).toHaveCount(2);
+      await expect(app.locator('[data-found="wrong"]')).toHaveCount(1);
+      await board.locator("#f2").evaluate((at: HTMLInputElement, typed) => {
+        at.type = "password";
+        at.value = typed;
+      }, secret);
+    },
+  },
   "a slip": {
     hash: "s-slip",
     at: "/paper",

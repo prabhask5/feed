@@ -2,6 +2,12 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.4.0, 28 December 2026
+
+### Changed
+
+- **Setting up** checks each field as you leave it and says what is wrong in words. It has a way back that loses nothing, and says what is left to do on your server: switch off sign-ups in Supabase, and back up `/data`.
+
 ## 2.3.0, 28 December 2026
 
 ### Added

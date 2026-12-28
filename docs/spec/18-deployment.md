@@ -11,9 +11,11 @@
 
 Feed needs no environment variables. Every address of a new one leads to `/setup`, three sheets of paper:
 
-1. **Where your papers live**: the Supabase address, its two keys, and, if the tables cannot be made with the keys alone, a Postgres connection string. Each is checked by itself and ticked off, and one that is wrong says so beside it. Then the tables are made. Values the server's environment sets are shown as set. Without a way in to the database the script to paste is offered instead, and what it made is checked.
+1. **Where your papers live**: the Supabase address, its two keys, and, if the tables cannot be made with the keys alone, a Postgres connection string. Each field is looked at as it is left: it gets a tick, or says in words what is wrong with it. _Connect_ then ticks off what it has done: reached it, both keys work, live updates are on, tables are ready. Values the server's environment sets are shown as set. Without a way in to the database the script to paste is offered instead, and what it made is checked.
 2. **A passcode**: six to twelve digits, chosen on the squares it is then asked for with, and a passkey beside it for whoever wants one (spec 05).
-3. **Two small things**: whether thoughts say where they were written, and what weather it was. Both are off, and can change later.
+3. **Two small things**: whether thoughts say where they were written, and what weather it was. Both are off, and can change later. Beside them it says the two things to do on the server: switch off sign-ups in Supabase, and back up `/data`.
+
+The second and the third have a way back, and nothing that was typed is lost by it. Whoever goes back once there is a passcode is signed in as the owner, and one that is chosen again takes the first one's place.
 
 It ends on the blank page, with the cursor on it. Setup is closed to everyone but the owner after that. Everything it asks can also be set by the server's environment (`docs/configuration.md`) or through the API (spec 22).
 
