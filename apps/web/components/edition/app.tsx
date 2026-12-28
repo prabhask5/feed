@@ -15,6 +15,7 @@ import {
   Stage,
   TIMES,
   typeset,
+  unseen,
   wait,
 } from "@feed/press";
 import type { SyncStatus } from "@feed/local";
@@ -388,8 +389,9 @@ export function App() {
     );
     // A paper, the papers and the back page have a shape to wait in; what else there is comes with
     // its words.
-    const soon = await (["paper", "papers", "back"].includes(name)
-      ? Promise.race([ready, wait(TIMES.unseen)])
+    // (What is thrown away is torn up over them, and that is worth the wait.)
+    const soon = await (["paper", "papers", "back"].includes(name) && !by.tear
+      ? Promise.race([ready, unseen()])
       : ready);
     if (mine !== it.asked) return;
     if (

@@ -106,7 +106,7 @@ html {
   outline-offset: 3px;
 }
 /* The words being written have a cursor, and a sheet that is read has all of itself. */
-.press :is(.view, .scroll, .blank textarea, .correction):focus-visible {
+.press :is(.view, .scroll, .blank textarea, .correction, .asking-box):focus-visible {
   outline: none;
 }
 .only-read {
@@ -1102,6 +1102,16 @@ mark::before {
   gap: 8px;
   margin-top: 16px;
 }
+/* Two are as wide as each other, and a third has a line of its own. */
+.press .two-keys > .key {
+  flex: 1 0 calc(50% - 4px);
+  padding-inline: 8px;
+}
+/* On a page and in a question, only the key that is meant to be pressed has a colour. */
+.press :is(.page-sheet .printed, .asking-box) .key:not(.main, .danger) {
+  background: var(--dent);
+  color: var(--ink);
+}
 .press .printed > .key,
 .press .printed form > .key {
   width: 100%;
@@ -1280,7 +1290,7 @@ mark::before {
   flex-wrap: nowrap;
   margin: 18px 0 0;
 }
-.press .asking-box .key {
+.press .asking-box .two-keys > .key {
   flex: 1;
 }
 .press .key.danger {
@@ -1373,6 +1383,19 @@ mark::before {
   line-height: 21px;
   cursor: pointer;
 }
+/* What there is to press is at the foot of the page. */
+.setup-sheet .printed {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  padding-bottom: var(--foot-room);
+}
+.setup-sheet .printed > * {
+  flex: none;
+}
+.setup-sheet .printed > .offer {
+  flex: 1;
+}
 .setup-sheet .top {
   margin-bottom: 0;
 }
@@ -1405,6 +1428,9 @@ mark::before {
   width: 100%;
   margin-top: 10px;
 }
+.press .setup-sheet .onward .key {
+  margin-top: 0;
+}
 /* (Its room is kept, and is the space over the key.) */
 .press .setup-said {
   min-height: 21px;
@@ -1415,6 +1441,13 @@ mark::before {
 }
 .press .setup-said + .key.main {
   margin-top: 1px;
+}
+.press .setup-said:not(:empty) + .key.main {
+  margin-top: 10px;
+}
+/* (Which of its two forms the first page has is the server's to say.) */
+.setup-sheet form[data-unknown] {
+  visibility: hidden;
 }
 .checks {
   margin: 22px 0 0;
@@ -1857,11 +1890,12 @@ mark::before {
 .press .offer .offer-about .icon {
   width: 96px;
   height: 96px;
+  margin-bottom: 18px;
   color: var(--spot);
   stroke-width: 1.3;
 }
 .press .offer .title {
-  margin: 0 0 6px;
+  margin: 0;
 }
 .renewing-sheet {
   padding: calc(var(--head-room) + 20px) 24px var(--foot-room);
@@ -2129,7 +2163,7 @@ mark::before {
   content: "";
 }
 @container stage (max-width: 899px) {
-  .stage:has(.no-signal) .quiet-line {
+  .stage:has(.no-signal, .slip) .quiet-line {
     opacity: 0;
   }
 }
@@ -2738,11 +2772,20 @@ mark::before {
   .press .use-passkey {
     margin-top: 22px;
   }
+  /* In the middle of the sheet, and as wide as its lines are read; the squares need less. */
   .setup-sheet .printed {
-    max-width: 348px;
+    max-width: 600px;
+    justify-content: center;
+    padding: 24px 0;
   }
-  .setup-sheet .choosing {
-    margin-inline: -38px;
+  .setup-sheet[data-view="two"] .printed {
+    max-width: 400px;
+  }
+  .setup-sheet .printed :is(.offer, .offer-about) {
+    flex: none;
+  }
+  .setup-sheet .onward {
+    margin-top: 0;
   }
   /* In the middle of the paper, beside its keys. */
   .slip,
@@ -2760,6 +2803,7 @@ mark::before {
   }
   :is(.settings-sheet, .page-sheet) .printed {
     max-width: 640px;
+    padding-inline: 20px;
   }
   .asking-box {
     inset: 50% auto auto 50%;
@@ -2810,11 +2854,17 @@ mark::before {
   .choosing .keys {
     margin-top: auto;
   }
+  /* (Its first page has nothing at its foot: it is as long as it is.) */
+  .setup-sheet[data-view="one"] .printed {
+    display: block;
+  }
   /* (Setting up has more on its page, above the squares and under them.) */
-  .setup-sheet .choosing {
+  .setup-sheet .printed > .choosing {
+    flex: 1;
     min-height: 0;
   }
-  .setup-sheet .choosing .keys {
+  .setup-sheet .printed > .back-key {
+    align-self: flex-start;
     margin-top: 20px;
   }
   .page-sheet .printed:has(.choosing) {

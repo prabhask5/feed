@@ -12,7 +12,7 @@ import { Icon, Key, Rule, Sheet, TextKey } from "./parts";
 import { settle } from "@/lib/edition/settle";
 import { byline } from "./paper";
 
-export interface StoryProps {
+interface StoryProps {
   told: Told;
   today: string;
   /** What the way back is called. */

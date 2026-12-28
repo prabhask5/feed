@@ -19,6 +19,7 @@
 import { drawingOf, ink } from "./drawing.ts";
 import {
   CURVES,
+  type Frame,
   hurry,
   isStill,
   keepMoving,
@@ -26,8 +27,7 @@ import {
   moveAway,
   run,
   TIMES,
-  wait,
-  type Frame,
+  unseen,
 } from "./motion.ts";
 import { solveAll } from "./type.ts";
 
@@ -727,7 +727,7 @@ export class Stage {
     sheet.setAttribute("aria-busy", "true");
     body.style.clipPath = NOTHING;
     try {
-      const soon = isStill() ? await until() : !waited && (await until(wait(TIMES.unseen)));
+      const soon = isStill() ? await until() : !waited && (await until(unseen()));
       if (soon) {
         uncover();
         ink(sheet);

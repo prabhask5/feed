@@ -70,8 +70,7 @@ worker.addEventListener("fetch", (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       // Every address of the app is one page, and the demo's are the same one.
-      const at = url.pathname.replace(/^\/demo(?=\/design\/)/, "");
-      const shell = /^\/(design\/.*|setup|signin)$/.test(at) ? at : "/";
+      const shell = /^\/(setup|signin)$/.test(url.pathname) ? url.pathname : "/";
       // The list of places is large and changes rarely: it is kept in a cache of its own,
       // which outlives a new build of the app.
       const geo = url.pathname.startsWith("/demo/geo/") ? await caches.open(GEO_CACHE) : undefined;

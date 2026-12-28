@@ -28,7 +28,7 @@ const TILE = { height: 124, down: 14 };
 /** How many answers are put on the page at a time. */
 const HITS = 40;
 
-export interface PapersProps {
+interface PapersProps {
   months: readonly Month[];
   today: string;
   /** How many papers lie side by side: what the room kept for a month depends on. */

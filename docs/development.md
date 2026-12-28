@@ -10,7 +10,7 @@ Node 24 (with Corepack, which provides the pinned pnpm), and Docker for the imag
 corepack enable
 pnpm install
 git config core.hooksPath .githooks   # format, lint, typecheck and hygiene before every push
-pnpm dev                              # http://localhost:3000; the demo at /demo, the pressroom at /design/press
+pnpm dev                              # http://localhost:3000; the demo at /demo
 ```
 
 The database tests and the e2e suite need the local stack: `pnpm stack:up` starts a small Supabase-compatible stack from `dev/supabase` (Postgres on 24422, the gateway on 24421), and `pnpm stack:down` stops it and deletes its data.
@@ -62,7 +62,7 @@ CI is [prabhask5/standards](https://github.com/prabhask5/standards), which finds
 
 The approved design is a working prototype in `tests/board/approved`. `pnpm test:board` opens it and the app in the same browser and compares every screen, and every frame of every movement on a clock of its own. When one differs, the test leaves a strip of pictures in `tests/test-results`: the app's frames over the design's.
 
-Run one movement with `pnpm test:board --grep "a story opens"`. How long things take is in `TIMES` (`packages/press/src/motion.ts`), and the pressroom at `/design/press` plays each movement as slowly as you like.
+Run one movement with `pnpm test:board --grep "a story opens"`. How long things take is in `TIMES` (`packages/press/src/motion.ts`). To see it, play its part of a journey in the demo.
 
 When the look changes on purpose, change the approved copy in the same pull request and say so: it is a design change, and the owner's to approve.
 

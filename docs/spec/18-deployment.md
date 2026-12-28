@@ -35,7 +35,6 @@ It ends on the blank page, with the cursor on it. Setup is closed to everyone bu
 - **`/demo` and `/api` are all that has to be open.** Every file a page is made of is under `/demo` too, and so is what the service worker fetches. So a gate in front of the app (Cloudflare Access and the like) can leave out those two paths and close everything else: the demo works for anybody, a program with a token or a phone with a session reaches the API, and an app on a Home Screen goes on getting new editions when the gate's own session has run out.
 - On a Home Screen the demo is an app of its own, _Feed demo_, beside the journal's.
 - `FEED_DEMO_ONLY=true` turns a whole instance into the demo, for previews of pull requests on a public repository: every address leads to the same one under `/demo`, there is no way out, the health check reports `"mode": "demo"`, and every other API route answers 404 with the code `demo_only`.
-- `/demo/design/press` is the pressroom: every movement by itself, with slow motion, and every paper, size, picture and empty page. It holds invented words only, and is on every instance.
 
 ## Supabase
 
@@ -52,6 +51,7 @@ Supabase cloud or self-hosted. Every object is prefixed `fd_` and guarded by row
 - [x] A new server is taken from nothing to a page to write on; a wrong value says which it is; the configuration is encrypted; setup closes. (`tests/e2e/setup.spec.ts`)
 - [x] `FEED_DEMO_ONLY=true`: no setup, no Supabase, the demo. (`tests/e2e/demo-only.spec.ts`; `tests/image.toml`)
 - [x] In demo mode nothing is asked for outside `/demo`, and nothing of the owner's is shown, taken out or changed; a lock that is on asks when it is left; every journey plays to its end without missing a step, gets to each of its parts, and stands still at a touch. (`tests/e2e/demo.spec.ts`)
+- [x] Every text the app can show and every movement is in a journey, on a phone and on a computer; what is not has its reason written down. (`tests/e2e/shown.spec.ts`, `tests/support/unshown.ts`)
 - [x] Each part of the line is as long as it takes; the bar moves nothing of the page; its keys go back as a music player's do. (`tests/e2e/demo.spec.ts`; `tests/unit/demo-bar.test.ts`)
 - [x] With everything but `/demo` and `/api` shut, the app opens, syncs and keeps itself for offline. (`tests/e2e/demo.spec.ts`)
 - [x] The health check's states. (`tests/unit/health.test.ts`; `tests/e2e/health.spec.ts`)

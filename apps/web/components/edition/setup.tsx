@@ -3,6 +3,7 @@
 // Setting up (spec 01), in three sheets, on a server that has nothing in it yet: where the papers
 // live, a passcode, and two small things. A check is ticked when it has really passed.
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { follow, shake, stamp, Stage, wait } from "@feed/press";
 import type {
   CheckFieldRequest,
@@ -59,7 +60,8 @@ export function Setup() {
       setState(answer.data);
       // The tables were made before the page was closed: what is left is the passcode.
       if (answer.data.stage === "passcode") {
-        setStep(1);
+        // The squares hear the keyboard before they are seen: the first digit may come at once.
+        flushSync(() => setStep(1));
         on.show("two");
       }
     });
@@ -94,6 +96,8 @@ export function Setup() {
     void shake(on(STEPS[step] as string).querySelector("[data-go]") as Element);
   };
 
+  /** For whoever comes back to the first page, which was opened with the keys saved already. */
+  const [hasTables, setHasTables] = useState(false);
   /** The one that was chosen, for whoever comes back and chooses another. */
   const chosen = useRef<string>(undefined);
   /** Setup is anybody's until there is a passcode. Whoever comes back after that is its owner, and says so. */
@@ -144,6 +148,7 @@ export function Setup() {
     }
     await tick(3, 4);
     await next();
+    setHasTables(true);
     setManual(false);
   };
 
@@ -263,7 +268,10 @@ export function Setup() {
         0,
         "Where do your papers live?",
         "Feed keeps everything in your own Supabase.",
-        <form onSubmit={(event) => void connect(event)}>
+        <form
+          onSubmit={(event) => void connect(event)}
+          data-unknown={(state === undefined && !said) || undefined}
+        >
           {state?.unreadable && (
             <p className="say">
               A saved configuration is here, and it cannot be read: it was saved with another{" "}
@@ -271,7 +279,11 @@ export function Setup() {
             </p>
           )}
           {state?.stage === "database" ? (
-            <p className="say">Your keys are saved. What is left is to make the tables.</p>
+            <p className="say">
+              {hasTables
+                ? "Your keys are saved, and the tables are made."
+                : "Your keys are saved. What is left is to make the tables."}
+            </p>
           ) : (
             <>
               <Field
