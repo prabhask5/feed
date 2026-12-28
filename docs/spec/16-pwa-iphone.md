@@ -8,6 +8,7 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 - How Feed is kept on the Home Screen is said once, in a message, and only in Safari on an iPhone or an iPad.
 - `viewport-fit=cover`, safe areas via `env(safe-area-inset-*)` variables only; paper is full-bleed under the insets, what is written and pressed keeps clear of them. `dvh`/`svh`, never `100vh`.
 - The keyboard: what is written, and the key that prints it, stay above it (`lib/edition/keyboard.ts`, from `visualViewport`), and nothing jumps when it comes or goes.
+- After the system's launch image Feed opens (spec 23), on the same paper, over a page that can be written on already.
 - No rubber-band reveal of a white background: the document background is the paper.
 
 ## Service worker

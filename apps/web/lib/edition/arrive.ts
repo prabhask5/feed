@@ -31,6 +31,6 @@ export function arrivedFrom(): Place | "fresh" | undefined {
 /**
  * Runs before the page is painted: a page that opens out of another is not seen before it does, and
  * where the address is of something else than the blank page, that is not seen on the way. Whatever
- * goes wrong, it is not hidden for more than three seconds.
+ * goes wrong, it is not hidden for more than ten seconds.
  */
-export const ARRIVE_SCRIPT = `(function(){try{if(sessionStorage.getItem("${KEY}")||!/^\\/(demo\\/?)?(new)?\\/?$/.test(location.pathname)){var d=document.documentElement.dataset;d.arriving="";setTimeout(function(){delete d.arriving},3000)}}catch(e){}})()`;
+export const ARRIVE_SCRIPT = `(function(){try{if(sessionStorage.getItem("${KEY}")||!/^\\/(demo\\/?)?(new)?\\/?$/.test(location.pathname)){var d=document.documentElement.dataset;d.arriving="";setTimeout(function(){delete d.arriving},10000)}}catch(e){}})()`;

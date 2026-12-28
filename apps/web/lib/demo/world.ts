@@ -35,6 +35,24 @@ const WRITTEN = "fd-demo-written";
 export const nextWritten = (written: Written[]) =>
   sessionStorage.setItem(WRITTEN, JSON.stringify(written));
 
+/** How long the next page is on its way, on a network that is hardly there. */
+const SLOW = "fd-demo-slow";
+export const nextSlow = (ms: number) => sessionStorage.setItem(SLOW, String(ms));
+
+/** Spoils what the device has of a day, or mends it: the page that shows it breaks. */
+export async function spoil(store: Store, day: string, is: boolean): Promise<void> {
+  const rows = store.db.transaction("thoughts", "readwrite").objectStore("thoughts");
+  await new Promise((done) => {
+    rows.transaction.oncomplete = done;
+    const found = rows.index("page_at").getAll(IDBKeyRange.bound([day], [day, []]));
+    found.onsuccess = () => {
+      // (A clock that there is none of: what reads the page fails, and nothing else looks at it.)
+      for (const { was, ...row } of found.result as { tz: string; was?: string }[])
+        rows.put(is ? { ...row, tz: "Nowhere", was: row.tz } : { ...row, tz: was ?? row.tz });
+    };
+  });
+}
+
 let worker: Worker | undefined;
 let asked = 0;
 const waiting = new Map<number, (answer: unknown) => void>();
@@ -105,6 +123,8 @@ export function makeWorld(): void {
 /** Opens the demo's store, made afresh, with the journal that was asked for. */
 export async function openDemo(name: string): Promise<Store> {
   makeWorld();
+  const slow = Number(sessionStorage.getItem(SLOW) ?? 0);
+  sessionStorage.removeItem(SLOW);
   await Store.destroy(name);
   // The page listens before anything is put in: the years that come in later are news to it.
   const store = await Store.open({ name });
@@ -118,5 +138,6 @@ export async function openDemo(name: string): Promise<Store> {
   };
   const written = JSON.parse(sessionStorage.getItem(WRITTEN) ?? "[]") as Written[];
   await world({ kind: "open", name, today: todayHere(), journal, settings, written });
+  if (slow > 0) await new Promise((done) => setTimeout(done, slow));
   return store;
 }

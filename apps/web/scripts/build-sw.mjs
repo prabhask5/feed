@@ -46,6 +46,7 @@ await build({
       "/demo/feed.webmanifest",
       "/demo/demo.webmanifest",
       ...inPublic("icons", /\.png$/),
+      ...inPublic("pictures", /\.svg$/),
     ]),
   },
 });

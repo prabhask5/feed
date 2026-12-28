@@ -3,13 +3,24 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
+import { openedAlready } from "../../support/app.ts";
 import { watch, type Watch } from "./invariants.ts";
 
 const watches = new WeakMap<Page, Watch>();
 
-export const test = base.extend<{ invariants: Watch; checkInvariants: boolean }>({
+export const test = base.extend<{
+  invariants: Watch;
+  checkInvariants: boolean;
+  /** Whether Feed opens as it does when it is started, for two and a half seconds. */
+  opens: boolean;
+}>({
   /** Set to false with `test.use` only by the test that proves the invariants catch things. */
   checkInvariants: [true, { option: true }],
+  opens: [false, { option: true }],
+  context: async ({ context, opens }, use) => {
+    if (!opens) await context.addInitScript(openedAlready);
+    await use(context);
+  },
   // Each test calls from an address of its own, as the server sees it behind a proxy: the
   // API's limits are per address and per minute, and a suite is many callers in one minute.
   extraHTTPHeaders: async ({ baseURL }, use, testInfo) => {

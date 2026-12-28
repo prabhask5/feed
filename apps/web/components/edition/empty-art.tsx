@@ -7,21 +7,31 @@ import { type ReactNode, useId } from "react";
  * wider than the picture is high shows more of it, and nothing is stretched.
  */
 const BEYOND = 900;
-const ALL = { x: -BEYOND, width: 342 + 2 * BEYOND };
+export const ALL = { x: -BEYOND, width: 342 + 2 * BEYOND };
 
-/** One of the four pictures. `dots` names a field of dots: fine, middling, heavy. */
-function Art({
+/** One of the pictures. `dots` names a field of dots: fine, middling, heavy. */
+export function Art({
   label,
   height = 206,
+  fills = false,
   children,
 }: {
   label: string;
   height?: number;
+  /** It fills the room it has, whatever of it is cut off, rather than being seen whole. */
+  fills?: boolean;
   children: (dots: (weight: 0 | 1 | 2) => string) => ReactNode;
 }) {
   const id = useId();
   return (
-    <svg className="empty" viewBox={`0 0 342 ${height}`} role="img" aria-label={label} data-solid>
+    <svg
+      className="empty"
+      viewBox={`0 0 342 ${height}`}
+      preserveAspectRatio={fills ? "xMidYMid slice" : undefined}
+      role="img"
+      aria-label={label}
+      data-solid
+    >
       <defs>
         {[0.75, 1.25, 1.75].map((radius, weight) => (
           <pattern
@@ -42,7 +52,7 @@ function Art({
   );
 }
 
-const Tail = ({ x, y, d }: { x: number; y: number; d: string }) => (
+export const Tail = ({ x, y, d }: { x: number; y: number; d: string }) => (
   <g transform={`translate(${x} ${y})`}>
     <path className="ink-line sway" d={d} strokeWidth="8" />
   </g>
@@ -68,7 +78,7 @@ const Asleep = ({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) =
   </g>
 );
 
-const range = (count: number) => Array.from({ length: count }, (_, i) => i);
+export const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 /** How far the line of the stand hangs down at `x`. */
 const hang = (x: number) => 66 + 11 * (1 - ((x - 171) / 157) ** 2);
 

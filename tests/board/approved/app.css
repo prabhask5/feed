@@ -325,3 +325,17 @@ body.all #ctl{background:none}
 .col .brief,.probe .brief{border:0;padding:0}
 .brief .by{font-family:var(--ui);white-space:nowrap}
 .hr.near{margin:8px 0}
+
+/* The two pages that are none, and what moves in them. */
+.ftail{animation:fsway 1.7s ease-in-out infinite alternate;transform-origin:22px -3px}@keyframes fsway{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.fblink{transform-origin:0 -66px;animation:fbl 4.3s infinite}@keyframes fbl{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+.flook{animation:flk 5.6s infinite}@keyframes flk{0%,18%{transform:translate(-2.4px,.6px)}22%,46%{transform:translate(2.4px,.6px)}50%,78%{transform:translate(0,.4px)}84%,100%{transform:translate(-2.4px,.6px)}}
+.fpeek{animation:fpk 5.6s ease-in-out infinite}@keyframes fpk{0%,18%{transform:translate(-5px,2px) rotate(-3deg)}24%,46%{transform:translate(5px,2px) rotate(3deg)}52%,78%{transform:translate(0,-3px)}84%,100%{transform:translate(-5px,2px) rotate(-3deg)}}
+.fspill{transform-origin:96px 172px;animation:fsp 1.5s cubic-bezier(.2,.8,.3,1) both}@keyframes fsp{from{transform:scale(.12,.2)}}
+.ftip{transform-origin:22px 14px;animation:ftp .7s cubic-bezier(.4,0,.7,1.5) both}@keyframes ftp{from{transform:rotate(-86deg)}}
+.fdrip{animation:fdr 2.8s ease-in infinite 1.4s both;transform-origin:96px 136px}@keyframes fdr{0%{transform:scale(0)}40%{transform:none;opacity:1}62%{transform:translateY(24px);opacity:1}64%,100%{transform:translateY(24px);opacity:0}}
+.fprint{animation:fpr .22s cubic-bezier(.3,1.5,.5,1) backwards}@keyframes fpr{from{transform:scale(0)}}
+.fbr{transform-origin:0 0;animation:fbr 1.9s ease-in-out infinite alternate}@keyframes fbr{to{transform:scaleY(1.04)}}
+.fguilt{transform-origin:0 -50px;animation:fgl 6s infinite}@keyframes fgl{0%,46%{transform:rotate(7deg)}52%,72%{transform:rotate(-4deg)}80%,100%{transform:rotate(7deg)}}.faway{animation:faw 6s infinite}@keyframes faw{0%,46%{transform:translate(2.700px,-1.800px)}50%,74%{transform:translate(-2.700px,1.200px)}80%,100%{transform:translate(2.700px,-1.800px)}}
+.btn2.light{background:var(--dent);color:var(--ink)}.bar:has(.light) :is(.btn,.btn2){flex:0 0 calc(50% - 4px);box-sizing:border-box}
+@container stage (min-width:900px){.trouble .empty{height:min(46cqh,430px)}#page .body:has(.trouble){min-height:100%;max-width:none;display:flex;flex-direction:column}#page .bar :is(.btn,.btn2),#page .bar:has(.light) :is(.btn,.btn2){display:flex;flex:none}}

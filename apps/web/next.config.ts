@@ -28,19 +28,28 @@ const nextConfig: NextConfig = {
       "/settings/:page?",
       "/new",
     ];
-    return [
+    const app = [
       ...["", "/demo"].flatMap((under) =>
         places.map((source) => ({ source: under + source, destination: "/" })),
       ),
       ...["/demo", "/demo/setup", "/demo/signin"].map((source) => ({ source, destination: "/" })),
-      ...["/_next", "/workers", "/fonts", "/geo", "/icons", "/splash", "/design"].map((files) => ({
-        source: `/demo${files}/:path*`,
-        destination: `${files}/:path*`,
-      })),
+      ...["/_next", "/workers", "/fonts", "/geo", "/icons", "/pictures", "/splash", "/design"].map(
+        (files) => ({
+          source: `/demo${files}/:path*`,
+          destination: `${files}/:path*`,
+        }),
+      ),
       { source: "/demo/sw.js", destination: "/sw.js" },
       // The page to sign in on, for the service worker to keep (sw/sw.ts).
       { source: "/demo/door", destination: "/signin" },
     ];
+    return {
+      beforeFiles: [],
+      afterFiles: app,
+      // And so is every other: it is the app that says there is no such page. (What has a name with a
+      // dot in it is asked for as a file.)
+      fallback: [{ source: "/:address((?!api/|_next/)[^.]*)", destination: "/" }],
+    };
   },
   // On every answer, files included. The Content-Security-Policy names the owner's Supabase,
   // which is only known when the server runs, so the proxy adds it (proxy.ts).

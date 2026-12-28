@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import type pg from "pg";
 import { fromRoot } from "../support/paths.ts";
 import { LAYERS_URL } from "../layers.config.ts";
-import { insert, papers, slip, still } from "../support/app.ts";
+import { insert, papers, slip, still, spoil } from "../support/app.ts";
 import {
   apart,
   DEVICES,
@@ -245,6 +245,21 @@ const SCREENS: Record<string, Screen> = {
       }, secret);
     },
   },
+  "an address of nothing": {
+    hash: "s-wrong",
+    ready: async ({ app }) => {
+      await app.goto("/nowhere");
+      await expect(of(app, "lost")).toBeVisible();
+    },
+  },
+  "a page that broke": {
+    hash: "s-broke",
+    ready: async ({ app }) => {
+      await spoil(app, "2026-12-20", "words");
+      await app.goto("/paper/2026-12-20");
+      await expect(app.getByRole("heading", { name: "Somebody spilled the ink." })).toBeVisible();
+    },
+  },
   "a slip": {
     hash: "s-slip",
     at: "/paper",
@@ -283,8 +298,11 @@ async function compare(
     await page.evaluate(() => {
       for (const each of document.getAnimations())
         if (each.effect?.getComputedTiming().iterations === Infinity) {
+          // (As a style of its own: Chromium does not always draw a paused one where it is put.)
           each.pause();
           each.currentTime = 0;
+          each.commitStyles();
+          each.cancel();
         }
     });
   const { width, height } = pair.app.viewportSize() as { width: number; height: number };

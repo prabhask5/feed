@@ -7,11 +7,12 @@
 import type { Op } from "@feed/local";
 import type { MESSAGES, SlipOf } from "@/lib/edition/messages";
 import { journal } from "@/lib/client/journal";
+import { opens } from "./opens";
 import { updateLock } from "@/lib/client/lock";
 import { makeVerifier } from "@/lib/client/verifier";
 import { forward } from "@/lib/demo/clock";
 import { passcode, server } from "@/lib/demo/server";
-import { signal, whereabouts, world } from "@/lib/demo/world";
+import { signal, whereabouts, world, nextSlow, spoil } from "@/lib/demo/world";
 import type { Place } from "@/lib/edition/address";
 import { todayHere } from "@/lib/edition/today";
 import type { Happening, Journal, Written } from "@/workers/demo.worker";
@@ -125,6 +126,7 @@ const PAPER = ".paper-sheet";
 /** The first story under the lead. On a very full day each of them is only a line. */
 const UNDER = `${PAPER} .column :is(.item, .brief)`;
 const PAPERS = ".papers-sheet";
+const LOST = ".lost-sheet";
 const BACK = '[data-view="back"]';
 const SETTINGS = ".settings-sheet";
 /** The window that asks first. */
@@ -368,6 +370,12 @@ const ORDINARY: Journey = {
   journal: "years",
   written: today,
   moments: [
+    {
+      part: "Feed opens",
+      says: "You press its icon. An F is struck, and you are on the page inside it.",
+      does: opens,
+      hold: 1400,
+    },
     {
       part: "A new edition",
       says: "A new edition of Feed came while you were away. You take it.",
@@ -747,6 +755,43 @@ const LOOKING: Journey = {
       },
       hold: 2600,
     },
+    {
+      part: "No such page",
+      says: "A link from somewhere, older than the page it led to.",
+      does: ({ leaves }) => {
+        leaves();
+        location.assign("/demo/paper/last-week");
+      },
+      hold: 4600,
+    },
+    {
+      says: "There is a way out.",
+      does: () => key("To the front page", LOST),
+      hold: 2000,
+    },
+    {
+      part: "Spilled ink",
+      says: "A page can break. It takes only itself with it.",
+      does: async () => {
+        await toPaper();
+        await key("Papers", PAPER);
+        await settled();
+        const day = all(`${PAPERS} [data-day]`)[2] as HTMLElement;
+        await spoil(await journal(), day.dataset.day as string, true);
+        await press(day);
+        await says("Somebody spilled the ink.");
+      },
+      hold: 5200,
+    },
+    {
+      says: "You try again, and it is whole.",
+      does: async () => {
+        const day = location.pathname.split("/").at(-1) as string;
+        await spoil(await journal(), day, false);
+        await key("Try again", PAPER);
+      },
+      hold: 3000,
+    },
   ],
 };
 
@@ -772,6 +817,21 @@ const TRAIN: Journey = {
     { body: "The hill, badly.", drawn: true, at: day(1, 23, 50) },
   ],
   moments: [
+    {
+      part: "A slow start",
+      says: "Hardly any signal, and the papers take a while to come. A cat reads meanwhile.",
+      does: ({ leaves }) => {
+        nextSlow(6400);
+        leaves();
+        location.assign("/demo/papers");
+      },
+      hold: 1800,
+    },
+    {
+      says: "There they are. You are here to write, though.",
+      does: toWrite,
+      hold: 1200,
+    },
     {
       part: "No signal",
       says: "A tunnel. The line breaks into dots, and it says once that there is no signal.",

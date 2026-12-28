@@ -83,8 +83,18 @@ export async function still(page: Page): Promise<void> {
     .toBe(0);
 }
 
+/** Run in a page before it starts: Feed has been opened in this tab already, and does not open again. */
+export const openedAlready = () => {
+  try {
+    sessionStorage.setItem("fd-opened", "1");
+  } catch {
+    // (A page of the browser's own, that keeps nothing.)
+  }
+};
+
 /** Signs a browser in and opens the app at an address, in step with the server. */
 export async function open(page: Page, path = "/", name = "A test browser"): Promise<void> {
+  await page.addInitScript(openedAlready);
   await page.addInitScript(() => localStorage.setItem("fd-install-hint", "1"));
   await signIn(page, name);
   await page.goto(path);
@@ -179,3 +189,41 @@ export const workerReady = (page: Page) =>
       { timeout: 30_000 },
     )
     .toBe("activated");
+
+/**
+ * Spoils what the device has of a day, or mends it: a sheet that reads it breaks. `press` is a key
+ * that is pressed the moment it is done, before anything else can have it read again.
+ */
+export const spoil = (page: Page, day: string, is: "words" | "clock" | false, press?: string) =>
+  page.evaluate(
+    async ([wanted, spoils, words]) => {
+      const opened = await new Promise<IDBDatabase>((done, fail) => {
+        const asked = indexedDB.open("feed");
+        asked.onsuccess = () => done(asked.result);
+        asked.onerror = () => fail(asked.error);
+      });
+      const at = opened.transaction("thoughts", "readwrite").objectStore("thoughts");
+      await new Promise((done) => {
+        at.transaction.oncomplete = done;
+        const all = at.getAll();
+        all.onsuccess = () => {
+          for (const each of all.result as {
+            page: string;
+            body: unknown;
+            tz: string;
+            was?: { body: unknown; tz: string };
+          }[]) {
+            if (each.page !== wanted) continue;
+            const row = { ...each, ...each.was };
+            delete row.was;
+            const bad = spoils === "words" ? { body: {} } : { tz: "Nowhere/Here" };
+            at.put(spoils ? { ...row, ...bad, was: { body: row.body, tz: row.tz } } : row);
+          }
+        };
+      });
+      opened.close();
+      if (words)
+        [...document.querySelectorAll("button")].find((key) => key.textContent === words)?.click();
+    },
+    [day, is, press] as const,
+  );
