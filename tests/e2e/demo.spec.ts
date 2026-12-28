@@ -343,6 +343,8 @@ test.describe("The journeys", () => {
     await expect(bar).toContainText(FIRST[0] as string, { timeout: 30_000 });
     await key(page, "The next journey").click();
     await expect(bar).toContainText(FIRST[1] as string, { timeout: 30_000 });
+    // (It is on its way there over another page, and between two pages nobody hears a key.)
+    await arrived(page);
     await key(page, "The next part").click();
     await arrived(page);
     expect(await part(page)).toBe("Printing");
