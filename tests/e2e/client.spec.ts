@@ -263,13 +263,16 @@ test("every kind of operation is applied as it is described, and what comes is a
   expect(new Set(all.map((each) => each.kind))).toEqual(
     new Set(operationSchema.options.map((each) => each.shape.kind.value)),
   );
+  const pull = async (query: string) =>
+    pullResponseSchema.parse(
+      await (await client.get(`/api/v1/sync/pull?${query}`, { headers })).json(),
+    );
+  const { seq } = await pull("limit=1");
   const pushed = await client.post("/api/v1/sync/push", { headers, data: { ops: all } });
   const { results } = pushResponseSchema.parse(await pushed.json());
   expect(results.filter((result) => result.status !== "applied")).toEqual([]);
 
-  const page = pullResponseSchema.parse(
-    await (await client.get("/api/v1/sync/pull?since=0&limit=2000", { headers })).json(),
-  );
+  const page = await pull(`since=${seq}`);
   expect(page.thoughts).toMatchObject([
     { id: one, body: "Said better.", pinned: true, lat: null, place_id: place, deleted_at: null },
   ]);
