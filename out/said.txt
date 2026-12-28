@@ -1,0 +1,14 @@
+journey 1 jumps [406, 794, 1088, 1381, 2085, 2955, 3036]
+journey 2 jumps [549, 668, 1314, 1809, 1749, 2102, 2509]
+journey 3 jumps [565, 804, 1499, 2770, 3569, 6939, 7042, 11780]
+journey 4 jumps [621, 1226, 1660, 1950, 2378, 3730, 3943, 4146]
+journey 5 jumps [771, 2038, 2311, 2350, 2762, 2712]
+journey 6 jumps [708, 1199, 2710, 4697, 5602, 6474, 7210]
+journey 7 jumps [695, 786, 867, 1112, 1801, 2042]
+journey 8 jumps [700, 987, 1454, 4350, 3939, 4271, 6670]
+journey 9 jumps [516, 597, 1280, 1794]
+slowest jump 11780
+journey 1 missed [] 177
+journey 2 missed [] 323
+journey 3 missed [] 536
+journey 4 missed [] 794
