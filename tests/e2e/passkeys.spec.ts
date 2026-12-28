@@ -42,7 +42,8 @@ test.afterEach(async ({ page }) => {
   for (const { id } of passkeys)
     await page.request.delete(`/api/v1/auth/passkeys/${id}`, { headers });
 });
-test.afterAll(() => db.end());
+// (Where all of it is skipped there is none.)
+test.afterAll(() => (db as pg.Client | undefined)?.end());
 
 async function authenticator(page: Page): Promise<{ cdp: CDPSession; id: string }> {
   const cdp = await page.context().newCDPSession(page);

@@ -84,8 +84,19 @@ const locked =
     await expect(of(app, "lock")).toBeVisible();
     await expect(app.locator(".keys")).not.toHaveAttribute("data-resting");
     await app.keyboard.type(typed);
-    // The shutter comes to rest.
-    await app.waitForTimeout(600);
+    await expect(of(app, "lock").locator(".slots [data-filled]")).toHaveCount(typed.length);
+    // The shutter comes to rest, in both.
+    for (const page of [app, board])
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((each) => Number.isFinite(each.effect?.getComputedTiming().endTime)).length,
+          ),
+        )
+        .toBe(0);
   };
 
 /** What is counted in a worker is late by so much, by the page's clock, from now on. */

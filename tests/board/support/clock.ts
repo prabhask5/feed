@@ -189,7 +189,17 @@ export async function begins(page: Page): Promise<void> {
       await __clock.pass(0);
       return __clock.moving();
     });
-    if (moving) return;
+    if (moving) {
+      // What begins at the same moment may be a drawing later on a busy machine. A transition goes by
+      // itself until it is taken hold of, and is put back to its beginning then.
+      await page.waitForTimeout(100);
+      await pass(page, 0);
+      // (Chromium draws one that was put back only once its time has changed.)
+      return page.evaluate(() => {
+        for (const each of document.getAnimations())
+          each.currentTime = Number(each.currentTime ?? 0) + 0.02;
+      });
+    }
     await page.waitForTimeout(10);
   }
   throw new Error("Nothing began to move.");
