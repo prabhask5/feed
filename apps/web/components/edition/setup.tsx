@@ -20,6 +20,7 @@ import { canHavePasskeys } from "@/lib/client/passkey";
 import { asOwner } from "@/lib/client/owner";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
+import { settle } from "@/lib/edition/settle";
 import { minds } from "@/lib/edition/keyboard";
 import { todayHere } from "@/lib/edition/today";
 import { Choosing, type Refusal } from "./choosing";
@@ -45,6 +46,8 @@ export function Setup() {
   const [quiet, setQuiet] = useState(false);
   /** A passcode has been chosen, and a passkey is offered. */
   const [isOffered, setIsOffered] = useState(false);
+  /** How often the passcode's page has been come back to: it begins with empty squares each time. */
+  const [again, setAgain] = useState(0);
 
   useEffect(() => {
     setToday(todayHere());
@@ -161,6 +164,7 @@ export function Setup() {
     const name = STEPS[step - 1] as string;
     setSaid("");
     setIsOffered(false);
+    setAgain(again + 1);
     setDone(step - 1);
     setStep(step - 1);
     await stage.current?.next(() => (stage.current as Stage).cover(name, undefined, -1));
@@ -327,6 +331,7 @@ export function Setup() {
         ) : (
           <>
             <Choosing
+              key={again}
               first="fresh"
               on={step === 1}
               words={{
@@ -401,30 +406,30 @@ function Field({
 }) {
   const [found, setFound] = useState<FieldCheck>();
   const looked = useRef("");
+  /** Says it, or takes it back. What is under it makes room, and does not jump. */
+  const say = (form: HTMLFormElement | null, now: FieldCheck | undefined) =>
+    form && now?.message !== found?.message ? settle(form, () => setFound(now)) : setFound(now);
   const look = async (at: HTMLInputElement) => {
     const value = at.value.trim();
     if (!onLook || value === looked.current) return;
     looked.current = value;
-    setFound(undefined);
-    if (value === "" || !at.form) return;
+    if (value === "" || !at.form) return say(at.form, undefined);
     const answer = await onLook(name as CheckFieldRequest["field"], at.form);
     // (What is in it by now may be something else.)
     if (looked.current !== value) return;
-    setFound(answer);
+    say(at.form, answer);
     // What could not be told yet is looked at again when it is left again.
     if (answer?.ok === null) looked.current = "";
   };
   return (
-    <label
-      className="field"
-      data-found={found?.ok ? "right" : found?.message ? "wrong" : undefined}
-    >
-      {label}
+    <div className="field" data-found={found?.ok ? "right" : found?.message ? "wrong" : undefined}>
+      <label htmlFor={fixed ? undefined : name}>{label}</label>
       {fixed ? (
         <em>Set by the server</em>
       ) : (
         <span>
           <input
+            id={name}
             name={name}
             type={secret ? "password" : "text"}
             inputMode={name.endsWith("url") ? "url" : undefined}
@@ -436,12 +441,17 @@ function Field({
             spellCheck={false}
             aria-invalid={found?.ok === false || undefined}
             onBlur={(event) => void look(event.currentTarget)}
-            onChange={() => found?.ok === false && setFound(undefined)}
+            aria-describedby={found?.message ? `${name}-said` : undefined}
+            onChange={(event) => found?.ok === false && say(event.currentTarget.form, undefined)}
           />
           <Sign name="done" />
         </span>
       )}
-      {found?.message && <small role="alert">{found.message}</small>}
-    </label>
+      {found?.message && (
+        <small role="alert" id={`${name}-said`}>
+          {found.message}
+        </small>
+      )}
+    </div>
   );
 }

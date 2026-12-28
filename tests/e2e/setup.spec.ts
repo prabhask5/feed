@@ -107,11 +107,14 @@ test("a new server leads to setting up, which ends with a page to write on", asy
     await page.keyboard.type("730291");
   }
   await expect(last).toBeVisible({ timeout: 20_000 });
+  const device = { name: "Another device", kind: "web" };
   for (const [passcode, status] of [
     [PASSCODE, 401],
     ["730291", 200],
   ] as const)
-    expect((await post(page.request, "/auth/passcode", { passcode })).status()).toBe(status);
+    expect((await post(page.request, "/auth/passcode", { passcode, device })).status()).toBe(
+      status,
+    );
   await three.getByRole("switch", { name: "Note the weather" }).click();
   await expect(three.getByRole("switch", { name: "Note the weather" })).toBeChecked();
   await three.getByRole("button", { name: "Print the first edition" }).click();

@@ -1,5 +1,5 @@
-// What arrives on a page that is there already: the lines of a list the server knows, a coupon in
-// place of the form it was asked for with, and the squares of a passcode turning over.
+// What arrives on a page that is there already: the lines of a list the server knows, what makes room
+// for something new, and the squares of a passcode turning over.
 import { move, moveAway } from "./motion.ts";
 
 /** What stands after something on its page, all the way down. */

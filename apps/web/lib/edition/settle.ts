@@ -2,11 +2,14 @@
 import { flushSync } from "react-dom";
 import { resettle } from "@feed/press";
 
-/** `change` sets the state. On a sheet that is not looked at, it is only done. */
-export function settle(sheet: "page" | "story", change: () => void): void {
-  const body = document.querySelector<HTMLElement>(
-    `.stage > [data-view="${sheet}"]:not([hidden]) [data-body]`,
-  );
+/** `change` sets the state. `on` is the sheet, or what holds the things that make room. On a sheet that is not looked at, it is only done. */
+export function settle(on: "page" | "story" | HTMLElement, change: () => void): void {
+  const body =
+    typeof on === "string"
+      ? document.querySelector<HTMLElement>(
+          `.stage > [data-view="${on}"]:not([hidden]) [data-body]`,
+        )
+      : on;
   const apply = () => flushSync(change);
   // (Not from inside an effect: it is laid out on the spot.)
   queueMicrotask(() => {
