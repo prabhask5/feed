@@ -16,6 +16,8 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 ### Fixed
 
 - A keyboard that is up before the page is ready no longer covers _Print it_ (Safari on the iPhone).
+- A journey that is stopped in the middle of something no longer goes on with it.
+- _Use a passkey_ and _Go on with…_ are light, as they were drawn.
 - Going on to the next part while the press runs no longer waits ten seconds.
 
 ## 2.7.0, 28 December 2026

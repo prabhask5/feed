@@ -6,9 +6,11 @@ import { isRushed } from "@/lib/demo/clock";
 /** How slow a journey goes: 1 as it is meant, less in a test, and next to nothing on a jump. */
 export const quick = () =>
   isRushed() ? 0.01 : Number(sessionStorage.getItem("fd-demo-quick") ?? 0) || 1;
+/** The journey was stopped: what its hand was in the middle of is not gone on with. */
+let isGone = false;
+const tick = (ms = 40) => new Promise<void>((done) => setTimeout(() => !isGone && done(), ms));
 /** Waits, as long as a person would. */
-export const rest = (ms: number) => new Promise<void>((done) => setTimeout(done, ms * quick()));
-const tick = (ms = 40) => new Promise<void>((done) => setTimeout(done, ms));
+export const rest = (ms: number) => tick(ms * quick());
 export const isWide = () => matchMedia("(min-width: 900px)").matches;
 
 // ── Finding things ───────────────────────────────────────────────────────────
@@ -91,6 +93,7 @@ const over = (ms: number, step: (part: number) => void) =>
     if (isRushed()) return done(step(1));
     const start = performance.now();
     const frame = () => {
+      if (isGone) return;
       const part = Math.min(1, (performance.now() - start) / Math.max(1, ms * quick()));
       step(part);
       if (part < 1) requestAnimationFrame(frame);
@@ -123,6 +126,7 @@ export function lift(): void {
   if (finger) delete finger.dataset.on;
 }
 export function noHand(): void {
+  isGone = true;
   finger?.remove();
   finger = undefined;
   board?.remove();
@@ -247,6 +251,7 @@ const inField = () =>
   document.activeElement?.matches("input:not([type=file],[role=switch]),textarea");
 /** The keyboard goes when no field has the cursor any more. */
 export function minding(): () => void {
+  isGone = false;
   const look = () => setTimeout(() => !inField() && boardDown());
   document.addEventListener("focusout", look);
   // (Safari does not say that a field went out of the page with the cursor in it.)

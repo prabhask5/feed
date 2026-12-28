@@ -474,6 +474,19 @@ test.describe("The journeys", () => {
     expect(await part(page)).toBe("Printing");
   });
 
+  test("stopped in the middle of something, nothing goes on", async ({ page }) => {
+    test.slow();
+    await openDemo(page);
+    await start(page, "An ordinary day", 1);
+    await expect(field(page)).toHaveValue(/^It sn/, { timeout: 60_000 });
+    await key(page, "Stop the journey").click();
+    await expect(page.locator(".demo-finger")).toHaveCount(0);
+    const words = await field(page).inputValue();
+    await page.waitForTimeout(1500);
+    expect(await field(page).inputValue()).toBe(words);
+    await expect(page.locator(".demo-finger")).toHaveCount(0);
+  });
+
   test("each part of the line is as long as it takes", async ({ page }) => {
     test.setTimeout(240_000);
     await openDemo(page);
