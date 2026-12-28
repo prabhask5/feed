@@ -11,6 +11,7 @@ import { journal } from "@/lib/client/journal";
 import { asOwner } from "@/lib/client/owner";
 import { watchWire } from "@/lib/client/wire";
 import { settle } from "@/lib/edition/settle";
+import { VERSION } from "@/lib/version";
 import { Key, Rule } from "../parts";
 import { readDevices } from "./devices";
 
@@ -121,6 +122,70 @@ async function look(): Promise<Kept> {
   };
 }
 
+interface Known {
+  online: boolean;
+  answers: boolean;
+  wire?: WireState;
+  kept?: Kept;
+  told?: Told | "away";
+}
+/** The whole state in one sentence: that all is well, or the first thing that is not. */
+function stateOf({ online, answers, wire, kept, told }: Known): string {
+  const known = told === "away" ? undefined : told;
+  if (!online) return "No signal. What you write is kept here, and sent when there is.";
+  if (told === "away") return "Your server does not answer.";
+  if (!answers || known?.reachable === false) return "Your Supabase does not answer.";
+  if (known?.reset_passcode_set) return "RESET_PASSCODE is still set on your server.";
+  if (known && known.schema_version !== known.latest_version)
+    return "The tables are older than this Feed. Update them below.";
+  if (kept && kept.refused > 0)
+    return `Your server refused ${kept.refused === 1 ? "one change" : `${count(kept.refused)} changes`}.`;
+  if (wire && !wire.live.on) return "Live updates are not heard. Feed asks by itself instead.";
+  return wire && kept && known ? "All is well." : "Having a look.";
+}
+/** The same for whoever is asked for help: everything on this page, and no key, no thought, no place. */
+function reportOf({
+  state,
+  wire,
+  kept,
+  told,
+  devices,
+  usual,
+}: Omit<Known, "online" | "answers"> & {
+  state: string;
+  devices?: number;
+  usual?: number;
+}): string {
+  const known = told === "away" ? undefined : told;
+  const lines: [string, unknown][] = [
+    ["Feed", VERSION],
+    ["When", new Date().toISOString()],
+    ["Device", navigator.userAgent],
+    ["Database", usual === undefined ? "nothing asked yet" : `in ${usual} ms, usually`],
+    [
+      "From the server",
+      known ? (known.reachable ? `in ${known.answered_ms} ms` : "no answer") : "?",
+    ],
+    ["Tables", known ? `version ${known.schema_version} of ${known.latest_version}` : "?"],
+    ["Updated", known?.updates ?? "?"],
+    ["Live updates", wire && (wire.live.on ? `on, ${wire.live.changes} heard` : "off")],
+    ["Requests", wire && `${wire.requests}, ${wire.failed} failed`],
+    ["Thoughts", kept?.thoughts],
+    ["Waiting", kept?.waiting],
+    ["Refused", kept?.refused],
+    ["Devices", devices],
+  ];
+  const wrongs = (wire?.errors ?? []).map(
+    (each) =>
+      `${new Date(each.at).toISOString()} ${nameOf(each.path)}: ${each.why || `HTTP ${each.status}`}`,
+  );
+  return [
+    state,
+    ...lines.map(([name, value]) => `${name}: ${String(value ?? "?")}`),
+    ...(wrongs.length > 0 ? ["What went wrong:", ...wrongs] : []),
+  ].join("\n");
+}
+
 const CHECKS = [
   ["url", "It is reached"],
   ["auth", "It takes the anon key"],
@@ -192,11 +257,14 @@ export function Connection() {
     .sort((a, b) => a - b);
   const usual = times[Math.floor(times.length / 2)];
   const answers = online && (!last || last.status > 0);
+  const [told, setTold] = useState<Told | "away">();
+  const state = stateOf({ online, answers, wire, kept, told });
+  const report = () => reportOf({ state, wire, kept, told, devices, usual });
 
   return (
     <>
-      <p className="say">
-        Everything that goes between this device and your Supabase, since Feed was opened here.
+      <p className="say state" key={state}>
+        {state} This is what goes between this device and your Supabase.
       </p>
       <div className="wire" data-away={answers ? undefined : ""}>
         <p>
@@ -285,7 +353,7 @@ export function Connection() {
         </Fact>
       </dl>
 
-      <ServerSide key={visit} seen={seen} />
+      <ServerSide key={visit} seen={seen} told={told} onTold={setTold} report={report} />
 
       {wire && wire.errors.length > 0 && (
         <>
@@ -379,8 +447,17 @@ function Tape({ recent }: { recent: readonly Asked[] }) {
 }
 
 /** What the server says of its own way to the database, and the two things that can be done. */
-function ServerSide({ seen }: { seen: boolean }) {
-  const [told, setTold] = useState<Told | "away">();
+function ServerSide({
+  seen,
+  told,
+  onTold: setTold,
+  report,
+}: {
+  seen: boolean;
+  told: Told | "away" | undefined;
+  onTold: (told: Told | "away") => void;
+  report: () => string;
+}) {
   const [clock, setClock] = useState<string>();
   const [busy, setBusy] = useState<"test" | "tables">();
   const [said, setSaid] = useState("");
@@ -403,6 +480,8 @@ function ServerSide({ seen }: { seen: boolean }) {
   };
   useEffect(() => {
     if (seen) void read();
+    // Only its coming into sight has it read again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seen]);
 
   const lines = () => [...(checks.current?.children ?? [])] as HTMLElement[];
@@ -546,6 +625,17 @@ function ServerSide({ seen }: { seen: boolean }) {
         </Key>
         <Key main={behind} disabled={busy !== undefined} onClick={(event) => void update(event)}>
           {sql === undefined ? "Update the tables" : "Check again"}
+        </Key>
+        <Key
+          disabled={busy !== undefined}
+          onClick={() =>
+            void navigator.clipboard?.writeText(report()).then(
+              () => setSaid("The report is copied. It has no keys in it."),
+              () => setSaid("Your browser did not let it be copied."),
+            )
+          }
+        >
+          Copy a report
         </Key>
       </div>
       {sql !== undefined && (

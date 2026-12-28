@@ -127,6 +127,8 @@ const UNDER = `${PAPER} .column :is(.item, .brief)`;
 const PAPERS = ".papers-sheet";
 const BACK = '[data-view="back"]';
 const SETTINGS = ".settings-sheet";
+/** The window that asks first. */
+const ASKS = ".asking";
 const CODE = "123456";
 const NEW_CODE = "24682468";
 const scroller = (sheet: string) => there(`${sheet} [data-scroll]`);
@@ -812,7 +814,7 @@ const TRAIN: Journey = {
       does: async () => {
         await key("Sign out here", PAGE);
         await rest(3200);
-        await key("Stay", PAGE);
+        await key("Stay", ASKS);
       },
       hold: 900,
     },
@@ -821,10 +823,8 @@ const TRAIN: Journey = {
       does: async () => {
         await key("Sign out everywhere", PAGE);
         await rest(2300);
-        await key("Sign out", `${PAGE} [role="group"]`);
+        await key("Sign out", ASKS);
         await says("Nothing was signed out");
-        await rest(1900);
-        await key("Stay", PAGE);
       },
       hold: 900,
     },
@@ -833,7 +833,7 @@ const TRAIN: Journey = {
       does: async () => {
         await back();
         await settled();
-        await row("Write from anywhere");
+        await row("API tokens");
         await settled();
         const said = await there(`${PAGE} .note`);
         await rest(700);
@@ -1092,7 +1092,11 @@ const OTHER: Journey = {
     },
     {
       says: "The old laptop is signed out.",
-      does: () => key("Sign out: Old laptop", PAGE),
+      does: async () => {
+        await key("Sign out: Old laptop", PAGE);
+        await rest(2400);
+        await key("Sign out", ASKS);
+      },
       hold: 2600,
     },
     {
@@ -1100,7 +1104,7 @@ const OTHER: Journey = {
       does: async () => {
         await key("Sign out everywhere", PAGE);
         await rest(2600);
-        await key("Sign out", `${PAGE} [role="group"]`);
+        await key("Sign out", ASKS);
         await there(".lock-sheet");
       },
       hold: 2600,
@@ -1292,6 +1296,8 @@ const MINE: Journey = {
       does: async () => {
         signal(true);
         await key("Remove: ", PAGE);
+        await rest(2200);
+        await key("Remove it", ASKS);
         await rest(900);
         passcode.now = CODE;
         updateLock({
@@ -1305,34 +1311,50 @@ const MINE: Journey = {
       hold: 1800,
     },
     {
-      part: "Write from anywhere",
-      says: "To write without opening Feed, each way in gets a token.",
+      part: "API tokens",
+      says: "Your iPhone app asks for two things: the address, and a token.",
       does: async () => {
         if (location.pathname.endsWith("/passcode")) await back();
         await settled();
-        await row("Write from anywhere");
+        await row("API tokens");
         await settled();
         await rest(1700);
         await write(`${PAGE} #token-name`, "Action button", { ms: 90 });
         (document.activeElement as HTMLElement | null)?.blur();
         await rest(400);
         await key("Make a token", PAGE);
-        await there(".coupon");
+        await there(".made");
       },
-      hold: 2400,
+      hold: 2800,
     },
     {
-      says: "It is cut out, and shown this once.",
-      does: () => key("Copy it", PAGE),
-      hold: 2200,
+      says: "It is shown this once. Each of the two has a key that copies it.",
+      does: async () => {
+        await key("Copy: Address", PAGE);
+        await rest(700);
+        await key("Copy: Token", PAGE);
+      },
+      hold: 2000,
     },
     {
-      says: "Another is stopped. Below it says how a Shortcut is made.",
+      says: "One is stopped. What cannot be undone asks first.",
       does: async () => {
         await key("Stop it: Kitchen button", PAGE);
-        await rest(1600);
+        await rest(2400);
+        await key("Stop it", ASKS);
+      },
+      hold: 1800,
+    },
+    {
+      says: "How a Shortcut writes for you has a page of its own.",
+      does: async () => {
+        await back();
+        await settled();
+        await row("Write from anywhere");
+        await settled();
+        await rest(1500);
         await down(PAGE, 760, 3000);
-        await rest(1600);
+        await rest(1200);
       },
       hold: 700,
     },
@@ -1431,11 +1453,11 @@ const MINE: Journey = {
       hold: 1500,
     },
     {
-      says: "One goes for good. It asks twice.",
+      says: "One goes for good. That asks first, too.",
       does: async () => {
         await key("Delete for good", PAGE);
-        await rest(1500);
-        await key("Press again to delete", PAGE);
+        await rest(2400);
+        await key("Delete it", ASKS);
       },
       hold: 2800,
     },
@@ -1462,6 +1484,8 @@ const MINE: Journey = {
         await settled();
         await rest(1100);
         await key("Forget where it is", PAGE);
+        await rest(2400);
+        await key("Forget it", ASKS);
       },
       hold: 2000,
     },
@@ -1474,17 +1498,21 @@ const MINE: Journey = {
       hold: 1500,
     },
     {
-      says: "The rest of the settings, down to demo mode, where you are.",
+      says: "The rest of the settings, down to which Feed this is.",
       does: async () => {
         await back();
         await settled();
         await down(SETTINGS, 900, 2200);
+        await rest(1200);
+        await row("About");
       },
-      hold: 2600,
+      hold: 3000,
     },
     {
       says: "Back on the blank page: it knows that you are at home.",
       does: async () => {
+        await back();
+        await settled();
         await press(`${SETTINGS} .top button`);
         await settled();
         await toWrite();
@@ -1566,6 +1594,14 @@ const WIRE: Journey = {
         await says("All of it works.");
       },
       hold: 2400,
+    },
+    {
+      says: "And one copies a report, for whoever is asked for help.",
+      does: async () => {
+        await testIt("Copy a report");
+        await says("The report is copied");
+      },
+      hold: 2200,
     },
     {
       says: "When a key is no longer good, it says so.",
@@ -1746,15 +1782,19 @@ const NIGHT: Journey = {
       hold: 1200,
     },
     {
-      says: "A token, cut out.",
+      says: "A token, and one that is stopped.",
       does: async () => {
         await back();
         await settled();
-        await row("Write from anywhere");
+        await row("API tokens");
         await settled();
         await rest(900);
         await key("Make a token", PAGE);
-        await there(".coupon");
+        await there(".made");
+        await rest(1600);
+        await key("Stop it: My Shortcut", PAGE);
+        await rest(2000);
+        await key("Stop it", ASKS);
       },
       hold: 2600,
     },

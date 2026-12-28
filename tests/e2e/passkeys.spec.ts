@@ -3,6 +3,7 @@
 import type { CDPSession, Page } from "@playwright/test";
 import { JOURNAL_URL } from "../playwright.config.ts";
 import {
+  asked,
   empty,
   emptyJournal,
   field,
@@ -101,6 +102,7 @@ test("one is added in Settings, signs in beside the passcode, and is taken away"
   const list = settingsPage(page).getByRole("list", { name: "Passkeys" });
   await expect(list).toContainText("used today");
   await list.getByRole("button", { name: /^Remove: / }).click();
+  await asked(page).getByRole("button", { name: "Remove it" }).click();
   await expect(list.getByRole("listitem")).toHaveCount(0);
   await page.context().clearCookies();
   await page.goto("/signin");

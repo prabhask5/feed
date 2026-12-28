@@ -1,11 +1,9 @@
 // Every movement of the board, in the app and in the design, frame by frame: both are set going from
 // the same page, their clocks are held, and they are stopped at the same moments (spec 23).
-import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type pg from "pg";
 import { inStep, insert, slip, still } from "../support/app.ts";
 import { clearLockout, PASSCODE } from "../support/journal.ts";
-import { fromRoot } from "../support/paths.ts";
 import { begins, hold, pass } from "./support/clock.ts";
 import {
   apart,
@@ -112,17 +110,13 @@ const goes = async (app: Page, name: string) => {
   await pass(app, UNSEEN);
 };
 
-/** The token the prototype invents. */
-const MINTED = (readFileSync(fromRoot("tests/board/approved/app.js"), "utf8").match(
-  /<code>(fd_\w+)</,
-) ?? [])[1] as string;
 /**
  * What the server knows comes when the page's own clock says so: `after` so many milliseconds, or
  * not before it is asked for again.
  */
 const served = (app: Page, after: number | null) =>
   app.evaluate(
-    ([wait, devices, tokens, minted]) => {
+    ([wait, devices, tokens]) => {
       const w = window as unknown as { __fetch?: typeof fetch };
       const real = (w.__fetch ??= window.fetch.bind(window));
       const say = (body: unknown, status = 200) =>
@@ -136,9 +130,7 @@ const served = (app: Page, after: number | null) =>
         const list = path.endsWith("/devices")
           ? { devices }
           : path.endsWith("/tokens")
-            ? init?.method === "POST"
-              ? { token: minted }
-              : { tokens }
+            ? { tokens }
             : undefined;
         if (!list) return real(ask, init);
         if (wait === null) return say({}, 503);
@@ -146,7 +138,7 @@ const served = (app: Page, after: number | null) =>
         return say(list);
       };
     },
-    [after, DEVICES, TOKENS, MINTED] as const,
+    [after, DEVICES, TOKENS] as const,
   );
 /** To a page behind the settings, from the papers, as the owner goes. */
 const inSettings =
@@ -283,20 +275,6 @@ const MOVEMENTS: Record<string, Movement> = {
     ms: 1260,
     // The rows of the settings, under the page that covers them, are not all the same.
     within: 4,
-  },
-  "a token is made": {
-    at: "/papers",
-    hash: "s-tokens",
-    above: 540,
-    before: async (pair, db) => {
-      await inSettings("Write from anywhere")?.(pair, db);
-      await pair.app.getByLabel("What is the new one for?").fill("Bus stop");
-      await pair.board.evaluate(`$("#tn").value = "Bus stop"; document.activeElement?.blur()`);
-      await pair.app.getByLabel("What is the new one for?").blur();
-    },
-    app: (app) => app.getByRole("button", { name: "Make a token" }).dispatchEvent("click"),
-    board: "void mint()",
-    ms: 480,
   },
   "the squares turn over": {
     at: "/papers",

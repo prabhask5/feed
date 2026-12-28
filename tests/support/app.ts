@@ -55,6 +55,8 @@ export const papers = (page: Page) => sheet(page, "papers");
 export const back = (page: Page) => sheet(page, "back");
 export const settings = (page: Page) => sheet(page, "settings");
 export const settingsPage = (page: Page) => sheet(page, "page");
+/** The window that asks before what cannot be undone. */
+export const asked = (page: Page) => page.getByRole("alertdialog");
 export const field = (page: Page) => page.getByRole("textbox", { name: "Your thought" });
 export const slip = (page: Page) => page.locator(".slips");
 export const stage = (page: Page) => page.locator(".stage");

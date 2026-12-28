@@ -151,50 +151,6 @@ export async function printLines(
   blind.remove();
 }
 
-/**
- * A form becomes the coupon it was filled in for: the coupon is printed from the top as the form is
- * covered, and what stands under them makes room. `change` puts the coupon where the form was.
- */
-export async function cutOut(
-  form: HTMLElement,
-  change: () => void,
-  coupon: () => HTMLElement,
-): Promise<void> {
-  const old = form.cloneNode(true) as HTMLElement;
-  form.querySelectorAll("input").forEach((input, i) => {
-    (old.querySelectorAll("input")[i] as HTMLInputElement).value = input.value;
-  });
-  const high = form.offsetHeight;
-  change();
-  const made = coupon();
-  Object.assign(old.style, { top: `${made.offsetTop}px`, width: `${made.offsetWidth}px` });
-  old.classList.add("leaving");
-  old.inert = true;
-  const by = made.offsetHeight - high;
-  const after = below(made);
-  made.after(old);
-  await Promise.all([
-    ...after.map((each) =>
-      move(each, [{ transform: `translateY(${-by}px)` }, { transform: "none" }], 360, "inOut"),
-    ),
-    move(
-      made,
-      [{ clipPath: "inset(-14px 0px 100% 0px)" }, { clipPath: "inset(-14px 0px 0px 0px)" }],
-      420,
-      "inOut",
-    ),
-    move(
-      old,
-      [
-        { clipPath: "inset(0px 0px 0px 0px round 10px)" },
-        { clipPath: `inset(${made.offsetHeight}px 0px 0px 0px round 0px)` },
-      ],
-      420,
-      "inOut",
-    ).then(() => old.remove()),
-  ]);
-}
-
 /** Squares turn away one after another, `change` puts others in their place, and those turn in. */
 export async function turnOver(squares: () => HTMLElement[], change: () => void): Promise<void> {
   await Promise.all(

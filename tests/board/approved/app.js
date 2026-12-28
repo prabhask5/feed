@@ -204,23 +204,24 @@ async function solve() {
 /* Settings */
 function drawSettings() {
   const r = (t, s, id, c) => `<label class="row"><span>${t}<small>${s}</small></span><input class="sw" type="checkbox" id="${id}"${c ? ' checked' : ''}></label>`, a = (t, s, p) => `<button class="row"${p ? ` data-page="${p}"` : ''}><span>${t}<small>${s}</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
-  body('settings').innerHTML = `<div class="top"><button class="txt" data-go="stand">${BACK}Papers</button></div><h1 class="title" style="margin:6px 0 4px">Settings</h1>${r('Night edition', 'Dark paper. Follows your phone unless you change it.', 'sNight', app.classList.contains('night'))}${r('Say where I am', 'Each thought gets a place name, worked out on your phone.', 'sPlace', 1)}${r('Note the weather', 'Your server asks for it, with a rounded location.', 'sWx', 1)}${r('Lock', 'Asks for your passcode after five minutes away.', 'sLock', 1)}${a('Passcode', 'Change it, and how soon it is asked for', 'passcode')}${a('Devices', 'This phone and one computer', 'devices')}${a('Write from anywhere', 'Shortcut, Action button and API tokens', 'tokens')}${a('Bring in and take out', 'Export everything as plain files')}${a('Thrown away', 'Kept for thirty days')}${r('Signal', 'Only in this prototype: switch it off to try writing offline.', 'sSig', S.online)}`;
+  body('settings').innerHTML = `<div class="top"><button class="txt" data-go="stand">${BACK}Papers</button></div><h1 class="title" style="margin:6px 0 4px">Settings</h1>${r('Night edition', 'Dark paper. Follows your phone unless you change it.', 'sNight', app.classList.contains('night'))}${r('Say where I am', 'Each thought gets a place name, worked out on your phone.', 'sPlace', 1)}${r('Note the weather', 'Your server asks for it, with a rounded location.', 'sWx', 1)}${r('Lock', 'Asks for your passcode after five minutes away.', 'sLock', 1)}${a('Passcode', 'Change it, passkeys, and how soon it asks', 'passcode')}${a('Devices', 'This one and 2 others', 'devices')}${a('API tokens', '2 in use', 'tokens')}${a('Connection', 'Your Supabase, and what goes over the wire')}${a('Bring in and take out', 'Export everything as plain files')}${a('Write from anywhere', 'Shortcut and Action button')}${a('Thrown away', 'Kept for thirty days')}${a('Places', 'Your own names for them')}<div class="row"><span>Demo mode<small>Invented things, to show somebody.</small></span><button class="small">Open</button></div>${a('About', 'Version 2.1.0, API')}${r('Signal', 'Only in this prototype: switch it off to try writing offline.', 'sSig', S.online)}`;
   tint('settings', TODAY);
 }
 /* The pages of the settings */
 const CHEV = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg>';
-const KNOWN = { devices: [['This computer', 'Here now', ''], ['My iPhone', 'Last seen today', 'Sign out'], ['Old laptop', 'Last seen 2 December', 'Sign out']], tokens: [['My Shortcut', 'fd_8Kq…, used today', 'Stop it'], ['Kitchen button', 'fd_x2A…, never used', 'Stop it']] };
-const known = (what) => KNOWN[what].map(([a, b, c]) => `<li><span>${a}<small>${b}</small></span>${c ? `<button class="small">${c}</button>` : ''}</li>`).join('');
+/* (The devices, the tokens and the passcode's page are the shared screens', approved on 27 December 2026.) */
+const KNOWN = { devices: [['Safari on iPhone', 'Here now', ''], ['Feed on iPhone', 'Last seen 4 minutes ago', 'Sign out'], ['Chrome on MacBook', 'Last seen yesterday', 'Sign out']], tokens: [['iPhone app', 'fd_8Kq2…, never used', 'Stop it'], ['Morning script', 'fd_x2Af…, used today', 'Stop it']], passkeys: [['This iPhone', 'Added today, used today', 'Remove'], ['MacBook', 'Added 3 December, used yesterday', 'Remove']] };
+const known = (what) => KNOWN[what].map(([a, b, c]) => `<li><span>${a}<small>${b}</small></span>${c ? `<button class="small">${c}</button>` : '<b class="this-one">This one</b>'}</li>`).join('');
 const head = (t, back = 'Settings', to = 'data-go="settings"') => `<div class="top"><button class="txt" ${to}>${BACK}${back}</button></div><h1 class="title" style="margin:6px 0 4px">${t}</h1>`;
 const PAGES = {
-  devices: () => head('Devices') + `<ul class="list" data-list="devices">${known('devices')}</ul><div class="two"><button class="btn2">Sign out here</button><button class="btn2">Sign out everywhere</button></div>`,
-  tokens: () => head('Write from anywhere') + `<p class="say">A Shortcut, a script or a button on the wall can print a thought without opening Feed. Each gets a token of its own.</p>
-    <h2 class="sec">Tokens</h2><ul class="list" data-list="tokens">${known('tokens')}</ul>
-    <form class="cutting"><label for="tn">What is the new one for?</label><div class="line"><input id="tn" placeholder="My Shortcut" autocomplete="off"><button class="btn2" data-mint type="button">Make a token</button></div></form>
-    <p class="say">Whoever has a token can read and write everything here. Stop one and it is shut out at once.</p>`,
+  devices: () => head('Devices') + `<ul class="list" data-list="devices">${known('devices')}</ul><div class="two"><button class="btn2">Sign out here</button><button class="btn2">Sign out everywhere</button></div><p class="note">Tokens go on working. Stop them under API tokens.</p>`,
+  tokens: () => head('API tokens') + `<p class="say">For your iPhone app, a Shortcut or a script. Whoever has one can read and write everything here.</p>
+    <ul class="list" data-list="tokens">${known('tokens')}</ul>
+    <label class="field">What is the new one for?<input id="tn" placeholder="iPhone app" autocomplete="off"></label><button class="btn main" data-mint type="button">Make a token</button>`,
   passcode: () => head('Passcode') + `<p class="say">It opens Feed on every device.</p><button class="row" data-page="pad"><span>Change it<small>6 to 12 digits. It asks for the one you have first.</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><label class="row"><span>Ask for it<small>When you come back after</small></span><span class="choice"><select><option>Five minutes</option><option>An hour</option><option>Never</option></select>${CHEV}</span></label>
-    <h2 class="sec">Passkeys</h2><p class="note">Face ID, Touch ID or a security key. A passkey is optional: the passcode always works too.</p><p class="note">Forgotten your passcode? Start the container once with <code>RESET_PASSCODE=1</code>.</p><p class="note">The lock keeps your thoughts from other eyes on this device. It is not encryption.</p>`
+    <h2 class="sec">Passkeys</h2><ul class="list" data-list="passkeys">${known('passkeys')}</ul><button class="btn2">${PLUS}Add a passkey</button><p class="note">Face ID, Touch ID or a security key. A passkey is optional: the passcode always works too.</p><p class="note">Forgotten your passcode? Start the container once with <code>RESET_PASSCODE=1</code>.</p><p class="note">The lock keeps your thoughts from other eyes on this device. It is not encryption.</p>`
 };
+const PLUS = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function drawPage(which) { const v = $('#page'); v.className = 'view d' + dow(TODAY); if (which === 'pad') return drawPad(); body('page').innerHTML = PAGES[which](); }
 /* What the server knows comes a moment later. Its place is kept, in blind type; then each line is printed, from the top. */
 async function comes(list, ready) {
@@ -228,12 +229,16 @@ async function comes(list, ready) {
   ul.classList.remove('waits'); await Promise.all([...li.flatMap((e, i) => [...e.children].map((c) => move(c, [{ clipPath: 'inset(0px 0px 100% 0px)' }, { clipPath: 'inset(0px 0px 0px 0px)' }], 280, 'io', i * 80))), ...[...b.children].map((e) => move(e, [{ opacity: 1 }, { opacity: 0 }], 220, 'io', +e.dataset.i * 80 + 40).then(() => e.remove()))]); b.remove();
 }
 function blindRows(ul) { const b = make('blind'), o = ul.getBoundingClientRect(); [...ul.children].forEach((li, i) => $$('span,small,button', li).forEach((e) => { const g = document.createRange(); g.selectNodeContents(e.tagName === 'SPAN' ? e.firstChild : e); const r = e.tagName === 'BUTTON' ? e.getBoundingClientRect() : g.getBoundingClientRect(), h = e.tagName === 'BUTTON' ? r.height : r.height * .56, bar = document.createElement('i'); bar.dataset.i = i; Object.assign(bar.style, { left: r.left - o.left + 'px', top: r.top - o.top + (r.height - h) / 2 + 'px', width: r.width + 'px', height: h + 'px', borderRadius: e.tagName === 'BUTTON' ? '8px' : '' }); b.append(bar); })); return b; }
-/* A token is a coupon: it is shown once, to be cut out. */
-async function mint() {
-  const f = $('.cutting'), name = $('#tn').value.trim() || 'My Shortcut', old = f.offsetHeight, c = make('coupon', `<p><b>${esc(name)}</b><span>Shown this once</span></p><code>fd_7Hq2mWc9sLx4Tn8vRb3KpZ6yJd0GfUa5EoQi1XwMtNs</code><button class="btn2" data-copy>Copy it</button>`); f.replaceWith(c); f.classList.add('leaving'); f.style.top = c.offsetTop + 'px'; f.style.width = c.offsetWidth + 'px'; c.after(f);
-  const after = []; for (let e = f.nextElementSibling; e; e = e.nextElementSibling) after.push(e); const by = c.offsetHeight - old;
-  after.forEach((e) => move(e, [{ transform: `translateY(${-by}px)` }, { transform: 'none' }], 360, 'io'));
-  await Promise.all([move(c, [{ clipPath: 'inset(-14px 0px 100% 0px)' }, { clipPath: 'inset(-14px 0px 0px 0px)' }], 420, 'io'), move(f, [{ clipPath: 'inset(0px 0px 0px 0px round 10px)' }, { clipPath: `inset(${c.offsetHeight}px 0px 0px 0px round 0px)` }], 420, 'io')]); f.remove();
+/* A new token is beside the address, both with a sign to copy them. It is there at once, and the rest moves down for it. */
+const COPY = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 8h7a2.500 2.500 0 0 1 2.500 2.500v7a2.500 2.500 0 0 1-2.500 2.500h-7a2.500 2.500 0 0 1-2.500-2.500v-7a2.500 2.500 0 0 1 2.500-2.500M16 5.500A2 2 0 0 0 14 4H6a2 2 0 0 0-2 2v8a2 2 0 0 0 1.500 2"/></svg>';
+function minted(name = 'iPhone app', token = 'fd_7Hx7Hx7Hx7Hx7Hx7Hx7Hx7Hx') {
+  const line = (n, v) => `<div class="copies"><b>${n}</b><div><code>${v}</code><button>${COPY}</button></div></div>`;
+  $('#page .say').insertAdjacentHTML('afterend', `<div class="made"><b>For ${name === 'iPhone app' ? 'the iPhone app' : esc(name)}</b><p>${name === 'iPhone app' ? 'Type both into the app once. ' : ''}The token is shown only now.</p>${line('Address', 'https://feed.example.com')}${line('Token', token)}</div>`);
+}
+/* What can't be undone is asked first: from the foot of a phone, in the middle on a computer. */
+function asks(question, about, verb) {
+  $('#asking')?.remove(); const e = document.createElement('div'); e.id = 'asking'; e.className = 'd' + dow(TODAY); app.append(e);
+  e.innerHTML = `<i></i><div class="ask"><h2>${question}</h2><p class="say">${about}</p><div class="two"><button class="btn2 danger">${verb}</button><button class="btn2">Stay</button></div></div>`;
 }
 /* Changing the passcode: the squares of the lock. The one now, a new one, and that one once more. */
 const PAD = { step: 0, typed: '', first: '', n: 6, busy: false }, ASKS = [['Your passcode now', ''], ['A new one', 'Six digits, or more'], ['Once more', 'So that it is the one you meant']];

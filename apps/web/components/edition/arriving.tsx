@@ -87,10 +87,21 @@ export function Arriving<T extends { id: string }>({
   );
 }
 
-/** "today", or the day: with its year once that is another. */
+/** How long ago today, and before that the day. */
+export function whenInWords(iso: string, now = new Date()): string {
+  const minutes = Math.floor((now.getTime() - Date.parse(iso)) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return minutes === 1 ? "a minute ago" : `${minutes} minutes ago`;
+  if (minutes < 24 * 60 && new Date(iso).toDateString() === now.toDateString())
+    return minutes < 120 ? "an hour ago" : `${Math.floor(minutes / 60)} hours ago`;
+  return dayInWords(iso, now);
+}
+/** "today", "yesterday", or the day: with its year once that is another. */
 export function dayInWords(iso: string, today = new Date()): string {
   const at = new Date(iso);
   if (at.toDateString() === today.toDateString()) return "today";
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (at.toDateString() === yesterday.toDateString()) return "yesterday";
   return at.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",

@@ -16,6 +16,7 @@ import {
   strip,
   test,
   TODAY,
+  passkeys,
   TOKENS,
   where,
 } from "./support/pair.ts";
@@ -57,10 +58,21 @@ const filled = (count: number): Sample[] => [
     LINES[i % LINES.length] as string,
   ]),
 ];
+/** The token the prototype invents. */
+const MINTED = readFileSync(fromRoot("tests/board/approved/app.js"), "utf8").match(
+  /token = '(fd_\w+)'/,
+)?.[1] as string;
 /** What only the server knows, as the prototype invents it. */
 const knows = async ({ app }: Pair) => {
   await app.route("**/api/v1/devices", (route) => route.fulfill({ json: { devices: DEVICES } }));
-  await app.route("**/api/v1/tokens", (route) => route.fulfill({ json: { tokens: TOKENS } }));
+  await app.route("**/api/v1/tokens", (route) =>
+    route.fulfill({
+      json: route.request().method() === "POST" ? { token: MINTED } : { tokens: TOKENS },
+    }),
+  );
+  await app.route("**/api/v1/auth/passkeys", (route) =>
+    route.fulfill({ json: { passkeys: passkeys(new URL(app.url()).hostname) } }),
+  );
 };
 const behind =
   (page: string): Screen["ready"] =>
@@ -137,12 +149,54 @@ const SCREENS: Record<string, Screen> = {
       await expect(of(app, "story")).toBeVisible();
     },
   },
-  // (The rows after the switches say how this journal is: how many devices, and two pages more.)
-  "the settings": { hash: "s-settings", at: "/settings", above: 470 },
+  "the settings": {
+    hash: "s-settings",
+    at: "/settings",
+    ready: async (pair) => {
+      await knows(pair);
+      await pair.app.reload();
+      await expect(of(pair.app, "settings")).toContainText("This one and 2 others");
+      await expect(of(pair.app, "settings")).toContainText("2 in use");
+      // (Each has its own version.)
+      const version = await of(pair.app, "settings")
+        .getByText(/^Version/)
+        .textContent();
+      await pair.board.evaluate(
+        `for (const at of document.querySelectorAll("#settings small"))
+           if (at.textContent.startsWith("Version")) at.textContent = ${JSON.stringify(version)}`,
+      );
+    },
+  },
   "the devices": { hash: "s-devices", ready: behind("devices") },
-  // (Under what the prototype has, the app says how to use a token.)
-  "the tokens": { hash: "s-tokens", ready: behind("write-from-anywhere"), above: 540 },
-  "the passcode's page": { hash: "s-passcode", ready: behind("passcode") },
+  "signing a device out is asked first": {
+    hash: "s-ask",
+    ready: async (pair, db) => {
+      await behind("devices")?.(pair, db);
+      await pair.app.getByRole("button", { name: "Sign out: Chrome on MacBook" }).click();
+      await expect(pair.app.getByRole("alertdialog")).toBeVisible();
+    },
+  },
+  "the tokens": { hash: "s-tokens", ready: behind("api-tokens") },
+  "a new token": {
+    hash: "s-minted",
+    ready: async (pair, db) => {
+      const { app, board } = pair;
+      await behind("api-tokens")?.(pair, db);
+      await app.getByRole("button", { name: "Make a token" }).click();
+      await expect(app.getByRole("group", { name: "The new token" })).toBeVisible();
+      await board.evaluate(
+        `document.querySelector(".copies code").textContent = ${JSON.stringify(new URL(app.url()).origin)}`,
+      );
+    },
+  },
+  "the passcode's page": {
+    hash: "s-passcode",
+    ready: async (pair, db) => {
+      await behind("passcode")?.(pair, db);
+      // (An address that is a number has no passkeys, and the app is tested at one.)
+      await pair.board.getByRole("button", { name: "Add a passkey" }).evaluate((at) => at.remove());
+    },
+  },
   "a new passcode": { hash: "s-pad", ready: behind("new-passcode") },
   "the lock": {
     hash: "s-lock",

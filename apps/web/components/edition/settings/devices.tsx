@@ -6,8 +6,8 @@ import type { Device } from "@feed/shared/api";
 import { journal } from "@/lib/client/journal";
 import { signOutDevice } from "@/lib/client/sign-out";
 import { asOwner } from "@/lib/client/owner";
-import { settle } from "@/lib/edition/settle";
-import { Arriving, dayInWords, recall, remember } from "../arriving";
+import { Arriving, recall, remember, whenInWords } from "../arriving";
+import { useAsk } from "../ask";
 import { Key } from "../parts";
 
 /** The devices as the server has them, or nothing when it cannot be asked. */
@@ -22,9 +22,8 @@ export async function readDevices(): Promise<Device[] | undefined> {
 export function Devices() {
   const [devices, setDevices] = useState(() => recall<Device>("devices"));
   const [said, setSaid] = useState("");
-  const [unsent, setUnsent] = useState(0);
-  const [sure, setSure] = useState<"this" | "everywhere">();
   const [busy, setBusy] = useState(false);
+  const [asking, ask] = useAsk();
   const read = async () => {
     const found = await readDevices();
     if (!found) setSaid("Your server knows them, and it cannot be reached just now.");
@@ -33,23 +32,47 @@ export function Devices() {
   useEffect(() => {
     void read();
   }, []);
-  // What would be lost is counted as it is asked for, and not when the page was opened.
-  const ask = async (what: "this" | "everywhere") => {
-    const { unsent } = await (await journal()).status();
-    settle("page", () => {
-      setUnsent(unsent);
-      setSure(what);
-    });
-  };
   const signOut = async (device: Device) => {
+    const isSure = await ask({
+      question: `Sign out ${device.name}?`,
+      about: "It has to sign in again to come back.",
+      verb: "Sign out",
+    });
+    if (!isSure) return;
     const answer = await asOwner(`/devices/${device.id}`, { method: "DELETE" });
-    if (!answer?.ok) return setSaid("That device could not be signed out.");
+    if (!answer) return setSaid("Your server cannot be reached. Nothing was signed out.");
+    // (Without a way in to the database the server cannot, and says what it needs.)
+    if (!answer.ok) {
+      const { error } = (await answer.json()) as { error: { message: string } };
+      return setSaid(error.message);
+    }
     setSaid(`${device.name} is signed out.`);
     await read();
   };
-  const leave = async () => {
+  const leave = async (everywhere: boolean) => {
+    if (busy) return;
+    // What would be lost is counted as it is asked, and not when the page was opened.
+    const { unsent } = await (await journal()).status();
+    const lost =
+      unsent > 0
+        ? ` ${unsent === 1 ? "One change has" : `${unsent} changes have`} not been sent yet, and would be lost.`
+        : "";
+    const isSure = await ask(
+      everywhere
+        ? {
+            question: "Sign out everywhere?",
+            about: `Every device is signed out, this one too. Tokens go on working.${lost}`,
+            verb: "Sign out",
+          }
+        : {
+            question: "Sign out here?",
+            about: `Your thoughts are taken off this device. They stay in your Supabase.${lost}`,
+            verb: "Sign out",
+          },
+    );
+    if (!isSure) return;
     setBusy(true);
-    if (sure === "everywhere") {
+    if (everywhere) {
       const answer = await asOwner("/auth/signout-everywhere", { method: "POST" });
       if (!answer?.ok) {
         setBusy(false);
@@ -60,6 +83,7 @@ export function Devices() {
   };
   return (
     <>
+      {asking}
       <Arriving
         what="devices"
         label="Signed-in devices"
@@ -69,10 +93,12 @@ export function Devices() {
             <span>
               {device.name}
               <small>
-                {device.current ? "Here now" : `Last seen ${dayInWords(device.last_seen_at)}`}
+                {device.current ? "Here now" : `Last seen ${whenInWords(device.last_seen_at)}`}
               </small>
             </span>
-            {!device.current && (
+            {device.current ? (
+              <b className="this-one">This one</b>
+            ) : (
               <button
                 type="button"
                 className="small-key"
@@ -98,32 +124,16 @@ export function Devices() {
           </>
         )}
       />
-      {sure ? (
-        <div role="group" aria-label="Are you sure?">
-          <p className="say">
-            {sure === "this"
-              ? "Your thoughts are taken off this device. They stay in your Supabase."
-              : "Every device is signed out, this one too. Programs with a token go on working."}
-            {unsent > 0 &&
-              ` ${unsent === 1 ? "One change has" : `${unsent} changes have`} not been sent yet, and would be lost.`}
-          </p>
-          <div className="two-keys">
-            <Key main disabled={busy} onClick={() => void leave()}>
-              Sign out
-            </Key>
-            <Key disabled={busy} onClick={() => settle("page", () => setSure(undefined))}>
-              Stay
-            </Key>
-          </div>
-        </div>
-      ) : (
-        <div className="two-keys">
-          <Key onClick={() => void ask("this")}>Sign out here</Key>
-          <Key onClick={() => void ask("everywhere")}>Sign out everywhere</Key>
-        </div>
-      )}
+      <div className="two-keys">
+        <Key disabled={busy} onClick={() => void leave(false)}>
+          Sign out here
+        </Key>
+        <Key disabled={busy} onClick={() => void leave(true)}>
+          Sign out everywhere
+        </Key>
+      </div>
       <p className="note" role="status">
-        {said}
+        {said || "Tokens go on working. Stop them under API tokens."}
       </p>
     </>
   );

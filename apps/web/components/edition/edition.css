@@ -1150,45 +1150,102 @@ mark::before {
 .press a.key {
   text-decoration: none;
 }
-/* The form to make a token, and the token: a coupon to cut out. */
-.cutting {
-  margin: 22px 0;
-  padding: 16px;
+/* A new token, beside the address: what an app asks for. */
+.made {
+  margin: 14px 0;
+  padding: 14px;
   border-radius: 10px;
   background: var(--dent);
 }
-.cutting label {
+.press .made > p {
+  margin: 2px 0 12px;
+  color: var(--soft);
   font-size: 15px;
-  font-weight: 600;
+  line-height: 21px;
 }
-.cutting div {
+.copies {
+  margin-top: 10px;
+  font-size: 15px;
+}
+.copies div {
   display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-.press .cutting input {
-  flex: 1;
-  height: 50px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 8px;
-  outline: none;
+  align-items: center;
+  margin-top: 6px;
+  border-radius: 10px;
   background: var(--paper);
-  color: var(--ink);
-  font: inherit;
 }
-.press .cutting input:focus {
-  outline: 3px solid var(--spot);
+.press .copies code {
+  flex: 1;
+  padding: 13px 0 13px 14px;
+  font-size: 14px;
+  line-height: 21px;
 }
-.press .cutting .key {
-  width: auto;
-  height: 50px;
-  border-radius: 8px;
+.press .copies button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 50px;
+  min-height: 48px;
 }
-.cutting.leaving {
+.copies .icon {
+  grid-area: 1 / 1;
+  width: 21px;
+}
+.copies button:not([data-done]) .icon + .icon,
+.copies button[data-done] .icon:first-child {
+  visibility: hidden;
+}
+.copies button[data-done] {
+  color: var(--spot);
+}
+.press .this-one {
+  color: var(--spot);
+  font-size: 14px;
+}
+/* What cannot be undone is asked first. */
+.asking {
   position: absolute;
-  margin: 0;
-  pointer-events: none;
+  inset: 0;
+  z-index: 9;
+}
+.asking-shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(11 10 26 / 0.5);
+}
+.asking-box {
+  position: absolute;
+  inset: auto 8px max(8px, var(--inset-bottom));
+  padding: 10px 22px 22px;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 -8px 40px rgb(0 0 0 / 0.27);
+  color: var(--ink);
+  outline: none;
+}
+.asking-box::before {
+  display: block;
+  width: 38px;
+  height: 4px;
+  margin: 0 auto 20px;
+  border-radius: 2px;
+  background: var(--line);
+  content: "";
+}
+.press .asking-box h2 {
+  margin: 0 0 4px;
+  font: 26px/30px var(--head);
+}
+.press .asking-box .two-keys {
+  flex-wrap: nowrap;
+  margin: 18px 0 0;
+}
+.press .asking-box .key {
+  flex: 1;
+}
+.press .key.danger {
+  background: #a02b2b;
+  color: #fff;
 }
 .page-sheet .printed {
   position: relative;
@@ -1355,6 +1412,10 @@ mark::before {
   margin-bottom: 6px;
   font-size: 15px;
   font-weight: 600;
+}
+/* How it all is may take a line more, and nothing under it moves for that. */
+.press .state {
+  min-height: 72px;
 }
 .press .dials {
   display: grid;
@@ -2388,8 +2449,25 @@ mark::before {
     min-height: 58px;
     box-shadow: none;
   }
-  :is(.story-sheet, .settings-sheet, .page-sheet) .printed {
+  .story-sheet .printed {
     max-width: 760px;
+  }
+  :is(.settings-sheet, .page-sheet) .printed {
+    max-width: 640px;
+  }
+  .asking-box {
+    inset: 50% auto auto 50%;
+    width: 440px;
+    padding: 26px;
+    border-radius: 10px;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 0.4);
+    translate: -50% -50%;
+  }
+  .asking-box::before {
+    display: none;
+  }
+  .press .state {
+    min-height: 48px;
   }
 }
 
@@ -2438,10 +2516,7 @@ mark::before {
   .page-sheet .printed:has(.choosing) {
     padding-bottom: var(--foot-room);
   }
-  .cutting div {
-    flex-direction: column;
-  }
-  .press :is(.cutting input, .cutting .key, .coupon .key) {
+  .press .coupon .key {
     flex: none;
     width: 100%;
   }

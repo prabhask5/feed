@@ -2,6 +2,7 @@
 import type pg from "pg";
 import type { Locator, Page } from "@playwright/test";
 import {
+  asked,
   empty,
   emptyJournal,
   field,
@@ -272,11 +273,24 @@ test("the devices that are signed in are listed; one can be signed out, or all o
   await expect(mine).toHaveCount(1);
   await expect(mine.getByRole("button")).toHaveCount(0);
   const theirs = list.getByRole("listitem").filter({ hasNotText: "Here now" });
-  for (let left = await theirs.count(); left > 0; left--) {
-    await theirs
-      .first()
-      .getByRole("button", { name: /^Sign out: / })
-      .click();
+  await expect(mine).toContainText("This one");
+  // It is asked first, and staying changes nothing: with the key, Escape, or a touch beside it.
+  const many = await theirs.count();
+  const first = theirs.first().getByRole("button", { name: /^Sign out: / });
+  for (const stay of [
+    () => asked(page).getByRole("button", { name: "Stay" }).click(),
+    () => page.keyboard.press("Escape"),
+    () => page.locator(".asking-shade").click({ position: { x: 20, y: 60 } }),
+  ]) {
+    await first.click();
+    await expect(asked(page)).toContainText(/^Sign out .+\?It has to sign in again to come back\./);
+    await stay();
+    await expect(asked(page)).toHaveCount(0);
+    await expect(first).toBeFocused();
+  }
+  for (let left = many; left > 0; left--) {
+    await first.click();
+    await asked(page).getByRole("button", { name: "Sign out" }).click();
     await expect(theirs).toHaveCount(left - 1);
   }
   await expect
@@ -293,10 +307,7 @@ test("the devices that are signed in are listed; one can be signed out, or all o
   await elsewhere.close();
 
   await settingsPage(page).getByRole("button", { name: "Sign out everywhere" }).click();
-  await settingsPage(page)
-    .getByRole("group", { name: "Are you sure?" })
-    .getByRole("button", { name: "Sign out", exact: true })
-    .click();
+  await asked(page).getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/signin$/, { timeout: 20_000 });
   expect((await page.request.get("/api/v1/auth/session")).status()).toBe(401);
   // Nothing of the journal is left on the device.
@@ -309,7 +320,7 @@ test("the devices that are signed in are listed; one can be signed out, or all o
   ).toEqual({ databases: [], lock: null, caches: [] });
 });
 
-test("signing out says what would be lost, and asks twice", async ({ page, context }) => {
+test("signing out asks first, and says what would be lost", async ({ page, context }) => {
   await open(page);
   await toSettings(page, "Devices");
   await context.setOffline(true);
@@ -321,7 +332,7 @@ test("signing out says what would be lost, and asks twice", async ({ page, conte
   await page.getByRole("button", { name: "Print it" }).click();
   await toSettings(page, "Devices");
   await settingsPage(page).getByRole("button", { name: "Sign out here" }).click();
-  const sure = settingsPage(page).getByRole("group", { name: "Are you sure?" });
+  const sure = asked(page);
   await expect(sure).toContainText("One change has not been sent yet, and would be lost.");
   await sure.getByRole("button", { name: "Stay" }).click();
   await expect(sure).toHaveCount(0);
@@ -345,7 +356,8 @@ test("what was thrown away is kept for thirty days, and is brought back or delet
   await kept.nth(0).getByRole("button", { name: "Bring back" }).click();
   await expect(kept).toHaveCount(1);
   await kept.getByRole("button", { name: "Delete for good" }).click();
-  await kept.getByRole("button", { name: "Press again to delete" }).click();
+  await expect(asked(page)).toContainText("Delete it for good?");
+  await asked(page).getByRole("button", { name: "Delete it" }).click();
   await expect(settingsPage(page)).toContainText("Nothing here.");
   await inStep(page);
   expect((await onServer(db, "Thrown away")).map((each) => [each.body, each.deleted_at])).toEqual([
@@ -425,6 +437,51 @@ test("the connection is tested one thing at a time, and the tables are brought u
   await connection.getByRole("button", { name: "Update the tables" }).click();
   await expect(connection.getByRole("status")).toHaveText("The tables were up to date already.");
   await expect(connection.locator(".checks li[data-done]")).toHaveCount(0);
+});
+
+test("a report of the connection can be copied, and there is no key and no thought in it", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Only Chromium lets a test read what was copied.");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await insert(db, "Nobody’s business.", new Date().toISOString());
+  await open(page);
+  await inStep(page);
+  await toSettings(page, "Connection");
+  const connection = settingsPage(page);
+  await expect(connection.locator(".say").first()).toContainText("All is well.", {
+    timeout: 20_000,
+  });
+  await connection.getByRole("button", { name: "Copy a report" }).click();
+  await expect(connection.getByRole("status")).toContainText("The report is copied.");
+  const report = await page.evaluate(() => navigator.clipboard.readText());
+  expect(report).toContain("All is well.");
+  expect(report).toMatch(/Tables: +version \d+ of \d+/);
+  expect(report).toMatch(/Thoughts: +1/);
+  expect(report).not.toContain("Nobody");
+  expect(report).not.toMatch(/eyJ|fd_[\w-]{20}|Bearer|apikey/);
+});
+
+test("About says which Feed this is, and leads to the API and the source", async ({ page }) => {
+  await open(page);
+  await toSettings(page);
+  const { version } = await (await page.request.get("/api/v1/instance")).json();
+  await expect(settings(page).getByRole("button", { name: /^About/ })).toContainText(
+    `Version ${version}, API`,
+  );
+  await settings(page)
+    .getByRole("button", { name: /^About/ })
+    .click();
+  await expect(settingsPage(page).locator(".facts")).toHaveText(`Version${version}`);
+  const api = settingsPage(page).getByRole("link", { name: /^The API/ });
+  const described = await page.request.get((await api.getAttribute("href")) as string);
+  expect(await described.json()).toMatchObject({ openapi: expect.any(String), info: { version } });
+  await expect(settingsPage(page).getByRole("link", { name: /^The source/ })).toHaveAttribute(
+    "href",
+    "https://github.com/prabhask5/feed",
+  );
 });
 
 test("the wire is looked at only while its page is", async ({ page }) => {

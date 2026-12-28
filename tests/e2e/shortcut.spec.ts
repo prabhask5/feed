@@ -2,7 +2,15 @@
 // shown once, another program writes a thought with it, the thought reaches the app, and a
 // revoked token is refused.
 import pg from "pg";
-import { empty as emptied, inStep, open, paper, settingsPage, toSettings } from "../support/app.ts";
+import {
+  asked,
+  empty as emptied,
+  inStep,
+  open,
+  paper,
+  settingsPage,
+  toSettings,
+} from "../support/app.ts";
 import { ensureSetup, stack } from "../support/journal.ts";
 import { expect, test } from "./support/fixtures.ts";
 
@@ -31,21 +39,24 @@ test("a token made in Settings lets the Shortcut write a thought, which reaches 
 }) => {
   test.slow();
   await open(page);
+  // The page with the Shortcut on it leads to where tokens are made.
   await toSettings(page, "Write from anywhere");
+  await settingsPage(page)
+    .getByRole("button", { name: /^API tokens/ })
+    .click();
   const own = settingsPage(page);
   await own.getByLabel("What is the new one for?").fill("my Shortcut");
   await own.getByRole("button", { name: "Make a token" }).click();
-  const token = (await own
-    .getByRole("group", { name: "The new token" })
-    .locator("code")
-    .textContent()) as string;
+  // It is shown this once, beside the address: an app asks for nothing else.
+  const made = own.getByRole("group", { name: "The new token" });
+  await expect(made.locator("code").first()).toHaveText(new URL(page.url()).origin);
+  const token = (await made.locator("code").last().textContent()) as string;
   expect(token).toMatch(/^fd_[\w-]{43}$/);
-  const listed = own.getByRole("list", { name: "Tokens" }).getByRole("listitem");
-  // It is a coupon, shown this once; from the next time on it is one of the list.
-  await expect(listed).toHaveCount(0);
-  await page.goto("/settings/write-from-anywhere");
+  const listed = own.getByRole("list", { name: "API tokens" }).getByRole("listitem");
   await expect(listed).toContainText([`${token.slice(0, 7)}…, never used`]);
-  await expect(own.getByRole("group", { name: "The new token" })).toHaveCount(0);
+  await page.goto("/settings/api-tokens");
+  await expect(listed).toContainText([`${token.slice(0, 7)}…, never used`]);
+  await expect(made).toHaveCount(0);
   await page.goto("/paper");
   await inStep(page);
 
@@ -76,9 +87,11 @@ test("a token made in Settings lets the Shortcut write a thought, which reaches 
   });
 
   // The token has been used; stopped, it is refused at once.
-  await toSettings(page, "Write from anywhere");
+  await toSettings(page, "API tokens");
   await expect(listed).toContainText(["used today"]);
   await own.getByRole("button", { name: "Stop it: my Shortcut" }).click();
+  await expect(asked(page)).toContainText("Whatever uses it is shut out at once.");
+  await asked(page).getByRole("button", { name: "Stop it" }).click();
   await expect(listed).toHaveCount(0);
   const refused = await shortcut.post("/api/v1/thoughts", { data: { body: "After.", tz: "UTC" } });
   expect(refused.status()).toBe(401);

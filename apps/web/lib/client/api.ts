@@ -52,7 +52,7 @@ export function thisDevice(): { name: string; kind: "web" | "pwa" } {
             ? "Windows"
             : /Linux/.test(ua)
               ? "Linux"
-              : "A device";
+              : "a device";
   const browser = /Firefox\//.test(ua)
     ? "Firefox"
     : /Edg\//.test(ua)
@@ -61,10 +61,10 @@ export function thisDevice(): { name: string; kind: "web" | "pwa" } {
         ? "Chrome"
         : /Safari\//.test(ua)
           ? "Safari"
-          : "a browser";
+          : "A browser";
   const installed = matchMedia("(display-mode: standalone)").matches;
   return {
-    name: installed ? `${machine}, the app` : `${machine}, ${browser}`,
+    name: `${installed ? "Feed" : browser} on ${machine}`,
     kind: installed ? "pwa" : "web",
   };
 }

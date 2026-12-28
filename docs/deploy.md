@@ -47,7 +47,7 @@ Feed asks for a passcode by itself. If you put another gate in front (Cloudflare
 FEED_URL=https://feed.example.com FEED_TOKEN=fd_… node scripts/live-check.mjs
 ```
 
-Settings → **Write from anywhere** makes the token. Stop it there afterwards.
+Settings → **API tokens** makes the token. Stop it there afterwards.
 
 A pull request preview, on a host that offers them, can run with `FEED_DEMO_ONLY=true`, which serves nothing but the demo and needs no Supabase.
 
