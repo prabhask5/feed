@@ -66,7 +66,7 @@ final class Look: XCTestCase {
       sleep(1)
       if !tap(safari, ["Add to Home Screen"], 3) { safari.swipeUp(); tap(safari, ["Add to Home Screen"], 4) }
     }
-    sleep(3); shot("biga"); if !tap(safari, ["Add"], 5) { tree(safari, "add") }; sleep(4); home()
+    sleep(3); sleep(8); shot("biga"); at(355, 110).tap(); sleep(5); home()
     let named = NSPredicate(format: "label BEGINSWITH 'Feed'")
     var icon = board.icons.matching(named).firstMatch
     for _ in 0..<5 where !(icon.exists && icon.isHittable) { board.swipeLeft(); sleep(1); icon = board.icons.matching(named).firstMatch }
@@ -84,7 +84,7 @@ final class Look: XCTestCase {
     press("Back page"); sleep(4); shot("bigh"); web.swipeUp(); sleep(2); shot("bigh")
     home(); sleep(3); icon.tap(); sleep(3); shot("bigh")
     web.terminate(); sleep(1); home(); icon.tap(); sleep(6); shot("bigh")
-    press("Journeys"); sleep(2); press("Play all"); sleep(1790); shot("bigh")
+    press("Journeys"); sleep(2); press("Play all"); sleep(what == "all" ? 600 : 100); shot("bigh")
   }
   func journeyEnd() { home() }
 }

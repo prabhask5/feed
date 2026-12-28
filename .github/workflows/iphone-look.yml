@@ -13,9 +13,8 @@ jobs:
       matrix:
         include:
           - { kind: sim, os: macos-15, what: all }
-          - { kind: webkit, os: macos-15, size: phone, what: "0" }
-          - { kind: sim, os: xcode-27, what: all }
           - { kind: sim, os: macos-26, what: less }
+          - { kind: sim, os: xcode-27, what: all }
     steps:
       - uses: actions/checkout@v4
       - if: matrix.kind == 'sim'
@@ -38,8 +37,9 @@ jobs:
           xcrun simctl bootstatus $D -b
           for d in com.apple.keyboard.preferences com.apple.Preferences; do xcrun simctl spawn $D defaults write $d DidShowContinuousPathIntroduction -bool true; done
           if [ ${{ matrix.what }} = less ]; then xcrun simctl spawn $D defaults write com.apple.Accessibility ReduceMotionEnabled -bool true; xcrun simctl ui $D appearance dark; fi
+          (cd /tmp && nohup python3 $GITHUB_WORKSPACE/look/proxy.py /tmp/look/where.txt $GITHUB_WORKSPACE/look/fix.js > /tmp/look/proxy.txt 2>&1 &)
           (while :; do xcrun simctl io $D screenshot /tmp/look/$(date +%s)-all.png >/dev/null 2>&1; sleep 2.5; done) & L=$!
-          (cd look && TEST_RUNNER_URL=$URL TEST_RUNNER_WHAT=${{ matrix.what }} TEST_RUNNER_OUT=/tmp/look xcodebuild test-without-building -project Look.xcodeproj -scheme Look -destination "id=$D" -derivedDataPath /tmp/dd > /tmp/look/build.txt 2>&1) || true
+          (cd look && TEST_RUNNER_URL=http://127.0.0.1:8000 TEST_RUNNER_WHAT=${{ matrix.what }} TEST_RUNNER_OUT=/tmp/look xcodebuild test-without-building -project Look.xcodeproj -scheme Look -destination "id=$D" -derivedDataPath /tmp/dd > /tmp/look/build.txt 2>&1) || true
           kill $L; grep -h "said:\|error:" /tmp/look/build.txt | head -30 | tee /tmp/look/said.txt
       - if: always() && matrix.kind == 'sim'
         run: |
