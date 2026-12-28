@@ -20,6 +20,7 @@ import {
   boardDown,
   choose,
   code,
+  comes,
   gone,
   isWide,
   key,
@@ -49,11 +50,17 @@ export interface Hands extends AppHands {
    * has been written on the way, which a page does not remember of the one before.
    */
   leaves: (next?: { journal?: Journal; written?: Written[] }) => void;
+  /** It is on its way to further on than the next moment. */
+  isPassing: () => boolean;
 }
 export interface Moment {
+  /** The part of the journey that begins with it. */
+  part?: string;
   /** Said at the head of the page while it happens. */
   says: string;
   does?: (to: Hands) => unknown;
+  /** What a jump to further on does in its place, where that comes to the same (see player.ts). */
+  passed?: (to: Hands) => unknown;
   /** How long it is looked at when nothing moves any more. */
   hold?: number;
   /** Only a phone has it. */
@@ -91,7 +98,7 @@ const elsewhere = (doing: Doing[], quietly = false) =>
 const lately = (minutes: number) => Math.max(day(0, 0) + 1000, Date.now() - minutes * 60_000);
 /** The story that leads the paper on show. */
 const leading = async () => {
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 1000; i++) {
     const id = (await there(".paper-sheet .lead")).dataset.story as string;
     const row = await (await journal()).get(id);
     if (row) return row;
@@ -148,6 +155,8 @@ const toWrite = async () => {
   await press(await named("Write", '[data-view]:not([data-view="write"])'));
   await there("[data-print]");
 };
+/** It leaves nothing behind: whoever is on the way to somewhere else passes it over. */
+const nothing = () => undefined;
 /** The phone has room for one write less than is asked of it. */
 const isFull = () => {
   const { prototype } = IDBObjectStore;
@@ -176,6 +185,7 @@ const NEW: Journey = {
   },
   moments: [
     {
+      part: "Where it lives",
       says: "Feed keeps everything in your own Supabase. It asks where that is.",
       does: async () => {
         await write(`${SETUP} [name="supabase_url"]`, "https://supabase.example", { ms: 34 });
@@ -187,6 +197,7 @@ const NEW: Journey = {
     },
     {
       says: "For a Supabase that needs it, there is one more field.",
+      passed: nothing,
       does: async () => {
         const more = await there(`${SETUP} summary`);
         await press(more);
@@ -196,6 +207,7 @@ const NEW: Journey = {
       hold: 700,
     },
     {
+      part: "A wrong key",
       says: "It tries what you typed. One of the keys is wrong, and it says which.",
       does: async () => {
         await key("Connect", SETUP);
@@ -204,6 +216,7 @@ const NEW: Journey = {
       hold: 3000,
     },
     {
+      part: "Tables by hand",
       says: "You put it right. Now this Supabase wants its tables made by hand.",
       does: async () => {
         await write(`${SETUP} [name="service_role_key"]`, "eyJhbGciOi.right", {
@@ -228,6 +241,7 @@ const NEW: Journey = {
       hold: 1500,
     },
     {
+      part: "A passcode",
       says: "You choose a passcode, and type it twice. The second time you slip.",
       does: async () => {
         await code(CODE, SETUP);
@@ -253,6 +267,7 @@ const NEW: Journey = {
       hold: 1600,
     },
     {
+      part: "Two small things",
       says: "Two small things, if you like them. Then the first edition.",
       does: async ({ leaves }) => {
         await press(await named("Say where I am", SETUP));
@@ -265,6 +280,7 @@ const NEW: Journey = {
       hold: 2400,
     },
     {
+      part: "Nothing yet",
       says: "Nothing is in the paper yet.",
       does: toPaper,
       hold: 3600,
@@ -279,7 +295,7 @@ const NEW: Journey = {
       does: () => key("Back page", PAPERS),
       hold: 4200,
     },
-    { says: "So you write.", does: toWrite, hold: 1200 },
+    { part: "The first thought", says: "So you write.", does: toWrite, hold: 1200 },
     {
       says: "An empty page is not printed.",
       does: () => press("[data-print]"),
@@ -314,6 +330,7 @@ const ORDINARY: Journey = {
   written: today,
   moments: [
     {
+      part: "A new edition",
       says: "A new edition of Feed came while you were away. You take it.",
       does: async ({ give, leaves }) => {
         await rest(900);
@@ -329,6 +346,7 @@ const ORDINARY: Journey = {
       hold: 1200,
     },
     {
+      part: "Printing",
       says: "Something crosses your mind. A few words are set large.",
       does: () => write(".blank textarea", "It snowed. Nobody told the magnolia."),
       hold: 1500,
@@ -355,9 +373,10 @@ const ORDINARY: Journey = {
         print("Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch has a railway station."),
       hold: 2300,
     },
-    { says: "Today’s paper unfolds.", does: toPaper, hold: 3600 },
+    { part: "Today’s paper", says: "Today’s paper unfolds.", does: toPaper, hold: 3600 },
     {
       says: "The newest leads. The others are in the columns below.",
+      passed: nothing,
       does: async () => {
         await down(PAPER, 520, 1800);
         await rest(1500);
@@ -365,7 +384,7 @@ const ORDINARY: Journey = {
       },
       hold: 900,
     },
-    { says: "A story opens.", does: () => press(UNDER), hold: 3000 },
+    { part: "The lead", says: "A story opens.", does: () => press(UNDER), hold: 3000 },
     {
       says: "You would rather have this one on top.",
       does: () => key("Make it the lead", STORY),
@@ -373,6 +392,7 @@ const ORDINARY: Journey = {
     },
     { says: "Back in the paper, it leads.", does: () => press(`${STORY} .top button`), hold: 3000 },
     {
+      part: "A correction",
       says: "You start to change a word, and leave it as it was.",
       does: async () => {
         await press(`${PAPER} .lead`);
@@ -398,6 +418,7 @@ const ORDINARY: Journey = {
     },
     {
       says: "What it said before is kept.",
+      passed: nothing,
       does: async () => {
         await key("See the first version", STORY);
         await rest(3200);
@@ -406,6 +427,7 @@ const ORDINARY: Journey = {
       hold: 1200,
     },
     {
+      part: "Thrown away",
       says: "You throw it away, and think better of it.",
       does: async () => {
         await press(`${STORY} [aria-label="Throw away"]`);
@@ -429,6 +451,7 @@ const ORDINARY: Journey = {
       hold: 1200,
     },
     {
+      part: "A blank page",
       says: "Pull the paper down, and there is a blank page.",
       does: async () => {
         await head(PAPER);
@@ -476,6 +499,7 @@ const LOOKING: Journey = {
   ],
   moments: [
     {
+      part: "The days before",
       says: "Yesterday’s paper lies beneath today’s.",
       does: () => press(`${PAPER} [data-beneath]`),
       hold: 3000,
@@ -488,6 +512,7 @@ const LOOKING: Journey = {
     },
     {
       says: "This was a day with a long story.",
+      passed: nothing,
       does: async () => {
         await press(`${PAPER} .lead`);
         await settled();
@@ -499,6 +524,7 @@ const LOOKING: Journey = {
       hold: 1400,
     },
     {
+      part: "Further back",
       says: "Further back, one paper after another.",
       does: async () => {
         await push({ x: 200 });
@@ -511,6 +537,7 @@ const LOOKING: Journey = {
     },
     {
       says: "The Feed before this one had drawings. They are still here.",
+      passed: nothing,
       does: async () => {
         await press(`${PAPER} .lead`);
         await settled();
@@ -550,8 +577,12 @@ const LOOKING: Journey = {
       hold: 1800,
     },
     {
+      part: "All the papers",
       says: "The paper folds onto its place among the others.",
-      does: () => key("Papers", PAPER),
+      does: async () => {
+        await world({ kind: "years" });
+        await key("Papers", PAPER);
+      },
       hold: 2800,
     },
     {
@@ -564,6 +595,7 @@ const LOOKING: Journey = {
     },
     {
       says: "Any of them opens out of the pile, and goes back to it.",
+      passed: nothing,
       does: async () => {
         const tiles = all(`${PAPERS} [data-day]`).filter((each) => {
           const { top, bottom } = each.getBoundingClientRect();
@@ -577,6 +609,7 @@ const LOOKING: Journey = {
       hold: 2200,
     },
     {
+      part: "A search",
       says: "Looking for something: it is found as you type.",
       does: async () => {
         await head(PAPERS);
@@ -586,6 +619,7 @@ const LOOKING: Journey = {
     },
     {
       says: "There is a lot of it, so the rest comes when you ask.",
+      passed: nothing,
       does: async () => {
         boardDown();
         (document.activeElement as HTMLElement | null)?.blur();
@@ -627,6 +661,7 @@ const LOOKING: Journey = {
       hold: 3200,
     },
     {
+      part: "The back page",
       says: "The back page: your year as a crossword, and three clues.",
       does: () => key("Back page", PAPERS),
       hold: 5200,
@@ -643,8 +678,8 @@ const LOOKING: Journey = {
         for (const part of [0.31, 0.36, 0.42, 0.47, 0.53]) {
           const { width } = grid.getBoundingClientRect();
           await press(grid, { x: width * part, y: width * 0.27 });
-          await rest(250);
-          if (location.pathname.includes("/paper")) return;
+          // (A black one is a day without a word, and does not open.)
+          if (await comes(`${PAPER} .name`)) return;
         }
       },
       hold: 3200,
@@ -660,6 +695,7 @@ const LOOKING: Journey = {
       hold: 2200,
     },
     {
+      part: "A day’s only thought",
       says: "You throw away the only thought of a day, and have it back.",
       does: async () => {
         await press(`${PAPER} [data-beneath]`);
@@ -701,6 +737,7 @@ const TRAIN: Journey = {
   ],
   moments: [
     {
+      part: "No signal",
       says: "A tunnel. The line breaks into dots: there is no signal.",
       does: () => signal(false),
       hold: 3600,
@@ -712,6 +749,7 @@ const TRAIN: Journey = {
     },
     { says: "And again.", does: () => print(WRITTEN[1] as string), hold: 2400 },
     {
+      part: "A full phone",
       says: "The phone is full, too. The words stay on the page.",
       does: async () => {
         await write(".blank textarea", WRITTEN[2] as string);
@@ -724,6 +762,7 @@ const TRAIN: Journey = {
     },
     { says: "With room again, they print.", does: () => press("[data-print]"), hold: 2400 },
     {
+      part: "What has to wait",
       says: "In the paper, a ring marks what has not been sent.",
       does: toPaper,
       hold: 3800,
@@ -754,6 +793,7 @@ const TRAIN: Journey = {
       hold: 3400,
     },
     {
+      part: "Settings without signal",
       says: "The settings say what they cannot know just now.",
       does: async () => {
         await key("Papers", PAPER);
@@ -822,11 +862,13 @@ const TRAIN: Journey = {
       hold: 1600,
     },
     {
+      part: "Signal again",
       says: "Out of the tunnel. Ink runs along the line as all are sent.",
       does: () => signal(true),
       hold: 4400,
     },
     {
+      part: "Refused",
       says: "This one your server will not take. It is not lost.",
       does: async () => {
         await happens("refuses");
@@ -856,6 +898,7 @@ const TRAIN: Journey = {
       hold: 3000,
     },
     {
+      part: "Signed out",
       says: "You were signed out from another device. What you write waits.",
       does: async () => {
         await press(`${STORY} .top button`);
@@ -907,6 +950,7 @@ const OTHER: Journey = {
   },
   moments: [
     {
+      part: "A new phone",
       says: "A new phone. Two wrong tries too many, and it takes none for a while.",
       does: async () => {
         await rest(900);
@@ -921,18 +965,21 @@ const OTHER: Journey = {
     },
     {
       says: "Half a minute later, the right one.",
-      does: async ({ leaves }) => {
+      does: async ({ leaves, isPassing }) => {
         server.until = 0;
         forward(31_000);
         await there(".lock-sheet .keys:not([data-resting])");
         await rest(900);
-        leaves();
+        // (Nobody waits for the press who is not going to look at it.)
+        leaves(isPassing() ? { journal: "years" } : undefined);
         await code(CODE, ".lock-sheet");
       },
       hold: 400,
     },
     {
+      part: "The press",
       says: "Ten years come off the press. You could write meanwhile.",
+      passed: toPaper,
       does: async () => {
         await there(".first-sheet");
         await gone(".first-sheet");
@@ -940,6 +987,7 @@ const OTHER: Journey = {
       hold: 3000,
     },
     {
+      part: "Both devices write",
       says: "You write on the iPad. It says so here, and moves nothing.",
       does: async () => {
         await happens("one more");
@@ -960,6 +1008,7 @@ const OTHER: Journey = {
       hold: 2600,
     },
     {
+      part: "The same story twice",
       says: "The same story is edited on both, at the same moment.",
       does: async () => {
         const { id, body, revision } = await leading();
@@ -995,6 +1044,7 @@ const OTHER: Journey = {
       hold: 4200,
     },
     {
+      part: "Places and night",
       says: "On the iPad, a place gets another name. It has it here at once.",
       does: async () => {
         await press(`${STORY} .top button`);
@@ -1022,6 +1072,7 @@ const OTHER: Journey = {
       hold: 2200,
     },
     {
+      part: "Devices",
       says: "All your devices, from a server that takes its time.",
       does: async () => {
         await key("Papers", PAPER);
@@ -1086,6 +1137,7 @@ const MINE: Journey = {
   },
   moments: [
     {
+      part: "Night, place and weather",
       says: "The settings are behind the papers.",
       does: () => key("Settings", PAPERS),
       hold: 2600,
@@ -1118,7 +1170,12 @@ const MINE: Journey = {
       },
       hold: 1500,
     },
-    { says: "The lock is off until you want it.", does: () => row("Lock"), hold: 2200 },
+    {
+      part: "A new passcode",
+      says: "The lock is off until you want it.",
+      does: () => row("Lock"),
+      hold: 2200,
+    },
     {
       says: "How soon it asks is up to you.",
       does: async () => {
@@ -1167,6 +1224,7 @@ const MINE: Journey = {
       hold: 2800,
     },
     {
+      part: "The lock",
       says: "You look at another app. This is all that one sees of Feed.",
       does: async () => {
         document.documentElement.dataset.cover = "";
@@ -1242,6 +1300,7 @@ const MINE: Journey = {
       hold: 2000,
     },
     {
+      part: "Write from anywhere",
       says: "To write without opening Feed, each way in gets a token.",
       does: async () => {
         if (location.pathname.endsWith("/passcode")) await back();
@@ -1273,7 +1332,13 @@ const MINE: Journey = {
       hold: 700,
     },
     {
+      part: "Files",
       says: "Everything can be taken out, as files that read without Feed.",
+      passed: async () => {
+        await back();
+        await settled();
+        await row("Bring in and take out");
+      },
       does: async () => {
         await back();
         await settled();
@@ -1287,6 +1352,7 @@ const MINE: Journey = {
     },
     {
       says: "Not every file is one it can read. It says so.",
+      passed: nothing,
       does: async () => {
         await chooseFile(new File(["%PDF-1.4"], "soup.pdf"));
         await says("this is none of them");
@@ -1347,6 +1413,7 @@ const MINE: Journey = {
       hold: 900,
     },
     {
+      part: "Thrown away",
       says: "What you threw away waits for thirty days. One is brought back.",
       does: async () => {
         await back();
@@ -1368,6 +1435,7 @@ const MINE: Journey = {
       hold: 2800,
     },
     {
+      part: "Places",
       says: "A place can have your own name.",
       does: async () => {
         await back();
@@ -1436,6 +1504,7 @@ const WIRE: Journey = {
   written: today,
   moments: [
     {
+      part: "The wire",
       says: "Everything that goes between this phone and your Supabase.",
       does: () => row("Connection"),
       hold: 4200,
@@ -1457,12 +1526,14 @@ const WIRE: Journey = {
       hold: 1500,
     },
     {
+      part: "No signal",
       says: "The signal goes.",
       does: () => signal(false),
       hold: 3800,
     },
     { says: "And comes back.", does: () => signal(true), hold: 3400 },
     {
+      part: "No answer",
       says: "Your Supabase stops answering.",
       does: async () => {
         for (let i = 0; i < 4; i++) {
@@ -1483,6 +1554,7 @@ const WIRE: Journey = {
       hold: 900,
     },
     {
+      part: "The test",
       says: "One key tests all of it.",
       does: async () => {
         await testIt();
@@ -1510,6 +1582,7 @@ const WIRE: Journey = {
       hold: 3200,
     },
     {
+      part: "The tables",
       says: "After an update its tables may be behind. It catches up.",
       does: async () => {
         server.behind = 2;
@@ -1547,6 +1620,7 @@ const WIRE: Journey = {
       hold: 2600,
     },
     {
+      part: "An alarm",
       says: "What was left on by mistake on the server is an alarm.",
       does: async () => {
         await head(PAGE);
@@ -1574,12 +1648,14 @@ const NIGHT: Journey = {
   written: today,
   moments: [
     {
+      part: "Writing",
       says: "It is late, and you write.",
       does: () => print("The street is so quiet that the traffic lights sound busy."),
       hold: 2400,
     },
     { says: "The night edition.", does: toPaper, hold: 3600 },
     {
+      part: "A story",
       says: "A story, corrected.",
       does: async () => {
         await press(`${PAPER} .lead`);
@@ -1603,6 +1679,7 @@ const NIGHT: Journey = {
       hold: 2200,
     },
     {
+      part: "The papers",
       says: "Yesterday, and the seven colours by night.",
       does: async () => {
         await press(`${PAPER} [data-beneath]`);
@@ -1615,7 +1692,14 @@ const NIGHT: Journey = {
       touch: true,
       hold: 1600,
     },
-    { says: "The papers.", does: () => key("Papers", PAPER), hold: 2800 },
+    {
+      says: "The papers.",
+      does: async () => {
+        await world({ kind: "years" });
+        await key("Papers", PAPER);
+      },
+      hold: 2800,
+    },
     {
       says: "A search, and one that finds nothing.",
       does: async () => {
@@ -1628,8 +1712,14 @@ const NIGHT: Journey = {
       },
       hold: 2600,
     },
-    { says: "The back page.", does: () => key("Back page", PAPERS), hold: 4400 },
     {
+      part: "The back page",
+      says: "The back page.",
+      does: () => key("Back page", PAPERS),
+      hold: 4400,
+    },
+    {
+      part: "Settings",
       says: "The settings.",
       does: async () => {
         await key("Papers", BACK);
@@ -1664,6 +1754,7 @@ const NIGHT: Journey = {
       hold: 2600,
     },
     {
+      part: "The lock",
       says: "Locked, and opened.",
       does: async ({ lock }) => {
         updateLock({ after: 0 });
@@ -1677,6 +1768,7 @@ const NIGHT: Journey = {
       hold: 2000,
     },
     {
+      part: "Morning",
       says: "It gets light.",
       does: async () => {
         await back();
@@ -1699,6 +1791,7 @@ const FIRST_NIGHT: Journey = {
   },
   moments: [
     {
+      part: "A lost secret",
       says: "The server lost the secret it kept your keys with. It says so.",
       hold: 4200,
     },
@@ -1711,6 +1804,7 @@ const FIRST_NIGHT: Journey = {
       hold: 1500,
     },
     {
+      part: "A passcode",
       says: "A passcode, twice.",
       does: async () => {
         await code(CODE, SETUP);
@@ -1730,7 +1824,7 @@ const FIRST_NIGHT: Journey = {
       },
       hold: 2200,
     },
-    { says: "Nothing in the paper.", does: toPaper, hold: 3200 },
+    { part: "Nothing yet", says: "Nothing in the paper.", does: toPaper, hold: 3200 },
     { says: "No papers.", does: () => key("Papers", PAPER), hold: 3200 },
     {
       says: "No places and nothing thrown away.",
@@ -1754,6 +1848,7 @@ const FIRST_NIGHT: Journey = {
     },
     { says: "No crossword yet.", does: () => key("Back page", PAPERS), hold: 3600 },
     {
+      part: "A new phone",
       says: "And a new phone, bringing ten years in.",
       does: async ({ over, leaves }) => {
         await over("sign in");

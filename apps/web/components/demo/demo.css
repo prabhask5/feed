@@ -1,4 +1,5 @@
-/* The demo's slip and its list (spec 18). The room for the slip is kept in edition.css. */
+/* Demo mode (spec 18): its sign, the list of the journeys and the bar of the one that plays. All of it
+   lies over the page, which keeps no room for it. */
 .demo-slip {
   position: absolute;
   top: calc(var(--inset-top) + var(--slip-room));
@@ -39,23 +40,81 @@
   color: var(--ink);
   text-decoration: none;
 }
-/* While a journey plays it says what happens, and has the keys of a film. */
-.press .demo-slip.playing {
-  width: min(460px, calc(100% - 16px));
-  height: 48px;
-  gap: 0;
+/* The bar of a journey. Its box and the line are drawn (bar.tsx), and its keys stand on them. */
+.demo-bar {
+  --far: light-dark(#8498d6, #4a66b8);
+  position: absolute;
+  inset: 0;
+  z-index: 21;
   overflow: hidden;
-  padding: 0 4px 0 14px;
-  border-radius: 12px;
+  color: var(--paper);
+  pointer-events: none;
 }
-.press .playing p {
+.demo-bar > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.demo-bar rect {
+  fill: var(--ink);
+}
+.demo-bar .line path {
+  stroke: color-mix(in srgb, var(--paper) 27%, transparent);
+}
+.demo-bar .line .done {
+  stroke: var(--far);
+}
+.demo-bar .stands {
+  fill: var(--paper);
+  opacity: 0;
+}
+.demo-bar .face {
+  position: absolute;
+  top: calc(var(--inset-top) + var(--slip-room));
+  right: 8px;
+  left: 8px;
+  height: 108px;
+  max-width: 386px;
+  margin-inline: auto;
+  padding: 0 6px;
+  box-sizing: border-box;
+  transform-origin: 50% 0;
+  pointer-events: auto;
+}
+.demo-bar .ring {
+  position: absolute;
+  top: calc(var(--head-room) + 46px);
+  right: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+.demo-bar [inert],
+.demo-bar[inert] {
+  pointer-events: none;
+}
+.demo-bar .keys-row,
+.demo-bar .said-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+}
+.demo-bar .said-row {
+  align-items: center;
+  gap: 0;
+  height: 46px;
+  padding-left: 10px;
+}
+.demo-bar p {
   flex: 1;
-  margin: 0 6px 0 0;
-  font-size: 13.5px;
-  line-height: 16px;
-  white-space: normal;
+  margin: 0;
+  font: 600 13.5px/17px var(--ui);
 }
-.playing p span {
+.demo-bar p span {
   display: block;
   animation: said 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -65,33 +124,55 @@
     transform: translateY(7px);
   }
 }
-.press .playing .sign {
-  flex: none;
-  width: 34px;
-  height: 48px;
+.press .demo-bar .face button {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 42px;
   padding: 0;
+  border-radius: 9px;
+  color: inherit;
 }
-.press .playing .sign:disabled {
-  opacity: 0.35;
+.press .demo-bar .said-row button {
+  width: 42px;
+  height: 44px;
 }
-.playing svg {
-  display: block;
-  width: 19px;
-  margin: auto;
+.press .demo-bar button:disabled {
+  opacity: 0.32;
+}
+@media (hover: hover) {
+  .press .demo-bar .face button:not(:disabled):hover {
+    background: color-mix(in srgb, var(--paper) 13%, transparent);
+  }
+}
+.demo-bar button svg {
+  width: 21px;
+  height: 21px;
   fill: none;
   stroke: currentcolor;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2.3;
 }
-/* How far it is. */
-.playing .far {
+/* What takes a finger for the line. */
+.demo-bar .along {
   position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  background: color-mix(in srgb, var(--spot) 75%, var(--paper));
-  transform-origin: 0 0;
-  transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  inset: auto 10px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: none;
+}
+@media (min-width: 900px) {
+  .demo-slip,
+  .demo-bar .face {
+    top: 12px;
+  }
+  .demo-bar .face {
+    max-width: 420px;
+  }
+  .demo-bar .ring {
+    top: 5px;
+  }
 }
 .press .demo-keys {
   display: grid;
@@ -131,23 +212,26 @@
   position: absolute;
   inset: 0;
   z-index: 10;
+  width: 100%;
+  height: 100%;
   touch-action: none;
-}
-/* (The bar at the head stays in reach.) */
-.press > .demo-pane {
-  top: calc(var(--inset-top) + calc(var(--slip-room) + 52px));
 }
 .demo-pane span {
   position: absolute;
-  bottom: calc(var(--inset-bottom) + 110px);
+  bottom: calc(var(--inset-bottom) + 44px);
   left: 50%;
-  padding: 10px 18px;
-  border-radius: 22px;
+  padding: 14px 18px;
+  border-radius: 14px;
   background: var(--ink);
   color: var(--paper);
-  font-weight: 600;
+  font: 600 15px/1 var(--ui);
   white-space: nowrap;
+  opacity: 0;
   translate: -50% 0;
+  transition: opacity 200ms;
+}
+.demo-pane span[data-on] {
+  opacity: 1;
 }
 /* The hand of a journey. */
 .demo-finger {
@@ -237,22 +321,27 @@
 }
 .demo-list {
   position: absolute;
-  inset: calc(var(--inset-top) + calc(var(--slip-room) + 52px)) 12px max(12px, var(--inset-bottom));
+  inset: 0;
   z-index: 7;
-  max-width: 420px;
-  margin-inline: auto;
-  padding: 18px 20px 26px;
+  padding: calc(var(--inset-top) + calc(var(--slip-room) + 60px)) 20px calc(var(--foot-room) + 12px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1.5px solid var(--ink);
-  border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
   outline: none;
 }
-.press .demo-list h3 {
-  margin: 22px 0 4px;
-  font: 24px/28px var(--head);
+@media (min-width: 900px) {
+  .demo-list {
+    inset: 64px auto auto calc(50% - 230px);
+    width: 460px;
+    max-height: calc(100dvh - 90px);
+    padding: 16px 20px 18px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    box-shadow:
+      0 16px 50px rgb(0 0 0 / 0.27),
+      0 0 0 1px var(--line);
+  }
 }
 /* Setting up and signing in, over the app. */
 .demo-over {

@@ -1030,6 +1030,8 @@ export class Store {
       if (cursor.initial !== undefined && this.emptyAtFirstSync === undefined)
         this.emptyAtFirstSync = (await request(thoughts.count())) === 0;
       const wasEmpty = this.emptyAtFirstSync === true;
+      // (Asked once for all of them, where nothing waits: a first sync brings a lifetime.)
+      const waits = (await request((stores[S.outbox] as IDBObjectStore).count())) > 0;
       for (const sent of page.thoughts ?? []) {
         // The pages of a first sync are not numbered as written: there are a lifetime of them,
         // and whoever keeps something made from the thoughts finds what it lacks by counting.
@@ -1039,7 +1041,8 @@ export class Store {
           cursor.initial !== undefined &&
           (wasEmpty || (await request(thoughts.getKey(sent.id))) === undefined);
         const row = fromServer(sent, !fresh);
-        if ((await request(pending.count(row.id))) > 0) (stores[S.held] as IDBObjectStore).put(row);
+        if (waits && (await request(pending.count(row.id))) > 0)
+          (stores[S.held] as IDBObjectStore).put(row);
         else {
           thoughts.put(row);
           ids.push(row.id);

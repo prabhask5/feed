@@ -8,7 +8,7 @@ A self-hosted home for passing thoughts. You open it to a blank page and a curso
 
 ![On a computer the blank page stays beside the paper](.github/assets/desktop.webp)
 
-To see it move, run it and open `/demo`: the real app on ten invented years, with nothing to set up. **Journeys** at its head plays all of Feed by itself, slowly: nine walks through the app, from setting it up to a first night, with everything it can show on the way.
+To see it move, run it and open `/demo`: the real app on ten invented years, with nothing to set up. **Journeys** at its head plays all of Feed by itself, like a film: nine walks through the app, from setting it up to a first night, with everything it can show on the way. Go back and on in them as in a music player, and touch the page to have it stand still.
 
 ## What it does
 

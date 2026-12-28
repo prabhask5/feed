@@ -42,6 +42,7 @@ The database tests and the e2e suite need the local stack: `pnpm stack:up` start
 | `pnpm tokens`                                   | Write `css/papers.css` anew from `papers.json` in `packages/ui-tokens`                                                                                                  |
 | `pnpm docs:config`                              | Regenerate `docs/configuration.md` from `packages/shared/src/configuration.ts`                                                                                          |
 | `node scripts/live-check.mjs`                   | Looks at a Feed that is running, from outside ([deploy.md](deploy.md#looking-at-it-from-outside))                                                                       |
+| `pnpm demo:lengths http://localhost:3000 6 7`   | Measure how long the moments of these journeys take, after one has changed (as long as they play; all of them without numbers)                                          |
 | `pnpm screenshots`                              | Take the README's pictures again, on the demo (after `pnpm build`)                                                                                                      |
 
 For the browser suites, install the browsers once: `pnpm exec playwright install chromium webkit firefox`.

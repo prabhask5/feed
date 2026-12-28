@@ -1,9 +1,11 @@
 // The hand of a journey (spec 18): it moves to what it presses, writes letter by letter and pushes
 // the paper, where it can be seen. What it presses is the app's own, and does what it does.
 import { setPace } from "@feed/press";
+import { isRushed } from "@/lib/demo/clock";
 
-/** How fast a journey goes: 1 as it is meant, less in a test. */
-export const quick = () => Number(sessionStorage.getItem("fd-demo-quick") ?? 0) || 1;
+/** How slow a journey goes: 1 as it is meant, less in a test, and next to nothing on a jump. */
+export const quick = () =>
+  isRushed() ? 0.01 : Number(sessionStorage.getItem("fd-demo-quick") ?? 0) || 1;
 /** Waits, as long as a person would. */
 export const rest = (ms: number) => new Promise<void>((done) => setTimeout(done, ms * quick()));
 const tick = (ms = 40) => new Promise<void>((done) => setTimeout(done, ms));
@@ -13,7 +15,8 @@ export const isWide = () => matchMedia("(min-width: 900px)").matches;
 
 const seen = (each: Element) => each.checkVisibility() && !each.closest(".air");
 async function until<T>(find: () => T | undefined | false, what: string, seconds = 10): Promise<T> {
-  for (let i = 0; i < seconds * 25; i++) {
+  // (On a jump a tick is a tenth as long, and what is waited for is really worked out.)
+  for (let i = 0; i < seconds * 25; i += isRushed() ? 0.1 : 1) {
     const found = find();
     if (found) return found;
     await tick();
@@ -25,6 +28,9 @@ export const all = (selector: string) =>
 /** Waits for something to be on the page. */
 export const there = <T extends HTMLElement = HTMLElement>(selector: string, nth = 0) =>
   until(() => all(selector)[nth] as T | undefined, selector);
+/** Whether something comes to be on the page, for what may as well not. */
+export const comes = (selector: string) =>
+  until(() => all(selector).length > 0, selector, 1).catch(() => false);
 /** Waits for something to have gone. */
 export const gone = (selector: string) =>
   until(() => all(selector).length === 0, `end of ${selector}`, 40);
@@ -49,6 +55,8 @@ export async function settled(): Promise<void> {
   for (let i = 0; i < 400 && calm < 3; i++) {
     const moving =
       document.querySelector(".stage > .air > *") !== null ||
+      // (A paper that is not read yet is drawn as it probably is, with stories that are none.)
+      all('[data-story^="guess"]').length > 0 ||
       document.getAnimations().some((each) => {
         const target = (each.effect as KeyframeEffect | null)?.target;
         return (
@@ -72,6 +80,7 @@ const ease = (part: number) => (part < 0.5 ? 2 * part * part : 1 - (2 - 2 * part
 /** Something that goes from 0 to 1, frame by frame. */
 const over = (ms: number, step: (part: number) => void) =>
   new Promise<void>((done) => {
+    if (isRushed()) return done(step(1));
     const start = performance.now();
     const frame = () => {
       const part = Math.min(1, (performance.now() - start) / Math.max(1, ms * quick()));
@@ -126,7 +135,7 @@ export async function reach(element: Element): Promise<void> {
   // (What is tall is pressed near its head, and need not be all in sight.)
   const [box, room] = [element.getBoundingClientRect(), scroll.getBoundingClientRect()];
   const foot = Math.min(box.bottom, box.top + 120);
-  if (box.top > room.top + 76 && foot < room.bottom - 110) return;
+  if (box.top > room.top + 130 && foot < room.bottom - 110) return;
   const middle = room.top + room.height * 0.5;
   await scrollTo(scroll, scroll.scrollTop + (box.top + foot) / 2 - middle, 900);
 }
@@ -136,8 +145,10 @@ export async function press(
   target: string | HTMLElement,
   spot?: { x: number; y: number },
 ): Promise<void> {
-  const element = typeof target === "string" ? await there(target) : target;
+  const found = typeof target === "string" ? await there(target) : target;
   await settled();
+  // (What stood there while it was being read may be another one by now.)
+  const element = typeof target === "string" ? await there(target) : found;
   await reach(element);
   const box = element.getBoundingClientRect();
   const [x, y] = spot
@@ -265,6 +276,10 @@ export async function write(
     await rest(200);
   }
   const keys = [...(board?.querySelectorAll("i") ?? [])];
+  if (isRushed()) {
+    fill(into, has + words);
+    return rest(350);
+  }
   for (const letter of words) {
     has += letter;
     fill(into, has);

@@ -1,21 +1,25 @@
 // The clock of a journey (spec 18). Held, everything on the page stands still where it is, in the
-// middle of a movement too, and goes on from there: what a finger on a film does. It is put in the
-// place of the browser's own only while a journey plays.
+// middle of a movement too, and goes on from there: what a finger on a film does. Rushed, what has to
+// be waited for is over at once: that is how a journey is taken to a part in the middle of it. It is
+// put in the place of the browser's own only while a journey plays.
 interface Waiting {
   run: () => void;
   /** When it is due, on this clock. */
   due: number;
   real: number;
 }
-const real = {
+/** The browser's own, for what goes on while everything else is held. */
+export const real = {
   now: performance.now.bind(performance),
   setTimeout: window.setTimeout.bind(window),
   clearTimeout: window.clearTimeout.bind(window),
   frame: window.requestAnimationFrame.bind(window),
   cancel: window.cancelAnimationFrame.bind(window),
 };
-/** How far this clock is from the browser's. */
-let by = 0;
+/** What this clock said when it was last set, when that was, and how fast it goes since. */
+let said = real.now();
+let since = said;
+let rate = 1;
 let stopped: number | undefined;
 let nth = 1_000_000;
 const timers = new Map<number, Waiting>();
@@ -23,21 +27,35 @@ const frames = new Map<number, FrameRequestCallback>();
 const paused = new Set<Animation>();
 let watch: ReturnType<typeof setInterval> | undefined;
 
-const now = () => stopped ?? real.now() + by;
+/** The time of the journey. */
+const now = () => stopped ?? said + (real.now() - since) * rate;
+const set = (to: number) => {
+  said = to;
+  since = real.now();
+};
 const arm = (id: number) => {
   const timer = timers.get(id);
   if (!timer || stopped !== undefined) return;
+  real.clearTimeout(timer.real);
   timer.real = real.setTimeout(
     () => {
       timers.delete(id);
       timer.run();
     },
-    Math.max(0, timer.due - now()),
+    Math.max(0, (timer.due - now()) / rate),
   );
+};
+const armAll = () => {
+  for (const id of timers.keys()) arm(id);
+};
+/** What lies over the page is not the page's: the bar, and the sheet a jump is made under. */
+const isOver = (each: Animation) => {
+  const target = (each.effect as KeyframeEffect | null)?.target;
+  return target === document.body || target?.closest(".demo-bar, .demo-pane") != null;
 };
 const still = () => {
   for (const each of document.getAnimations())
-    if (each.playState === "running") {
+    if (each.playState === "running" && !isOver(each)) {
       each.pause();
       paused.add(each);
     }
@@ -55,28 +73,48 @@ export function hold(is: boolean): void {
     return;
   }
   clearInterval(watch);
-  by = (stopped as number) - real.now();
+  set(stopped as number);
   stopped = undefined;
   for (const each of paused) if (each.playState === "paused") each.play();
   paused.clear();
-  for (const id of timers.keys()) arm(id);
+  armAll();
   const late = [...frames];
   frames.clear();
   for (const [id, run] of late) frame(run, id);
 }
 
 /** Time that nobody has to sit through: what is waiting for it happens now. */
+let passed = 0;
 export function forward(ms: number): void {
-  by += ms;
-  for (const [id, timer] of timers) {
-    real.clearTimeout(timer.real);
-    arm(id);
-  }
+  passed += ms;
+  set(now() + ms);
+  armAll();
+}
+/** The time of the journey without what nobody sat through. */
+export const watched = () => now() - passed;
+
+/** So many times as fast, so that no wait is one. What is really worked out takes as long as it does. */
+const RUSH = 60;
+let hurrying: ReturnType<typeof setInterval> | undefined;
+const hurry = () => {
+  for (const each of document.getAnimations())
+    if (!isOver(each) && each.effect?.getComputedTiming().endTime !== Infinity) each.finish();
+};
+export const isRushed = () => rate !== 1;
+export function rush(is: boolean): void {
+  if (is === isRushed()) return;
+  set(now());
+  rate = is ? RUSH : 1;
+  armAll();
+  clearInterval(hurrying);
+  if (!is) return;
+  hurry();
+  hurrying = setInterval(hurry, 8);
 }
 
 function frame(run: FrameRequestCallback, id = ++nth): number {
   if (stopped !== undefined) frames.set(id, run);
-  else real.frame((at) => (stopped !== undefined ? frames.set(id, run) : run(at + by)));
+  else real.frame(() => (stopped !== undefined ? frames.set(id, run) : run(now())));
   return id;
 }
 
@@ -99,6 +137,7 @@ export function wind(): () => void {
   performance.now = now;
   return () => {
     hold(false);
+    rush(false);
     Object.assign(page, {
       setTimeout: real.setTimeout,
       clearTimeout: real.clearTimeout,
