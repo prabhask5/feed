@@ -15,6 +15,7 @@ export const real = {
   clearTimeout: window.clearTimeout.bind(window),
   frame: window.requestAnimationFrame.bind(window),
   cancel: window.cancelAnimationFrame.bind(window),
+  date: Date.now.bind(Date),
 };
 /** What this clock said when it was last set, when that was, and how fast it goes since. */
 let said = real.now();
@@ -135,6 +136,8 @@ export function wind(): () => void {
   page.requestAnimationFrame = (run: FrameRequestCallback) => frame(run);
   page.cancelAnimationFrame = (id: number) => (frames.delete(id), real.cancel(id));
   performance.now = now;
+  // (The time of day goes on by itself, but for what nobody sat through.)
+  Date.now = () => real.date() + passed;
   return () => {
     hold(false);
     rush(false);
@@ -145,5 +148,6 @@ export function wind(): () => void {
       cancelAnimationFrame: real.cancel,
     });
     performance.now = real.now;
+    Date.now = real.date;
   };
 }

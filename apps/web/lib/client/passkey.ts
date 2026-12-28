@@ -2,15 +2,17 @@
 // window for it. Nothing here knows whether a signature is good, but for the lock of the app, which is
 // a screen before what the device has already and has no server to ask.
 import type { Passkey } from "@feed/shared/api";
+import { isDemo } from "./demo";
 import { readLock, updateLock } from "./lock";
 import { asOwner } from "./owner";
 
 type Json = Record<string, unknown>;
 type Listed = { id: string; transports?: string[] };
 
-/** A browser gives them only to a page it trusts, and at a name, not at a number. */
+/** A browser gives them only to a page it trusts, and at a name, not at a number. (The demo's are its own.) */
 export const canHavePasskeys = (): boolean =>
-  isSecureContext && "PublicKeyCredential" in window && !/^[\d.]+$|:/.test(location.hostname);
+  isDemo() ||
+  (isSecureContext && "PublicKeyCredential" in window && !/^[\d.]+$|:/.test(location.hostname));
 
 const bytes = (text: string) =>
   Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (each) => each.charCodeAt(0));

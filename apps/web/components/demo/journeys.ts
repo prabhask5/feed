@@ -129,7 +129,6 @@ const BACK = '[data-view="back"]';
 const SETTINGS = ".settings-sheet";
 const CODE = "123456";
 const NEW_CODE = "24682468";
-const PHRASE = "two boats";
 const scroller = (sheet: string) => there(`${sheet} [data-scroll]`);
 const down = async (sheet: string, far: number, ms?: number) => {
   const scroll = await scroller(sheet);
@@ -262,14 +261,18 @@ const NEW: Journey = {
         await settled();
         await rest(500);
         await code(CODE, SETUP);
-        await there(`${SETUP} [aria-label="Note the weather"]`);
+        await named("Not now", SETUP);
       },
-      hold: 1600,
+      hold: 2600,
     },
     {
       part: "Two small things",
-      says: "Two small things, if you like them. Then the first edition.",
+      says: "A passkey can wait. Two small things, and then the first edition.",
       does: async ({ leaves }) => {
+        await key("Not now", SETUP);
+        await there(`${SETUP} [aria-label="Note the weather"]`);
+        await settled();
+        await rest(1200);
         await press(await named("Say where I am", SETUP));
         await rest(1500);
         await press(await named("Note the weather", SETUP));
@@ -1189,7 +1192,7 @@ const MINE: Journey = {
     {
       says: "A new passcode. It asks for the one you have, and you slip.",
       does: async () => {
-        await key("Change the passcode", PAGE);
+        await key("Change it", PAGE);
         await settled();
         await rest(800);
         await code("654321", PAGE);
@@ -1197,7 +1200,7 @@ const MINE: Journey = {
         await settled();
         await rest(700);
         await code(CODE, PAGE);
-        await says("Six figures, or more");
+        await says("Six digits, or more");
         await settled();
       },
       hold: 900,
@@ -1222,6 +1225,14 @@ const MINE: Journey = {
         await there(".slip");
       },
       hold: 2800,
+    },
+    {
+      says: "A passkey, too: then a look at the phone is enough here.",
+      does: async () => {
+        await key("Add a passkey", PAGE);
+        await named("Remove: ", PAGE);
+      },
+      hold: 2600,
     },
     {
       part: "The lock",
@@ -1267,37 +1278,31 @@ const MINE: Journey = {
       hold: 2200,
     },
     {
-      says: "Changed to a phrase on the iPad. That needs signal once.",
+      says: "Locked, in a tunnel. The passkey opens it, too.",
       does: async ({ lock }) => {
-        passcode.now = PHRASE;
-        updateLock({ stale: true, shape: { kind: "phrase", length: null } });
         signal(false);
         lock();
-        await there(".lock-sheet form");
-        await settled();
-        await rest(900);
-        await write(".lock-sheet input", PHRASE, { ms: 110 });
-        await key("Open", ".lock-sheet");
-        await says("It needs signal once");
+        await key("Use a passkey", ".lock-sheet");
+        await gone(".lock-sheet");
       },
-      hold: 3000,
+      hold: 1800,
     },
     {
-      says: "And with signal, it opens.",
+      says: "It goes again, and so does the lock.",
       does: async () => {
         signal(true);
-        await rest(700);
-        await write(".lock-sheet input", PHRASE, { ms: 110 });
-        await key("Open", ".lock-sheet");
-        await gone(".lock-sheet");
+        await key("Remove: ", PAGE);
+        await rest(900);
         passcode.now = CODE;
         updateLock({
           after: null,
           verifier: await makeVerifier(CODE),
           shape: { kind: "digits", length: CODE.length },
         });
+        await head(PAGE);
+        await choose(`${PAGE} select`, "never");
       },
-      hold: 2000,
+      hold: 1800,
     },
     {
       part: "Write from anywhere",
@@ -1805,13 +1810,14 @@ const FIRST_NIGHT: Journey = {
     },
     {
       part: "A passcode",
-      says: "A passcode, twice.",
+      says: "A passcode, twice. And a passkey beside it.",
       does: async () => {
         await code(CODE, SETUP);
         await says("Once more");
         await settled();
         await rest(500);
         await code(CODE, SETUP);
+        await key("Add a passkey", SETUP);
         await there(`${SETUP} [aria-label="Note the weather"]`);
       },
       hold: 1600,

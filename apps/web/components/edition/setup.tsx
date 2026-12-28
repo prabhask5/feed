@@ -9,11 +9,13 @@ import { weekday } from "@feed/shared/edition/words";
 import { call, thisDevice } from "@/lib/client/api";
 import { base } from "@/lib/client/demo";
 import { stampSeen, writeLock } from "@/lib/client/lock";
+import { canHavePasskeys } from "@/lib/client/passkey";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
 import { minds } from "@/lib/edition/keyboard";
 import { todayHere } from "@/lib/edition/today";
 import { Choosing, type Refusal } from "./choosing";
+import { Offer } from "./offer";
 import { Key } from "./parts";
 import { PlaceSwitch, WeatherSwitch } from "./rows";
 
@@ -32,6 +34,8 @@ export function Setup() {
   const [said, setSaid] = useState("");
   const [manual, setManual] = useState(false);
   const [quiet, setQuiet] = useState(false);
+  /** A passcode has been chosen, and a passkey is offered. */
+  const [isOffered, setIsOffered] = useState(false);
 
   useEffect(() => {
     setToday(todayHere());
@@ -137,7 +141,10 @@ export function Setup() {
     });
     stampSeen();
     await tick(1, 2);
-    await next();
+    if (canHavePasskeys()) {
+      await wait(480);
+      setIsOffered(true);
+    } else await next();
     return undefined;
   };
 
@@ -252,22 +259,24 @@ export function Setup() {
         1,
         "Choose a passcode",
         undefined,
-        <>
-          <Choosing
-            first="fresh"
-            on={step === 1}
-            words={{
-              now: ["", ""],
-              fresh: ["Choose a passcode", "Six figures, or more"],
-              again: ["Once more", "So that it is the one you meant"],
-            }}
-            about={
-              <p className="say">It opens Feed on every device, and there is no other way in.</p>
-            }
-            onChosen={choose}
-          />
-          {checks(CHOSEN)}
-        </>,
+        isOffered ? (
+          <Offer onDone={() => void next()} />
+        ) : (
+          <>
+            <Choosing
+              first="fresh"
+              on={step === 1}
+              words={{
+                now: ["", ""],
+                fresh: ["Choose a passcode", "Six digits, or more"],
+                again: ["Once more", "So that it is the one you meant"],
+              }}
+              about={<p className="say">It opens Feed on every device.</p>}
+              onChosen={choose}
+            />
+            {checks(CHOSEN)}
+          </>
+        ),
       )}
       {sheet(
         2,

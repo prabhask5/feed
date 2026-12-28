@@ -383,41 +383,55 @@ test("signing out everywhere ends every session; API tokens go on working", asyn
   await otherContext.close();
 });
 
-test("the passcode can be changed, to a phrase too, and the sign-in screen asks for what it is", async ({
+test("the passcode can be changed to six to twelve digits, and the sign-in asks for as many", async ({
   page,
   browser,
 }) => {
   const session = await signIn(page);
   const change = (data: Record<string, string>) =>
     post(page.request, "/auth/passcode/change", data, session.access_token);
-  const phrase = "paper boats in the gutter";
-  expect((await change({ current: "000000", passcode: phrase, confirm: phrase })).status()).toBe(
-    401,
-  );
-  expect((await change({ current: PASSCODE, passcode: "12345", confirm: "12345" })).status()).toBe(
+  const next = "271828182845";
+  expect((await change({ current: "000000", passcode: next, confirm: next })).status()).toBe(401);
+  for (const not of ["12345", "1234567890123", "paper boats"])
+    expect((await change({ current: PASSCODE, passcode: not, confirm: not })).status()).toBe(400);
+  expect((await change({ current: PASSCODE, passcode: next, confirm: "271828" })).status()).toBe(
     400,
   );
-  expect((await change({ current: PASSCODE, passcode: phrase, confirm: "another" })).status()).toBe(
-    400,
-  );
-  expect((await change({ current: PASSCODE, passcode: phrase, confirm: phrase })).status()).toBe(
-    200,
-  );
+  expect((await change({ current: PASSCODE, passcode: next, confirm: next })).status()).toBe(200);
   try {
     const context = await browser.newContext();
     const fresh = await context.newPage();
     await fresh.goto("/signin");
-    await expect(fresh.getByRole("button", { name: "4", exact: true })).toHaveCount(0);
-    await fresh.getByLabel("Your passcode").fill(phrase);
-    await fresh.getByRole("button", { name: "Open" }).click();
+    await expect(fresh.locator(".slots")).toHaveAccessibleName("0 of 12 digits");
+    // The last digit sends it: there is no key for that.
+    await expect(fresh.getByRole("button")).toHaveText([..."1234567890", "Delete"]);
+    await fresh.keyboard.type(next);
     await expect(fresh).toHaveURL(/127\.0\.0\.1:\d+\/$/);
     await context.close();
   } finally {
     clearLockout();
-    expect(
-      (await change({ current: phrase, passcode: PASSCODE, confirm: PASSCODE })).status(),
-    ).toBe(200);
+    expect((await change({ current: next, passcode: PASSCODE, confirm: PASSCODE })).status()).toBe(
+      200,
+    );
   }
+});
+
+test("too many wrong ones have to wait, and it counts down", async ({ page }) => {
+  await page.goto("/signin");
+  await expect(page.locator(".slots")).toHaveAccessibleName("0 of 6 digits");
+  // The page has no words of its own.
+  await expect(page.locator(".lock-sheet")).not.toContainText(/Feed|passcode|welcome/i);
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.type("000000");
+    await expect(page.locator(".lock-said")).toHaveText("Not that one.");
+    await expect(page.locator(".slots")).toHaveAccessibleName("0 of 6 digits");
+  }
+  await page.keyboard.type("000000");
+  const said = page.locator(".lock-said");
+  await expect(said).toHaveText(/^Too many tries\. Again in (30|29|28) seconds\.$/);
+  await expect(said).toHaveText(/ (27|26|25) seconds/);
+  await page.keyboard.type("0");
+  await expect(page.locator(".slots")).toHaveAccessibleName("0 of 6 digits");
 });
 
 test("every failure is the same envelope, and a caller over the limit is told how long to wait", async ({

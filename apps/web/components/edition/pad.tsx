@@ -155,7 +155,7 @@ export function Pad({
             className="slots"
             ref={slots}
             role="status"
-            aria-label={`${YOUR_PASSCODE}: ${typed.length} of ${length} digits`}
+            aria-label={`${typed.length} of ${length} digits`}
             data-many={length > 10 ? "most" : length > 8 ? "more" : undefined}
           >
             {Array.from({ length }, (_, i) => (

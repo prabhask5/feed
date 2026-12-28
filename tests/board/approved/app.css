@@ -159,8 +159,12 @@ mark::before{content:"";position:absolute;inset:8% -2px 2%;background:var(--spot
 .steps i.on::before{transform:none}
 
 /* The lock */
-#lock{align-items:center;padding:64px 24px 30px}
-#lock .slots{display:flex;margin:26px 0 8px;perspective:300px}
+.shopfront{flex:1 1 286px;min-height:142px;max-height:286px;margin-top:6px;overflow:hidden}.shopfront svg{display:block;width:100%;height:100%}
+.standart .shutter{transition:transform calc(.5s*var(--sp)) cubic-bezier(.3,1.2,.5,1)}.standart.opens .shutter{transform:translateY(-100%)!important;transition:transform calc(.9s*var(--sp)) cubic-bezier(.5,0,.3,1)}
+.pin{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;padding:22px 24px 34px}
+#page .note{margin:8px 0 4px;color:var(--soft);font-size:15px}
+#lsay{flex:none;min-height:22px;margin:8px 0 22px;color:var(--soft);font-size:15px;font-weight:600}
+#lock .slots{display:flex;margin:0;perspective:300px}
 #lock .slots i{width:42px;height:48px;border:2px solid var(--ink);margin-left:-2px;display:grid;place-items:center}
 #lock .slots i::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--spot);transform:scale(0);transition:transform calc(.16s*var(--sp)) cubic-bezier(.3,1.7,.5,1)}
 #lock .slots i.on::before{transform:none}
@@ -229,7 +233,8 @@ body.all #ctl{background:none}
   .item{font-size:19px;line-height:25px}
   .tiles{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
   #back .grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:40px;align-items:start}
-  #lock,#setup,#first{inset:26px;padding-inline:max(24px,calc(50% - 200px))}
+  #setup,#first{inset:26px;padding-inline:max(24px,calc(50% - 200px))}
+  #lock{inset:0;flex-direction:row;border-radius:0}.shopfront{flex:0 0 58.3%;max-height:none;margin:0;padding-top:74px}.pin{justify-content:center;padding:24px}#lsay{margin-bottom:36px}.pin .keys{margin-top:0}
   .slip{left:auto;right:64px;bottom:126px;width:420px}
   #story .body,#settings .body{max-width:760px}
 }
