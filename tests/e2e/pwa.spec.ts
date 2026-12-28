@@ -170,6 +170,27 @@ test("a keyboard over the page leaves the words and the key that prints them in 
   expect(await top()).toBe(before);
 });
 
+test("a keyboard that is up before the page has its script is reckoned with as well", async ({
+  page: watched,
+}) => {
+  test.skip((watched.viewportSize()?.width ?? 0) >= 900, "a computer's keyboard covers nothing");
+  // (A page of its own: making room for a keyboard that is there is a shift, and is meant.)
+  const page = await watched.context().newPage();
+  // (Seen in Safari on an iPhone: it was up at once, and nothing told of it a second time.)
+  await page.addInitScript(() =>
+    Object.defineProperty(visualViewport!, "height", {
+      get: () => innerHeight - 330,
+      configurable: true,
+    }),
+  );
+  await page.goto("/demo");
+  await still(page);
+  await expect(field(page)).toBeFocused();
+  const seen = await page.evaluate(() => innerHeight - 330);
+  await expect(page.locator(".stage")).toHaveCSS("height", `${seen}px`);
+  await expect(page.getByRole("button", { name: "Print it" })).toBeInViewport();
+});
+
 test("a page that Safari moves to its field is put back where it was", async ({ page }) => {
   await page.goto("/demo");
   await still(page);

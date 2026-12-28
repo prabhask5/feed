@@ -179,7 +179,11 @@
   gap: 8px;
   margin: 14px 0 6px;
 }
-.press .demo-list .demo-all {
+.press .demo-list .demo-keys .key {
+  background: var(--dent);
+  color: var(--ink);
+}
+.press .demo-list .demo-keys .demo-all {
   background: var(--spot);
   color: var(--on);
 }

@@ -4,6 +4,12 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import type { APIRequestContext } from "@playwright/test";
+import {
+  type Operation,
+  operationSchema,
+  pullResponseSchema,
+  pushResponseSchema,
+} from "@feed/shared/api";
 import { clearLockout, ensureSetup, PASSCODE, stack } from "../support/journal.ts";
 import { empty } from "../support/app.ts";
 import { expect, test } from "./support/fixtures.ts";
@@ -224,6 +230,55 @@ test("a client with its own copy keeps in step: the first sync, a batch sent twi
     400,
   );
   expect((await client.get("/api/v1/sync/pull?limit=5000", { headers })).status()).toBe(400);
+  await client.dispose();
+});
+
+test("every kind of operation is applied as it is described, and what comes is as described", async ({
+  playwright,
+  baseURL,
+}) => {
+  const client = await playwright.request.newContext({ baseURL });
+  const headers = as(await signIn(client));
+  const [one, two, place, sketch] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  const written = { written_at: "2026-05-01T08:00:00.000Z", tz: "UTC" };
+  const spot = { lat: 38.70712, lng: -9.13633 };
+  const all: Operation[] = [
+    { kind: "place.create", place: { id: place, name: "The harbour", ...spot, source: "device" } },
+    { kind: "sketch.create", sketch: { id: sketch, data: "AAAA", aspect: "square" } },
+    { kind: "prompt.create", prompt: { id: randomUUID(), text: "What do you hear?" } },
+    { kind: "thought.create", thought: { id: one, body: "The first.", ...written } },
+    { kind: "thought.create", thought: { id: two, body: "The second.", ...written } },
+    { kind: "thought.edit", id: one, base_revision: 1, changes: { body: "Said better." } },
+    { kind: "thought.pin", id: one, pinned: true },
+    { kind: "thought.locate", id: one, ...spot, accuracy_m: 12, place_id: place },
+    { kind: "thought.unlocate", id: one },
+    { kind: "place.rename", id: place, name: "Home" },
+    { kind: "place.clear", id: place },
+    { kind: "thought.delete", id: one },
+    { kind: "thought.restore", id: one },
+    { kind: "thought.delete", id: two },
+    { kind: "thought.purge", id: two },
+    { kind: "settings.set", changes: { weather: false } },
+  ].map((each) => operationSchema.parse({ op_id: randomUUID(), ...each }));
+  expect(new Set(all.map((each) => each.kind))).toEqual(
+    new Set(operationSchema.options.map((each) => each.shape.kind.value)),
+  );
+  const pull = async (query: string) =>
+    pullResponseSchema.parse(
+      await (await client.get(`/api/v1/sync/pull?${query}`, { headers })).json(),
+    );
+  const { seq } = await pull("limit=1");
+  const pushed = await client.post("/api/v1/sync/push", { headers, data: { ops: all } });
+  const { results } = pushResponseSchema.parse(await pushed.json());
+  expect(results.filter((result) => result.status !== "applied")).toEqual([]);
+
+  const page = await pull(`since=${seq}`);
+  expect(page.thoughts).toMatchObject([
+    { id: one, body: "Said better.", pinned: true, lat: null, place_id: place, deleted_at: null },
+  ]);
+  expect(page.places).toMatchObject([{ id: place, name: "Home", lat: null }]);
+  expect(page.settings).toMatchObject([{ weather: false }]);
+  expect(page.tombstones?.map((gone) => gone.id)).toContain(two);
   await client.dispose();
 });
 

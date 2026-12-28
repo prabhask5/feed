@@ -153,6 +153,7 @@ const toPaper = async () => {
     if (all(`${PAPERS} .bar`).length > 0) return key("Today", PAPERS);
     return press(`${STORY} .top button`);
   }
+  if (all(`${PAPER} .ears`).length > 0) return;
   await press((await there("[data-paper-icon]")).closest("button") as HTMLElement);
   await there(`${PAPER} .top, ${PAPER} .ears`);
 };
@@ -712,6 +713,7 @@ const LOOKING: Journey = {
     },
     {
       says: "One is opened, and closed again where it was.",
+      passed: nothing,
       does: async () => {
         await press(`${PAPERS} .hit`);
         await settled();
@@ -742,6 +744,7 @@ const LOOKING: Journey = {
     },
     {
       says: "A white square is a day you wrote. It opens.",
+      passed: () => key("Front page", BACK),
       does: async () => {
         const grid = await there(".year-grid");
         for (const part of [0.31, 0.36, 0.42, 0.47, 0.53]) {
@@ -1136,7 +1139,11 @@ const OTHER: Journey = {
     {
       part: "The press",
       says: "Ten years come off the press. You could write meanwhile.",
-      passed: toPaper,
+      passed: async () => {
+        // (It may be running already, for whoever goes on from it.)
+        await gone(".first-sheet");
+        await toPaper();
+      },
       does: async () => {
         await there(".first-sheet");
         await gone(".first-sheet");

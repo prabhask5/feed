@@ -306,7 +306,7 @@ test("an API token is shown once, writes a thought exactly once, and stops when 
     [{ body: "Nowhere.", tz: "Mars/Olympus" }, /Unknown time zone/],
     [{ body: "   ", tz: "UTC" }, /needs some text/],
     [{ body: "Half a place.", tz: "UTC", lat: 1 }, /both lat and lng/],
-    [{ tz: "UTC" }, /^body: /],
+    [{ tz: "UTC" }, /^“body” is missing\.$/],
   ] as const) {
     const refused = await program.post("/api/v1/thoughts", { data });
     expect(refused.status(), JSON.stringify(data)).toBe(400);
@@ -448,7 +448,7 @@ test("every failure is the same envelope, and a caller over the limit is told ho
   const empty = await request.post("/api/v1/auth/passcode", { data: {} });
   expect((await empty.json()).error).toMatchObject({
     code: "bad_request",
-    message: expect.stringMatching(/^passcode: /),
+    message: "“passcode” is missing.",
   });
   const nobody = await request.get("/api/v1/devices");
   expect(nobody.status()).toBe(401);

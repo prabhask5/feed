@@ -2,6 +2,24 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.7.1, 28 December 2026
+
+### Added
+
+- The guide for an iPhone app and `/api/v1/openapi.json` say what every operation of `/sync/push` has in it, and what rows `/sync/pull` brings.
+
+### Changed
+
+- What is wrong with a request is said in a sentence that can be shown: _“body” is missing._
+- A jump in a journey is up to three times as quick.
+
+### Fixed
+
+- A keyboard that is up before the page is ready no longer covers _Print it_ (Safari on the iPhone).
+- A journey that is stopped in the middle of something no longer goes on with it.
+- _Use a passkey_ and _Go on with…_ are light, as they were drawn.
+- Going on to the next part while the press runs no longer waits ten seconds.
+
 ## 2.7.0, 28 December 2026
 
 ### Added

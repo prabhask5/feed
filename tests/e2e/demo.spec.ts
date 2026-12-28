@@ -273,8 +273,10 @@ test.describe("The journeys", () => {
       await expect(line).toBeVisible({ timeout: 30_000 });
       const many = Number(await line.getAttribute("aria-valuemax"));
       const slow: number[] = [];
-      // From the last to the first: each of them is a way through everything before it.
-      for (let to = many; to > 1; to--) {
+      // From the last to the first: each of them is a way through everything before it. Then on
+      // from each to the next: what one began is still going on.
+      const back = Array.from({ length: many - 1 }, (_, i) => many - i);
+      for (const to of [...back, ...back.toReversed().slice(1)]) {
         await page.evaluate(() => sessionStorage.removeItem("fd-demo-jumps"));
         const { width } = (await line.boundingBox()) as { width: number };
         // (Where the part is on the line, which is cut by how long each takes.)
@@ -470,6 +472,19 @@ test.describe("The journeys", () => {
     await expect(playing(page)).toBeVisible();
     await arrived(page);
     expect(await part(page)).toBe("Printing");
+  });
+
+  test("stopped in the middle of something, nothing goes on", async ({ page }) => {
+    test.slow();
+    await openDemo(page);
+    await start(page, "An ordinary day", 1);
+    await expect(field(page)).toHaveValue(/^It sn/, { timeout: 60_000 });
+    await key(page, "Stop the journey").click();
+    await expect(page.locator(".demo-finger")).toHaveCount(0);
+    const words = await field(page).inputValue();
+    await page.waitForTimeout(1500);
+    expect(await field(page).inputValue()).toBe(words);
+    await expect(page.locator(".demo-finger")).toHaveCount(0);
   });
 
   test("each part of the line is as long as it takes", async ({ page }) => {

@@ -3,7 +3,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ERROR_STATUS, errorSchema, openApiDocument, ROUTES } from "@feed/shared/api";
+import {
+  ERROR_STATUS,
+  errorSchema,
+  openApiDocument,
+  operationSchema,
+  ROUTES,
+} from "@feed/shared/api";
 import { fromRoot } from "../support/paths.ts";
 
 const API = fromRoot("apps/web/app/api/v1");
@@ -81,5 +87,18 @@ describe("the OpenAPI document", () => {
         error: { code: "locked", message: "Wait.", retry_after_seconds: 30 },
       }).success,
     ).toBe(true);
+  });
+
+  it("says what every operation has in it, and so does the guide for an app", () => {
+    const document = JSON.stringify(openApiDocument("1.2.3"));
+    const kinds = operationSchema.options.map((one) => one.shape.kind.value);
+    for (const kind of kinds) expect(document).toContain(`"const":"${kind}"`);
+    const guide = readFileSync(fromRoot("docs/iphone-app.md"), "utf8");
+    // (The last two are for bringing in what earlier Feeds had.)
+    expect([...guide.matchAll(/^\| `(\w+\.\w+)`/gm)].map((row) => row[1])).toEqual(
+      kinds.filter((kind) => !/^(sketch|prompt)/.test(kind)),
+    );
+    const example = /```json\n([\s\S]+?)```/.exec(guide)![1] as string;
+    for (const op of JSON.parse(example).ops) operationSchema.parse(op);
   });
 });
