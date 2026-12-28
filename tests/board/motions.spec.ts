@@ -59,7 +59,12 @@ const openStory: Movement["before"] = async ({ app }) => {
 /** Locks the app behind the owner's passcode, and types all of one but its last figure. */
 const locked =
   (typed: string): Movement["before"] =>
-  async ({ app }) => {
+  async ({ app, board }) => {
+    // The same squares are full in the prototype, and its shutter is as far up. Only the last figure
+    // tells it whether it is the right one.
+    const filled = typed === "00000" ? typed : "29014";
+    await board.evaluate(`S.locked = "${filled}"; lift();
+      $$(".slots i").forEach((e, i) => i < ${typed.length} && e.classList.add("on"))`);
     await app.context().clearCookies();
     clearLockout();
     await app.goto("/signin");
@@ -79,6 +84,19 @@ const locked =
     await expect(of(app, "lock")).toBeVisible();
     await expect(app.locator(".keys")).not.toHaveAttribute("data-resting");
     await app.keyboard.type(typed);
+    await expect(of(app, "lock").locator(".slots [data-filled]")).toHaveCount(typed.length);
+    // The shutter comes to rest, in both.
+    for (const page of [app, board])
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((each) => Number.isFinite(each.effect?.getComputedTiming().endTime)).length,
+          ),
+        )
+        .toBe(0);
   };
 
 /** What is counted in a worker is late by so much, by the page's clock, from now on. */
@@ -286,7 +304,9 @@ const MOVEMENTS: Record<string, Movement> = {
     before: async (pair, db) => {
       await inSettings("Passcode")?.(pair, db);
       const { app, board } = pair;
-      await of(app, "page").getByRole("button", { name: "Change the passcode" }).click();
+      await of(app, "page")
+        .getByRole("button", { name: /^Change it/ })
+        .click();
       await still(app);
       await app.keyboard.type(PASSCODE);
       await expect(app.getByRole("heading", { name: "A new one" })).toBeVisible();
@@ -416,7 +436,7 @@ const MOVEMENTS: Record<string, Movement> = {
     hash: "s-lock",
     before: locked("00000"),
     app: (app) => app.keyboard.type("0"),
-    board: `S.locked = "00000"; $$(".slots i").forEach((e, i) => i < 5 && e.classList.add("on")); void key("0")`,
+    board: `void key("0")`,
     ms: 700,
   },
   // (On a computer the design leaves the place beside the blank page empty; the app opens the
@@ -427,8 +447,11 @@ const MOVEMENTS: Record<string, Movement> = {
     hash: "s-lock",
     before: locked(PASSCODE.slice(0, -1)),
     app: (app) => app.keyboard.type(PASSCODE.slice(-1)),
-    board: `S.locked = "29014"; $$(".slots i").forEach((e, i) => i < 5 && e.classList.add("on")); void key("3")`,
-    ms: 1100,
+    board: `void key("3")`,
+    ms: 1500,
+    // The app reads the journal before the page opens out of the squares, and is some milliseconds
+    // behind in the fastest part of that. Before it and after it nothing differs.
+    within: 14,
   },
   "the back page is counted": {
     at: "/paper",

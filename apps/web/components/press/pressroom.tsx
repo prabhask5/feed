@@ -6,13 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { fitHeadline, roll, setPace, Stage, typeset, wait } from "@feed/press";
 import { type Entry } from "@feed/shared/edition/paper";
-import {
-  BackSheet,
-  guessPaper,
-  PaperSheet,
-  PapersSheet,
-  StorySheet,
-} from "@/components/edition/sheets";
+import { BackSheet } from "@/components/edition/back";
+import { guessPaper, PaperSheet } from "@/components/edition/paper";
+import { PapersSheet } from "@/components/edition/papers";
+import { StorySheet } from "@/components/edition/story";
 import { WriteSheet } from "@/components/edition/write";
 import { ENTRIES, leadsOf, months, onDay, TODAY, told, written, YEAR } from "./sample";
 

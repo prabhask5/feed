@@ -5,17 +5,14 @@ import { argon2id, argon2Verify } from "hash-wasm";
 // code on every processor the image is built for, with nothing compiled per machine.
 const PARAMETERS = { parallelism: 1, iterations: 2, memorySize: 19_456, hashLength: 32 };
 
-export const PASSCODE_MIN = 6;
-const PASSCODE_MAX = 128;
-
-/** Six or more digits, or a phrase of six or more characters. */
-export function isValidPasscode(passcode: string): boolean {
-  return passcode.length >= PASSCODE_MIN && passcode.length <= PASSCODE_MAX;
-}
+/** Six to twelve digits. */
+export const isPasscode = (passcode: string): boolean => /^\d{6,12}$/.test(passcode);
+/** The longest that is looked at: a passcode was a phrase once, and one of those still lets its owner in. */
+export const LONGEST = 128;
 
 /**
- * What the sign-in screen needs to know to draw itself: a pad with a dot for each digit, or
- * a line to write a phrase on. For a phrase the length is not kept.
+ * What the passcode's page needs to know to draw itself: how many digits. A phrase is one from before
+ * passcodes were digits only: it is taken once more, and then a passcode is chosen.
  */
 export interface PasscodeShape {
   kind: "digits" | "phrase";
@@ -23,7 +20,7 @@ export interface PasscodeShape {
 }
 
 export function shapeOf(passcode: string): PasscodeShape {
-  return /^\d+$/.test(passcode) && passcode.length <= 12
+  return isPasscode(passcode)
     ? { kind: "digits", length: passcode.length }
     : { kind: "phrase", length: null };
 }

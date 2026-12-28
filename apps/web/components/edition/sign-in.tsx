@@ -1,16 +1,18 @@
 "use client";
 
-// Signing in (spec 05): the passcode, checked by the server. One of the few screens that may wait
-// on the network. The page then opens out of the squares, on the next page.
+// Signing in (spec 05): the passcode or a passkey, checked by the server. One of the few screens that
+// may wait on the network. The page then opens out of the squares, on the next page.
 import { useEffect, useRef, useState } from "react";
 import type { Session, SetupState } from "@feed/shared/api";
 import { call, thisDevice } from "@/lib/client/api";
 import { base } from "@/lib/client/demo";
 import { readLock, stampSeen, writeLock } from "@/lib/client/lock";
+import { signWithPasskey } from "@/lib/client/passkey";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
 import { todayHere } from "@/lib/edition/today";
-import { Pad, type PadHands, waitWords, YOUR_PASSCODE } from "./pad";
+import { Renewing } from "./renewing";
+import { NOT_THAT, Pad, type PadHands } from "./pad";
 
 /** Where to go once signed in: a path of this app, never another site. */
 function destination(): string {
@@ -22,8 +24,10 @@ export function SignIn() {
   const [today, setToday] = useState<string>();
   const [setup, setSetup] = useState<SetupState>();
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState(YOUR_PASSCODE);
-  const [wait, setWait] = useState(0);
+  const [said, setSaid] = useState("");
+  const [until, setUntil] = useState<number>();
+  /** What let its owner in once more, and is not a passcode any longer. */
+  const [old, setOld] = useState<string>();
   const pad = useRef<PadHands>(null);
 
   useEffect(() => {
@@ -34,47 +38,76 @@ export function SignIn() {
       setSetup(answer.data);
     });
   }, []);
-  useEffect(() => {
-    if (wait <= 0) return;
-    setSaid(`Too many tries. Again in ${waitWords(wait)}.`);
-    const timer = setTimeout(() => {
-      setWait(0);
-      setSaid(YOUR_PASSCODE);
-    }, wait);
-    return () => clearTimeout(timer);
-  }, [wait]);
 
+  /** The device keeps its own way of checking the passcode, for the lock of the app. */
+  const keep = async (passcode: string | undefined, version = setup?.passcode_version ?? 0) => {
+    writeLock({
+      // Off until the owner switches it on; what they chose comes with their settings.
+      after: null,
+      ...readLock(),
+      // Signed in with a passkey, the device has not seen the passcode: it asks the server the first time.
+      verifier: passcode === undefined ? "" : await makeVerifier(passcode),
+      shape:
+        passcode === undefined
+          ? (setup?.passcode ?? { kind: "digits", length: 6 })
+          : { kind: "digits", length: passcode.length },
+      version,
+      stale: passcode === undefined,
+      fails: 0,
+      until: 0,
+      passkeys: setup?.passkeys,
+    });
+    stampSeen();
+  };
+  const enter = async () => {
+    if (pad.current) leaveFrom(await pad.current.right());
+    location.replace(destination());
+  };
   const submit = async (passcode: string) => {
-    if (busy || wait > 0) return;
+    if (busy) return;
     setBusy(true);
+    setSaid("");
     const answer = await call<Session>("/auth/passcode", { passcode, device: thisDevice() });
     if (!answer.ok) {
       await pad.current?.wrong();
       setBusy(false);
       if (answer.code === "locked" || answer.code === "rate_limited")
-        return setWait((answer.retryAfter ?? 30) * 1000);
-      return setSaid(answer.code === "unauthorized" ? "Not that one." : answer.message);
+        return setUntil(Date.now() + (answer.retryAfter ?? 30) * 1000);
+      return setSaid(answer.code === "unauthorized" ? NOT_THAT : answer.message);
     }
-    // The device keeps its own way of checking the passcode, for the lock of the app.
-    writeLock({
-      // Off until the owner switches it on; what they chose comes with their settings.
-      after: null,
-      ...readLock(),
-      verifier: await makeVerifier(passcode),
-      shape:
-        /^\d+$/.test(passcode) && passcode.length <= 12
-          ? { kind: "digits", length: passcode.length }
-          : { kind: "phrase", length: null },
-      version: setup?.passcode_version ?? 0,
-      stale: false,
-      fails: 0,
-      until: 0,
-    });
-    stampSeen();
-    if (pad.current) leaveFrom(await pad.current.right());
-    location.replace(destination());
+    if (setup?.passcode?.kind === "phrase") return setOld(passcode);
+    await keep(passcode);
+    return enter();
+  };
+  const withPasskey = async () => {
+    setBusy(true);
+    setSaid("");
+    const asked = await call<Record<string, unknown>>("/auth/passkey/options", {});
+    const response = asked.ok ? await signWithPasskey(asked.data) : undefined;
+    const answer = response
+      ? await call<Session>("/auth/passkey", { response, device: thisDevice() })
+      : undefined;
+    if (!answer?.ok) {
+      setBusy(false);
+      // (Nothing is said to whoever closed the browser's window.)
+      return setSaid(!asked.ok ? asked.message : answer ? answer.message : "");
+    }
+    await keep(undefined);
+    return enter();
   };
 
+  if (old !== undefined)
+    return (
+      <Renewing
+        today={today}
+        old={old}
+        onChosen={async (passcode, version) => {
+          await keep(passcode, version);
+          leaveFrom("fresh");
+          location.replace(destination());
+        }}
+      />
+    );
   return (
     <Pad
       start
@@ -82,9 +115,12 @@ export function SignIn() {
       hands={pad}
       shape={setup?.passcode ?? { kind: "digits", length: 6 }}
       said={said}
+      until={until}
+      onWaited={() => setUntil(undefined)}
       resting={busy}
-      closed={wait > 0 || !setup}
+      closed={!setup}
       onDone={(passcode) => void submit(passcode)}
+      onPasskey={setup?.passkeys.length ? () => void withPasskey() : undefined}
     />
   );
 }

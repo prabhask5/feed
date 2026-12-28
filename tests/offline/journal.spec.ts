@@ -74,14 +74,16 @@ test("after one launch with signal, Feed opens, reads, writes and locks with non
     ["bring-in-and-take-out", "Export everything"],
     ["thrown-away", "Nothing here."],
     ["places", "Closer names"],
-    ["passcode", "Ask for it after"],
+    ["passcode", "Ask for it"],
   ] as const) {
     await page.goto(`/settings/${name}`);
     await expect(settingsPage(page), name).toContainText(words);
   }
 
   // Locked at once, it opens to its pad and the passcode is checked on the device.
-  await settingsPage(page).getByLabel("Ask for it after").selectOption("At once");
+  await settingsPage(page)
+    .getByLabel("Ask for it when you come back after")
+    .selectOption("At once");
   const locked = await context.newPage();
   await locked.goto("/paper");
   await expect(sheet(locked, "lock").locator(".slots")).toBeVisible();

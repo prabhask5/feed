@@ -34,6 +34,13 @@ export function openDatabase(
 
 export type Stores = Record<string, IDBObjectStore>;
 
+const letGo = new WeakSet<IDBDatabase>();
+/** Closes a database for good: what is asked of it after that is not answered. */
+export function release(db: IDBDatabase): void {
+  letGo.add(db);
+  db.close();
+}
+
 /** Runs `work` in one transaction. Resolves, with what `work` returned, once it has committed. */
 export function transact<T>(
   db: IDBDatabase,
@@ -42,6 +49,8 @@ export function transact<T>(
   work: (stores: Stores, tx: IDBTransaction) => Promise<T> | T,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
+    // Whoever still asks one that was let go of is on a page that is being left: nobody hears.
+    if (letGo.has(db)) return;
     const tx = db.transaction(names, mode);
     const stores = Object.fromEntries(names.map((name) => [name, tx.objectStore(name)]));
     let result: T;

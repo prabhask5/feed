@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { decryptJson, encryptJson, type Envelope } from "./crypto";
 import type { PasscodeShape } from "./passcode";
+import type { StoredPasskey } from "./passkeys";
 import { dataPath } from "./paths";
 import { appSecret } from "./secret";
 
@@ -22,6 +23,8 @@ export interface StoredConfig {
   passcodeShape: PasscodeShape | null;
   /** Goes up by one each time a passcode is chosen, so that a device can tell its copy is of an older one. */
   passcodeVersion: number;
+  /** Another way in beside the passcode, each for the address it was made at. */
+  passkeys: StoredPasskey[];
   setupCompletedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -59,6 +62,7 @@ export function emptyConfig(): StoredConfig {
     passcodeHash: null,
     passcodeShape: null,
     passcodeVersion: 0,
+    passkeys: [],
     setupCompletedAt: null,
     createdAt: now,
     updatedAt: now,

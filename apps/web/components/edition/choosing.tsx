@@ -3,10 +3,10 @@
 // Choosing a passcode, on the squares it is then asked for with (spec 05): a new one, and that one
 // once more; and before them, where there is one already, the one it is now. The squares turn over
 // between them.
-import { type FormEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { shake, turnIn, turnOver, typeset, wait } from "@feed/press";
-import { FULL_MS, Keys, keysTyped, YOUR_PASSCODE } from "./pad";
+import { FULL_MS, Keys, keysTyped, waitWords } from "./pad";
 
 export type Ask = "now" | "fresh" | "again";
 /** What is not right, and what is asked again because of it. */
@@ -14,6 +14,8 @@ export interface Refusal {
   said: string;
   ask: Ask;
 }
+/** The one there is now was wrong; or there were too many of those, and none is taken until then. */
+export type NotNow = { said: string } | { until: number };
 
 const LEAST = 6;
 const MOST = 12;
@@ -21,7 +23,7 @@ const LONGER = "Longer";
 
 export function Choosing({
   first,
-  shape = { kind: "digits", length: LEAST },
+  now = LEAST,
   words,
   about,
   on,
@@ -29,8 +31,8 @@ export function Choosing({
   onChosen,
 }: {
   first: "now" | "fresh";
-  /** Of the passcode there is now. */
-  shape?: { kind: "digits" | "phrase"; length: number | null };
+  /** How many digits the passcode there is now has. */
+  now?: number;
   /** For each thing asked: its title, and a line under the squares. */
   words: Record<Ask, [title: string, line: string]>;
   /** What stands under the title. */
@@ -38,12 +40,13 @@ export function Choosing({
   /** Whether what is typed on a keyboard is meant for these squares. */
   on: boolean;
   /** Says what is wrong with the passcode now, or nothing. */
-  onNow?: (now: string) => Promise<string | undefined>;
+  onNow?: (now: string) => Promise<NotNow | undefined>;
   onChosen: (chosen: string, now: string) => Promise<Refusal | undefined>;
 }) {
   const [ask, setAsk] = useState<Ask>(first);
-  const [length, setLength] = useState(first === "now" ? (shape.length ?? LEAST) : LEAST);
+  const [length, setLength] = useState(first === "now" ? now : LEAST);
   const [typed, setTyped] = useState("");
+  const [isClosed, setIsClosed] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const line = useRef<HTMLParagraphElement>(null);
@@ -74,8 +77,7 @@ export function Choosing({
   const say = (text: string) => line.current && void typeset(line.current, text);
   /** The squares turn over to the next thing asked. */
   const turnTo = async (next: Ask, said = words[next][1]) => {
-    const long =
-      next === "now" ? (shape.length ?? LEAST) : next === "fresh" ? LEAST : it.current.length;
+    const long = next === "now" ? now : next === "fresh" ? LEAST : it.current.length;
     say("");
     await turnOver(
       () => [...(box.current?.children ?? [])] as HTMLElement[],
@@ -97,13 +99,26 @@ export function Choosing({
     if (box.current) await shake(box.current, "firm");
     set("");
   };
+  /** Too many wrong ones: it says how long, and counts down. */
+  const closed = async (until: number) => {
+    const left = () => waitWords(until - Date.now());
+    setIsClosed(true);
+    await wrong(`Too many tries. Again in ${left()}.`);
+    while (line.current && until > Date.now()) {
+      line.current.textContent = `Too many tries. Again in ${left()}.`;
+      await wait((until - Date.now()) % 1000 || 1000);
+    }
+    setIsClosed(false);
+    say("");
+  };
   const answer = async (given: string) => {
     const state = it.current;
     state.busy = true;
     try {
       if (state.ask === "now") {
-        const said = await onNow?.(given);
-        if (said) return await wrong(said);
+        const not = await onNow?.(given);
+        if (not && "until" in not) return await closed(not.until);
+        if (not) return await wrong(not.said);
         state.now = given;
         return await turnTo("fresh");
       }
@@ -139,11 +154,7 @@ export function Choosing({
   useLayoutEffect(() => {
     latest.current = press;
   });
-  const phrase = ask === "now" && shape.kind === "phrase";
-  useLayoutEffect(
-    () => (on && !phrase ? keysTyped((key) => latest.current(key)) : undefined),
-    [on, phrase],
-  );
+  useLayoutEffect(() => (on ? keysTyped((key) => latest.current(key)) : undefined), [on]);
   const longer = () => {
     const state = it.current;
     if (state.ask !== "fresh" || state.length >= MOST) return;
@@ -156,55 +167,34 @@ export function Choosing({
     <div className="choosing">
       <h2 className="title" ref={title} />
       {about}
-      {phrase ? (
-        <form
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            const field = event.currentTarget.querySelector("input") as HTMLInputElement;
-            if (!it.current.busy && field.value)
-              void answer(field.value).then(() => (field.value = ""));
-          }}
-        >
-          <div className="slots phrase" ref={box}>
-            <input
-              type="password"
-              aria-label={YOUR_PASSCODE}
-              autoComplete="current-password"
-              required
-            />
-          </div>
-        </form>
-      ) : (
-        <div
-          className="slots"
-          ref={box}
-          role="status"
-          aria-label={`${typed.length} of ${length} digits`}
-          data-many={length > 10 ? "most" : length > 8 ? "more" : undefined}
-        >
-          {Array.from({ length }, (_, i) => (
-            // Another thing asked has squares of its own: the last ones have turned away.
-            <i key={ask + i} data-filled={i < typed.length || undefined} />
-          ))}
-        </div>
-      )}
+      <div
+        className="slots"
+        ref={box}
+        role="status"
+        aria-label={`${typed.length} of ${length} digits`}
+        data-many={length > 10 ? "most" : length > 8 ? "more" : undefined}
+      >
+        {Array.from({ length }, (_, i) => (
+          // Another thing asked has squares of its own: the last ones have turned away.
+          <i key={ask + i} data-filled={i < typed.length || undefined} />
+        ))}
+      </div>
       <p className="lock-said" role="status" ref={line} />
-      {!phrase && (
-        <Keys
-          onKey={press}
-          spare={
-            <button
-              type="button"
-              className="word"
-              style={ask === "fresh" ? undefined : { visibility: "hidden" }}
-              aria-label="Longer: one more digit"
-              onClick={() => press(LONGER)}
-            >
-              {LONGER}
-            </button>
-          }
-        />
-      )}
+      <Keys
+        onKey={press}
+        closed={isClosed}
+        spare={
+          <button
+            type="button"
+            className="word"
+            style={ask === "fresh" ? undefined : { visibility: "hidden" }}
+            aria-label="Longer: one more digit"
+            onClick={() => press(LONGER)}
+          >
+            {LONGER}
+          </button>
+        }
+      />
     </div>
   );
 }

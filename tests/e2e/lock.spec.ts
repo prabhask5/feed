@@ -1,16 +1,21 @@
 // The lock of the app (spec 05): on the device, by the device, with or without a network.
 import type { BrowserContext, Page } from "@playwright/test";
+import type pg from "pg";
 import { clearLockout, PASSCODE, post } from "../support/journal.ts";
 import { emptyJournal, inStep, OWNER, paper, sheet, still } from "../support/app.ts";
 import { expect, test } from "./support/fixtures.ts";
 
+let db: pg.Client;
 test.beforeAll(async ({ playwright, baseURL }) => {
   // With the lock on, and nothing else chosen in the settings, whatever ran before.
-  const db = await emptyJournal(playwright, baseURL);
+  db = await emptyJournal(playwright, baseURL);
   await db.query(`insert into fd_settings (user_id, lock_after_s) values (${OWNER}, 300)`);
-  await db.end();
 });
-test.beforeEach(() => clearLockout());
+test.afterAll(() => db.end());
+test.beforeEach(async () => {
+  clearLockout();
+  await db.query("update fd_settings set lock_after_s = 300");
+});
 
 const key = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const home = (page: Page) => page.getByRole("textbox", { name: "Your thought" });
@@ -27,15 +32,13 @@ async function signIn(page: Page): Promise<void> {
   await still(page);
 }
 
-const patch = (page: Page, change: Record<string, unknown>) =>
-  page.evaluate((over) => {
-    localStorage.setItem(
-      "fd-lock",
-      JSON.stringify({ ...JSON.parse(localStorage.getItem("fd-lock")!), ...over }),
-    );
-  }, change);
 const kept = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("fd-lock") ?? "null"));
+/** How soon the lock asks. It is the journal's own setting, and the device hears of it. */
+async function asksAfter(page: Page, seconds: number | null): Promise<void> {
+  await db.query("update fd_settings set lock_after_s = $1", [seconds]);
+  await expect.poll(async () => (await kept(page)).after, { timeout: 40_000 }).toBe(seconds);
+}
 /** As if the app was last on screen so many minutes ago. */
 const lastSeen = (page: Page, minutes: number) =>
   page.evaluate(
@@ -167,13 +170,13 @@ test("words begun and not printed are off the page while it is locked, and on it
 
 test("the timeout is the owner's: at once, or never", async ({ page, context }) => {
   await signIn(page);
-  await patch(page, { after: 0 });
+  await asksAfter(page, 0);
   const atOnce = await context.newPage();
   await atOnce.goto("/");
   await expect(pad(atOnce)).toBeVisible();
   await atOnce.close();
 
-  await patch(page, { after: null });
+  await asksAfter(page, null);
   const never = await openAfter(context, 60 * 24 * 30);
   await expect(home(never)).toBeVisible();
 });
@@ -183,7 +186,7 @@ test("five wrong passcodes make the device wait, and it goes on waiting when ope
   context,
 }) => {
   await signIn(page);
-  await patch(page, { after: 0 });
+  await asksAfter(page, 0);
   const locked = await context.newPage();
   await locked.goto("/");
   await expect(pad(locked)).toBeVisible();
@@ -206,7 +209,10 @@ test("five wrong passcodes make the device wait, and it goes on waiting when ope
   await expect(said(again)).toHaveText(/^Too many tries\. Again in \d+ seconds\.$/);
   await expect(again.locator(".keys")).toHaveAttribute("data-resting", "true");
   // When the wait is over the passcode opens it, and the count starts again.
-  await patch(again, { until: 0 });
+  await again.evaluate(() => {
+    const lock = JSON.parse(localStorage.getItem("fd-lock")!);
+    localStorage.setItem("fd-lock", JSON.stringify({ ...lock, until: 0 }));
+  });
   const after = await context.newPage();
   await after.goto("/");
   await awake(after);
@@ -238,7 +244,7 @@ test("a passcode changed elsewhere is learned from the server at the next unlock
     await expect.poll(async () => (await kept(open)).stale).toBe(true);
     await open.close();
 
-    await patch(page, { after: 0 });
+    await asksAfter(page, 0);
     const locked = await context.newPage();
     await locked.goto("/");
     await expect(pad(locked)).toBeVisible();

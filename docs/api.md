@@ -39,7 +39,7 @@ There are two ways: with the passcode, as a device of the owner's, or with a tok
 Authorization: Bearer fd_…
 ```
 
-A token acts as you: it can read and write the whole journal. It cannot make other tokens or change the passcode; those are done in the app.
+A token acts as you: it can read and write the whole journal. It cannot sign anybody in or out, change the passcode or the passkeys, or make and stop tokens; those are done in the app, and answered 403.
 
 ## Answers and failures
 
@@ -70,21 +70,27 @@ Every route, under `/api/v1`. "Owner" routes need `Authorization: Bearer` with a
 
 ### Signing in and the owner's own
 
-| Route                           | What it does                                                                 |
-| ------------------------------- | ---------------------------------------------------------------------------- |
-| `POST /auth/passcode`           | Signs in (above)                                                             |
-| `POST /auth/refresh`            | A new access token and refresh token for a `client`                          |
-| `GET /auth/session`             | For the app in a browser: a new access token from its cookie                 |
-| `POST /auth/signout`            | Ends the session whose access token is sent (or, in a browser, the cookie's) |
-| `POST /auth/signout-everywhere` | Ends every session on every device. Session                                  |
-| `POST /auth/passcode/change`    | `{ current, next }`. Session                                                 |
-| `GET /connection`               | How the server's connection to Supabase is, and its tables. No keys          |
-| `POST /connection/test`         | Checks it again, one thing at a time. Changes nothing                        |
-| `GET /devices`                  | The signed-in devices                                                        |
-| `DELETE /devices/:id`           | Signs one out                                                                |
-| `GET /tokens`                   | The API tokens. Session                                                      |
-| `POST /tokens`                  | Makes one; it is shown this once. Session                                    |
-| `DELETE /tokens/:id`            | Revokes one. Session                                                         |
+| Route                           | What it does                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| `POST /auth/passcode`           | Signs in (above)                                                                  |
+| `POST /auth/refresh`            | A new access token and refresh token for a `client`                               |
+| `GET /auth/session`             | For the app in a browser: a new access token from its cookie                      |
+| `POST /auth/signout`            | Ends the session whose access token is sent (or, in a browser, the cookie's)      |
+| `POST /auth/signout-everywhere` | Ends every session on every device. Session                                       |
+| `POST /auth/passcode/change`    | `{ current, passcode, confirm }`, the new one of six to twelve digits. Session    |
+| `POST /auth/passkey/options`    | What to ask a browser for, to sign in with a passkey of this address              |
+| `POST /auth/passkey`            | `{ response, device }`, with what the browser gave. Signs in as the passcode does |
+| `GET /auth/passkeys`            | The passkeys, of every address. Session                                           |
+| `POST /auth/passkeys/options`   | What to ask a browser for, to make one for this address. Session                  |
+| `POST /auth/passkeys`           | `{ response, name }`, with what the browser gave. Session                         |
+| `DELETE /auth/passkeys/:id`     | Removes one. Session                                                              |
+| `GET /connection`               | How the server's connection to Supabase is, and its tables. No keys               |
+| `POST /connection/test`         | Checks it again, one thing at a time. Changes nothing                             |
+| `GET /devices`                  | The signed-in devices                                                             |
+| `DELETE /devices/:id`           | Signs one out                                                                     |
+| `GET /tokens`                   | The API tokens. Session                                                           |
+| `POST /tokens`                  | Makes one; it is shown this once. Session                                         |
+| `DELETE /tokens/:id`            | Revokes one. Session                                                              |
 
 ### Thoughts
 

@@ -1,3 +1,4 @@
+import type { NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import type { SetupState } from "@feed/shared/api";
 import { connect, LATEST_SCHEMA_VERSION, runMigrations, runMigrationsWith } from "@feed/db";
@@ -11,7 +12,8 @@ import {
 import { DecryptError } from "./crypto";
 import { ApiError } from "./http";
 import { clearLockout } from "./lockout";
-import { hashPasscode, isValidPasscode, PASSCODE_MIN, shapeOf } from "./passcode";
+import { passkeyIds } from "./passkeys";
+import { hashPasscode, isPasscode, shapeOf } from "./passcode";
 import { adminClient, decodeJwt, statelessClient } from "./supabase";
 import { normalizeSupabaseUrl } from "./url";
 
@@ -32,7 +34,7 @@ function requireSupabase(): Connected {
 }
 
 /** What `/setup/state` reports. Never throws: an unreadable configuration is a state too. */
-export function setupState(): SetupState {
+export function setupState(req?: NextRequest): SetupState {
   try {
     const c = getConfig();
     return {
@@ -46,6 +48,7 @@ export function setupState(): SetupState {
       },
       passcode: c.passcodeHash ? c.passcodeShape : null,
       passcode_version: c.passcodeVersion,
+      passkeys: req ? passkeyIds(req) : [],
     };
   } catch (err) {
     if (!(err instanceof DecryptError)) throw err;
@@ -60,6 +63,7 @@ export function setupState(): SetupState {
       },
       passcode: null,
       passcode_version: 0,
+      passkeys: [],
     };
   }
 }
@@ -499,8 +503,7 @@ async function endEverySession(
 }
 
 export function passcodeProblem(passcode: string, confirm: string): string | null {
-  if (!isValidPasscode(passcode))
-    return `A passcode is ${PASSCODE_MIN} or more digits, or a phrase of ${PASSCODE_MIN} or more characters.`;
+  if (!isPasscode(passcode)) return "A passcode is six to twelve digits.";
   if (passcode !== confirm) return "The two passcodes are not the same.";
   return null;
 }

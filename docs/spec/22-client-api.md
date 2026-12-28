@@ -19,7 +19,7 @@ Everything the app does can be done through `/api/v1` by another client that has
 - `POST /auth/passcode` with `{ passcode, device: { name, kind } }`. A browser (`web`, `pwa`) is given its session in an httpOnly cookie, as now. Any other kind (`client`) is given `{ access_token, refresh_token, expires_at, user_id, device_id }` in the answer, and keeps them itself.
 - `POST /auth/refresh` with `{ refresh_token }`: a new pair. A refresh token is used once.
 - `Authorization: Bearer <access_token>` on every other call. `POST /auth/signout` ends that session; devices are listed and revoked as in spec 05; five wrong passcodes lock sign-in for everyone, as in spec 05.
-- API tokens (spec 15) remain, for programs that only write and read. A session can do everything; a token cannot make tokens or change the passcode.
+- API tokens (spec 15) remain, for programs that only write and read. A session can do everything; a token cannot sign anybody in or out, change the passcode or the passkeys, or make and stop tokens.
 
 ## Keeping in step
 
@@ -48,7 +48,7 @@ All lists answer `{ <name>: [...], more }` with `limit` and `offset`, or as said
 - **Places**: `GET /places`, `POST /places`, `PATCH /places/:id`, `DELETE /places/:id/location`.
 - **Settings**: `GET` and `PATCH /settings`: every setting of the journal.
 - **Archive**: `GET /export`, `POST /import`.
-- **The owner**: `POST /auth/passcode/change`, `GET /devices`, `DELETE /devices/:id`, `POST /auth/signout-everywhere`, `GET/POST/DELETE /tokens`.
+- **The owner**: `POST /auth/passcode/change`, `/auth/passkeys`, `GET /devices`, `DELETE /devices/:id`, `POST /auth/signout-everywhere`, `GET/POST/DELETE /tokens`.
 
 ## How the server reads
 

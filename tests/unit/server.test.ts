@@ -27,7 +27,7 @@ import {
 } from "@web/lib/server/lockout.ts";
 import {
   hashPasscode,
-  isValidPasscode,
+  isPasscode,
   sha256,
   shapeOf,
   verifyPasscode,
@@ -223,16 +223,14 @@ describe("the lockout", () => {
 });
 
 describe("the passcode", () => {
-  it("is six or more digits, or a phrase", () => {
+  it("is six to twelve digits", () => {
+    expect(["314159", "123456789012"].every(isPasscode)).toBe(true);
     expect(
-      ["314159", "12345678901234", "paper boats", "correct horse battery staple"].every(
-        isValidPasscode,
-      ),
-    ).toBe(true);
-    expect(["", "12345", "short", "x".repeat(129)].some(isValidPasscode)).toBe(false);
+      ["", "12345", "1234567890123", "paper boats", "31415x", "３１４１５９"].some(isPasscode),
+    ).toBe(false);
     expect(shapeOf("314159")).toEqual({ kind: "digits", length: 6 });
     expect(shapeOf("31415926")).toEqual({ kind: "digits", length: 8 });
-    // Only its kind is kept for a phrase, and for digits too many for a row of dots.
+    // One from before that is told by its kind, and only that is kept of it.
     expect(shapeOf("paper boats")).toEqual({ kind: "phrase", length: null });
     expect(shapeOf("1234567890123")).toEqual({ kind: "phrase", length: null });
   });

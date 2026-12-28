@@ -2,6 +2,17 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.2.0, 28 December 2026
+
+### Added
+
+- **Passkeys**: Face ID, Touch ID or a security key open Feed beside the passcode, for whoever wants one. Add them in Settings, under Passcode.
+
+### Changed
+
+- **The passcode's page has no words**: a newspaper stand whose shutter goes up with each digit, the squares and the keys. A passcode is six to twelve digits; whoever had a phrase is let in with it once more and chooses a passcode then. After five wrong tries the wait is counted down.
+- An API token can no longer sign a device out or stop a token.
+
 ## 2.1.0, 27 December 2026
 
 ### Changed

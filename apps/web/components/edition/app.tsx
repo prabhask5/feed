@@ -1120,8 +1120,11 @@ export function App() {
       if (!known || known.stale || !navigator.onLine) return;
       const { call } = await import("@/lib/client/api");
       const answer = await call<SetupState>("/setup/state");
-      if (answer.ok && answer.data.passcode && answer.data.passcode_version !== known.version)
-        updateLock({ stale: true, shape: answer.data.passcode });
+      if (!answer.ok) return;
+      const { passcode, passcode_version, passkeys } = answer.data;
+      updateLock({ passkeys });
+      if (passcode && passcode_version !== known.version)
+        updateLock({ stale: true, shape: passcode });
     },
     keepDraft: () => void keepDraft(),
     sized: () => {

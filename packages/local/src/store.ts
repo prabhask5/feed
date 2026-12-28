@@ -4,7 +4,7 @@
 import { distanceKm } from "@feed/shared/geo";
 import { tagsOf } from "@feed/shared/tags";
 import { localDate } from "@feed/shared/time";
-import { openDatabase, request, type Stores, transact, walk } from "./idb.ts";
+import { openDatabase, release, request, type Stores, transact, walk } from "./idb.ts";
 import { DB_NAME, DB_VERSION, STORES, upgrade } from "./schema.ts";
 import { DEFAULT_SETTINGS } from "./types.ts";
 import type {
@@ -169,7 +169,8 @@ export class Store {
 
   close(): void {
     this.channel?.close();
-    this.db.close();
+    this.listeners.clear();
+    release(this.db);
   }
 
   /** Calls back when thoughts change, here or in another tab: with their ids, or null for "many". */

@@ -1,9 +1,10 @@
 // Settings and the pages behind them (specs 05, 08, 10 and 23).
 import type pg from "pg";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   empty,
   emptyJournal,
+  field,
   inStep,
   insert,
   onServer,
@@ -17,7 +18,7 @@ import {
   still,
   toSettings,
 } from "../support/app.ts";
-import { clearLockout, PASSCODE } from "../support/journal.ts";
+import { clearLockout, PASSCODE, writePhrase } from "../support/journal.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 let db: pg.Client;
@@ -102,13 +103,17 @@ test("the lock is switched in one place and timed in another, and a device learn
     .getByRole("button", { name: /^Passcode/ })
     .click();
   await still(page);
-  await settingsPage(page).getByLabel("Ask for it after").selectOption("At once");
+  await settingsPage(page)
+    .getByLabel("Ask for it when you come back after")
+    .selectOption("At once");
   expect((await lock(page)).after).toBe(0);
   const other = await context.newPage();
   await other.goto("/");
   await expect(sheet(other, "lock")).toBeVisible();
   await other.close();
-  await settingsPage(page).getByLabel("Ask for it after").selectOption("An hour");
+  await settingsPage(page)
+    .getByLabel("Ask for it when you come back after")
+    .selectOption("An hour");
   await expect.poll(async () => (await row()).lock_after_s).toBe(3600);
   await inStep(page);
   await db.query("update fd_settings set lock_after_s = 60");
@@ -124,7 +129,9 @@ test("the passcode is changed on its own squares, and the device’s own lock le
 }) => {
   await open(page);
   await toSettings(page, "Passcode");
-  await settingsPage(page).getByRole("button", { name: "Change the passcode" }).click();
+  await settingsPage(page)
+    .getByRole("button", { name: /^Change it/ })
+    .click();
   await still(page);
   const pad = settingsPage(page);
   const asks = (what: string) =>
@@ -165,7 +172,7 @@ test("the passcode is changed on its own squares, and the device’s own lock le
     await page.keyboard.type(next);
     await expect(slip(page)).toContainText("The passcode is changed.");
     changed = true;
-    await expect(pad.getByLabel("Ask for it after")).toBeVisible();
+    await expect(pad.getByLabel("Ask for it when you come back after")).toBeVisible();
     expect((await lock(page)).shape).toEqual({ kind: "digits", length: 8 });
     const context = await browser.newContext();
     const fresh = await context.newPage();
@@ -182,42 +189,71 @@ test("the passcode is changed on its own squares, and the device’s own lock le
   }
 });
 
-test("a phrase is asked for on a line, and a passcode of figures takes its place", async ({
+test("a phrase from before lets its owner in once more, and a passcode is chosen then", async ({
   page,
 }) => {
   const phrase = "paper boats in the gutter";
   await open(page);
-  const change = async (current: string, passcode: string) => {
-    const session = await (await page.request.get("/api/v1/auth/session")).json();
-    return page.request.post("/api/v1/auth/passcode/change", {
-      headers: { Authorization: `Bearer ${session.access_token}` },
-      data: { current, passcode, confirm: passcode },
-    });
-  };
-  expect((await change(PASSCODE, phrase)).status()).toBe(200);
-  let now = phrase;
+  await writePhrase(phrase);
   try {
+    // The device that is signed in stays so, and changes it in Settings.
+    await page.evaluate(() => {
+      const lock = JSON.parse(localStorage.getItem("fd-lock") as string);
+      localStorage.setItem(
+        "fd-lock",
+        JSON.stringify({ ...lock, stale: true, shape: { kind: "phrase", length: null } }),
+      );
+    });
+    await toSettings(page, "Passcode");
+    await settingsPage(page)
+      .getByRole("button", { name: /^Change it/ })
+      .click();
+    await still(page);
+    await settingsPage(page).getByLabel("Your passcode now").fill(phrase);
+    await page.keyboard.press("Enter");
+    const choose = async (within: Locator, first: string) => {
+      for (const asked of [first, "Once more"]) {
+        await expect(within.getByRole("heading", { name: asked })).toBeVisible();
+        await expect(within.locator(".slots")).toHaveAccessibleName("0 of 6 digits");
+        await page.keyboard.type(PASSCODE);
+      }
+    };
+    await choose(settingsPage(page), "A new one");
+    await expect(slip(page)).toContainText("The passcode is changed.");
+    expect((await lock(page)).shape).toEqual({ kind: "digits", length: 6 });
+
+    // One that signs in with it is asked for a passcode before anything else. There is no key to send it.
+    await writePhrase(phrase);
     await page.context().clearCookies();
     await page.goto("/signin");
-    await page.getByLabel("Your passcode").fill(phrase);
-    await page.getByRole("button", { name: "Open" }).click();
-    await inStep(page);
-    await toSettings(page, "Passcode");
-    await settingsPage(page).getByRole("button", { name: "Change the passcode" }).click();
-    await still(page);
-    await settingsPage(page).getByLabel("Your passcode").fill(phrase);
+    await expect(page.getByLabel("Your passcode")).toBeVisible();
+    await expect(sheet(page, "lock").getByRole("button")).toHaveCount(0);
+    await page.getByLabel("Your passcode").fill("paper boots");
     await page.keyboard.press("Enter");
-    for (const asked of ["A new one", "Once more"]) {
-      await expect(settingsPage(page).getByRole("heading", { name: asked })).toBeVisible();
-      await expect(settingsPage(page).locator(".slots")).toHaveAccessibleName("0 of 6 digits");
-      await page.keyboard.type(PASSCODE);
-    }
-    await expect(slip(page)).toContainText("The passcode is changed.");
-    now = PASSCODE;
-    expect((await lock(page)).shape.kind).toBe("digits");
+    await expect(page.getByText("Not that one.")).toBeVisible();
+    await page.getByLabel("Your passcode").fill(phrase);
+    await page.keyboard.press("Enter");
+    await choose(page.locator(".renewing-sheet"), "Choose a passcode");
+    await inStep(page);
+    expect((await lock(page)).shape).toEqual({ kind: "digits", length: 6 });
+
+    // And so is one that is locked with it.
+    await writePhrase(phrase);
+    await page.evaluate(() => {
+      const lock = JSON.parse(localStorage.getItem("fd-lock") as string);
+      localStorage.setItem(
+        "fd-lock",
+        JSON.stringify({ ...lock, after: 0, stale: true, shape: { kind: "phrase", length: null } }),
+      );
+    });
+    await page.reload();
+    await page.getByLabel("Your passcode").fill(phrase);
+    await page.keyboard.press("Enter");
+    await choose(page.locator(".renewing-sheet"), "Choose a passcode");
+    await expect(field(page)).toBeVisible();
   } finally {
     clearLockout();
-    if (now !== PASSCODE) await change(now, PASSCODE);
+    await writePhrase(PASSCODE);
   }
 });
 

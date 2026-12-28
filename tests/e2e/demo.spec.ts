@@ -536,6 +536,7 @@ test("setting up in the demo ends in a Feed that nobody has written in", async (
     await page.waitForTimeout(1500);
     await page.keyboard.type("271828");
   }
+  await page.getByRole("button", { name: "Not now" }).click();
   await page.getByRole("button", { name: "Print the first edition" }).click();
   await page.waitForURL("**/demo");
   await expect(write(page).getByRole("button", { name: "Print it" })).toBeVisible();

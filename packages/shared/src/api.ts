@@ -43,6 +43,7 @@ const healthSchema = z.object({
 
 // ── setup ──────────────────────────────────────────────────────────────────
 const passcodeShapeSchema = z.object({
+  /** `phrase`: from before passcodes were digits only. It is taken once more, and one is chosen then. */
   kind: z.enum(["digits", "phrase"]),
   length: z.number().int().nullable(),
 });
@@ -59,10 +60,12 @@ export const setupStateSchema = z.object({
     service_role_key: z.boolean(),
     database_url: z.boolean(),
   }),
-  /** How the sign-in screen draws itself. Null until a passcode exists. */
+  /** How many digits the passcode has, so that its page can draw itself. Null until there is one. */
   passcode: passcodeShapeSchema.nullable(),
   /** Goes up each time a passcode is chosen: a device compares it with the one its own copy was made from. */
   passcode_version: z.number().int(),
+  /** The ids of the passkeys for this address. They open nothing by themselves. */
+  passkeys: z.array(z.string()),
 });
 export type SetupState = z.infer<typeof setupStateSchema>;
 
@@ -99,21 +102,47 @@ export const migrateResponseSchema = z.object({
 });
 export type MigrateResponse = z.infer<typeof migrateResponseSchema>;
 
+/** Six to twelve digits. */
+const newPasscode = z.string().regex(/^\d{6,12}$/, "A passcode is six to twelve digits.");
 export const createPasscodeRequestSchema = z.object({
-  passcode: z.string().min(1).max(200),
+  passcode: newPasscode,
   confirm: z.string().min(1).max(200),
 });
 
 // ── sign-in ────────────────────────────────────────────────────────────────
+const signingIn = z.object({
+  name: z.string().trim().min(1).max(120),
+  /** A browser is given its session in a cookie; a `client` is given its tokens, and keeps them. */
+  kind: z.enum(["web", "pwa", "client"]),
+});
 export const passcodeRequestSchema = z.object({
   passcode: z.string().min(1).max(200),
-  device: z.object({
-    name: z.string().trim().min(1).max(120),
-    /** A browser is given its session in a cookie; a `client` is given its tokens, and keeps them. */
-    kind: z.enum(["web", "pwa", "client"]),
-  }),
+  device: signingIn,
 });
 export type PasscodeRequest = z.infer<typeof passcodeRequestSchema>;
+
+/** What a browser gave for its passkey: a `PublicKeyCredential` as JSON. The server's library reads it. */
+const credentialSchema = z.looseObject({ id: z.string().min(1).max(2000) });
+export const passkeyRequestSchema = z.object({ response: credentialSchema, device: signingIn });
+export type PasskeyRequest = z.infer<typeof passkeyRequestSchema>;
+/** The options to give to `navigator.credentials`, as JSON. */
+const passkeyOptionsSchema = z.looseObject({ challenge: z.string() });
+export const addPasskeyRequestSchema = z.object({
+  response: credentialSchema,
+  /** What it is called in the list, such as "This iPhone". */
+  name: z.string().trim().min(1).max(120),
+});
+export type AddPasskeyRequest = z.infer<typeof addPasskeyRequestSchema>;
+const passkeySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** The address it was made at. It works nowhere else. */
+  host: z.string(),
+  created_at: moment,
+  last_used_at: moment.nullable(),
+});
+export type Passkey = z.infer<typeof passkeySchema>;
+export const passkeysSchema = z.object({ passkeys: z.array(passkeySchema) });
 
 /** A short-lived access token for the page to keep in memory. The refresh token stays in a cookie the page cannot read. */
 export const sessionSchema = z.object({
@@ -194,7 +223,7 @@ export const pullResponseSchema = z.looseObject({
 
 export const changePasscodeRequestSchema = z.object({
   current: z.string().min(1).max(200),
-  passcode: z.string().min(1).max(200),
+  passcode: newPasscode,
   confirm: z.string().min(1).max(200),
 });
 
@@ -501,8 +530,9 @@ export interface Route {
   /**
    * `none`: anyone. `setup`: anyone until setup is finished, then the owner. `cookie`: the
    * browser's session cookie. `owner`: a bearer token, the owner's session or an API token.
+   * `person`: the owner's session alone, and no API token.
    */
-  auth: "none" | "setup" | "cookie" | "owner";
+  auth: "none" | "setup" | "cookie" | "owner" | "person";
   request?: z.ZodType;
   /** What a GET may be asked in its query. */
   query?: z.ZodObject;
@@ -600,6 +630,51 @@ export const ROUTES: readonly Route[] = [
   },
   {
     method: "POST",
+    path: "/auth/passkey/options",
+    summary: "What to ask a browser for, to sign in with a passkey of this address.",
+    auth: "none",
+    response: passkeyOptionsSchema,
+  },
+  {
+    method: "POST",
+    path: "/auth/passkey",
+    summary: "Sign in with a passkey.",
+    auth: "none",
+    request: passkeyRequestSchema,
+    response: sessionSchema,
+  },
+  {
+    method: "GET",
+    path: "/auth/passkeys",
+    summary: "The passkeys, of every address.",
+    auth: "person",
+    response: passkeysSchema,
+  },
+  {
+    method: "POST",
+    path: "/auth/passkeys/options",
+    summary: "What to ask a browser for, to make a passkey for this address.",
+    auth: "person",
+    response: passkeyOptionsSchema,
+  },
+  {
+    method: "POST",
+    path: "/auth/passkeys",
+    summary: "Add the passkey a browser made.",
+    auth: "person",
+    request: addPasskeyRequestSchema,
+    response: passkeySchema,
+    status: 201,
+  },
+  {
+    method: "DELETE",
+    path: "/auth/passkeys/{id}",
+    summary: "Remove a passkey.",
+    auth: "person",
+    response: okSchema,
+  },
+  {
+    method: "POST",
     path: "/auth/refresh",
     summary:
       "A new access token and refresh token for a client that keeps its own. The old refresh token is spent.",
@@ -625,14 +700,14 @@ export const ROUTES: readonly Route[] = [
     method: "POST",
     path: "/auth/signout-everywhere",
     summary: "Sign every device out and re-key the owner.",
-    auth: "owner",
+    auth: "person",
     response: okSchema,
   },
   {
     method: "POST",
     path: "/auth/passcode/change",
     summary: "Change the passcode.",
-    auth: "owner",
+    auth: "person",
     request: changePasscodeRequestSchema,
     response: okSchema,
   },
@@ -661,7 +736,7 @@ export const ROUTES: readonly Route[] = [
     method: "DELETE",
     path: "/devices/{id}",
     summary: "Sign one device out.",
-    auth: "owner",
+    auth: "person",
     response: okSchema,
   },
   {
@@ -675,7 +750,7 @@ export const ROUTES: readonly Route[] = [
     method: "POST",
     path: "/tokens",
     summary: "Make an API token. It is shown this once.",
-    auth: "owner",
+    auth: "person",
     request: createTokenRequestSchema,
     response: createdTokenSchema,
     status: 201,
@@ -684,7 +759,7 @@ export const ROUTES: readonly Route[] = [
     method: "DELETE",
     path: "/tokens/{id}",
     summary: "Revoke an API token.",
-    auth: "owner",
+    auth: "person",
     response: okSchema,
   },
   {
@@ -887,7 +962,7 @@ export function openApiDocument(version: string): Record<string, unknown> {
     (paths[route.path] ??= {})[route.method.toLowerCase()] = {
       summary: route.summary,
       ...(parameters.length ? { parameters } : {}),
-      ...(route.auth === "owner" ? { security: [{ bearer: [] }] } : {}),
+      ...(route.auth === "owner" || route.auth === "person" ? { security: [{ bearer: [] }] } : {}),
       ...(route.auth === "cookie" ? { security: [{ cookie: [] }] } : {}),
       ...(route.request ? { requestBody: { required: true, content: json(route.request) } } : {}),
       responses: {

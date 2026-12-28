@@ -36,6 +36,18 @@ export function resetInstance(dir = DATA_DIR): void {
   rmSync(`${dir}/lockout.json`, { force: true });
 }
 
+/** A passcode from before they were digits only: nothing chooses one any longer. */
+export async function writePhrase(phrase: string, dir = DATA_DIR): Promise<void> {
+  process.env.FEED_DATA_DIR = dir;
+  const { getConfig, updateStoredConfig } = await import("../../apps/web/lib/server/config.ts");
+  const { hashPasscode, shapeOf } = await import("../../apps/web/lib/server/passcode.ts");
+  updateStoredConfig({
+    passcodeHash: await hashPasscode(phrase),
+    passcodeShape: shapeOf(phrase),
+    passcodeVersion: getConfig().passcodeVersion + 1,
+  });
+}
+
 /** Forgets the wrong passcodes, as waiting would. */
 export function clearLockout(dir = DATA_DIR): void {
   rmSync(`${dir}/lockout.json`, { force: true });

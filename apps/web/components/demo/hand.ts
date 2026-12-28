@@ -34,9 +34,15 @@ export const comes = (selector: string) =>
 /** Waits for something to have gone. */
 export const gone = (selector: string) =>
   until(() => all(selector).length === 0, `end of ${selector}`, 40);
-/** Waits for words to be on the page. */
+/** Waits for words to be on the page. (On a jump they may have come and gone already.) */
 export const says = (words: string) =>
-  until(() => all(".stage *").some((each) => each.textContent.includes(words)), words);
+  until(
+    () => all(".stage *").some((each) => each.textContent.includes(words)),
+    words,
+    isRushed() ? 0.5 : 10,
+  ).catch((error: unknown) => {
+    if (!isRushed()) throw error;
+  });
 /** The key, switch or row of that name. */
 export const named = (name: string, within = "") =>
   until(

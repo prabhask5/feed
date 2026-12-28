@@ -22,7 +22,7 @@ To see it move, run it and open `/demo`: the real app on ten invented years, wit
 - **See how it is connected.** A page in Settings shows every request to your Supabase as it goes, how long it takes and what went wrong, and tests the connection for you.
 - **From anywhere.** "Hey Siri, feed thought", the Action button, a link with words in it, or any program, through [an API](docs/api.md) that does everything the app does.
 - **In and out.** Everything as one zip of plain files; Markdown, text, CSV and Day One brought in.
-- **Private.** One owner, one passcode. No analytics, no language model, and nobody else is asked anything unless you switch it on: [`docs/privacy.md`](docs/privacy.md).
+- **Private.** One owner, one passcode, and a passkey if you like. No analytics, no language model, and nobody else is asked anything unless you switch it on: [`docs/privacy.md`](docs/privacy.md).
 
 ## Run it
 

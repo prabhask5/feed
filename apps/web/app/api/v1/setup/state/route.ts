@@ -3,4 +3,4 @@ import { setupState } from "@/lib/server/setup";
 
 export const dynamic = "force-dynamic";
 
-export const GET = api(() => json(setupState()));
+export const GET = api((req) => json(setupState(req)));

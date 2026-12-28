@@ -1,7 +1,7 @@
 // The demo's server, as the page asks it (spec 18): signing in, devices, tokens and setting up,
 // answered in this page with invented things and the words of the real one. Thoughts go another way:
 // a worker keeps them, with the rules of the real database (workers/demo.worker.ts).
-import type { ApiToken, Device, SetupState } from "@feed/shared/api";
+import type { ApiToken, Device, Passkey, SetupState } from "@feed/shared/api";
 import type { PasscodeShape } from "@feed/shared/api";
 import { uuidv7 } from "@feed/local";
 
@@ -16,8 +16,7 @@ export const passcode = {
     sessionStorage.setItem(CODE, code);
   },
 };
-const shapeOf = (code: string): PasscodeShape =>
-  /^\d+$/.test(code) ? { kind: "digits", length: code.length } : { kind: "phrase", length: null };
+const shapeOf = (code: string): PasscodeShape => ({ kind: "digits", length: code.length });
 
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 const device = (name: string, days: number, current = false): Device => ({
@@ -65,6 +64,7 @@ export const server = {
     device("Kitchen iPad", 1),
     device("Old laptop", 23),
   ] as Device[],
+  passkeys: [] as Passkey[],
   tokens: [token("My Shortcut", "fd_8Kq", 0), token("Kitchen button", "fd_x2A", null)],
 };
 
@@ -84,6 +84,7 @@ const state = (): SetupState => ({
   },
   passcode: server.stage === "complete" ? shapeOf(passcode.now) : null,
   passcode_version: 1,
+  passkeys: server.passkeys.map(({ id }) => id),
 });
 const session = () => ({
   access_token: "demo",
@@ -140,6 +141,25 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
   "POST /auth/passcode/change": ({ current, passcode: chosen }) => {
     if (current !== passcode.now) return refused(401, "unauthorized", "That is not it.");
     passcode.now = chosen as string;
+    return said({ ok: true });
+  },
+  "POST /auth/passkey/options": () => said({ challenge: "ZGVtbw", rpId: location.hostname }),
+  "POST /auth/passkey": () => said(session()),
+  "GET /auth/passkeys": () => said({ passkeys: server.passkeys }),
+  "POST /auth/passkeys/options": () => said({ challenge: "ZGVtbw", user: { id: "ZGVtbw" } }),
+  "POST /auth/passkeys": ({ name }) => {
+    const made = {
+      id: uuidv7(),
+      name: name as string,
+      host: location.hostname,
+      created_at: ago(0),
+      last_used_at: null,
+    };
+    server.passkeys = [made, ...server.passkeys];
+    return said(made, 201);
+  },
+  "DELETE /auth/passkeys": (_, id) => {
+    server.passkeys = server.passkeys.filter((each) => each.id !== id);
     return said({ ok: true });
   },
   "POST /auth/signout": () => said({ ok: true }),
@@ -234,6 +254,19 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
     server.stage = "complete";
     return said({ ok: true, state: state() });
   },
+};
+
+/**
+ * The browser's own window for a passkey is not the app's, and what it makes is kept for good: in the
+ * demo it is as if somebody had looked at their phone.
+ */
+export const lookedAt = {
+  create: () => looked(),
+  get: () => looked(server.passkeys[0]?.id),
+};
+const looked = async (id = "demo") => {
+  await new Promise((done) => setTimeout(done, 700));
+  return { id, type: "public-key", response: {}, getClientExtensionResults: () => ({}) };
 };
 
 /** What only the worker knows: the thoughts. */

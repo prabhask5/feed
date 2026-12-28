@@ -96,6 +96,12 @@ function sameHost(req: NextRequest): boolean {
   }
 }
 
+/** The name of the address the request was sent to, without a port. */
+export function hostOf(req: NextRequest): string {
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").split(",")[0];
+  return URL.canParse(`http://${host?.trim()}`) ? new URL(`http://${host?.trim()}`).hostname : "";
+}
+
 export function clientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   return forwarded || req.headers.get("x-real-ip") || "unknown";

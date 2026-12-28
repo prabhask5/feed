@@ -6,7 +6,7 @@ import type { Theme } from "@/lib/client/theme";
 import { allowedHere } from "@/lib/client/where";
 import { todayHere } from "@/lib/edition/today";
 import type { DemoAsk, DemoTold, Journal, Written } from "@/workers/demo.worker";
-import { passcode, serve, server } from "./server";
+import { lookedAt, passcode, serve, server } from "./server";
 
 /** The demo's passcode as a device keeps it, so that its lock can be switched on. */
 const VERIFIER =
@@ -86,6 +86,7 @@ export function makeWorld(): void {
   for (const name of ["online", "offline"])
     addEventListener(name, (event) => event.isTrusted && tell());
   if (!online()) tell();
+  Object.defineProperty(navigator, "credentials", { value: lookedAt, configurable: true });
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,
     value: {

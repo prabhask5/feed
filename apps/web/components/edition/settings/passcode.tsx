@@ -1,7 +1,14 @@
 "use client";
 
-// The passcode and the lock (spec 05): how soon it is asked for, and the way to change it.
+// The passcode, the lock and the passkeys (spec 05).
+import { useEffect, useState } from "react";
+import type { Passkey } from "@feed/shared/api";
+import { thisDevice } from "@/lib/client/api";
 import { updateLock } from "@/lib/client/lock";
+import { addPasskey, canHavePasskeys, readPasskeys, removePasskey } from "@/lib/client/passkey";
+import { Arriving, dayInWords, recall, remember } from "../arriving";
+import { Key } from "../parts";
+import { Sign } from "../signs";
 import { Choice, Row, useSettings } from "../rows";
 import type { PageProps } from "./pages";
 
@@ -17,13 +24,19 @@ export function Passcodes({ onPage }: PageProps) {
   const [settings, change] = useSettings();
   return (
     <>
+      <p className="say">It opens Feed on every device.</p>
+      <Row
+        name="Change it"
+        about="6 to 12 digits. It asks for the one you have first."
+        onPress={() => onPage("new-passcode")}
+      />
       <label className="row">
         <span>
-          Ask for it after
-          <small>How long Feed may be out of sight</small>
+          Ask for it
+          <small>When you come back after</small>
         </span>
         <Choice
-          aria-label="Ask for it after"
+          aria-label="Ask for it when you come back after"
           disabled={!settings}
           value={String(settings?.lock_after_s ?? "never")}
           onChange={(event) => {
@@ -39,13 +52,92 @@ export function Passcodes({ onPage }: PageProps) {
           ))}
         </Choice>
       </label>
-      <Row
-        name="Change the passcode"
-        about="On the same squares you open Feed with"
-        onPress={() => onPage("new-passcode")}
-      />
-      <p className="say">
+      <Passkeys />
+      <p className="note">
+        Forgotten your passcode? Start the container once with <code>RESET_PASSCODE=1</code>.
+      </p>
+      <p className="note">
         The lock keeps your thoughts from other eyes on this device. It is not encryption.
+      </p>
+    </>
+  );
+}
+
+function Passkeys() {
+  const [passkeys, setPasskeys] = useState(() => recall<Passkey>("passkeys"));
+  const [said, setSaid] = useState("");
+  const [busy, setBusy] = useState(false);
+  const read = async () => {
+    const found = await readPasskeys();
+    if (found) remember("passkeys", found);
+    else setSaid("Your server knows them, and it cannot be reached just now.");
+    setPasskeys((was) => found ?? was ?? []);
+  };
+  useEffect(() => {
+    void read();
+  }, []);
+  const add = async () => {
+    setBusy(true);
+    setSaid("");
+    const outcome = await addPasskey(thisDevice().name);
+    setBusy(false);
+    if (outcome === "failed") return setSaid("It could not be added. Try again.");
+    if (outcome === "added") await read();
+  };
+  const remove = async (passkey: Passkey) => {
+    if (!(await removePasskey(passkey.id))) return setSaid("It could not be removed.");
+    setSaid("");
+    await read();
+  };
+  return (
+    <>
+      <h3>Passkeys</h3>
+      <Arriving
+        what="passkeys"
+        label="Passkeys"
+        lines={passkeys}
+        line={(passkey) => (
+          <>
+            <span>
+              {passkey.name}
+              <small>
+                Added {dayInWords(passkey.created_at)},{" "}
+                {passkey.last_used_at ? `used ${dayInWords(passkey.last_used_at)}` : "not used yet"}
+                {/* (One of another address opens nothing here.) */}
+                {passkey.host !== location.hostname && `, for ${passkey.host}`}
+              </small>
+            </span>
+            <button
+              type="button"
+              className="small-key"
+              aria-label={`Remove: ${passkey.name}`}
+              onClick={() => void remove(passkey)}
+            >
+              Remove
+            </button>
+          </>
+        )}
+        guess={() => (
+          <>
+            <span>
+              This device
+              <small>Added today, not used yet</small>
+            </span>
+            <button type="button" className="small-key" tabIndex={-1}>
+              Remove
+            </button>
+          </>
+        )}
+      />
+      {canHavePasskeys() && (
+        <Key aria-disabled={busy || undefined} onClick={() => !busy && void add()}>
+          <Sign name="plus" />
+          Add a passkey
+        </Key>
+      )}
+      <p className="note" role="status">
+        {said ||
+          "Face ID, Touch ID or a security key. A passkey is optional: the passcode always works too."}
       </p>
     </>
   );
