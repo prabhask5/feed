@@ -2,6 +2,13 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.7.2, 28 December 2026
+
+### Fixed
+
+- In Safari on an iPhone a journey no longer pushes the page up under the clock.
+- The triangle beside what can be opened is Feed's own: an iPhone drew it as a blue emoji.
+
 ## 2.7.1, 28 December 2026
 
 ### Added

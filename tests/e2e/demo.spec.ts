@@ -474,6 +474,26 @@ test.describe("The journeys", () => {
     expect(await part(page)).toBe("Printing");
   });
 
+  test("nothing of a journey makes the page longer than the screen", async ({ page }) => {
+    test.slow();
+    await openDemo(page);
+    await page.addInitScript(() => {
+      const seen = { most: 0 };
+      Object.assign(window, { seen });
+      setInterval(() => {
+        const { scrollHeight, clientHeight } = document.documentElement;
+        seen.most = Math.max(seen.most, scrollHeight - clientHeight);
+      }, 4);
+    });
+    // (Its keyboard comes and goes, and its finger waits below the page.)
+    await start(page, "A new Feed", 1);
+    await expect(playing(page)).toContainText("Each is looked at", { timeout: 60_000 });
+    await expect(page.locator(".demo-hand")).toHaveCount(1);
+    expect(
+      await page.evaluate(() => (window as unknown as { seen: { most: number } }).seen.most),
+    ).toBe(0);
+  });
+
   test("stopped in the middle of something, nothing goes on", async ({ page }) => {
     test.slow();
     await openDemo(page);

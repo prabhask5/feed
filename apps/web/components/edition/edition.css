@@ -132,8 +132,8 @@ html {
 [data-card] body::before {
   display: flex;
   align-items: flex-end;
-  inset: 0 0 -40px;
-  padding: 0 max(28px, calc(50% - 320px)) calc(50dvh + 55px);
+  inset: 0;
+  padding: 0 max(28px, calc(50% - 320px)) calc(50dvh + 15px);
   background: var(--paper);
   font: 44px/50px var(--head);
 }
@@ -1382,6 +1382,26 @@ mark::before {
   font-size: 15px;
   line-height: 21px;
   cursor: pointer;
+}
+/* A mark of its own: an iPhone draws the browser's as a blue emoji. */
+.press summary {
+  display: block;
+  list-style: none;
+}
+.press summary::-webkit-details-marker {
+  display: none;
+}
+.press summary::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  background: currentcolor;
+  clip-path: polygon(8% 0, 92% 50%, 8% 100%);
+  content: "";
+}
+.press [open] > summary::before {
+  transform: rotate(90deg);
 }
 /* What there is to press is at the foot of the page. */
 .setup-sheet .printed {
