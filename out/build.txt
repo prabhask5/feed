@@ -1,0 +1,158 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Look.xcodeproj -scheme Look -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /tmp/dd
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-28 18:13:40.738669+0000 UITests-Runner[6787:26047] [Default] Running tests...
+objc[6787]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106564310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x105fc0398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-28 18:13:49.740.
+Test Suite 'UITests.xctest' started at 2026-12-28 18:13:49.742.
+Test Suite 'Look' started at 2026-12-28 18:13:49.743.
+Test Case '-[UITests.Look testLook]' started.
+    t =     0.00s Start Test at 2026-12-28 18:13:49.747
+    t =     0.92s Set Up
+    t =     0.92s Open com.apple.mobilesafari
+    t =     0.92s     Launch com.apple.mobilesafari
+    t =    14.79s         Setting up automation session
+    t =    14.87s         Wait for com.apple.mobilesafari to idle
+    t =    15.88s Opening default application for URL https://feed.prabhas.io/demo
+    t =    16.18s     Wait for com.apple.mobilesafari to idle
+    t =    24.70s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    24.97s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    25.40s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    26.59s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    27.11s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    27.30s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    27.69s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    27.80s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    28.18s Get number of matches for: Elements matching predicate 'label ==[c] "More" OR identifier ==[c] "More"'
+    t =    28.25s Checking existence of `Any (Element at index 0)`
+    t =    28.36s Find the Any (Element at index 0)
+    t =    28.49s Tap "more" Key
+    t =    28.49s     Wait for com.apple.mobilesafari to idle
+    t =    28.50s     Find the "more" Key
+    t =    28.63s     Check for interrupting elements affecting "more" Key
+    t =    28.73s     Synthesize event
+    t =    29.19s     Wait for com.apple.mobilesafari to idle
+    t =    30.19s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    30.60s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    30.98s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    31.38s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    31.79s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    32.16s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    32.54s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    32.94s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    33.33s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    33.80s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    34.20s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    34.61s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    35.03s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    37.43s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    37.84s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    38.23s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    38.64s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    39.04s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    39.46s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    39.88s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    40.33s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    40.82s Get number of matches for: Elements matching predicate 'label ==[c] "View More" OR identifier ==[c] "View More"'
+    t =    41.06s Get number of matches for: Elements matching predicate 'label ==[c] "More" OR identifier ==[c] "More"'
+    t =    41.20s Checking existence of `Any (Element at index 0)`
+    t =    41.41s Find the Any (Element at index 0)
+    t =    41.79s Tap "more" Key
+    t =    41.79s     Wait for com.apple.mobilesafari to idle
+    t =    41.81s     Find the "more" Key
+    t =    41.94s     Check for interrupting elements affecting "more" Key
+    t =    42.14s     Synthesize event
+    t =    42.55s     Wait for com.apple.mobilesafari to idle
+    t =    43.59s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    43.99s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    44.41s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    44.83s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    45.23s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    45.61s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    46.00s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    46.41s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    46.83s Swipe up Application 'com.apple.mobilesafari'
+    t =    46.83s     Wait for com.apple.mobilesafari to idle
+    t =    46.83s     Find the Application 'com.apple.mobilesafari'
+    t =    46.90s     Check for interrupting elements affecting "Safari" Application
+    t =    47.00s     Synthesize event
+    t =    47.49s     Wait for com.apple.mobilesafari to idle
+    t =    47.50s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    47.90s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    48.35s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    48.83s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    49.22s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    49.64s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    50.02s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    50.46s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    50.88s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    51.26s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =    53.98s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    54.41s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    54.81s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    55.19s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    55.65s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    56.06s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    56.44s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    56.82s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    57.22s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    57.63s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    58.06s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    58.47s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    58.87s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =    62.28s Pressing Home button
+    t =    63.94s Pressing Home button
+    t =    66.44s Checking existence of `Icon (First Match)`
+    t =    67.30s Swipe left Application 'com.apple.springboard'
+    t =    67.30s     Wait for com.apple.springboard to idle
+    t =    67.31s     Find the Application 'com.apple.springboard'
+    t =    67.42s     Check for interrupting elements affecting " " Application
+    t =    67.54s     Synthesize event
+    t =    68.20s     Wait for com.apple.springboard to idle
+    t =    69.57s Checking existence of `Icon (First Match)`
+    t =    69.85s Swipe left Application 'com.apple.springboard'
+    t =    69.85s     Wait for com.apple.springboard to idle
+    t =    69.87s     Find the Application 'com.apple.springboard'
+    t =    69.97s     Check for interrupting elements affecting " " Application
+    t =    70.02s     Synthesize event
+    t =    70.61s     Wait for com.apple.springboard to idle
+    t =    71.99s Checking existence of `Icon (First Match)`
+    t =    72.21s Swipe left Application 'com.apple.springboard'
+    t =    72.21s     Wait for com.apple.springboard to idle
+    t =    72.21s     Find the Application 'com.apple.springboard'
+    t =    72.28s     Check for interrupting elements affecting " " Application
+    t =    72.37s     Synthesize event
+    t =    72.80s     Wait for com.apple.springboard to idle
+    t =    74.03s Checking existence of `Icon (First Match)`
+    t =    74.26s Swipe left Application 'com.apple.springboard'
+    t =    74.26s     Wait for com.apple.springboard to idle
+    t =    74.27s     Find the Application 'com.apple.springboard'
+    t =    74.34s     Check for interrupting elements affecting " " Application
+    t =    74.40s     Synthesize event
+    t =    74.84s     Wait for com.apple.springboard to idle
+    t =    76.04s Checking existence of `Icon (First Match)`
+said: no icon
+    t =    76.16s Requesting snapshot of accessibility hierarchy for app with pid 1419
+    t =    76.93s Requesting snapshot of accessibility hierarchy for app with pid 1419
+    t =    77.11s Tear Down
+Test Case '-[UITests.Look testLook]' passed (87.928 seconds).
+Test Suite 'Look' passed at 2026-12-28 18:15:17.677.
+	 Executed 1 test, with 0 failures (0 unexpected) in 87.928 (87.934) seconds
+Test Suite 'UITests.xctest' passed at 2026-12-28 18:15:17.677.
+	 Executed 1 test, with 0 failures (0 unexpected) in 87.928 (87.935) seconds
+Test Suite 'All tests' passed at 2026-12-28 18:15:17.678.
+	 Executed 1 test, with 0 failures (0 unexpected) in 87.928 (87.938) seconds
+2026-12-28 18:15:19.287 xcodebuild[5452:22356] [MT] IDETestOperationsObserverDebug: 149.578 elapsed -- Testing started completed.
+2026-12-28 18:15:19.288 xcodebuild[5452:22356] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 18:15:19.288 xcodebuild[5452:22356] [MT] IDETestOperationsObserverDebug: 149.578 sec, +149.578 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Look-2026.12.28_18-12-44-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
