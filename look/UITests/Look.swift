@@ -30,16 +30,28 @@ final class Look: XCTestCase {
     let end = Date().addingTimeInterval(seconds)
     while Date() < end { let t = Date(); shot(name); let left = every - Date().timeIntervalSince(t); if left > 0 { usleep(UInt32(left * 1e6)) } }
   }
+  func say(_ what: String) { print("said: \(what)") }
+  func press(_ name: String, _ wait: TimeInterval = 5) { if !tap(web, [name], wait) { if !tap(safari, [name], 1) { say("no key \(name)") } } }
+  func journey(_ nth: Int, _ seconds: Double) {
+    press("Journeys"); sleep(2); shot("bigj")
+    let names = ["A new Feed", "An ordinary day", "Looking back", "On the train", "Another device", "Making it yours", "Your Supabase", "By night", "A first night"]
+    let at = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", names[nth - 1])).firstMatch
+    if at.waitForExistence(timeout: 4) { at.tap() } else { say("no journey \(nth)") }
+    sleep(UInt32(seconds))
+  }
   func testLook() {
-    let url = (env["URL"] ?? "") + "/demo"
+    continueAfterFailure = true
+    let url = (env["URL"] ?? "") + "/demo", what = env["WHAT"] ?? "hand"
     safari.launch()
-    XCUIDevice.shared.system.open(URL(string: url)!)
-    sleep(9); shot("biga"); tree(safari, "safari")
-    tap(safari, ["Journeys"], 6); sleep(2); shot("biga")
-    tap(safari, ["Play all"], 6); watch("safari", (env["PLAY"] ?? "") == "200" ? 20 : 60, 2.0)
-    at(201, 500).tap(); sleep(1); shot("biga")            // stands still
-    safari.launch(); sleep(1)
-    XCUIDevice.shared.system.open(URL(string: url)!); sleep(5)
+    XCUIDevice.shared.system.open(URL(string: url)!); sleep(8); shot("biga")
+    if what == "safari" {
+      at(150, 400).tap(); sleep(3); shot("biga")              // the cursor, and with it the keyboard
+      say("keyboard up: \(safari.keyboards.count)")
+      _ = tap(safari, ["Journeys"], 5); sleep(3); shot("biga")
+      say("list open with the keyboard up: \(safari.buttons["Play all"].exists)")
+      _ = tap(safari, ["Play all"], 5); sleep(80); shot("biga")
+      at(201, 500).tap(); sleep(2); shot("biga"); return
+    }
     if !tap(safari, ["Share", "ShareButton"], 3) { tap(safari, ["More", "MoreButton", "PageFormatMenuButton", "Page Menu"], 5); sleep(1); tap(safari, ["Share"], 5) }
     sleep(2)
     if !tap(safari, ["Add to Home Screen"], 3) {
@@ -47,25 +59,27 @@ final class Look: XCTestCase {
       sleep(1)
       if !tap(safari, ["Add to Home Screen"], 3) { safari.swipeUp(); tap(safari, ["Add to Home Screen"], 4) }
     }
-    sleep(3); shot("biga"); tree(safari, "add")
-    tap(safari, ["Add"], 5); sleep(4); home()
-    var icon = board.icons.matching(NSPredicate(format: "label BEGINSWITH 'Feed'")).firstMatch
-    for _ in 0..<4 where !(icon.exists && icon.isHittable) { board.swipeLeft(); sleep(1); icon = board.icons.matching(NSPredicate(format: "label BEGINSWITH 'Feed'")).firstMatch }
-    tree(board, "home"); shot("bigh")
-    guard icon.exists else { return }
-    icon.tap(); watch("open", 8, 0.4)
-    shot("bigh"); tree(board, "app")
-    // Writing by hand: the keyboard, printing, the paper.
-    at(120, 180).tap(); sleep(3); shot("bigh")
-    web.typeText("A thought from the simulator."); sleep(2); shot("bigh")
-    at(201, 500).tap(); sleep(1); shot("bigh")
-    if !tap(web, ["Print it"], 3) { tap(board, ["Print it"], 3) }
-    watch("print", 5, 0.4); shot("bigh")
-    if !tap(web, ["Journeys"], 4) { tap(board, ["Journeys"], 3) }
-    sleep(2); shot("bigh")
-    if !tap(web, ["Play all"], 4) { tap(board, ["Play all"], 3) }
-    watch("play", Double(env["PLAY"] ?? "") ?? 200, 3.0)
-    // The bar, folded and opened, and away and back.
-    shot("bigz"); home(); sleep(3); icon.tap(); sleep(3); shot("bigz")
+    sleep(2); shot("biga"); tap(safari, ["Add"], 5); sleep(3); home()
+    let named = NSPredicate(format: "label BEGINSWITH 'Feed'")
+    var icon = board.icons.matching(named).firstMatch
+    for _ in 0..<4 where !(icon.exists && icon.isHittable) { board.swipeLeft(); sleep(1); icon = board.icons.matching(named).firstMatch }
+    guard icon.exists else { say("no icon"); tree(board, "home"); return }
+    icon.tap(); sleep(7); shot("bigh"); tree(web, "app")
+    if what == "less" { journey(8, 150); return }
+    if what.hasPrefix("j") {
+      let long = [330.0, 330, 230, 330, 230, 330, 230, 230, 150]
+      let nth = Int(what.dropFirst()) ?? 1; journey(nth, long[nth - 1]); return
+    }
+    at(120, 300).tap(); sleep(3); shot("bigh"); say("keyboard up: \(web.keyboards.count)")
+    web.typeText("A thought from the simulator."); sleep(1); shot("bigh")
+    press("Print it"); sleep(4); shot("bigh")
+    _ = tap(web, ["Journeys"], 5); sleep(3); shot("bigh")
+    say("list open with the keyboard up: \(web.buttons["Play all"].exists)")
+    at(201, 60).tap(); press("Close", 3); sleep(1)
+    tap(web, ["Paper"], 3); tap(web, ["Paper, 4"], 3); tap(web, ["Paper, 5"], 2); sleep(2); shot("bigh"); web.swipeUp(); sleep(1); shot("bigh")
+    press("Papers"); sleep(2); shot("bigh"); web.swipeUp(); sleep(1); shot("bigh")
+    press("Back page"); sleep(3); shot("bigh"); web.swipeUp(); sleep(1); shot("bigh")
+    home(); sleep(3); icon.tap(); sleep(3); shot("bigh")
+    web.terminate(); sleep(1); home(); icon.tap(); sleep(4); shot("bigh")
   }
 }

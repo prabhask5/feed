@@ -1,7 +1,7 @@
 import sys,json,time,io
 from playwright.sync_api import sync_playwright
 from PIL import Image
-url,out,size=sys.argv[1:4]; w=size=='wide'
+url,out,size=sys.argv[1:4]; J=int(sys.argv[4])-1; w=size=='wide'
 W,H,C,R=(480,300,4,5) if w else (201,437,9,3)
 buf=[];n=0
 def flush():
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.goto(url+'/demo'); pg.wait_for_selector('.demo-slip')
     # how long each jump takes, in every journey, from the last part to the first
     slowest=[]
-    for j in range(9):
+    for j in [J]:
         pg.get_by_role('button',name='Journeys').click(); pg.locator('.demo-journey').nth(j).click(); time.sleep(3.5)
         line=pg.locator('.demo-bar [role=slider]'); many=int(line.get_attribute('aria-valuemax')); got=[]
         for to in range(many,0,-1):
@@ -36,11 +36,11 @@ with sync_playwright() as p:
             got.append(round(json.loads(v)[0]['ms']) if v else None); time.sleep(.9)
         slowest.append(max([g or 99999 for g in got])); print('journey',j+1,'jumps',got[::-1],flush=True)
         pg.get_by_role('button',name='Stop the journey').click(); time.sleep(.8)
-    print('slowest jump',max(slowest),flush=True)
+    ask(pg,'()=>Object.keys(sessionStorage).filter(k=>k.startsWith("fd-demo-over")).forEach(k=>sessionStorage.removeItem(k))')
     # all of it, at its own pace, a picture every 2 s
-    pg.get_by_role('button',name='Journeys').click(); pg.get_by_role('button',name='Play all').click()
+    pg.get_by_role('button',name='Journeys').click(); pg.locator('.demo-journey').nth(J).click()
     start=time.time(); seen={}
-    while time.time()-start<3600:
+    while time.time()-start<480:
         t=time.time()
         try:
             buf.append(Image.open(io.BytesIO(pg.screenshot(type='jpeg',quality=70))).convert('RGB').resize((W,H)))
@@ -49,6 +49,6 @@ with sync_playwright() as p:
                 v=ask(pg,'k=>sessionStorage.getItem(k)',f'fd-demo-over-{i}')
                 if v and i not in seen: seen[i]=json.loads(v)['missed']; print('journey',i+1,'missed',seen[i],round(time.time()-start),flush=True)
         except Exception as e: print('?',str(e)[:100],flush=True)
-        if 8 in seen: break
-        time.sleep(max(0,2.5-(time.time()-t)))
+        if J in seen: break
+        time.sleep(max(0,2-(time.time()-t)))
     flush(); print('errors',errs[:5],'bad',bad[:5],'outside',sorted(outside)[:5]); b.close()

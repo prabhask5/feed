@@ -1,7 +1,13 @@
 import sys,glob,re
 from PIL import Image
 d=sys.argv[1]; groups={}
-for f in sorted(glob.glob(d+'/*.png')): groups.setdefault(re.sub(r'.*/\d+-([a-z]+).*',r'\1',f),[]).append(f)
+import hashlib
+last=None
+for f in sorted(glob.glob(d+'/*.png')):
+    h=hashlib.md5(open(f,'rb').read()).hexdigest()
+    if h==last: continue
+    last=h
+     groups.setdefault(re.sub(r'.*/\d+-([a-z]+).*',r'\1',f),[]).append(f)
 W,H,C,R=201,437,9,3
 for g,fs in groups.items():
     big=g.startswith('big')
