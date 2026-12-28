@@ -8,6 +8,7 @@ import {
   emptyJournal,
   field,
   inStep,
+  OWNER,
   settingsPage,
   still,
   toSettings,
@@ -119,10 +120,16 @@ test("it opens the lock with no signal, and a stranger’s does not", async ({ p
       page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state),
     )
     .toBe("activated");
-  await page.evaluate(() => {
-    const lock = JSON.parse(localStorage.getItem("fd-lock") as string);
-    localStorage.setItem("fd-lock", JSON.stringify({ ...lock, after: 0 }));
-  });
+  // The lock asks at once: the setting is the journal's, and the device hears of it.
+  await db.query(`insert into fd_settings (user_id, lock_after_s) values (${OWNER}, 0)
+                  on conflict (user_id) do update set lock_after_s = 0`);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("fd-lock") as string).after as number),
+      { timeout: 40_000 },
+    )
+    .toBe(0);
   await context.setOffline(true);
   await page.goto("/");
   await expect(use(page)).toBeVisible();
