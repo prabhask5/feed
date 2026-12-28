@@ -1,0 +1,3 @@
+journey 1 jumps [356, 828, 1014, 1470, 2059, 2594, 2961]
+journey 1 missed [] 183
+errors [] bad [] outside ['https://feed.prabhas.io/cdn-cgi/challenge-platform/h/g/jsd/oneshot/17ee31ac63b7/0.6986176382900556:1798477831:mhqIM_Al3N', 'https://feed.prabhas.io/cdn-cgi/challenge-platform/h/g/scripts/jsd/17ee31ac63b7/main.js?ray=a7125bf269b37d12', 'https://feed.prabhas.io/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7125bf269b37d12']
