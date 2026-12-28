@@ -7,7 +7,7 @@ import { demoOnly } from "@/lib/server/mode";
  * Which page a visitor may open, and the Content-Security-Policy of every page and API
  * answer (the other headers are in next.config.ts, on every file too).
  *
- *  - The demo and the pressroom are always open: they hold nothing of the owner's.
+ *  - The demo is always open: it holds nothing of the owner's.
  *  - In demo-only mode every other page leads to the demo, and no API answers but health.
  *  - Before setup is finished every page leads to /setup.
  *  - After it, a browser without a session cookie is led to /signin.
@@ -32,7 +32,7 @@ export function proxy(req: NextRequest) {
 
 function route(req: NextRequest): NextResponse {
   const { pathname } = req.nextUrl;
-  const demo = /^\/(demo|design)(\/|$)/.test(pathname);
+  const demo = /^\/demo(\/|$)/.test(pathname);
   const to = (path: string, next?: string) => {
     const url = req.nextUrl.clone();
     url.pathname = path;

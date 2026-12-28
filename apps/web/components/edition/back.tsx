@@ -10,7 +10,7 @@ import { Icon, Key, Rule, Sheet } from "./parts";
 
 const ACROSS = 21;
 
-export interface BackProps {
+interface BackProps {
   /** Not counted yet: the grid of the year, with nothing in it. */
   page?: BackPage;
   year: number;

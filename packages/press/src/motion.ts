@@ -54,7 +54,7 @@ export type Frame = {
 };
 
 let pace = 1;
-/** 1 is real time; 5 is five times slower. For looking closely, in the pressroom. */
+/** 1 is real time; 0.5 is twice as quick. For the journeys of the demo. */
 export function setPace(times: number): void {
   pace = times;
   document.documentElement.style.setProperty("--pace", String(times));
@@ -65,6 +65,9 @@ export const isStill = (): boolean => matchMedia("(prefers-reduced-motion: reduc
 
 export const wait = (ms: number): Promise<void> =>
   new Promise((done) => setTimeout(done, isStill() ? Math.min(ms, 40) : ms * pace));
+
+/** The wait nothing is shown of. How quick a device is has nothing to do with the pace. */
+export const unseen = (): Promise<void> => new Promise((done) => setTimeout(done, TIMES.unseen));
 
 /**
  * One movement. It leaves nothing behind: where a thing ends up is what the page's own styles

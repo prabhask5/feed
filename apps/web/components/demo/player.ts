@@ -379,6 +379,8 @@ async function arrive(isLast: () => boolean, moment: number): Promise<void> {
 
 /** How everything around the app is when nothing is wrong. */
 const WELL = {
+  away: false,
+  version: undefined,
   behind: 0,
   byItself: true,
   reset: false,

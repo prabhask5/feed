@@ -94,6 +94,8 @@ export function Setup() {
     void shake(on(STEPS[step] as string).querySelector("[data-go]") as Element);
   };
 
+  /** For whoever comes back to the first page, which was opened with the keys saved already. */
+  const [hasTables, setHasTables] = useState(false);
   /** The one that was chosen, for whoever comes back and chooses another. */
   const chosen = useRef<string>(undefined);
   /** Setup is anybody's until there is a passcode. Whoever comes back after that is its owner, and says so. */
@@ -144,6 +146,7 @@ export function Setup() {
     }
     await tick(3, 4);
     await next();
+    setHasTables(true);
     setManual(false);
   };
 
@@ -271,7 +274,11 @@ export function Setup() {
             </p>
           )}
           {state?.stage === "database" ? (
-            <p className="say">Your keys are saved. What is left is to make the tables.</p>
+            <p className="say">
+              {hasTables
+                ? "Your keys are saved, and the tables are made."
+                : "Your keys are saved. What is left is to make the tables."}
+            </p>
           ) : (
             <>
               <Field

@@ -23,12 +23,6 @@ for (const path of [
   });
 }
 
-test("the pressroom stays: it is invented too", async ({ page }) => {
-  await page.goto("/design/press");
-  await expect(page).toHaveURL(`${DEMO_ONLY_URL}/design/press`);
-  await expect(page.getByRole("heading", { name: "The press" })).toBeVisible();
-});
-
 test("the demo talks to nothing but its own pages", async ({ page }) => {
   const requests: URL[] = [];
   page.on("request", (request) => requests.push(new URL(request.url())));

@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
         places.map((source) => ({ source: under + source, destination: "/" })),
       ),
       ...["/demo", "/demo/setup", "/demo/signin"].map((source) => ({ source, destination: "/" })),
-      ...["/_next", "/workers", "/fonts", "/geo", "/icons", "/pictures", "/splash", "/design"].map(
+      ...["/_next", "/workers", "/fonts", "/geo", "/icons", "/pictures", "/splash"].map(
         (files) => ({
           source: `/demo${files}/:path*`,
           destination: `${files}/:path*`,

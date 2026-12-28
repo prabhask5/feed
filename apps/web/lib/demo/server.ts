@@ -4,6 +4,7 @@
 import type { ApiToken, Device, Passkey, SetupState } from "@feed/shared/api";
 import type { PasscodeShape } from "@feed/shared/api";
 import { uuidv7 } from "@feed/local";
+import { VERSION } from "@/lib/version";
 
 /** The passcode of the demo, until another is chosen. */
 const FIRST_CODE = "123456";
@@ -52,9 +53,11 @@ export const server = {
   wrong: undefined as "service" | "live" | undefined,
   /**
    * What goes wrong, each of them once: a key is refused, the tables have to be made by hand, and
-   * there are no live updates (which stays so).
+   * there are no live updates (which stays so), a passkey is not kept.
    */
-  troubles: [] as ("key" | "tables" | "quiet")[],
+  troubles: [] as ("key" | "tables" | "quiet" | "passkey")[],
+  /** The Feed it has, when it has another one than the page. */
+  version: undefined as string | undefined,
   /** `APP_SECRET` is another one now, and the keys are in its environment. */
   isLost: false,
   fails: 0,
@@ -124,13 +127,14 @@ alter table public.fd_thoughts enable row level security;
 const check = (id: string, ok: boolean, message = "") => ({ id, label: id, ok, message });
 
 /** Whether that goes wrong now. It does so once. */
-const isTrouble = (what: "key" | "tables"): boolean => {
+const isTrouble = (what: "key" | "tables" | "passkey"): boolean => {
   const at = server.troubles.indexOf(what);
   if (at >= 0) server.troubles.splice(at, 1);
   return at >= 0;
 };
 
 const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
+  "GET /instance": () => said({ name: "Feed", version: server.version ?? VERSION }),
   "GET /auth/session": () => said(session()),
   "POST /auth/passcode": ({ passcode: typed }) => {
     if (server.until > Date.now()) return locked();
@@ -148,6 +152,7 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
   "GET /auth/passkeys": () => said({ passkeys: server.passkeys }),
   "POST /auth/passkeys/options": () => said({ challenge: "ZGVtbw", user: { id: "ZGVtbw" } }),
   "POST /auth/passkeys": ({ name }) => {
+    if (isTrouble("passkey")) return refused(500, "internal_error", "It was not kept.");
     const made = {
       id: uuidv7(),
       name: name as string,
@@ -184,6 +189,11 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
   "GET /setup/state": () => said(state()),
   "POST /setup/check": (typed) => {
     const value = typed[typed.field as string] ?? "";
+    if (typed.field === "supabase_url" && !/^https?:\/\/./.test(value))
+      return said({
+        ok: false,
+        message: "That is not an address. It looks like https://database.example.com.",
+      });
     // (The keys of the demo say what they are.)
     if (typed.field === "service_role_key" && value.endsWith(".anon"))
       return said({

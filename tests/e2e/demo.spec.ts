@@ -242,7 +242,11 @@ test.describe("The journeys", () => {
   });
 
   for (const [i, name] of NAMES.entries()) {
-    test(`${i + 1}, ${name}, plays from its beginning to its end`, async ({ page }) => {
+    test(`${i + 1}, ${name}, plays from its beginning to its end`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName === "chromium", "There all nine are played at once: shown.spec.ts");
       test.setTimeout(240_000);
       const wrong: string[] = [];
       page.on("pageerror", (error) => wrong.push(error.message));

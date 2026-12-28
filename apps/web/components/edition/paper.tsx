@@ -32,7 +32,7 @@ const By = ({ entry, waiting }: { entry: Entry; waiting?: boolean }) => (
   </p>
 );
 
-export interface PaperProps {
+interface PaperProps {
   paper: Paper;
   today: string;
   night: boolean;

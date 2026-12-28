@@ -1,112 +1,155 @@
-// The press (spec 23): every movement plays to its end in every browser, leaves nothing behind,
-// gives way to the next one, and is not there for those who ask for less motion.
-import { type Page } from "@playwright/test";
+// The press (spec 23): every movement from one sheet to another plays to its end in every browser,
+// leaves nothing behind, gives way to the next one, and is not there for those who ask for less motion.
+import type pg from "pg";
+import type { Page } from "@playwright/test";
+import {
+  back,
+  emptyJournal,
+  field,
+  insert,
+  isWide,
+  open,
+  paper,
+  papers,
+  settings,
+  settingsPage,
+  slip,
+  stage,
+  still,
+  story,
+  toPaper,
+} from "../support/app.ts";
 import { expect, test } from "./support/fixtures.ts";
 
-/** Every movement, and the sheet it ends on. */
-const MOVEMENTS = {
-  "Print it": "Write",
-  "The headline fits itself": "Write",
-  "Write to today’s paper": "Write",
-  "A story opens and closes": "The paper",
-  "Front page to back page": "The paper",
-  "The paper goes on the pile": "The paper",
-  "Yesterday’s paper": "The paper",
-  "A page covers another": "Papers",
-  "Night spreads from the moon": "The paper",
-  "A paper": "The paper",
-  "The papers": "Papers",
-  "The back page": "The back page",
-  "An empty page, then the first thought": "The paper",
-} as const;
+let db: pg.Client;
+const at = (daysAgo: number, hour: number) => {
+  const day = new Date();
+  day.setDate(day.getDate() - daysAgo);
+  day.setHours(hour, 0, 0, 0);
+  return day;
+};
+test.beforeAll(async ({ playwright, baseURL }) => {
+  db = await emptyJournal(playwright, baseURL);
+  for (let i = 0; i < 12; i++) await insert(db, `Thought ${i} of them.`, at(i % 4, i % 3));
+});
+test.afterAll(() => db.end());
 
-const stage = (page: Page) => page.locator(".stage");
-const press = (page: Page, name: string) =>
-  page.locator(".motions").getByRole("button", { name, exact: true }).click();
-/** The sheet on show. The stage is inert, so it is found by its label and not by its role. */
-const onShow = (page: Page) => stage(page).locator("> .view:visible");
+const key = (sheet: ReturnType<typeof paper>, name: string) =>
+  sheet.getByRole("button", { name, exact: true }).click();
+/** Every way from one sheet to another, one after the other, and where each ends. */
+const WAYS: [
+  name: string,
+  go: (page: Page) => Promise<unknown>,
+  to: (page: Page) => ReturnType<typeof paper>,
+][] = [
+  ["the paper unfolds", toPaper, paper],
+  ["it turns over", (page) => key(paper(page), "Back page"), back],
+  ["and again", (page) => key(back(page), "Front page"), paper],
+  ["a story opens", (page) => paper(page).locator(".lead").click(), story],
+  ["it closes", (page) => story(page).locator(".top button").click(), paper],
+  ["yesterday’s comes up", (page) => paper(page).locator("[data-beneath]").click(), paper],
+  ["it goes on the pile", (page) => key(paper(page), "Papers"), papers],
+  ["the settings cover the papers", (page) => key(papers(page), "Settings"), settings],
+  [
+    "a page covers them",
+    (page) => settings(page).getByRole("button", { name: "Devices" }).click(),
+    settingsPage,
+  ],
+  ["back to the settings", (page) => settingsPage(page).locator(".top button").click(), settings],
+  ["back to the papers", (page) => settings(page).locator(".top button").click(), papers],
+  [
+    "a day opens out of the pile",
+    (page) => papers(page).locator("[data-day]").nth(1).click(),
+    paper,
+  ],
+  [
+    "a page is torn",
+    async (page) => {
+      await paper(page).locator(".lead").click();
+      await still(page);
+      await key(story(page), "Throw away");
+    },
+    paper,
+  ],
+];
 
-async function atRest(page: Page, label: string): Promise<void> {
-  await expect(stage(page)).not.toHaveAttribute("data-playing", /./, { timeout: 20_000 });
-  await expect(onShow(page)).toHaveCount(1);
-  await expect(onShow(page)).toHaveAttribute("aria-label", label);
-  // No copy is left in the air or on the stage, no roller, and nothing half hidden.
-  const left = await stage(page).evaluate((root) => ({
+/** One sheet is on show (beside the blank page, which is not counted), and no copy, roller or half hidden sheet is left. */
+async function isWhole(page: Page, shown = 1): Promise<void> {
+  // (Between two steps of a movement nothing moves either.)
+  await expect.poll(() => whatIsLeft(page)).toEqual({ copies: 0, shown, styled: [] });
+}
+const whatIsLeft = (page: Page) =>
+  stage(page).evaluate((root) => ({
     copies: root.querySelectorAll("[data-air] > *, .roller, .blind").length,
-    sheets: root.querySelectorAll(":scope > .view").length,
-    styled: [...root.querySelectorAll<HTMLElement>(".view, .printed")]
+    shown: root.querySelectorAll(":scope > .view:not([hidden], [data-always])").length,
+    styled: [...root.querySelectorAll<HTMLElement>(":scope > .view:not([hidden]), .printed")]
       .filter((sheet) => sheet.style.visibility || sheet.style.clipPath || sheet.style.zIndex)
       .map((sheet) => sheet.className),
   }));
-  expect(left).toEqual({ copies: 0, sheets: 5, styled: [] });
-}
-
-test.beforeEach(async ({ page }) => {
-  await page.goto("/design/press");
-  await expect(stage(page)).toHaveAttribute("data-ready", "true");
-});
 
 test("each movement ends where it should and leaves nothing behind", async ({ page }) => {
-  test.setTimeout(150_000);
-  for (const [name, label] of Object.entries(MOVEMENTS)) {
+  test.slow();
+  await open(page);
+  for (const [name, go, to] of WAYS)
     await test.step(name, async () => {
-      await press(page, name);
-      await expect(stage(page)).toHaveAttribute("data-playing", /./);
-      await atRest(page, label);
+      await go(page);
+      await expect(to(page)).toBeVisible();
+      await still(page);
+      await isWhole(page);
     });
-  }
-});
-
-test("a printed thought is on today's paper, and the page is blank again", async ({ page }) => {
-  await press(page, "Print it");
-  await atRest(page, "Write");
-  await expect(stage(page).locator("textarea")).toHaveValue("");
-  await expect(stage(page).locator(".wheel")).toHaveText("6");
-  await expect(stage(page).locator("[data-view=paper] .lead .headline")).toHaveText(
-    "Every song sounds better when you’re the one who found it.",
-  );
+  await expect(slip(page)).toContainText("Thrown away.");
+  if (isWide(page)) return;
+  await key(paper(page), "Write");
+  await expect(field(page)).toBeVisible();
+  await still(page);
+  await isWhole(page, 0);
 });
 
 test("what is pressed during a movement does not wait for it", async ({ page }) => {
-  const names = Object.keys(MOVEMENTS) as (keyof typeof MOVEMENTS)[];
+  await open(page, "/paper");
+  // (Pressed by the page itself, at another moment of each: nobody waits for a key to stand still.)
+  const names = ["Back page", "Front page", "Papers", "Today", "Back page", "Papers", "Back page"];
   for (const [i, name] of names.entries()) {
-    await press(page, name);
-    // At another moment of each: in the air, under the roller, while something is read.
-    await page.waitForTimeout(650 + ((i * 137) % 500));
+    await page.evaluate(
+      (words) =>
+        [
+          ...document.querySelectorAll<HTMLElement>(
+            ".stage > .view:not([hidden], [data-always]) .bar button",
+          ),
+        ]
+          .find((each) => each.textContent.trim() === words)
+          ?.click(),
+      name,
+    );
+    await page.waitForTimeout(90 + ((i * 137) % 300));
   }
-  await press(page, "Front page to back page");
-  await atRest(page, "The paper");
+  await expect(back(page)).toBeVisible();
+  await still(page);
+  await isWhole(page);
 });
 
 test("while a page is read its shape is there, and it says that it is busy", async ({ page }) => {
-  await press(page, "A paper");
-  const paper = stage(page).locator("[data-view=paper]");
-  await expect(paper.locator(".roller.dry")).toBeVisible();
-  await expect(paper).toHaveAttribute("aria-busy", "true");
-  expect(await paper.locator(".blind i").count()).toBeGreaterThan(10);
-  await atRest(page, "The paper");
-  await expect(paper).not.toHaveAttribute("aria-busy", "true");
-  await expect(paper.locator(".lead .headline")).toHaveText(/^The moon looks/);
-});
-
-test("night is by night, on whatever the device says", async ({ page }) => {
-  const colour = () =>
-    stage(page)
-      .locator("[data-view=paper]")
-      .evaluate((sheet) => getComputedStyle(sheet).backgroundColor);
-  for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme });
-    expect(await colour()).toBe("rgb(243, 201, 189)");
-  }
-  await press(page, "Night spreads from the moon");
-  await expect(stage(page)).toHaveAttribute("data-theme", "night");
-  expect(await colour()).toBe("rgb(34, 25, 34)");
-  await atRest(page, "The paper");
-  expect(await colour()).toBe("rgb(243, 201, 189)");
+  await open(page, "/paper");
+  // What counts the year takes its time.
+  await page.evaluate(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, ...what: Parameters<typeof post>) {
+      setTimeout(() => post.apply(this, what), 1500);
+    } as typeof post;
+  });
+  await key(paper(page), "Back page");
+  const sheet = back(page);
+  await expect(sheet.locator(".roller.dry")).toBeVisible();
+  await expect(sheet).toHaveAttribute("aria-busy", "true");
+  expect(await sheet.locator(".blind i").count()).toBeGreaterThan(5);
+  await expect(sheet).not.toHaveAttribute("aria-busy", "true");
+  await still(page);
+  await isWhole(page);
 });
 
 test("with reduced motion the pages change at once, with no press", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
   await page.evaluate(() => {
     const seen = window as unknown as { moved: number };
     seen.moved = 0;
@@ -116,37 +159,10 @@ test("with reduced motion the pages change at once, with no press", async ({ pag
       return animate.apply(this, args);
     };
   });
-  for (const [name, label] of Object.entries(MOVEMENTS)) {
-    await press(page, name);
-    await atRest(page, label);
+  for (const [, go, to] of WAYS) {
+    await go(page);
+    await expect(to(page)).toBeVisible();
+    await isWhole(page);
   }
   expect(await page.evaluate(() => (window as unknown as { moved: number }).moved)).toBe(0);
-  expect(
-    await page.evaluate(
-      () => document.getAnimations().filter((a) => a.playState === "running").length,
-    ),
-  ).toBe(0);
-});
-
-test("the specimen has every paper, size, picture and empty page", async ({ page }) => {
-  await expect(page.locator(".swatch")).toHaveCount(14);
-  await expect(page.locator(".sizes .headline")).toHaveCount(4);
-  await expect(page.locator(".pictures canvas")).toHaveCount(20);
-  await expect(page.locator(".nothings svg")).toHaveCount(4);
-  // Every picture is inked, each in a task of its own: none stays one flat colour.
-  const flat = () =>
-    page.locator(".pictures canvas").evaluateAll(
-      (all) =>
-        (all as HTMLCanvasElement[]).filter((canvas) => {
-          const { data } = (canvas.getContext("2d") as CanvasRenderingContext2D).getImageData(
-            0,
-            0,
-            canvas.width,
-            canvas.height,
-          );
-          const pixels = new Uint32Array(data.buffer);
-          return pixels.every((pixel) => pixel === pixels[0]);
-        }).length,
-    );
-  await expect.poll(flat).toBe(0);
 });

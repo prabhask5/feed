@@ -53,7 +53,7 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
   {
     name: "RESET_PASSCODE",
     description:
-      "Set to `true` and restart to choose a new passcode in the app, then remove it and restart again. Thoughts are not touched.",
+      "Set to `1` (or `true`) and restart to choose a new passcode in the app, then remove it and restart again. Thoughts are not touched.",
     whenUnset: "The passcode stays as it is.",
   },
   {

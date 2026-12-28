@@ -7,6 +7,7 @@
 import type { Op } from "@feed/local";
 import type { MESSAGES, SlipOf } from "@/lib/edition/messages";
 import { journal } from "@/lib/client/journal";
+import { VERSION } from "@/lib/version";
 import { opens } from "./opens";
 import { updateLock } from "@/lib/client/lock";
 import { makeVerifier } from "@/lib/client/verifier";
@@ -133,6 +134,9 @@ const SETTINGS = ".settings-sheet";
 const ASKS = ".asking";
 const CODE = "123456";
 const NEW_CODE = "24682468";
+const OLD_WORDS = "the blue bicycle";
+/** The Feed after this one. */
+const NEXT_VERSION = VERSION.replace(/\d+$/, (last) => String(Number(last) + 1));
 const scroller = (sheet: string) => there(`${sheet} [data-scroll]`);
 const down = async (sheet: string, far: number, ms?: number) => {
   const scroll = await scroller(sheet);
@@ -158,6 +162,12 @@ const toWrite = async () => {
   await press(await named("Write", '[data-view]:not([data-view="write"])'));
   await there("[data-print]");
 };
+/** The paper of the day before: a phone's comes with a swipe. */
+const before = () => (isWide() ? press(`${PAPER} [data-beneath]`) : push({ x: 200 }));
+/** The story that is told further in "An ordinary day". */
+const onTheBus = () =>
+  all(`${PAPER} [data-story]`).find((each) => each.textContent.includes("at the bus stop")) ??
+  UNDER;
 /** It leaves nothing behind: whoever is on the way to somewhere else passes it over. */
 const nothing = () => undefined;
 /** The phone has room for one write less than is asked of it. */
@@ -191,7 +201,21 @@ const NEW: Journey = {
       part: "Where it lives",
       says: "Feed keeps everything in your own Supabase. It asks where that is.",
       does: async () => {
-        await write(`${SETUP} [name="supabase_url"]`, "https://supabase.example", { ms: 34 });
+        await write(`${SETUP} [name="supabase_url"]`, "supabase", { ms: 60 });
+        boardDown();
+        (document.activeElement as HTMLElement | null)?.blur();
+        await says("That is not an address");
+        await settled();
+      },
+      hold: 2600,
+    },
+    {
+      says: "That was no address. This is one. Then the first of its keys.",
+      does: async () => {
+        await write(`${SETUP} [name="supabase_url"]`, "https://supabase.example", {
+          ms: 34,
+          instead: true,
+        });
         await write(`${SETUP} [name="anon_key"]`, "eyJhbGciOi.anon", { ms: 40 });
       },
       hold: 700,
@@ -249,9 +273,14 @@ const NEW: Journey = {
       hold: 3600,
     },
     {
-      says: "You ran the SQL, so it looks again. It works without live updates, too.",
+      says: "You close it to run the SQL. Back again, it knows how far you were.",
+      does: ({ over }) => over("setup"),
+      hold: 3200,
+    },
+    {
+      says: "It finds the tables, and goes on. It works without live updates, too.",
       does: async () => {
-        await key("Check again", SETUP);
+        await key("Connect", SETUP);
         await there(`${SETUP} .keys`);
       },
       hold: 1500,
@@ -284,7 +313,7 @@ const NEW: Journey = {
     },
     {
       part: "Two small things",
-      says: "A passkey can wait. You look back, and nothing you typed is lost.",
+      says: "A passkey can wait. You look back, and nothing is lost.",
       passed: () => key("Not now", SETUP),
       does: async () => {
         await key("Not now", SETUP);
@@ -296,7 +325,7 @@ const NEW: Journey = {
         await settled();
         await rest(900);
         await key("Back", SETUP);
-        await there(`${SETUP} [name="supabase_url"]`);
+        await there(`${SETUP} .checks`);
         await settled();
         await rest(1600);
         await key("Connect", SETUP);
@@ -428,7 +457,7 @@ const ORDINARY: Journey = {
       },
       hold: 900,
     },
-    { part: "The lead", says: "A story opens.", does: () => press(UNDER), hold: 3000 },
+    { part: "The lead", says: "A story opens.", does: () => press(onTheBus()), hold: 3000 },
     {
       says: "You would rather have this one on top.",
       does: () => key("Make it the lead", STORY),
@@ -549,9 +578,8 @@ const LOOKING: Journey = {
       hold: 3000,
     },
     {
-      says: "A swipe brings the one before. Every weekday has its own colour.",
-      does: () => push({ x: 200 }),
-      touch: true,
+      says: "And the one before that. Every weekday has its own colour.",
+      does: () => before(),
       hold: 2600,
     },
     {
@@ -571,12 +599,11 @@ const LOOKING: Journey = {
       part: "Further back",
       says: "Further back, one paper after another.",
       does: async () => {
-        await push({ x: 200 });
+        await before();
         await settled();
         await rest(1500);
-        await push({ x: 200 });
+        await before();
       },
-      touch: true,
       hold: 1800,
     },
     {
@@ -593,25 +620,23 @@ const LOOKING: Journey = {
     {
       says: "A day with thirty thoughts is a full page, and goes on in brief.",
       does: async () => {
-        await push({ x: 200 });
+        await before();
         await settled();
         await rest(1800);
         await down(PAPER, 900, 2600);
         await rest(1100);
         await head(PAPER);
       },
-      touch: true,
       hold: 900,
     },
     {
       says: "And two more, for all seven colours.",
       does: async () => {
-        await push({ x: 200 });
+        await before();
         await settled();
         await rest(1500);
-        await push({ x: 200 });
+        await before();
       },
-      touch: true,
       hold: 1800,
     },
     {
@@ -932,6 +957,9 @@ const TRAIN: Journey = {
         const said = await there(`${PAGE} .note`);
         await rest(700);
         await reach(said);
+        await rest(1900);
+        await key("Make a token", PAGE);
+        await says("The token could not be made");
       },
       hold: 2600,
     },
@@ -1030,9 +1058,20 @@ const TRAIN: Journey = {
       hold: 3000,
     },
     {
-      says: "You sign in again. Wrong the first time.",
+      says: "You want to sign in, and there is another tunnel.",
       does: async () => {
+        server.slow = 900;
         await key("Sign in", ".slip");
+        signal(false);
+        await says("There is no signal to sign in with.");
+        server.slow = 140;
+      },
+      hold: 2600,
+    },
+    {
+      says: "Out of it, you sign in again. Wrong the first time.",
+      does: async () => {
+        signal(true);
         await there(".lock-sheet .keys:not([data-resting])");
         await settled();
         await rest(1200);
@@ -1193,14 +1232,22 @@ const OTHER: Journey = {
     },
     {
       part: "Devices",
-      says: "All your devices, from a server that takes its time.",
+      says: "Places are switched on on the iPad. This phone has to be allowed by itself.",
       does: async () => {
         await key("Papers", PAPER);
         await settled();
-        server.slow = 2600;
         await key("Settings", PAPERS);
         await settled();
-        await rest(500);
+        await rest(1200);
+        await elsewhere([{ kind: "settings.set", changes: { place: true } }]);
+        await says("On, on your other devices");
+      },
+      hold: 3000,
+    },
+    {
+      says: "All your devices, from a server that takes its time.",
+      does: async () => {
+        server.slow = 2600;
         await row("Devices");
         await there(`${PAGE} .list:not(.pressed)`);
         server.slow = 140;
@@ -1348,8 +1395,12 @@ const MINE: Journey = {
       hold: 2800,
     },
     {
-      says: "A passkey, too: then a look at the phone is enough here.",
+      says: "A passkey, too: then a look at the phone is enough. The first try fails.",
       does: async () => {
+        server.troubles = ["passkey"];
+        await key("Add a passkey", PAGE);
+        await says("It could not be added");
+        await rest(2600);
         await key("Add a passkey", PAGE);
         await named("Remove: ", PAGE);
       },
@@ -1399,19 +1450,61 @@ const MINE: Journey = {
       hold: 2200,
     },
     {
-      says: "Locked, in a tunnel. The passkey opens it, too.",
+      says: "In a tunnel. The passcode was changed on the iPad, and this phone cannot know it yet.",
       does: async ({ lock }) => {
         signal(false);
+        updateLock({ stale: true });
         lock();
+        await there(".lock-sheet .keys:not([data-resting])");
+        await rest(900);
+        await code("13571357", ".lock-sheet");
+        await says("It needs signal once");
+      },
+      hold: 2800,
+    },
+    {
+      says: "The passkey opens it all the same.",
+      does: async () => {
+        await settled();
         await key("Use a passkey", ".lock-sheet");
         await gone(".lock-sheet");
       },
       hold: 1800,
     },
     {
-      says: "It goes again, and so does the lock.",
-      does: async () => {
+      says: "An older Feed had words for a passcode. They let you in this once.",
+      does: async ({ lock }) => {
         signal(true);
+        passcode.now = OLD_WORDS;
+        updateLock({
+          stale: false,
+          verifier: await makeVerifier(OLD_WORDS),
+          shape: { kind: "phrase", length: null },
+        });
+        lock();
+        await write(".lock-sheet .phrase input", OLD_WORDS, { ms: 90 });
+        await rest(500);
+        const typed = await there(".lock-sheet .phrase input");
+        (typed.closest("form") as HTMLFormElement).requestSubmit();
+        await says("Feed opens with digits from now on");
+      },
+      hold: 2600,
+    },
+    {
+      says: "From here on it is digits.",
+      does: async () => {
+        await code(CODE, ".renewing-sheet");
+        await says("Once more");
+        await settled();
+        await rest(500);
+        await code(CODE, ".renewing-sheet");
+        await gone(".renewing-sheet");
+      },
+      hold: 1800,
+    },
+    {
+      says: "The passkey goes again, and so does the lock.",
+      does: async () => {
         await key("Remove: ", PAGE);
         await rest(2200);
         await key("Remove it", ASKS);
@@ -1615,8 +1708,9 @@ const MINE: Journey = {
       hold: 1500,
     },
     {
-      says: "The rest of the settings, down to which Feed this is.",
+      says: "The rest of the settings, down to which Feed this is, and which your server has.",
       does: async () => {
+        server.version = NEXT_VERSION;
         await back();
         await settled();
         await down(SETTINGS, 900, 2200);
@@ -1704,9 +1798,22 @@ const WIRE: Journey = {
       hold: 900,
     },
     {
-      part: "The test",
-      says: "One key tests all of it.",
+      says: "It is your own server that can be away, too. It says which of the two.",
       does: async () => {
+        await head(PAGE);
+        await back();
+        await settled();
+        server.away = true;
+        await row("Connection");
+        await says("Your server does not answer.");
+      },
+      hold: 3200,
+    },
+    {
+      part: "The test",
+      says: "It is back. One key tests all of it.",
+      does: async () => {
+        server.away = false;
         await testIt();
         await says("All of it works.");
       },
@@ -1844,10 +1951,9 @@ const NIGHT: Journey = {
         for (let i = 0; i < 6; i++) {
           await settled();
           await rest(1500);
-          await push({ x: 200 });
+          await before();
         }
       },
-      touch: true,
       hold: 1600,
     },
     {
