@@ -139,7 +139,7 @@ export const player = {
       return void begin(playing.journey, was.theme, to === 0 ? undefined : to);
     // It is further on: what is between is done from here.
     layCard(playing.journey, to);
-    keepAt({ goal: to, since: Date.now(), asked: Date.now() });
+    keepAt({ goal: to, since: real.date(), asked: real.date() });
     if (goal !== undefined) goal = to;
     else {
       goal = to;
@@ -217,7 +217,7 @@ async function begin(journey: number, theme: Theme, to?: number): Promise<void> 
   hold(false);
   rush(false);
   now({ journey, moment: 0, held: false, going: true });
-  const [since, missed, took] = [Date.now(), [], []];
+  const [since, missed, took] = [real.date(), [], []];
   const at: At = { journey, moment: 0, theme, missed, took, since, asked: since, goal: to };
   sessionStorage.setItem(JOURNEY, JSON.stringify(at));
   layCard(journey, to);
@@ -280,7 +280,7 @@ async function play({ journey, moment: from, goal: to, left, spent: before }: At
       isLeaving = true;
       nextJournal(after ?? "years");
       if (written) nextWritten(written);
-      keepAt({ moment: at + 1, spent: spent(), left: Date.now() });
+      keepAt({ moment: at + 1, spent: spent(), left: real.date() });
       addEventListener("pagehide", keepBar, { once: true });
     },
   };
@@ -292,7 +292,8 @@ async function play({ journey, moment: from, goal: to, left, spent: before }: At
     keepAt({ took });
   };
   // What the last page has said of itself goes on from there.
-  if (goal === undefined && left) began = watched() - ((before ?? 0) + Date.now() - left) * quick();
+  if (goal === undefined && left)
+    began = watched() - ((before ?? 0) + real.date() - left) * quick();
   flushSync(() =>
     now({ journey, moment: Math.max(0, from - 1), held: false, going: goal !== undefined }),
   );
@@ -361,11 +362,11 @@ async function arrive(isLast: () => boolean, moment: number): Promise<void> {
     const { journey = 0 } = playing ?? {};
     sessionStorage.setItem(
       JUMPS,
-      JSON.stringify([...all, { journey, to: moment, ms: Date.now() - asked }]),
+      JSON.stringify([...all, { journey, to: moment, ms: real.date() - asked }]),
     );
   }
   const least = to === undefined ? JOURNEY_MS : PART_MS;
-  await reallyRest(Math.max(0, least - (Date.now() - since)));
+  await reallyRest(Math.max(0, least - (real.date() - since)));
   if (!isLast()) return;
   goal = undefined;
   keepAt({ goal: undefined, asked: undefined });

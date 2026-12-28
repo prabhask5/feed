@@ -84,6 +84,8 @@ const locked =
     await expect(of(app, "lock")).toBeVisible();
     await expect(app.locator(".keys")).not.toHaveAttribute("data-resting");
     await app.keyboard.type(typed);
+    // The shutter comes to rest.
+    await app.waitForTimeout(600);
   };
 
 /** What is counted in a worker is late by so much, by the page's clock, from now on. */
