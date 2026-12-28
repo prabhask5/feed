@@ -10,6 +10,12 @@ def flush():
         o=Image.new('RGB',(W*C,H*R))
         for i,m in enumerate(buf): o.paste(m,(W*(i%C),H*(i//C)))
         o.save(f'{out}/{n:03}.jpg',quality=80); n+=1; buf=[]
+def ask(pg,js,arg=None):
+    for _ in range(60):
+        try: return pg.evaluate(js,arg)
+        except Exception as e:
+            if 'context' not in str(e) and 'navigation' not in str(e): raise
+            time.sleep(.1)
 with sync_playwright() as p:
     b=p.webkit.launch()
     c=b.new_context(viewport={'width':1440,'height':900} if w else {'width':402,'height':874},has_touch=not w,is_mobile=not w,device_scale_factor=2)
@@ -23,11 +29,11 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Journeys').click(); pg.locator('.demo-journey').nth(j).click(); time.sleep(3.5)
         line=pg.locator('.demo-bar [role=slider]'); many=int(line.get_attribute('aria-valuemax')); got=[]
         for to in range(many,0,-1):
-            pg.evaluate("()=>sessionStorage.removeItem('fd-demo-jumps')")
-            x=pg.evaluate("n=>{const a=[...document.querySelectorAll('.demo-bar .line path:not(.done)')];const r=a[n-1].getBoundingClientRect();return r.left+r.width/2-document.querySelector('.demo-bar .along').getBoundingClientRect().left}",to)
-            line.click(position={'x':x,'y':9}); end=time.time()+40; v=None
-            while time.time()<end and not v: v=pg.evaluate("()=>sessionStorage.getItem('fd-demo-jumps')"); time.sleep(.05)
-            got.append(round(json.loads(v)[0]['ms']) if v else None); time.sleep(.6)
+            ask(pg,"()=>sessionStorage.removeItem('fd-demo-jumps')")
+            x=ask(pg,"n=>{const a=[...document.querySelectorAll('.demo-bar .line path:not(.done)')];const r=a[n-1].getBoundingClientRect();return r.left+r.width/2-document.querySelector('.demo-bar .along').getBoundingClientRect().left}",to)
+            line.click(position={'x':x,'y':9}); time.sleep(.05); end=time.time()+40; v=None
+            while time.time()<end and not v: v=ask(pg,"()=>sessionStorage.getItem('fd-demo-jumps')"); time.sleep(.05)
+            got.append(round(json.loads(v)[0]['ms']) if v else None); time.sleep(.9)
         slowest.append(max([g or 99999 for g in got])); print('journey',j+1,'jumps',got[::-1],flush=True)
         pg.get_by_role('button',name='Stop the journey').click(); time.sleep(.8)
     print('slowest jump',max(slowest),flush=True)
@@ -40,9 +46,9 @@ with sync_playwright() as p:
             buf.append(Image.open(io.BytesIO(pg.screenshot(type='jpeg',quality=70))).convert('RGB').resize((W,H)))
             if len(buf)==C*R: flush()
             for i in range(9):
-                v=pg.evaluate('k=>sessionStorage.getItem(k)',f'fd-demo-over-{i}')
+                v=ask(pg,'k=>sessionStorage.getItem(k)',f'fd-demo-over-{i}')
                 if v and i not in seen: seen[i]=json.loads(v)['missed']; print('journey',i+1,'missed',seen[i],round(time.time()-start),flush=True)
-        except Exception as e: print('?',str(e)[:100])
+        except Exception as e: print('?',str(e)[:100],flush=True)
         if 8 in seen: break
         time.sleep(max(0,2.5-(time.time()-t)))
     flush(); print('errors',errs[:5],'bad',bad[:5],'outside',sorted(outside)[:5]); b.close()

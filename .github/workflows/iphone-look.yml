@@ -4,9 +4,15 @@ permissions: { contents: write }
 env: { URL: "https://feed.prabhas.io" }
 jobs:
   simulator:
-    runs-on: xcode-27
-    timeout-minutes: 80
-    strategy: { fail-fast: false, matrix: { mode: [plain, reduced] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-26, mode: plain, play: 2100 }
+          - { os: macos-26, mode: reduced, play: 700 }
+          - { os: xcode-27, mode: short, play: 200 }
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -24,7 +30,7 @@ jobs:
           print(b[2]); print(b,file=sys.stderr)")
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b
           if [ ${{ matrix.mode }} = reduced ]; then xcrun simctl spawn $D defaults write com.apple.Accessibility ReduceMotionEnabled -bool true; xcrun simctl ui $D appearance dark; fi
-          cd look && xcodegen -q && TEST_RUNNER_URL=$URL TEST_RUNNER_MODE=${{ matrix.mode }} TEST_RUNNER_OUT=/tmp/look xcodebuild test -project Look.xcodeproj -scheme Look -destination "id=$D" -derivedDataPath /tmp/dd > /tmp/look/build.txt 2>&1 || tail -60 /tmp/look/build.txt
+          cd look && xcodegen -q && TEST_RUNNER_URL=$URL TEST_RUNNER_PLAY=${{ matrix.play }} TEST_RUNNER_OUT=/tmp/look xcodebuild test -project Look.xcodeproj -scheme Look -destination "id=$D" -derivedDataPath /tmp/dd > /tmp/look/build.txt 2>&1 || tail -60 /tmp/look/build.txt
           python3 sheets.py /tmp/look; ls /tmp/look | head -80
       - if: always()
         run: |

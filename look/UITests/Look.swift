@@ -36,7 +36,7 @@ final class Look: XCTestCase {
     XCUIDevice.shared.system.open(URL(string: url)!)
     sleep(9); shot("biga"); tree(safari, "safari")
     tap(safari, ["Journeys"], 6); sleep(2); shot("biga")
-    tap(safari, ["Play all"], 6); watch("safari", 60, 2.0)
+    tap(safari, ["Play all"], 6); watch("safari", (env["PLAY"] ?? "") == "200" ? 20 : 60, 2.0)
     at(201, 500).tap(); sleep(1); shot("biga")            // stands still
     safari.launch(); sleep(1)
     XCUIDevice.shared.system.open(URL(string: url)!); sleep(5)
@@ -64,7 +64,7 @@ final class Look: XCTestCase {
     if !tap(web, ["Journeys"], 4) { tap(board, ["Journeys"], 3) }
     sleep(2); shot("bigh")
     if !tap(web, ["Play all"], 4) { tap(board, ["Play all"], 3) }
-    watch("play", 2100, 3.0)
+    watch("play", Double(env["PLAY"] ?? "") ?? 200, 3.0)
     // The bar, folded and opened, and away and back.
     shot("bigz"); home(); sleep(3); icon.tap(); sleep(3); shot("bigz")
   }
