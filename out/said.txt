@@ -1,0 +1,5 @@
+said: the demo is there: true
+said: keyboard up: 1
+said: print it (24.0, 369.0, 354.0, 58.0) keyboard (0.0, 583.0, 402.0, 233.0)
+said: list open with the keyboard up: true
+/Users/runner/work/feed/feed/look/UITests/Look.swift:21: error: -[UITests.Look testLook] : Failed to get matching snapshots: Timed out while evaluating UI query.

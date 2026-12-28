@@ -1,0 +1,181 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Look.xcodeproj -scheme Look -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /tmp/dd
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-28 20:18:44.200335+0000 UITests-Runner[10209:34853] [Default] Running tests...
+2026-12-28 20:18:44.376900+0000 UITests-Runner[10209:35253] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-28 20:18:44.422584+0000 UITests-Runner[10209:35258] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+objc[10209]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x107a88310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x106e10398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-28 20:18:54.166.
+Test Suite 'UITests.xctest' started at 2026-12-28 20:18:54.167.
+Test Suite 'Look' started at 2026-12-28 20:18:54.168.
+Test Case '-[UITests.Look testLook]' started.
+    t =     0.00s Start Test at 2026-12-28 20:18:54.169
+    t =     1.42s Set Up
+    t =     1.43s Open com.apple.mobilesafari
+    t =     1.43s     Launch com.apple.mobilesafari
+    t =    11.81s         Setting up automation session
+    t =    12.11s         Wait for com.apple.mobilesafari to idle
+    t =    16.22s Opening default application for URL https://feed.prabhas.io/demo
+    t =    16.35s     Wait for com.apple.mobilesafari to idle
+    t =    16.58s Waiting 90.0s for "Journeys" Button to exist
+    t =    17.60s     Checking `Expect predicate `existsNoRetry == 1` for object "Journeys" Button`
+    t =    17.61s         Checking existence of `"Journeys" Button`
+    t =    17.92s         Capturing element debug description
+    t =    18.67s     Checking `Expect predicate `existsNoRetry == 1` for object "Journeys" Button`
+    t =    18.67s         Checking existence of `"Journeys" Button`
+    t =    18.74s         Capturing element debug description
+    t =    19.60s     Checking `Expect predicate `existsNoRetry == 1` for object "Journeys" Button`
+    t =    19.60s         Checking existence of `"Journeys" Button`
+    t =    19.64s         Capturing element debug description
+    t =    20.60s     Checking `Expect predicate `existsNoRetry == 1` for object "Journeys" Button`
+    t =    20.60s         Checking existence of `"Journeys" Button`
+    t =    21.77s         Capturing element debug description
+    t =    22.59s     Checking `Expect predicate `existsNoRetry == 1` for object "Journeys" Button`
+    t =    22.80s         Checking existence of `"Journeys" Button`
+    t =    24.56s         Capturing element debug description
+    t =    24.94s     Checking `Expect predicate `existsNoRetry == 1` for object "Journeys" Button`
+    t =    25.14s         Checking existence of `"Journeys" Button`
+said: the demo is there: true
+    t =    30.98s Checking existence of `StaticText (First Match)`
+    t =    31.19s Tap Application 'com.apple.springboard'[0.91, 0.29]
+    t =    31.19s     Wait for com.apple.springboard to idle
+    t =    31.49s     Find the Application 'com.apple.springboard'
+    t =    31.71s     Check for interrupting elements affecting " " Application
+    t =    31.73s         Wait for com.apple.mobilesafari to idle
+    t =    31.88s     Synthesize event
+    t =    31.88s         Find the Application 'com.apple.springboard'
+    t =    31.93s         Find the Application 'com.apple.springboard'
+    t =    32.08s         Find the Application 'com.apple.springboard'
+    t =    32.57s     Wait for com.apple.springboard to idle
+    t =    34.91s Get number of matches for: Descendants matching type Keyboard
+said: keyboard up: 1
+    t =    34.99s Get number of matches for: Descendants matching type Keyboard
+    t =    35.28s Find the "Print it" Button
+    t =    35.41s Find the Keyboard (First Match)
+said: print it (24.0, 369.0, 354.0, 58.0) keyboard (0.0, 583.0, 402.0, 233.0)
+    t =    35.46s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    35.53s Checking existence of `Any (Element at index 0)`
+    t =    35.62s Find the Any (Element at index 0)
+    t =    35.76s Tap "Journeys" Button
+    t =    35.76s     Wait for com.apple.mobilesafari to idle
+    t =    35.77s     Find the "Journeys" Button
+    t =    35.86s     Check for interrupting elements affecting "Journeys" Button
+    t =    35.94s     Synthesize event
+    t =    36.83s     Wait for com.apple.mobilesafari to idle
+    t =    40.29s Checking existence of `"Play all" Button`
+said: list open with the keyboard up: true
+    t =    40.37s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    40.43s Checking existence of `Any (Element at index 0)`
+    t =    40.50s Find the Any (Element at index 0)
+    t =    40.60s Tap "Play all" Button
+    t =    40.60s     Wait for com.apple.mobilesafari to idle
+    t =    40.61s     Find the "Play all" Button
+    t =    40.71s     Check for interrupting elements affecting "Play all" Button
+    t =    40.84s     Synthesize event
+    t =    41.30s     Wait for com.apple.mobilesafari to idle
+    t =    67.91s Tap Application 'com.apple.springboard'[0.50, 0.57]
+    t =    67.92s     Wait for com.apple.springboard to idle
+    t =    68.58s     Find the Application 'com.apple.springboard'
+    t =    68.86s     Check for interrupting elements affecting " " Application
+    t =    68.95s         Wait for com.apple.mobilesafari to idle
+    t =    69.05s     Synthesize event
+    t =    69.06s         Find the Application 'com.apple.springboard'
+    t =    69.12s         Find the Application 'com.apple.springboard'
+    t =    69.19s         Find the Application 'com.apple.springboard'
+    t =    69.57s     Wait for com.apple.springboard to idle
+    t =    71.78s Tap Application 'com.apple.springboard'[0.50, 0.57]
+    t =    71.78s     Wait for com.apple.springboard to idle
+    t =    71.79s     Find the Application 'com.apple.springboard'
+    t =    71.86s     Check for interrupting elements affecting " " Application
+    t =    71.87s         Wait for com.apple.mobilesafari to idle
+    t =    71.94s     Synthesize event
+    t =    71.94s         Find the Application 'com.apple.springboard'
+    t =    71.98s         Find the Application 'com.apple.springboard'
+    t =    72.03s         Find the Application 'com.apple.springboard'
+    t =    72.35s     Wait for com.apple.springboard to idle
+    t =    75.37s Opening default application for URL https://feed.prabhas.io/demo
+    t =    75.80s     Wait for com.apple.mobilesafari to idle
+    t =    83.04s Checking existence of `StaticText (First Match)`
+    t =    83.45s Get number of matches for: Descendants matching type Keyboard
+    t =    83.89s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    83.99s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    84.39s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    84.46s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    84.84s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    84.90s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    85.29s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    85.36s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    85.73s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    85.82s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    86.19s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    86.34s Get number of matches for: Elements matching predicate 'label ==[c] "ShareButton" OR identifier ==[c] "ShareButton"'
+    t =    87.05s Get number of matches for: Elements matching predicate 'label ==[c] "More" OR identifier ==[c] "More"'
+    t =    87.14s Checking existence of `Any (Element at index 0)`
+    t =    87.24s Find the Any (Element at index 0)
+    t =    87.38s Tap "MoreMenuButton" Button
+    t =    87.38s     Wait for com.apple.mobilesafari to idle
+    t =    87.38s     Find the "MoreMenuButton" Button
+    t =    87.46s     Check for interrupting elements affecting "MoreMenuButton" Button
+    t =    87.54s     Synthesize event
+    t =    87.87s     Wait for com.apple.mobilesafari to idle
+    t =    91.69s Get number of matches for: Elements matching predicate 'label ==[c] "Share" OR identifier ==[c] "Share"'
+    t =    91.85s Checking existence of `Any (Element at index 0)`
+    t =    91.98s Find the Any (Element at index 0)
+    t =    92.18s Tap "ShareButton" Button
+    t =    92.18s     Wait for com.apple.mobilesafari to idle
+    t =    92.20s     Find the "ShareButton" Button
+    t =    92.36s     Check for interrupting elements affecting "ShareButton" Button
+    t =    92.46s     Synthesize event
+    t =    92.87s     Wait for com.apple.mobilesafari to idle
+    t =    99.84s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   101.06s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   102.69s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   103.31s Get number of matches for: Elements matching predicate 'label ==[c] "View More" OR identifier ==[c] "View More"'
+    t =   103.48s Checking existence of `Any (Element at index 0)`
+    t =   103.64s Find the Any (Element at index 0)
+    t =   103.80s Tap "cellTitleLabel" StaticText
+    t =   103.80s     Wait for com.apple.mobilesafari to idle
+    t =   103.81s     Find the "cellTitleLabel" StaticText
+    t =   103.95s     Check for interrupting elements affecting "actionGroupCell" Cell
+    t =   104.17s     Synthesize event
+    t =   104.53s     Wait for com.apple.mobilesafari to idle
+    t =   105.56s Get number of matches for: Elements matching predicate 'label ==[c] "Add to Home Screen" OR identifier ==[c] "Add to Home Screen"'
+    t =   106.13s Checking existence of `Any (Element at index 0)`
+    t =   106.52s Find the Any (Element at index 0)
+    t =   106.82s Tap "actionGroupCell" Cell
+    t =   106.82s     Wait for com.apple.mobilesafari to idle
+    t =   106.82s     Find the "actionGroupCell" Cell
+    t =   107.00s     Check for interrupting elements affecting "actionGroupCell" Cell
+    t =   107.22s     Synthesize event
+    t =   107.81s     Wait for com.apple.mobilesafari to idle
+    t =   112.09s Get number of matches for: Elements matching predicate 'label ==[c] "Add" OR identifier ==[c] "Add"'
+    t =   130.06s Checking existence of `Any (Element at index 0)`
+    t =   161.15s Checking existence of `Any (Element at index 0)` (retry 1)
+    t =   192.18s Checking existence of `Any (Element at index 0)` (retry 2)
+/Users/runner/work/feed/feed/look/UITests/Look.swift:21: error: -[UITests.Look testLook] : Failed to get matching snapshots: Timed out while evaluating UI query.
+    t =   327.65s Tear Down
+Test Case '-[UITests.Look testLook]' failed (330.122 seconds).
+Test Suite 'Look' failed at 2026-12-28 20:24:24.350.
+	 Executed 1 test, with 1 failure (0 unexpected) in 330.122 (330.182) seconds
+Test Suite 'UITests.xctest' failed at 2026-12-28 20:24:24.360.
+	 Executed 1 test, with 1 failure (0 unexpected) in 330.122 (330.192) seconds
+Test Suite 'All tests' failed at 2026-12-28 20:24:24.360.
+	 Executed 1 test, with 1 failure (0 unexpected) in 330.122 (330.194) seconds
+2026-12-28 20:24:34.908385+0000 UITests-Runner[10209:56479] [Default] Xcode took 10.33 seconds to acknowledge that testing finished.
+2026-12-28 20:27:09.257 xcodebuild[8510:30477] [MT] IDETestOperationsObserverDebug: 543.677 elapsed -- Testing started completed.
+2026-12-28 20:27:09.258 xcodebuild[8510:30477] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 20:27:09.258 xcodebuild[8510:30477] [MT] IDETestOperationsObserverDebug: 543.677 sec, +543.677 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Look-2026.12.28_20-18-00-+0000.xcresult
+
+Failing tests:
+	Look.testLook()
+
+** TEST EXECUTE FAILED **
+
+Testing started
