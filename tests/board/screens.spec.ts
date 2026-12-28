@@ -248,19 +248,26 @@ const SCREENS: Record<string, Screen> = {
   "a slip": {
     hash: "s-slip",
     at: "/paper",
-    ready: async ({ app, board }, db) => {
+    ready: async ({ app }, db) => {
       for (const words of ["One more.", "And another."]) await insert(db, words, NOW);
-      await expect(slip(app)).toContainText("Two more from another device", {
-        timeout: 30_000,
-      });
-      // The app does not know what kind of device it was. And the slip can be put away.
-      await board.locator(".slip span").evaluate((at) => {
-        at.textContent = "Two more from another device";
-      });
-      await app.locator(".slip .away").evaluate((at) => at.remove());
+      await expect(slip(app)).toContainText("Two more from another device.", { timeout: 40_000 });
     },
   },
-  "no signal": { hash: "s-offline", ready: async ({ app }) => app.context().setOffline(true) },
+  "no signal, as it is said": {
+    hash: "s-lost",
+    ready: async ({ app }) => {
+      await app.context().setOffline(true);
+      await expect(slip(app)).toContainText("Your thoughts are kept here.");
+    },
+  },
+  "no signal, from then on": {
+    hash: "s-offline",
+    ready: async ({ app, board }) => {
+      await app.context().setOffline(true);
+      await expect(app.locator(".no-signal")).toBeVisible({ timeout: 10_000 });
+      await board.evaluate("noSignal(0)");
+    },
+  },
 };
 
 /** Takes both as they are now, keeps them side by side, and says how far apart they are. */
@@ -291,6 +298,8 @@ async function compare(
 for (const [name, screen] of Object.entries(SCREENS))
   for (const night of [false, true])
     test(`${name}${night ? ", at night" : ""}`, async ({ pairs, journal }, info) => {
+      // (What comes from another device may take half a minute, when nobody says that it is there.)
+      test.setTimeout(90_000);
       const pair = await pairs.open({ ...screen, night });
       await screen.ready?.(pair, journal);
       const { other, at } = await compare(pair, info.outputPath("pair.png"), screen.above);

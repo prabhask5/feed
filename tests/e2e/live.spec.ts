@@ -111,11 +111,18 @@ test("without a token that is good, nobody listens", async ({ baseURL }) => {
   await phone.hangUp();
 });
 
-test("a stream ends soon after its token is stopped", async ({ baseURL }) => {
-  test.setTimeout(100_000);
+test("a stream ends at once when its token is stopped, and so does one whose session has ended", async ({
+  baseURL,
+}) => {
   const phone = await listenLive(baseURL as string, token);
   await expect.poll(() => phone.heard.length).toBeGreaterThan(0);
+  const signedIn = await listenLive(baseURL as string, owner);
+  await expect.poll(() => signedIn.heard.length).toBeGreaterThan(0);
   await client.delete(`/api/v1/tokens/${tokenId}`, { headers: owner });
-  await expect.poll(phone.isOver, { timeout: 70_000 }).toBe(true);
+  await expect.poll(phone.isOver, { timeout: 3_000 }).toBe(true);
+  expect(signedIn.isOver()).toBe(false);
+  await client.post("/api/v1/auth/signout", { headers: owner });
+  await expect.poll(signedIn.isOver, { timeout: 3_000 }).toBe(true);
   await phone.hangUp();
+  await signedIn.hangUp();
 });

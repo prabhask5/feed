@@ -26,11 +26,12 @@ export function newEditions(ready: (take: () => void) => void): () => void {
   if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return () => {};
   let wanted = true;
   let taken = false;
-  // Another window took it: this one is of the old edition, and is the new one when next seen.
   const onTaken = () => {
     if (!wanted || !had) return;
-    if (taken || document.visibilityState === "hidden") whenReady(() => location.reload());
-    else document.addEventListener("visibilitychange", () => location.reload(), { once: true });
+    // Taken in another window: this one goes on as it is, and says so as that one did. The worker
+    // keeps the code it is made of.
+    if (taken) whenReady(() => location.reload());
+    else ready(() => location.reload());
   };
   const had = navigator.serviceWorker.controller !== null;
   navigator.serviceWorker.addEventListener("controllerchange", onTaken);

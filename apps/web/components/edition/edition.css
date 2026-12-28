@@ -2016,37 +2016,135 @@ mark::before {
 /* ── Slips ───────────────────────────────────────────────────────────────── */
 .slip {
   position: absolute;
-  right: 16px;
+  right: 12px;
   bottom: calc(72px + var(--foot-room));
-  left: 16px;
+  left: 12px;
   z-index: 3;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-height: 56px;
-  padding: 8px 8px 8px 18px;
+  padding: 6px 6px 6px 16px;
+  overflow: hidden;
   border-radius: 10px;
   background: var(--ink);
   color: var(--paper);
+  font-size: 15px;
   font-weight: 600;
-  box-shadow: 0 10px 26px rgb(42 26 36 / 0.3);
+  line-height: 19px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+  transform-origin: 50% 100%;
 }
 .slip span {
   flex: 1;
 }
+.press .slip small {
+  color: inherit;
+  font-size: 13.5px;
+  font-weight: 450;
+  line-height: 18px;
+  opacity: 0.86;
+}
+/* Away is blue, well is green and wrong is red; the words say it, too. */
+.slip[data-dot] {
+  --dot: light-dark(#b1c3f8, #5a6fc4);
+}
+.slip[data-dot="good"] {
+  --dot: light-dark(#5fcf97, #1f7d52);
+}
+.slip[data-dot="bad"] {
+  --dot: light-dark(#ff8a80, #b3352f);
+}
+.slip[data-dot] span {
+  position: relative;
+  padding-left: 16px;
+}
+.slip[data-dot] span::before {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot);
+  content: "";
+}
 .press .slip button {
   flex: none;
   height: 44px;
-  padding: 0 16px;
-  border-radius: 7px;
+  padding: 0 15px;
+  border-radius: 5px;
   background: var(--paper);
   color: var(--ink);
   font-weight: 700;
 }
 .press .slip .away {
-  padding: 0 11px;
+  width: 40px;
+  padding: 0 9px;
   background: none;
   color: var(--paper);
+}
+/* How long there is still for undoing it. (It is begun again for ever, as far as the browser knows, so
+   that nobody waits for it who waits for what moves to be still; the box is gone before that.) */
+.slip > i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--spot) 50%, var(--paper));
+  transform-origin: 0 0;
+  animation: runs-out linear infinite;
+}
+@keyframes runs-out {
+  90%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+/* What stays of it while there is no signal. The line it would lie on steps aside. */
+.press .no-signal {
+  position: absolute;
+  bottom: calc(72px + var(--foot-room));
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+  translate: -50%;
+  transform-origin: 50% 100%;
+}
+.no-signal::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: light-dark(#8a93c9, #5a6399);
+  content: "";
+}
+@container stage (max-width: 899px) {
+  .stage:has(.no-signal) .quiet-line {
+    opacity: 0;
+  }
+}
+/* Where something has changed by itself. */
+:has(> .glow) {
+  position: relative;
+}
+.glow {
+  position: absolute;
+  inset: -6px -8px;
+  z-index: 1;
+  border: 2px solid var(--spot);
+  border-radius: 6px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--spot) 26%, transparent);
+  pointer-events: none;
 }
 
 /* ── A page with nothing on it ───────────────────────────────────────────── */
@@ -2483,15 +2581,16 @@ mark::before {
   .setup-sheet .choosing {
     margin-inline: -38px;
   }
-  .slip {
-    /* Level with the keys, in the empty place beside them. */
+  /* In the middle of the paper, beside its keys. */
+  .slip,
+  .press .no-signal {
     right: auto;
-    bottom: 52px;
-    left: 462px;
-    min-width: 240px;
-    max-width: calc(100cqw - 830px);
-    min-height: 58px;
-    box-shadow: none;
+    bottom: 44px;
+    left: calc(50cqw + 199px);
+    translate: -50%;
+  }
+  .slip {
+    width: 420px;
   }
   .story-sheet .printed {
     max-width: 760px;
@@ -2523,12 +2622,10 @@ mark::before {
 }
 
 /* Where there is no room beside the keys, over them. */
-@container stage (min-width: 900px) and (max-width: 1210px) {
-  .slip {
-    right: 64px;
+@container stage (min-width: 900px) and (max-width: 1360px) {
+  .slip,
+  .press .no-signal {
     bottom: 122px;
-    left: auto;
-    max-width: none;
   }
 }
 /* A phone's browser with its own bars, or a small phone. */

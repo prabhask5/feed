@@ -68,7 +68,7 @@ None is required. Everything optional is in [`configuration.md`](configuration.m
 
 ## Updating
 
-Pull or rebuild the image and start it again. Schema changes are applied at start, beside the server coming up, and each can be run any number of times. In the browser a new version waits: a slip says that a new edition is ready, and it comes in when you press "Open it", or the next time the app is opened. Nothing changes under a thought being written.
+Pull or rebuild the image and start it again. Schema changes are applied at start, beside the server coming up, and each can be run any number of times. In the browser a new version waits: Feed says that a new edition is ready, and it comes in when you press "Open it", or the next time the app is opened. Nothing changes under a thought being written.
 
 **From a version with the sketchbook** (before The Edition): migration 0012 runs at the first start and drops the tables of what is gone (meaning, nudges). Every thought stays, with its drawing. There is no `lite` image any more, and the `Dockerfile`'s last stage is still named `full`: a platform told to build the target `lite` must be told to build the default one.
 

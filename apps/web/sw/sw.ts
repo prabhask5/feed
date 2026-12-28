@@ -24,7 +24,11 @@ worker.addEventListener("install", (event) => {
       // so that a gate in front of the app that has gone shut does not keep a new edition out.
       await Promise.all(
         __SHELLS__.map(async (path) => {
-          const response = await fetch(`/demo${path === "/" ? "" : path}`);
+          // (The page to sign in on is one of its own: whoever signs out with no signal ends there.
+          // Under /demo its address is another, since the demo has no sign-in.)
+          const response = await fetch(
+            path === "/signin" ? "/demo/door" : `/demo${path === "/" ? "" : path}`,
+          );
           if (response.ok && !response.redirected) await cache.put(path, response);
         }),
       );
@@ -35,22 +39,22 @@ worker.addEventListener("install", (event) => {
 worker.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      for (const name of await caches.keys()) {
-        if (name.startsWith(OF) && name !== CACHE) await caches.delete(name);
-      }
+      // The edition before this one stays: another window may still be of it, and goes on until it
+      // is closed or loaded again. (They are named in the order they were made in.)
+      const others = (await caches.keys()).filter((name) => name.startsWith(OF) && name !== CACHE);
+      for (const name of others.slice(0, -1)) await caches.delete(name);
       // The pages open now are served from here from now on. Without it the page that
       // installed this worker went past it for as long as it was open, and with no network
-      // could not fetch the code of a screen it had not opened yet (Settings, on a first
-      // launch). Taking them is safe: this edition becomes active only once no page of an
-      // older one is open, or when the owner took it, and then every page is loaded again.
-      // It is not waited for: the pages are loaded again once this worker is done with taking over.
+      // could not fetch the code of a screen it had not opened yet (Settings, on a first launch).
+      // It is not waited for: the page that took it is loaded again once this worker is done with
+      // taking over.
       void worker.clients.claim();
     })(),
   );
 });
 
 // The owner has pressed "Open it" on the slip that says a new edition is ready (spec 16). It takes
-// over now, and every page of the old one is loaded again.
+// over now, and that page is loaded again.
 worker.addEventListener("message", (event) => {
   if ((event.data as { kind?: string } | null)?.kind === "take over") void worker.skipWaiting();
 });
@@ -71,11 +75,17 @@ worker.addEventListener("fetch", (event) => {
       // The list of places is large and changes rarely: it is kept in a cache of its own,
       // which outlives a new build of the app.
       const geo = url.pathname.startsWith("/demo/geo/") ? await caches.open(GEO_CACHE) : undefined;
+      // Whether one is signed in is the server's to say, when it can be asked.
+      const isDoor = request.mode === "navigate" && shell === "/signin";
+      const answer = isDoor ? await fetch(request).catch(() => undefined) : undefined;
+      if (answer) return answer;
       const kept =
         (await geo?.match(request)) ??
         (await cache.match(request.mode === "navigate" ? shell : request, {
           ignoreSearch: request.mode === "navigate",
-        }));
+        })) ??
+        // What a window of the edition before asks for.
+        (request.mode === "navigate" ? undefined : await caches.match(request));
       if (kept) return kept;
       let response: Response;
       try {

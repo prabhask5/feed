@@ -5,7 +5,7 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 ## Install and shell
 
 - Web app manifest: `display: standalone`, name "Feed", an icon of the name's F on paper with maskable variants, and iOS launch images for sixteen iPhone and iPad screens (`apps/web/lib/pwa/screens.ts`), by day and by night, all drawn by `pnpm icons`. The colour of the browser's own bars is the paper's, and changes with the sheet.
-- How Feed is kept on the Home Screen is said on a slip, once, and only in Safari on an iPhone or an iPad.
+- How Feed is kept on the Home Screen is said once, in a message, and only in Safari on an iPhone or an iPad.
 - `viewport-fit=cover`, safe areas via `env(safe-area-inset-*)` variables only; paper is full-bleed under the insets, what is written and pressed keeps clear of them. `dvh`/`svh`, never `100vh`.
 - The keyboard: what is written, and the key that prints it, stay above it (`lib/edition/keyboard.ts`, from `visualViewport`), and nothing jumps when it comes or goes.
 - No rubber-band reveal of a white background: the document background is the paper.
@@ -14,7 +14,7 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 
 - On install it keeps the page, the fonts and every file of the build, all fetched from under `/demo`, which is open even when a gate in front of the app is shut (spec 18). The list of places (spec 10) is kept the first time it is used.
 - Pages and files are answered from the device first, and every address of the app with the one page (spec 02). One cache holds one build (`feed-<build id>`), so a page and its files always belong to the same one.
-- **A new edition** is a new worker with a cache of its own. It waits. A slip says "A new edition is ready", and "Open it" takes it at once, in every window; otherwise it is there the next time Feed is opened. It never comes in by itself under a thought being written. An app that is never closed asks for a new edition each time it comes back to the screen.
+- **A new edition** is a new worker with a cache of its own. It waits. A message says _A new edition is ready._, and _Open it_ takes it at once, in that window; another that is open goes on with the code it has, which is kept for it, and says the same. Otherwise it is there the next time Feed is opened. It never comes in by itself under a thought being written. An app that is never closed asks for a new edition each time it comes back to the screen.
 - The demo on a Home Screen has a worker and a cache of its own (`demo-<build id>`), for `/demo` alone.
 - A request that is neither kept nor reachable gets a 504, not an error thrown at the page.
 - **The page that installed the worker is served by it too.** On activating, the worker takes the pages that are open (`clients.claim()`). Without it, the first page went past the worker for as long as it stayed open, and with no network could not fetch the code of a screen not yet opened: Settings, on a first launch, in WebKit. This is safe because an edition activates only when no page of an older one is open, or when the owner took it, and then every page is loaded again. The code of every sheet is fetched once the blank page is at rest, so each opens at once.

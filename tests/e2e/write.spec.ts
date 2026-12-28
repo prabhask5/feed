@@ -15,6 +15,7 @@ import {
   open,
   paper,
   print,
+  slip,
   stage,
   still,
   toPaper,
@@ -185,6 +186,45 @@ test("words can be handed over in an address, and are not printed by it", async 
   expect((await db.query("select count(*)::int as n from fd_thoughts")).rows[0].n).toBe(0);
 });
 
+test("a server that does not answer is said to be away when there is signal, and asked again at once on a key", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "Playwright does not keep back what a worker of WebKit asks");
+  const mark = marker();
+  await open(page);
+  await inStep(page);
+  const asked = /\/(rest|realtime)\/v1\//;
+  await page.context().route(asked, (route) => route.abort("connectionrefused"));
+  await print(page, `While it was away. ${mark}`);
+  await expect(slip(page)).toContainText("Your server isn’t answering.", { timeout: 20_000 });
+  await expect(slip(page)).toContainText("Nothing is lost. It keeps trying.");
+  // (It says how things are: it cannot be put away, and it is not in the way of anything else.)
+  await expect(slip(page).getByRole("button")).toHaveCount(1);
+  await page.context().unroute(asked);
+  await slip(page).getByRole("button", { name: "Try now" }).click();
+  await expect(slip(page)).toHaveText("Back online.1 sent.", { timeout: 10_000 });
+  expect(await onServer(db, mark)).toHaveLength(1);
+  // It goes by itself.
+  await expect(slip(page)).toBeEmpty({ timeout: 10_000 });
+});
+
+test("one that comes from elsewhere is seen to come on the blank page, and moves nothing", async ({
+  page,
+}) => {
+  const mark = marker();
+  await open(page);
+  await inStep(page);
+  test.skip(isWide(page), "There the paper is beside it, and says so itself.");
+  await field(page).fill("In the middle of a");
+  await insert(db, `From the desk. ${mark}`, new Date());
+  await expect(page.locator(".write-sheet .text-key .glow")).toBeAttached({ timeout: 40_000 });
+  await expect(count(page)).toHaveText("1");
+  await expect(slip(page)).toBeEmpty();
+  await expect(field(page)).toHaveValue("In the middle of a");
+  await expect(page.locator(".glow")).toHaveCount(0, { timeout: 5_000 });
+});
+
 test("with no signal the rule is dotted and a thought is kept; with signal it goes, once, and that is said", async ({
   page,
 }) => {
@@ -193,11 +233,13 @@ test("with no signal the rule is dotted and a thought is kept; with signal it go
   await workerReady(page);
   await offline(page, true);
   await expect(stage(page)).toHaveAttribute("data-away", "");
-  await expect(line(page)).toHaveText("No signal. Your thoughts are kept here.");
+  await expect(slip(page)).toContainText("No signal.Your thoughts are kept here.");
   await print(page, `Written in a tunnel. ${mark}`);
   await expect(line(page)).toHaveText("Printed, and kept here.");
   await print(page, `And another. ${mark}`);
   await expect(stage(page)).toHaveAttribute("data-unsent", "2");
+  // It is said once. What stays is a small sign, with how many wait.
+  await expect(slip(page)).toHaveText("No signal, 2 waiting", { timeout: 15_000 });
   await toPaper(page);
   await expect(paper(page).getByRole("img", { name: "Not sent yet" })).toHaveCount(2);
   if (!isWide(page)) {
@@ -211,7 +253,7 @@ test("with no signal the rule is dotted and a thought is kept; with signal it go
   expect(await onServer(db, mark)).toHaveLength(0);
 
   await offline(page, false);
-  await expect(line(page)).toHaveText("Two sent");
+  await expect(slip(page)).toHaveText("Back online.2 sent.");
   await expect(stage(page)).not.toHaveAttribute("data-away");
   await inStep(page);
   expect((await onServer(db, mark)).map((row) => [row.body, row.revision])).toEqual([

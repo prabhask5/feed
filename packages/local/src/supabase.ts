@@ -96,7 +96,7 @@ export function supabaseTransport(access: GetAccess, fetcher: typeof fetch = fet
 }
 
 /** How often the device asks for changes while it listens, whatever the channel has said. */
-export const QUIET_PULL_MS = 15_000;
+export const QUIET_PULL_MS = 30_000;
 
 /** What Supabase tells of as it changes. The first of them always was. */
 const LIVE_TABLES = ["fd_thoughts", "fd_places", "fd_settings"];

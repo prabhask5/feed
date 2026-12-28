@@ -869,8 +869,16 @@ export class Store {
         unsent,
         refused: await request((stores[S.dead] as IDBObjectStore).count()),
         unpacking: ((await request(meta.get("initial"))) as Initial | undefined)?.done !== true,
-        signedOut: unsent > 0 && (await request(meta.get("signed-out"))) === true,
+        signedOut: (await request(meta.get("signed-out"))) === true,
+        both: (await request(meta.get("both"))) as string | undefined,
       };
+    });
+  }
+
+  /** The owner knows that a thought was changed on two devices. */
+  seenBoth(): Promise<void> {
+    return transact(this.db, [S.meta], "readwrite", (stores) => {
+      (stores[S.meta] as IDBObjectStore).delete("both");
     });
   }
 
@@ -1045,6 +1053,11 @@ export class Store {
         if (waits && (await request(pending.count(row.id))) > 0)
           (stores[S.held] as IDBObjectStore).put(row);
         else {
+          // Changed on two devices since it was last seen here: both are kept, and the owner is told.
+          if (sent.edit_conflict && cursor.initial === undefined) {
+            const had = (await request(thoughts.get(row.id))) as ThoughtRow | undefined;
+            if (had && !had.edit_conflict) (stores[S.meta] as IDBObjectStore).put(row.id, "both");
+          }
           thoughts.put(row);
           ids.push(row.id);
         }

@@ -130,6 +130,17 @@ const supabase: Around = {
 let hub: Hub | undefined;
 export const live = (): Hub => (hub ??= new Hub(supabase));
 
+const asking = new Set<() => void>();
+/** A token was stopped, or somebody signed out: each that listens is asked again whether it may. */
+export function askAgain(): void {
+  for (const ask of [...asking]) ask();
+}
+/** `ask` is called whenever somebody may have lost the right to listen. Gives how to take it back. */
+export function whenAsked(ask: () => void): () => void {
+  asking.add(ask);
+  return () => void asking.delete(ask);
+}
+
 const open = new Set<() => void>();
 /**
  * A server that is told to stop waits for its answers to end, and these do not by themselves: each

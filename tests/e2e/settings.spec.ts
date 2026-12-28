@@ -8,6 +8,7 @@ import {
   field,
   inStep,
   insert,
+  offline,
   onServer,
   OWNER,
   paper,
@@ -18,6 +19,7 @@ import {
   stage,
   still,
   toSettings,
+  workerReady,
 } from "../support/app.ts";
 import { clearLockout, PASSCODE, writePhrase } from "../support/journal.ts";
 import { expect, test } from "./support/fixtures.ts";
@@ -301,9 +303,12 @@ test("the devices that are signed in are listed; one can be signed out, or all o
   await expect(stage(other)).toHaveAttribute("data-sync", "done");
   await other.getByRole("textbox", { name: "Your thought" }).fill("Kept on the other one.");
   await other.getByRole("button", { name: "Print it" }).click();
-  await expect(other.locator(".slips")).toContainText("Sign in to send one thought", {
-    timeout: 20_000,
-  });
+  await expect(other.locator(".slips")).toContainText(
+    "You are signed out.Sign in to send 1 thing.",
+    {
+      timeout: 20_000,
+    },
+  );
   await elsewhere.close();
 
   await settingsPage(page).getByRole("button", { name: "Sign out everywhere" }).click();
@@ -339,6 +344,35 @@ test("signing out asks first, and says what would be lost", async ({ page, conte
   await context.setOffline(false);
   await inStep(page);
   expect(await onServer(db, "Only on this device")).toHaveLength(1);
+});
+
+test("signing out with no signal clears the device at once, and the server is told when there is", async ({
+  page,
+}) => {
+  await open(page);
+  await workerReady(page);
+  await field(page).fill("Only here for now.");
+  await page.getByRole("button", { name: "Print it" }).click();
+  await inStep(page);
+  await toSettings(page, "Devices");
+  await offline(page, true);
+  await settingsPage(page).getByRole("button", { name: "Sign out here" }).click();
+  await asked(page).getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/signin\?left$/, { timeout: 20_000 });
+  const databases = () =>
+    page.evaluate(async () => (await indexedDB.databases()).map((each) => each.name));
+  expect(await databases()).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem("fd-lock"))).toBeNull();
+  // Until the server knows, the device keeps itself out, though its cookie would still open the door.
+  await page.goto("/paper");
+  await expect(page).toHaveURL(/\/signin\?left$/);
+  expect(await databases()).toEqual([]);
+
+  const told = page.waitForResponse((answer) => answer.url().endsWith("/auth/signout"));
+  await offline(page, false);
+  expect((await told).status()).toBe(200);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("fd-left"))).toBeNull();
+  expect((await page.request.get("/api/v1/auth/session")).status()).toBe(401);
 });
 
 test("what was thrown away is kept for thirty days, and is brought back or deleted for good", async ({

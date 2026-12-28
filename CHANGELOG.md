@@ -2,6 +2,21 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.5.0, 28 December 2026
+
+### Added
+
+- **What Feed says by itself** is one box over the keys: with _Undo_ for six seconds and a line that runs out, or until you answer. It now also says when your server does not answer while there is signal, and when the same thought was changed on two devices.
+- **No signal** is said once. A small sign stays, with how many changes wait.
+- What changes from another device has a light around it for a moment.
+
+### Changed
+
+- With no answer Feed tries again after thirty seconds at the latest, not five minutes.
+- **Signing out with no signal** clears the device at once, and the server is told when there is.
+- A window never loads a new edition by itself, not even when you took it in another one.
+- In the API, a stream ends the moment its token is stopped, and every 429 and 503 says when to ask again.
+
 ## 2.4.0, 28 December 2026
 
 ### Changed

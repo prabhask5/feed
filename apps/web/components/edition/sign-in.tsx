@@ -8,17 +8,23 @@ import { call, thisDevice } from "@/lib/client/api";
 import { base } from "@/lib/client/demo";
 import { readLock, stampSeen, writeLock } from "@/lib/client/lock";
 import { signWithPasskey } from "@/lib/client/passkey";
+import { tellLeft } from "@/lib/client/sign-out";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
 import { todayHere } from "@/lib/edition/today";
 import { Renewing } from "./renewing";
 import { NOT_THAT, Pad, type PadHands } from "./pad";
 
+const AWAY = "Your server isn’t answering.";
+
 /** Where to go once signed in: a path of this app, never another site. */
 function destination(): string {
   const next = new URLSearchParams(location.search).get("next") ?? (base() || "/");
   return next.startsWith("/") && !next.startsWith("//") ? next : "/";
 }
+
+/** A server that did not answer is asked again after this. */
+const AGAIN_MS = 5000;
 
 export function SignIn() {
   const [today, setToday] = useState<string>();
@@ -32,11 +38,28 @@ export function SignIn() {
 
   useEffect(() => {
     setToday(todayHere());
-    void call<SetupState>("/setup/state").then((answer) => {
-      if (!answer.ok) return setSaid(answer.message);
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const begin = async () => {
+      clearTimeout(later);
+      // One that signed out with no signal says so first.
+      await tellLeft();
+      const answer = await call<SetupState>("/setup/state");
+      if (!answer.ok) {
+        // (Asked again by itself as well: a browser does not always say that there is signal again.)
+        later = setTimeout(again, AGAIN_MS);
+        return setSaid(navigator.onLine ? AWAY : "There is no signal to sign in with.");
+      }
       if (answer.data.stage !== "complete") return location.replace("/setup");
+      setSaid("");
       setSetup(answer.data);
-    });
+    };
+    const again = () => void begin();
+    again();
+    addEventListener("online", again);
+    return () => {
+      clearTimeout(later);
+      removeEventListener("online", again);
+    };
   }, []);
 
   /** The device keeps its own way of checking the passcode, for the lock of the app. */
@@ -67,13 +90,20 @@ export function SignIn() {
     if (busy) return;
     setBusy(true);
     setSaid("");
+    await tellLeft();
     const answer = await call<Session>("/auth/passcode", { passcode, device: thisDevice() });
     if (!answer.ok) {
       await pad.current?.wrong();
       setBusy(false);
       if (answer.code === "locked" || answer.code === "rate_limited")
         return setUntil(Date.now() + (answer.retryAfter ?? 30) * 1000);
-      return setSaid(answer.code === "unauthorized" ? NOT_THAT : answer.message);
+      return setSaid(
+        answer.code === "unauthorized"
+          ? NOT_THAT
+          : answer.code === "offline"
+            ? AWAY
+            : answer.message,
+      );
     }
     if (setup?.passcode?.kind === "phrase") return setOld(passcode);
     await keep(passcode);
@@ -83,6 +113,7 @@ export function SignIn() {
     setBusy(true);
     setSaid("");
     const asked = await call<Record<string, unknown>>("/auth/passkey/options", {});
+    await tellLeft();
     const response = asked.ok ? await signWithPasskey(asked.data) : undefined;
     const answer = response
       ? await call<Session>("/auth/passkey", { response, device: thisDevice() })

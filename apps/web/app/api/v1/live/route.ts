@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { authenticate } from "@/lib/server/auth";
 import { api, ApiError, limit } from "@/lib/server/http";
-import { endWithServer, live } from "@/lib/server/live";
+import { endWithServer, live, whenAsked } from "@/lib/server/live";
 
 export const dynamic = "force-dynamic";
 
 /** Something is said this often, as a proxy ends a connection that is silent (Cloudflare: 100 s). */
 const BEAT_MS = 20_000;
-/** Every so many beats it is asked again whether the caller may still listen. */
+/** Every so many beats it is asked again whether the caller may still listen, besides when somebody signs out. */
 const ASK_AGAIN = 3;
 
 /** Says when there is something to pull, for as long as the caller stays (spec 22). */
@@ -30,6 +30,7 @@ export const GET = api(async (req) => {
   const end = () => {
     clearInterval(beat);
     stay();
+    unask();
     leave();
     const was = on;
     on = undefined;
@@ -40,6 +41,12 @@ export const GET = api(async (req) => {
     }
   };
   const stay = endWithServer(end);
+  const ask = () =>
+    void authenticate(req).catch((error: unknown) => {
+      // Only the word that it may not: a database that is away for a moment ends nothing.
+      if (error instanceof ApiError && error.code === "unauthorized") end();
+    });
+  const unask = whenAsked(ask);
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       on = controller;
@@ -47,11 +54,7 @@ export const GET = api(async (req) => {
       let beats = 0;
       beat = setInterval(() => {
         say(": beat\n\n");
-        if (++beats % ASK_AGAIN === 0)
-          void authenticate(req).catch((error: unknown) => {
-            // Only the word that it may not: a database that is away for a moment ends nothing.
-            if (error instanceof ApiError && error.code === "unauthorized") end();
-          });
+        if (++beats % ASK_AGAIN === 0) ask();
       }, BEAT_MS);
       if (req.signal.aborted) end();
       else req.signal.addEventListener("abort", end, { once: true });

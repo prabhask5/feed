@@ -30,8 +30,9 @@ data: {"seq":1207}
 - On `ready` and on every `change`: if its `seq` is higher than yours, `GET /sync/pull?since=<yours>` and keep the `seq` it answers, until `more` is false. An event never says what changed.
 - A line that begins with `:` says only that the connection lives. It comes every 20 seconds: after 45 seconds of nothing at all, take the connection for dead.
 - When it ends, connect again after 1 second, then 2, 4 and so on up to 30. `ready` tells you whether you missed something.
-- If it cannot be had, pull every 2 seconds while the app is open.
-- Hang up when the app goes to the background; connect when it is back.
+- If it cannot be had, pull every 2 seconds while the app is open. As a safety net, pull every 30 seconds in any case.
+- Hang up when the app has been in the background for 30 seconds; connect when it is back, and `ready` says what was missed.
+- A stream whose token is stopped ends at once. Connecting again then answers `401`: ask for a new token, and keep what is on the phone.
 
 `URLSession.bytes(for:)` reads it line by line. Give the request a `timeoutInterval` of 45 seconds: it counts from the last byte.
 
@@ -39,8 +40,23 @@ data: {"seq":1207}
 
 Put a change in the phone's own store and in a queue, show it, and send the queue in order: `POST /sync/push` with `{ "ops": [...] }`, a hundred at most. Each has an `op_id` made on the phone, so sending one again does nothing. Each is answered for: `applied`, `replayed`, or `refused` with why. What the phone wrote itself comes back as a `change` like any other, and pulling it changes nothing.
 
-`400` and `403` are final. Anything else, or no answer, is worth another try later.
+A push that is refused as a whole with `400` or `403` is final. Anything else, or no answer, is worth another try: at once when there is signal again or the app is opened, else after 1 second, then 2, 4 and so on up to 30.
 
-## 5. The rest
+A thought that comes back with `edit_conflict: true` was changed on two devices. Both versions are kept: `GET /thoughts/:id/revisions` has the others.
+
+## 5. When something goes wrong
+
+Every failure is `{"error": {"code": "…", "message": "…"}}`: a word to act on, and a sentence that can be shown as it is. `429` and `503` come with `Retry-After`, in seconds: ask again no sooner.
+
+| Code             | Status | What to do                                                       |
+| ---------------- | ------ | ---------------------------------------------------------------- |
+| `unauthorized`   | 401    | The token is not known or was stopped: ask for another           |
+| `forbidden`      | 403    | A token may not do this                                          |
+| `not_found`      | 404    | It is not there (any longer)                                     |
+| `rate_limited`   | 429    | Wait as long as `Retry-After` says                               |
+| `upstream_error` | 502    | Supabase did not answer: try again later, as with no answer      |
+| `not_configured` | 503    | Feed has not been set up yet: `GET /instance` says how far it is |
+
+## 6. The rest
 
 A token reads and writes the whole journal, its places, settings, export and import. It cannot sign in or out, change the passcode, or make and stop tokens: those are done in the app.

@@ -2,7 +2,16 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { ensureSetup, signIn } from "../support/journal.ts";
-import { field, inStep, open, sheet, slip, still, workerReady } from "../support/app.ts";
+import {
+  field,
+  inStep,
+  open,
+  sheet,
+  slip,
+  still,
+  toSettings,
+  workerReady,
+} from "../support/app.ts";
 import { fromRoot } from "../support/paths.ts";
 import { expect, test } from "./support/fixtures.ts";
 
@@ -333,16 +342,20 @@ test("a new edition waits, says so, and comes in when it is asked for or at the 
   const deploy = async (page: Page, name: string) => {
     writeFileSync(served, original.replaceAll(`"${build}"`, `"${build}-${name}"`));
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
-    await expect(slip(page)).toContainText("A new edition is ready", { timeout: 30_000 });
+    await expect(slip(page)).toContainText("A new edition is ready.", { timeout: 30_000 });
   };
   try {
     const first = await context.newPage();
     await open(first);
+    const beside = await context.newPage();
     await workerReady(first);
     // Open under the first edition's worker.
     await first.reload();
     await inStep(first);
     expect(await first.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+    // Another window of the same edition.
+    await open(beside);
+    await beside.evaluate(() => void Object.assign(window, { old: true }));
 
     await deploy(first, "second");
     // While it is written on nothing changes hands, and what is being written is not lost.
@@ -367,8 +380,16 @@ test("a new edition waits, says so, and comes in when it is asked for or at the 
       .toEqual({
         active: expect.stringMatching(/^activat(ed|ing)$/),
         waiting: null,
-        caches: [`feed-${build}-second`],
+        caches: [`feed-${build}`, `feed-${build}-second`],
       });
+    // The other window is not loaded again by itself, whether it is looked at or not. It goes on
+    // working, with what was not fetched yet as well, and says the same.
+    await expect(slip(beside)).toContainText("A new edition is ready.");
+    await beside.waitForTimeout(500);
+    expect(await beside.evaluate(() => "old" in window)).toBe(true);
+    await toSettings(beside, "About");
+    expect(await beside.evaluate(() => "old" in window)).toBe(true);
+    await beside.close();
     expect(
       await first.evaluate(() =>
         Promise.race([
@@ -390,7 +411,11 @@ test("a new edition waits, says so, and comes in when it is asked for or at the 
     await inStep(next);
     await expect
       .poll(() => state(next), { timeout: 20_000 })
-      .toEqual({ active: "activated", waiting: null, caches: [`feed-${build}-third`] });
+      .toEqual({
+        active: "activated",
+        waiting: null,
+        caches: [`feed-${build}-second`, `feed-${build}-third`],
+      });
   } finally {
     writeFileSync(served, original);
     await context.close();

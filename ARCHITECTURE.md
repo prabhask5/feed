@@ -100,11 +100,11 @@ On a stage of 900 px or more the blank page stays on the left. The stage says ho
 The device is the first home of a thought (`packages/local`). The page reads and writes IndexedDB and nothing else; a worker does the talking.
 
 - **The store** (`store.ts`, `schema.ts`, `idb.ts`). A thought is the server's row, column for column. A write puts the row and its operation into the outbox in one transaction and is saved when that commits; printing a thought lets go of its draft in the same one, so a thought is never both. The schema is a list of upgrades, one per version, never edited once shipped.
-- **The engine** (`sync.ts`) sends the outbox in order, a hundred at a time, and pulls: a first sync from the newest thought back, then by `seq`. A page of a pull is written with its cursor in one transaction. No network: it waits a second, doubling to five minutes. Signed out: the outbox is kept. Refused: the operation is put aside with the reason, which the story's page shows.
+- **The engine** (`sync.ts`) sends the outbox in order, a hundred at a time, and pulls: a first sync from the newest thought back, then by `seq`. A page of a pull is written with its cursor in one transaction. No network: it waits a second, doubling to half a minute. Signed out: the outbox is kept. Refused: the operation is put aside with the reason, which the story's page shows.
 - **The server's side** is three functions in Postgres (migration 0002): `fd_apply_ops` applies each operation exactly once, `fd_pull` and `fd_pull_initial` hand out rows. The device calls them over PostgREST with the owner's token (`supabase.ts`), and listens on Supabase Realtime only to know when to pull.
 - **One sender.** Every tab starts `workers/sync.worker.ts`; the one holding the `feed-sync` lock runs the engine. Tabs tell it when there may be something to do, and the store tells every tab which thoughts changed.
 - **The wire** (`wire.ts`, spec 24). What the worker asks goes through a `fetch` that counts it, and the live channel says when it opens, is lost, or carries something. Settings → Connection asks the worker for the count over the tabs' channel (`{ kind: "look" }`) once a second, only while it is seen: a settings page that is left stays in the tree, out of sight, so it watches for its own sheet with an `IntersectionObserver`.
-- **What the page does with a change** (`app.tsx`): its own is shown at once; another device's waits behind a slip when the paper being read would change, and is counted without a word when it would not.
+- **What the page does with a change** (`app.tsx`): its own is shown at once; another device's waits behind a message when the paper being read would change, and is counted without a word when it would not.
 - **Place** (`packages/shared/src/geo.ts`, `lib/client/where.ts`). A spot is named on the device from a packed list of the world's towns (`public/geo/places.bin`, 2.4 MB, made by `scripts/places.ts` from GeoNames): towns are sorted into one-degree cells, and a lookup reads only the cells a 25 km circle can reach. The store decides which place a fix is at (within 150 m of one it knows, or a new one) inside the thought's own transaction.
 - **Export and import** (spec 15): `workers/archive.worker.ts` does both. An export reads two thousand thoughts at a time, writes each as a line of JSON into pieces of about a megabyte and each day as a Markdown page, and hands back one zip (`packages/shared/src/archive/zip.ts`). An import answers a preview first, and brings in five hundred thoughts to a transaction, each with its operations (`packages/local/src/bring.ts`).
 - **Drawings** (`packages/ink`, spec 09) are read in `workers/ink.worker.ts` into the paths they are drawn with.
@@ -120,7 +120,7 @@ Nothing that grows with the journal is done on the page.
 
 ## The app on a Home Screen
 
-- **The service worker** (`apps/web/sw/sw.ts`, built after `next build`) keeps one cache per build: the pages, every file, the fonts, the workers and the icons. Every address of the app is answered with the one page from it. A new edition waits, and the page says so (`lib/edition/new-edition.ts`).
+- **The service worker** (`apps/web/sw/sw.ts`, built after `next build`) keeps one cache per build: the pages, every file, the fonts, the workers and the icons. Every address of the app is answered with the one page from it. A new edition waits, and the page says so (`lib/edition/new-edition.ts`). The cache of the edition before it is kept for a window that is still of that one: no window is loaded again by itself.
 - **Installable**: a manifest, icons, and launch images for sixteen iPhone and iPad screens by day and by night, all drawn by `pnpm icons`.
 - **The lock** (`components/edition/lock.tsx`, `lib/client/lock.ts`). The device decides by itself whether it is locked, from when it was last on screen. A locked app has no sheets in it: they are taken out of the page and not covered. The passcode is checked against the device's own argon2id verifier in `workers/lock.worker.ts`; a passkey by the browser (`lib/client/passkey.ts`), against the ids the server last told of. The picture on it is `stand.tsx`, drawn for the size of its place, so that nothing of it is ever cut.
 - **The keyboard** (`lib/edition/keyboard.ts`): the stage is made as tall as what the keyboard leaves, so the key that prints is above it.
@@ -238,7 +238,7 @@ What other programs were found to do, each with the version it was checked again
 - **Sheet**: one screen, an element with `data-view` in the stage.
 - **The air**: the layer in which copies of sheets move.
 - **Blind type**: the shape of words pressed into the paper without ink, shown while they are read.
-- **Slip**: a small note at the foot of a sheet, with something to press.
+- **Slip**: the box at the foot of the page in which Feed says something by itself, with something to press.
 - **Print**: to keep a thought. **Edition**: a version of the app.
 - **Fix**: where the device says it is.
 - **Pressroom**: `/design/press`, every movement and piece by itself.

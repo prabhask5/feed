@@ -45,7 +45,7 @@ Thought text never leaves the owner's server and Supabase, in any configuration;
 
 - No analytics, no third-party scripts, fonts or images at runtime.
 - `Content-Security-Policy` on every page and API answer, naming no origin but the app itself and the configured Supabase (`connect-src`, over HTTP and WebSocket). Scripts and styles written into the page are allowed (`'unsafe-inline'`): Next starts a page with inline scripts, and a nonce for each would mean that no page could be a static shell kept for offline. On every answer, files included: `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Strict-Transport-Security`, and `Permissions-Policy` allowing only geolocation (self).
-- Signing out deletes the local store, the outbox, the verifier and the caches. It is asked twice, and says how many changes have not been sent and would be lost.
+- Signing out deletes the local store, the outbox, the verifier and the caches. It is asked first, and says how many changes have not been sent and would be lost. It is done at once, with no signal as well: then the server is told as soon as it can be, and until it knows, the device keeps itself out (`fd-left`), whatever its cookie would open.
 - Devices are listed in Settings with when each was last seen; any can be signed out; "Sign out everywhere" re-keys.
 
 ## In Settings
@@ -62,6 +62,7 @@ Thought text never leaves the owner's server and Supabase, in any configuration;
 - [x] Lock screen appears on launch and after the timeout; unlocks offline (e2e with the network off); while locked the DOM holds no thought text (e2e assertion). (`tests/e2e/lock.spec.ts`; `tests/unit/lock.test.ts`; its time: `tests/perf/demo.spec.ts`)
 - [x] Signing out says what has not been sent, then clears IndexedDB, the caches and the verifier (e2e). (`tests/e2e/settings.spec.ts` "the devices that are signed in are listed", "signing out asks first")
 - [x] With all optional features off, a full e2e session makes no request to any origin but the app and Supabase (network log assertion). (the third-party invariant after every e2e test, `tests/e2e/support/invariants.ts`)
+- [x] With no signal the device is cleared at once, stays shut, and tells the server when there is signal. (`tests/e2e/settings.spec.ts` "signing out with no signal")
 - [x] Six to twelve digits; a phrase from before lets its owner in once more. (`tests/e2e/auth.spec.ts`, `tests/e2e/settings.spec.ts`; `tests/unit/server.test.ts`)
 - [x] A passkey is added, signs in while passcodes have to wait, opens the lock with no signal, and is removed; no token comes near them. (`tests/e2e/passkeys.spec.ts`)
 - [x] API tokens: create (shown once), use, revoke (e2e). (`tests/e2e/auth.spec.ts` "an API token is shown once")

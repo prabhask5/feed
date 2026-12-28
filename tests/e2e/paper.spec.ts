@@ -264,14 +264,15 @@ test("thrown away it is gone from the page, and can be had back for a while", as
   await story(page).getByRole("button", { name: "Throw away" }).click();
   await expect(paper(page)).toBeVisible();
   await expect(slip(page)).toContainText("Thrown away.");
-  // It lies over no key: beside them on a computer, above them on a phone.
+  // It lies over no key: beside them where there is room for it, and above them where there is not.
   await still(page);
   const [lies, keys] = await Promise.all(
     [slip(page).locator(".slip"), paper(page).locator(".bar .key:visible").first()].map((each) =>
       each.boundingBox(),
     ),
   );
-  if (isWide(page)) expect(lies!.x + lies!.width).toBeLessThan(keys!.x);
+  const isBeside = page.viewportSize()!.width >= 1360;
+  if (isBeside) expect(lies!.x + lies!.width).toBeLessThan(keys!.x);
   else expect(lies!.y + lies!.height).toBeLessThan(keys!.y);
   await expect(item(page, "Thought 1.")).toHaveCount(0);
   await expect(paper(page).locator(".dateline")).toContainText("Two thoughts");
@@ -319,7 +320,7 @@ test("what comes from another device waits behind a slip, and is laid out when a
   await insert(db, `From the desk. ${mark}`, new Date());
   await insert(db, `And one more. ${mark}`, new Date(Date.now() + 1000));
   await expect(slip(page)).toContainText(/(One|Two) more from another device/, { timeout: 40_000 });
-  await expect(slip(page)).toContainText("Two more from another device", { timeout: 40_000 });
+  await expect(slip(page)).toContainText("Two more from another device.", { timeout: 40_000 });
   await expect(item(page, "From the desk.")).toHaveCount(0);
   await slip(page).getByRole("button", { name: "Show" }).click();
   await expect(item(page, "From the desk.")).toBeVisible();
@@ -351,7 +352,14 @@ test("edited on two devices at once, both versions are kept and it says so", asy
   }
   await toPaper(page);
   await expect(item(page, "The tablet’s words.")).toBeVisible({ timeout: 40_000 });
-  await openStory(page, "The tablet’s words.");
+  // It is said, and leads there; once it has been looked at it is not said again.
+  await expect(slip(page)).toContainText("Changed on two devices.Both are kept.");
+  await slip(page).getByRole("button", { name: "Look" }).click();
+  await expect(story(page)).toBeVisible();
+  await still(page);
+  await page.reload();
+  await inStep(page);
+  await expect(slip(page)).toBeEmpty();
   await expect(
     story(page).getByText("Edited on two devices. Both versions are kept."),
   ).toBeVisible();
@@ -372,7 +380,7 @@ test("what the server will not take stays, with the reason, and can be changed a
     .getByRole("textbox", { name: "Your thought" })
     .fill(`${mark} was long. ${"long ".repeat(4100)}`);
   await page.getByRole("button", { name: "Print it" }).click();
-  await expect(slip(page)).toContainText("Your server would not take a thought. It is kept here.");
+  await expect(slip(page)).toContainText("A thought was not taken.It is kept here.");
   await slip(page).getByRole("button", { name: "Look" }).click();
   await expect(story(page).getByRole("group", { name: "Not sent" })).toContainText(
     "Your server would not take this:",
