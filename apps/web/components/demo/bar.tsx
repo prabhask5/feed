@@ -89,9 +89,12 @@ export function Bar({ playing }: { playing: Playing }) {
       const apart = far - at.shown;
       const isMoving = at.fold !== at.to || at.drag !== undefined || Math.abs(apart) > 0.004;
       if (!isMoving && time - last < REST_MS) return;
+      // (The last of the way at once, or it would be on its way for ever.)
       at.shown =
         at.drag ??
-        at.shown + apart * (1 - Math.exp(-(isMoving ? passed : time - last) / CATCH_UP_MS));
+        (Math.abs(apart) < 2e-4
+          ? far
+          : at.shown + apart * (1 - Math.exp(-(isMoving ? passed : time - last) / CATCH_UP_MS)));
       last = time;
       const step = passed / FOLD_MS;
       if (isStill()) at.fold = at.to;

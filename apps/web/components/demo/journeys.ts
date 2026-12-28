@@ -20,6 +20,7 @@ import {
   boardDown,
   choose,
   code,
+  comes,
   gone,
   isWide,
   key,
@@ -677,9 +678,8 @@ const LOOKING: Journey = {
         for (const part of [0.31, 0.36, 0.42, 0.47, 0.53]) {
           const { width } = grid.getBoundingClientRect();
           await press(grid, { x: width * part, y: width * 0.27 });
-          await rest(250);
-          await settled();
-          if (location.pathname.includes("/paper")) return;
+          // (A black one is a day without a word, and does not open.)
+          if (await comes(`${PAPER} .name`)) return;
         }
       },
       hold: 3200,

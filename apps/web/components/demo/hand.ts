@@ -28,6 +28,9 @@ export const all = (selector: string) =>
 /** Waits for something to be on the page. */
 export const there = <T extends HTMLElement = HTMLElement>(selector: string, nth = 0) =>
   until(() => all(selector)[nth] as T | undefined, selector);
+/** Whether something comes to be on the page, for what may as well not. */
+export const comes = (selector: string) =>
+  until(() => all(selector).length > 0, selector, 1).catch(() => false);
 /** Waits for something to have gone. */
 export const gone = (selector: string) =>
   until(() => all(selector).length === 0, `end of ${selector}`, 40);
