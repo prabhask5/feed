@@ -3,20 +3,33 @@ on: { push: { branches: [iphone-look] } }
 permissions: { contents: write }
 env: { URL: "https://feed.prabhas.io" }
 jobs:
-  sim:
-    name: sim ${{ matrix.os }} ${{ matrix.what }}
+  look:
+    name: ${{ matrix.kind }} ${{ matrix.os }} ${{ matrix.size }} ${{ matrix.what }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 14
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 1
       matrix:
-        os: [macos-26]
-        what: [safari, hand, j1, j2, j3, j4, j5, j6, j7, j8, j9, less]
-        include: [{ os: xcode-27, what: hand }, { os: xcode-27, what: j2 }]
+        include:
+          - { kind: sim, os: macos-26, what: safari }
+          - { kind: sim, os: macos-26, what: hand }
+          - { kind: webkit, os: macos-26, size: phone, what: "2" }
+          - { kind: webkit, os: macos-26, size: phone, what: "3" }
+          - { kind: sim, os: macos-26, what: less }
+          - { kind: webkit, os: macos-26, size: phone, what: "4" }
+          - { kind: webkit, os: macos-26, size: phone, what: "5" }
+          - { kind: webkit, os: macos-26, size: phone, what: "6" }
+          - { kind: webkit, os: macos-26, size: phone, what: "7" }
+          - { kind: webkit, os: macos-26, size: phone, what: "8" }
+          - { kind: webkit, os: macos-26, size: phone, what: "9" }
+          - { kind: sim, os: xcode-27, what: hand }
+          - { kind: sim, os: macos-26, what: j2 }
+          - { kind: sim, os: macos-26, what: j5 }
     steps:
       - uses: actions/checkout@v4
-      - timeout-minutes: 12
+      - if: matrix.kind == 'sim'
+        timeout-minutes: 12
         run: |
           set -x
           for x in $(ls -d /Applications/Xcode_27*.app 2>/dev/null | tail -1); do sudo xcode-select -s $x; done
@@ -38,22 +51,17 @@ jobs:
           (while :; do xcrun simctl io $D screenshot /tmp/look/$(date +%s)-all.png >/dev/null 2>&1; sleep 1.2; done) & L=$!
           (cd look && TEST_RUNNER_URL=$URL TEST_RUNNER_WHAT=${{ matrix.what }} TEST_RUNNER_OUT=/tmp/look xcodebuild test-without-building -project Look.xcodeproj -scheme Look -destination "id=$D" -derivedDataPath /tmp/dd > /tmp/look/build.txt 2>&1) || true
           kill $L; grep -h "said:\|error:" /tmp/look/build.txt | head -30 | tee /tmp/look/said.txt
-      - if: always()
+      - if: always() && matrix.kind == 'sim'
         run: |
           (cd look && /tmp/v/bin/python sheets.py /tmp/look) || true
           B=look-sim-${{ matrix.os }}-${{ matrix.what }}; git checkout -q --orphan $B; git rm -rfq --cached . ; mkdir -p out; cp /tmp/look/*.{txt,jpg} out/ || true; git add -f out
           git -c user.name=look -c user.email=look@example.com commit -qm look; git push -fq origin $B
-  webkit:
-    name: webkit ${{ matrix.size }} ${{ matrix.j }}
-    runs-on: macos-26
-    timeout-minutes: 14
-    strategy: { fail-fast: false, max-parallel: 3, matrix: { size: [phone, wide], j: [1, 2, 3, 4, 5, 6, 7, 8, 9] } }
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          python3 -m venv /tmp/v && . /tmp/v/bin/activate && pip install -q playwright pillow && playwright install webkit
-          mkdir -p /tmp/look; python look/watch.py $URL /tmp/look ${{ matrix.size }} ${{ matrix.j }} 2>&1 | tee /tmp/look/said.txt
-      - if: always()
+      - if: matrix.kind == 'webkit'
+        timeout-minutes: 12
         run: |
-          B=look-webkit-${{ matrix.size }}-${{ matrix.j }}; git checkout -q --orphan $B; git rm -rfq --cached . ; mkdir -p out; cp /tmp/look/* out/ || true; git add -f out
+          python3 -m venv /tmp/v && . /tmp/v/bin/activate && pip install -q playwright pillow && playwright install webkit
+          mkdir -p /tmp/look; python look/watch.py $URL /tmp/look ${{ matrix.size }} ${{ matrix.what }} 2>&1 | tee /tmp/look/said.txt
+      - if: always() && matrix.kind == 'webkit'
+        run: |
+          B=look-webkit-${{ matrix.size }}-${{ matrix.what }}; git checkout -q --orphan $B; git rm -rfq --cached . ; mkdir -p out; cp /tmp/look/* out/ || true; git add -f out
           git -c user.name=look -c user.email=look@example.com commit -qm look; git push -fq origin $B

@@ -47,6 +47,8 @@ final class Look: XCTestCase {
     if what == "safari" {
       at(150, 400).tap(); sleep(3); shot("biga")              // the cursor, and with it the keyboard
       say("keyboard up: \(safari.keyboards.count)")
+      if safari.buttons["Close"].exists { safari.buttons["Close"].tap(); sleep(1) } else { at(201, 330).tap(); sleep(1) }
+      at(150, 300).tap(); sleep(2); say("keyboard up: \(safari.keyboards.count)"); shot("biga")
       _ = tap(safari, ["Journeys"], 5); sleep(3); shot("biga")
       say("list open with the keyboard up: \(safari.buttons["Play all"].exists)")
       _ = tap(safari, ["Play all"], 5); sleep(80); shot("biga")
