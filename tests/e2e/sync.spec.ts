@@ -10,6 +10,7 @@ import {
   offline,
   onServer,
   open,
+  OWNER,
   paper,
   print,
   stage,
@@ -203,6 +204,30 @@ test("two windows share one outbox: every thought is sent once, by one of them",
   expect(sent.reduce((sum, call) => sum + call.ops, 0)).toBe(12);
   expect(new Set(sent.map((call) => call.window)).size).toBe(1);
   expect((await onDevice(other, mark)).thoughts).toHaveLength(12);
+});
+
+test("a window that is closed or hidden does not make the others deaf", async ({
+  page,
+  context,
+}) => {
+  const theme = () => page.locator("html").getAttribute("data-theme");
+  await open(page);
+  await inStep(page);
+  const second = await context.newPage();
+  await open(second);
+  await inStep(second);
+  await second.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  // Changed on another device: the one that is looked at has it.
+  await db.query(`insert into fd_settings (user_id, theme) values (${OWNER}, 'night')
+                  on conflict (user_id) do update set theme = 'night'`);
+  await expect.poll(theme, { timeout: 40_000 }).toBe("night");
+  await second.close();
+  await db.query("update fd_settings set theme = 'day'");
+  await expect.poll(theme, { timeout: 40_000 }).toBe("day");
+  await db.query("truncate fd_settings");
 });
 
 test("the first time on a device its papers are brought in, with a page to write on all the while", async ({

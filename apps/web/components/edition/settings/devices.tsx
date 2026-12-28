@@ -3,7 +3,8 @@
 // Where the owner is signed in (spec 05).
 import { useEffect, useState } from "react";
 import type { Device } from "@feed/shared/api";
-import { journal, signOutDevice } from "@/lib/client/journal";
+import { journal } from "@/lib/client/journal";
+import { signOutDevice } from "@/lib/client/sign-out";
 import { asOwner } from "@/lib/client/owner";
 import { settle } from "@/lib/edition/settle";
 import { Arriving, dayInWords, recall, remember } from "../arriving";

@@ -209,7 +209,10 @@ test("five wrong passcodes make the device wait, and it goes on waiting when ope
   await expect(said(again)).toHaveText(/^Too many tries\. Again in \d+ seconds\.$/);
   await expect(again.locator(".keys")).toHaveAttribute("data-resting", "true");
   // When the wait is over the passcode opens it, and the count starts again.
-  await patch(again, { until: 0 });
+  await again.evaluate(() => {
+    const lock = JSON.parse(localStorage.getItem("fd-lock")!);
+    localStorage.setItem("fd-lock", JSON.stringify({ ...lock, until: 0 }));
+  });
   const after = await context.newPage();
   await after.goto("/");
   await awake(after);
