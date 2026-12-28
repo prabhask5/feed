@@ -224,6 +224,12 @@ test.describe("The journeys", () => {
   // (Between two pages there is nobody to ask.)
   const kept = (page: Page, key: string) =>
     page.evaluate((of) => sessionStorage.getItem(of), key).catch(() => undefined);
+  /** What a journey writes down, once it is there. (Read once: the page may be left just after.) */
+  const writtenDown = async (page: Page, key: string, timeout: number) => {
+    let found: string | null | undefined;
+    await expect.poll(async () => (found = await kept(page, key)), { timeout }).toBeTruthy();
+    return JSON.parse(found as string);
+  };
 
   test("the list has all of them, and each is tested here", async ({ page }) => {
     await openDemo(page);
@@ -245,8 +251,7 @@ test.describe("The journeys", () => {
       await expect(playing(page)).toBeVisible({ timeout: 30_000 });
       // It goes from page to page by itself. What it could not do is written down.
       const over = `fd-demo-over-${i}`;
-      await expect.poll(() => kept(page, over), { timeout: 220_000 }).toBeTruthy();
-      expect(JSON.parse((await kept(page, over)) as string)).toMatchObject({ missed: [] });
+      expect(await writtenDown(page, over, 220_000)).toMatchObject({ missed: [] });
       expect(wrong).toEqual([]);
       // The next one begins. After the last there is the list again, on a page to look around on.
       if (i + 1 < NAMES.length)
@@ -277,12 +282,11 @@ test.describe("The journeys", () => {
         }, to);
         expect(place).toBeLessThan(width);
         await line.click({ position: { x: place, y: 9 } });
-        await expect.poll(() => kept(page, "fd-demo-jumps"), { timeout: 60_000 }).toBeTruthy();
-        const [{ ms }] = JSON.parse((await kept(page, "fd-demo-jumps")) as string);
+        const [{ ms }] = await writtenDown(page, "fd-demo-jumps", 60_000);
         slow.push(ms);
         expect(await line.getAttribute("aria-valuenow")).toBe(String(to));
         await arrived(page);
-        const { missed } = JSON.parse((await kept(page, "fd-demo-journey")) as string);
+        const { missed } = await writtenDown(page, "fd-demo-journey", 10_000);
         expect(missed).toEqual([]);
       }
       test.info().annotations.push({ type: "jumps", description: slow.join(", ") });
@@ -466,10 +470,7 @@ test.describe("The journeys", () => {
     test.setTimeout(240_000);
     await openDemo(page);
     await start(page, "A first night", 1);
-    await expect.poll(() => kept(page, "fd-demo-over-8"), { timeout: 220_000 }).toBeTruthy();
-    const { took } = JSON.parse((await kept(page, "fd-demo-over-8")) as string) as {
-      took: number[];
-    };
+    const { took } = (await writtenDown(page, "fd-demo-over-8", 220_000)) as { took: number[] };
     const size = isWide(page) ? "computer" : "phone";
     const known = JSON.parse(
       readFileSync(fromRoot("apps/web/components/demo/lengths.json"), "utf8"),
