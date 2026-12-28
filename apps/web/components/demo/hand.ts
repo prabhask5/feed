@@ -84,6 +84,16 @@ export async function settled(): Promise<void> {
 // ── The finger ───────────────────────────────────────────────────────────────
 
 let finger: HTMLElement | undefined;
+/** Where the finger and the played keyboard are. What sticks out of it makes no page longer: Safari
+ *  would move the page up by as much, and leave it there. */
+function layer(): HTMLElement {
+  const there = document.querySelector<HTMLElement>(".demo-hand");
+  if (there) return there;
+  const made = document.createElement("div");
+  made.className = "demo-hand";
+  document.body.append(made);
+  return made;
+}
 let at = { x: innerWidth * 0.7, y: innerHeight + 60 };
 const put = (x: number, y: number) => `translate(${x}px,${y}px)`;
 const ease = (part: number) => (part < 0.5 ? 2 * part * part : 1 - (2 - 2 * part) ** 2 / 2);
@@ -107,7 +117,7 @@ function takeFinger(): HTMLElement {
   finger.className = "demo-finger";
   finger.dataset.journey = "";
   finger.style.transform = put(at.x, at.y);
-  document.body.append(finger);
+  layer().append(finger);
   return finger;
 }
 async function moveTo(x: number, y: number): Promise<void> {
@@ -235,7 +245,7 @@ async function boardUp(): Promise<void> {
     for (let i = 0; i < many; i++) row.append(document.createElement("i"));
     board.append(row);
   }
-  document.body.append(board);
+  layer().append(board);
   covers(TALL);
   await rest(380);
 }

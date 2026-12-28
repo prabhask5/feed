@@ -238,6 +238,12 @@
   opacity: 1;
 }
 /* The hand of a journey. */
+.demo-hand {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
 .demo-finger {
   position: absolute;
   top: -23px;
