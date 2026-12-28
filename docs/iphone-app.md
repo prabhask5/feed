@@ -5,7 +5,7 @@ The server's address and an API token, and nothing else. Everything below is und
 ## 1. Connect
 
 1. `GET /instance` needs no token. It says that this is a Feed (`"name": "Feed"`), and whether it is set up (`configured`). Anything else than JSON means that something in front of Feed covers `/api`.
-2. The token is made in Settings, under _Write from anywhere_. Send it with everything: `Authorization: Bearer fd_…`. It does not run out, and is stopped in the same place. Keep it in the Keychain.
+2. The token is made in Settings, under _API tokens_, where it is shown once beside the address, each with a key that copies it. Send it with everything: `Authorization: Bearer fd_…`. It does not run out, and is stopped in the same place. Keep it in the Keychain.
 3. `GET /settings` tells whether it is good: `200`, or `401` when it is not known or was stopped.
 
 ## 2. Fill the phone's store

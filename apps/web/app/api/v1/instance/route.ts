@@ -2,7 +2,7 @@ import type { Instance } from "@feed/shared/api";
 import { getConfig } from "@/lib/server/config";
 import { api, json } from "@/lib/server/http";
 import { setupState } from "@/lib/server/setup";
-import { VERSION } from "@/lib/server/version";
+import { VERSION } from "@/lib/version";
 
 export const dynamic = "force-dynamic";
 

@@ -70,7 +70,9 @@ test("after one launch with signal, Feed opens, reads, writes and locks with non
   await expect(back(page)).toContainText("Too early for a crossword.");
   for (const [name, words] of [
     ["devices", "it cannot be reached just now"],
-    ["write-from-anywhere", "Tokens are kept on your server"],
+    ["api-tokens", "Tokens are kept on your server"],
+    ["write-from-anywhere", "On an iPhone"],
+    ["about", "Version"],
     ["bring-in-and-take-out", "Export everything"],
     ["thrown-away", "Nothing here."],
     ["places", "Closer names"],

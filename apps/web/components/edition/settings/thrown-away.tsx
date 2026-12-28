@@ -6,14 +6,14 @@ import { type ThoughtRow } from "@feed/local";
 import { longDate } from "@feed/shared/edition/words";
 import { journal, kick } from "@/lib/client/journal";
 import { settle } from "@/lib/edition/settle";
+import { useAsk } from "../ask";
 
 const DAY = 86_400_000;
 const left = (iso: string) => Math.max(1, 30 - Math.floor((Date.now() - Date.parse(iso)) / DAY));
 
 export function ThrownAway() {
   const [rows, setRows] = useState<ThoughtRow[]>();
-  /** The one that is about to go for good, once the owner has pressed twice. */
-  const [sure, setSure] = useState<string>();
+  const [asking, ask] = useAsk();
   useEffect(() => {
     let wanted = true;
     let stop: (() => void) | undefined;
@@ -36,11 +36,19 @@ export function ThrownAway() {
   }, []);
   const act = async (what: "restoreThought" | "purgeThought", id: string) => {
     await (await journal())[what](id);
-    if (what === "restoreThought") setSure(undefined);
     kick();
+  };
+  const purge = async (id: string) => {
+    const isSure = await ask({
+      question: "Delete it for good?",
+      about: "It is gone from every device and from your Supabase.",
+      verb: "Delete it",
+    });
+    if (isSure) await act("purgeThought", id);
   };
   return (
     <>
+      {asking}
       <p className="say" key={String(rows?.length === 0)}>
         {rows?.length === 0
           ? "Nothing here. What you throw away waits here for thirty days."
@@ -61,14 +69,8 @@ export function ThrownAway() {
               >
                 Bring back
               </button>
-              <button
-                type="button"
-                className="small-key"
-                onClick={() =>
-                  sure === row.id ? void act("purgeThought", row.id) : setSure(row.id)
-                }
-              >
-                {sure === row.id ? "Press again to delete" : "Delete for good"}
+              <button type="button" className="small-key" onClick={() => void purge(row.id)}>
+                Delete for good
               </button>
             </div>
           </li>

@@ -4,6 +4,7 @@
 import type pg from "pg";
 import type { Page } from "@playwright/test";
 import {
+  asked as question,
   empty,
   emptyJournal,
   inStep,
@@ -149,6 +150,8 @@ test("a place is given the owner’s name for it, everywhere; and where it is ca
   await toSettings(page, "Places");
   await list.getByRole("button", { name: "Rename: Home" }).click();
   await list.getByRole("button", { name: "Forget where it is" }).click();
+  await expect(question(page)).toContainText("Forget where Home is?");
+  await question(page).getByRole("button", { name: "Forget it" }).click();
   await expect.poll(places).toMatchObject([{ name: "Home", lat: null, lng: null }]);
   expect((await onServer(db, "at home.")).map((row) => row.lat)).toEqual([null, null]);
 });

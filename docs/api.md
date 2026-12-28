@@ -33,7 +33,7 @@ There are two ways: with the passcode, as a device of the owner's, or with a tok
 
 **With the passcode.** `POST /auth/passcode` with `{ "passcode": "…", "device": { "name": "My client", "kind": "client" } }` answers `{ access_token, refresh_token, expires_at, user_id, device_id, supabase_url, anon_key }`. Send the access token as `Authorization: Bearer …`. Before `expires_at` (seconds since 1970), `POST /auth/refresh` with `{ "refresh_token": "…" }` answers a new pair; a refresh token is used once. `POST /auth/signout` with the access token ends the session. The device is listed in Settings with the others, and can be signed out from there. Five wrong passcodes lock sign-in for a while, for everyone.
 
-**With a token.** A program that only reads and writes signs in with a token. Make one in Settings, under "Write from anywhere": it begins `fd_`, is shown once, and can be stopped there, at once.
+**With a token.** A program that only reads and writes signs in with a token. Make one in Settings, under "API tokens": it begins `fd_`, is shown once, and can be stopped there, at once.
 
 ```http
 Authorization: Bearer fd_…

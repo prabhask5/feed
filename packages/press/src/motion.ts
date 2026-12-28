@@ -7,6 +7,8 @@ export const CURVES = {
   snap: "cubic-bezier(.3,1.5,.5,1)",
   fall: "cubic-bezier(.5,0,.9,.4)",
   cover: "cubic-bezier(.45,.05,.12,1)",
+  /** Up from below, and a hair too far. */
+  settle: "cubic-bezier(.2,1.05,.35,1)",
   steady: "linear",
 } as const;
 export type Curve = keyof typeof CURVES;

@@ -1,8 +1,11 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { version } from "./package.json";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Read by lib/version.ts.
+  env: { FEED_VERSION: version },
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   transpilePackages: ["@feed/shared", "@feed/press", "@feed/db", "@feed/local", "@feed/ink"],
   poweredByHeader: false,

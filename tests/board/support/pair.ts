@@ -18,21 +18,27 @@ export const TODAY = "2026-12-23";
 /** Two minutes past eleven that evening, which is what the board says. */
 export const NOW = new Date(`${TODAY}T23:02:00Z`);
 /** What the server knows of devices and tokens, as the board has it. */
-const seen = "2026-12-23T12:00:00Z";
+const [seen, yesterday] = ["2026-12-23T12:00:00Z", "2026-12-22T12:00:00Z"];
+const device = (id: string, name: string, last_seen_at: string) => ({
+  id,
+  name,
+  kind: "web",
+  last_seen_at,
+  current: id === "a",
+});
 export const DEVICES = [
-  { id: "a", name: "This computer", kind: "web", last_seen_at: seen, current: true },
-  { id: "b", name: "My iPhone", kind: "web", last_seen_at: seen, current: false },
-  {
-    id: "c",
-    name: "Old laptop",
-    kind: "web",
-    last_seen_at: "2026-12-02T12:00:00Z",
-    current: false,
-  },
+  device("a", "Safari on iPhone", seen),
+  device("b", "Feed on iPhone", "2026-12-23T22:57:40Z"),
+  device("c", "Chrome on MacBook", yesterday),
 ];
 export const TOKENS = [
-  { id: "a", name: "My Shortcut", hint: "fd_8Kq", last_used_at: seen },
-  { id: "b", name: "Kitchen button", hint: "fd_x2A", last_used_at: null },
+  { id: "a", name: "iPhone app", hint: "fd_8Kq2", last_used_at: null },
+  { id: "b", name: "Morning script", hint: "fd_x2Af", last_used_at: seen },
+];
+/** (Of the address the app is tested at: one of another says so.) */
+export const passkeys = (host: string) => [
+  { id: "a", name: "This iPhone", created_at: seen, last_used_at: seen, host },
+  { id: "b", name: "MacBook", created_at: "2026-12-03T12:00:00Z", last_used_at: yesterday, host },
 ];
 const HOME = { latitude: 40.6782, longitude: -73.9442 };
 const BOARD = "http://board.example/";

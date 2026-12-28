@@ -2,6 +2,19 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.3.0, 28 December 2026
+
+### Added
+
+- **API tokens** have a page of their own in Settings. A new one is shown beside your address, each with a sign that copies it: the two things an iPhone app asks for.
+- **About**, in Settings: which version runs, the API's description and the source.
+- **Connection** begins with one sentence for all of it, and copies a report for whoever helps you.
+
+### Changed
+
+- **What cannot be undone is asked first**, in a window with one red key: signing out a device or all of them, stopping a token, removing a passkey, deleting for good.
+- _Write from anywhere_ keeps the Shortcut.
+
 ## 2.2.0, 28 December 2026
 
 ### Added

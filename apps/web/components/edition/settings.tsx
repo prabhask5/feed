@@ -2,15 +2,17 @@
 
 // Settings (spec 23): one list, and a page of its own for what needs more than a switch.
 import { memo, useEffect, useState } from "react";
-import type { Device } from "@feed/shared/api";
+import type { ApiToken, Device } from "@feed/shared/api";
 import { weekday } from "@feed/shared/edition/words";
 import { demoMode, isDemo } from "@/lib/client/demo";
 import { DEFAULT_AFTER_S, updateLock } from "@/lib/client/lock";
 import type { SettingsPage } from "@/lib/edition/address";
+import { VERSION } from "@/lib/version";
 import { Icon, Sheet, TextKey } from "./parts";
 import { PlaceSwitch, Row, Switch, useKindOfDevice, useSettings, WeatherSwitch } from "./rows";
 import { readDevices } from "./settings/devices";
 import { PAGES, type PageProps } from "./settings/pages";
+import { readTokens } from "./settings/tokens";
 
 const AFTER: Record<number, string> = {
   0: "at once",
@@ -26,6 +28,8 @@ function devicesInWords(devices: Device[]): string {
     ? "Only this one"
     : `This one and ${others === 1 ? "one other" : `${others} others`}`;
 }
+
+const tokensInWords = (many: number) => (many === 0 ? "None yet" : `${many} in use`);
 
 export const SettingsSheet = memo(function SettingsSheet({
   today,
@@ -43,9 +47,11 @@ export const SettingsSheet = memo(function SettingsSheet({
   const kind = useKindOfDevice();
   const [settings, change] = useSettings();
   const [devices, setDevices] = useState<Device[]>();
+  const [tokens, setTokens] = useState<ApiToken[]>();
   useEffect(() => {
     let wanted = true;
     void readDevices().then((found) => found && wanted && setDevices(found));
+    void readTokens().then((found) => found && wanted && setTokens(found));
     return () => {
       wanted = false;
     };
@@ -80,7 +86,7 @@ export const SettingsSheet = memo(function SettingsSheet({
       />
       <Row
         name="Passcode"
-        about="Change it, and how soon it is asked for"
+        about="Change it, passkeys, and how soon it asks"
         onPress={() => onPage("passcode")}
       />
       <Row
@@ -89,9 +95,9 @@ export const SettingsSheet = memo(function SettingsSheet({
         onPress={() => onPage("devices")}
       />
       <Row
-        name="Write from anywhere"
-        about="Shortcut, Action button and API tokens"
-        onPress={() => onPage("write-from-anywhere")}
+        name="API tokens"
+        about={tokens ? tokensInWords(tokens.length) : "For your iPhone app or a script"}
+        onPress={() => onPage("api-tokens")}
       />
       <Row
         name="Connection"
@@ -103,13 +109,18 @@ export const SettingsSheet = memo(function SettingsSheet({
         about="Export everything as plain files"
         onPress={() => onPage("bring-in-and-take-out")}
       />
+      <Row
+        name="Write from anywhere"
+        about="Shortcut and Action button"
+        onPress={() => onPage("write-from-anywhere")}
+      />
       <Row name="Thrown away" about="Kept for thirty days" onPress={() => onPage("thrown-away")} />
       <Row name="Places" about="Your own names for them" onPress={() => onPage("places")} />
       {demoMode() !== "only" && (
         <div className="row">
           <span>
             Demo mode
-            <small>Ten invented years, to show somebody. Yours stay out of it.</small>
+            <small>Invented things, to show somebody.</small>
           </span>
           <button
             type="button"
@@ -125,15 +136,14 @@ export const SettingsSheet = memo(function SettingsSheet({
           </button>
         </div>
       )}
-      <p className="note">
-        Place names are from <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.
-      </p>
+      <Row name="About" about={`Version ${VERSION}, API`} onPress={() => onPage("about")} />
     </Sheet>
   );
 });
 
 const TITLES: Record<SettingsPage, string> = {
   devices: "Devices",
+  "api-tokens": "API tokens",
   connection: "Connection",
   "write-from-anywhere": "Write from anywhere",
   "bring-in-and-take-out": "Bring in and take out",
@@ -141,6 +151,7 @@ const TITLES: Record<SettingsPage, string> = {
   places: "Places",
   passcode: "Passcode",
   "new-passcode": "Change the passcode",
+  about: "About",
 };
 
 /** One of the pages behind the settings. */

@@ -23,4 +23,4 @@ A device you sign in on keeps a full copy of the journal, so that everything wor
 
 ## Other programs
 
-A program can read and write the journal through the API only with a token you made for it in Settings, under "Write from anywhere", where you can also stop it. See [`api.md`](api.md).
+A program can read and write the journal through the API only with a token you made for it in Settings, under "API tokens", where you can also stop it. See [`api.md`](api.md).

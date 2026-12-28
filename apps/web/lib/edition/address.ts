@@ -6,6 +6,7 @@ import { base } from "@/lib/client/demo";
 /** The pages behind the settings. */
 const SETTINGS_PAGES = [
   "devices",
+  "api-tokens",
   "connection",
   "write-from-anywhere",
   "bring-in-and-take-out",
@@ -13,6 +14,7 @@ const SETTINGS_PAGES = [
   "places",
   "passcode",
   "new-passcode",
+  "about",
 ] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 

@@ -53,14 +53,14 @@ Thought text never leaves the owner's server and Supabase, in any configuration;
 - **Night edition** (`fd_settings.theme`: as the system, day, night) follows the device until it is switched by hand. It is on the page at once, and kept on the device (`localStorage`, `fd-theme`), where a script in the page's head reads it before the first paint, so that a page opened at night is never day for a frame.
 - **Lock** switches the lock on and off; how soon it asks (`lock_after_s`: at once, a minute, five minutes, an hour) is on the passcode's page. The device's own lock takes it at once, and other devices when they next hear from the server.
 - **Changing the passcode** asks for the passcode now and then for the new one, twice. On success this device's own verifier is made anew from the new passcode, so its lock works with no network; every other device learns it from the server at its next unlock.
-- **Signed-in devices** are listed with when each was last seen; any but this one can be signed out there, and "sign out everywhere" (asked twice) ends every session and takes the journal off this device as signing out does. Signing one device out needs the Postgres connection string, as before; without it Settings says so.
+- **Signed-in devices** are listed with when each was last seen; any but this one can be signed out there, and "sign out everywhere" ends every session and takes the journal off this device as signing out does. Signing one device out needs the Postgres connection string, as before; without it Settings says so. Each of these is asked first.
 
 ## Acceptance criteria
 
 - [x] Passcode sign-in, wrong-passcode lockout and its persistence across restart, `RESET_PASSCODE` (e2e + unit). (`tests/e2e/auth.spec.ts`, `tests/e2e/restart.spec.ts`, `tests/e2e/setup.spec.ts`; `tests/unit/server.test.ts`)
 - [x] A browser that heard nothing for as long as it was signed in, one with a cookie from before, and one whose Supabase answers with a limit or a gateway's error stay signed in. (`tests/e2e/restart.spec.ts`)
 - [x] Lock screen appears on launch and after the timeout; unlocks offline (e2e with the network off); while locked the DOM holds no thought text (e2e assertion). (`tests/e2e/lock.spec.ts`; `tests/unit/lock.test.ts`; its time: `tests/perf/demo.spec.ts`)
-- [x] Signing out says what has not been sent, then clears IndexedDB, the caches and the verifier (e2e). (`tests/e2e/settings.spec.ts` "the devices that are signed in are listed", "signing out says what would be lost")
+- [x] Signing out says what has not been sent, then clears IndexedDB, the caches and the verifier (e2e). (`tests/e2e/settings.spec.ts` "the devices that are signed in are listed", "signing out asks first")
 - [x] With all optional features off, a full e2e session makes no request to any origin but the app and Supabase (network log assertion). (the third-party invariant after every e2e test, `tests/e2e/support/invariants.ts`)
 - [x] Six to twelve digits; a phrase from before lets its owner in once more. (`tests/e2e/auth.spec.ts`, `tests/e2e/settings.spec.ts`; `tests/unit/server.test.ts`)
 - [x] A passkey is added, signs in while passcodes have to wait, opens the lock with no signal, and is removed; no token comes near them. (`tests/e2e/passkeys.spec.ts`)

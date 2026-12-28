@@ -7,6 +7,7 @@ import { thisDevice } from "@/lib/client/api";
 import { updateLock } from "@/lib/client/lock";
 import { addPasskey, canHavePasskeys, readPasskeys, removePasskey } from "@/lib/client/passkey";
 import { Arriving, dayInWords, recall, remember } from "../arriving";
+import { useAsk } from "../ask";
 import { Key } from "../parts";
 import { Sign } from "../signs";
 import { Choice, Row, useSettings } from "../rows";
@@ -67,6 +68,7 @@ function Passkeys() {
   const [passkeys, setPasskeys] = useState(() => recall<Passkey>("passkeys"));
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
+  const [asking, ask] = useAsk();
   const read = async () => {
     const found = await readPasskeys();
     if (found) remember("passkeys", found);
@@ -85,12 +87,19 @@ function Passkeys() {
     if (outcome === "added") await read();
   };
   const remove = async (passkey: Passkey) => {
+    const isSure = await ask({
+      question: "Remove this passkey?",
+      about: "It no longer opens Feed. Your passcode does.",
+      verb: "Remove it",
+    });
+    if (!isSure) return;
     if (!(await removePasskey(passkey.id))) return setSaid("It could not be removed.");
     setSaid("");
     await read();
   };
   return (
     <>
+      {asking}
       <h3>Passkeys</h3>
       <Arriving
         what="passkeys"

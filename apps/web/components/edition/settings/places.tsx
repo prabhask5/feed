@@ -6,12 +6,14 @@ import type { PlaceRow } from "@feed/local";
 import { thoughts } from "@feed/shared/edition/words";
 import { journal, kick } from "@/lib/client/journal";
 import { settle } from "@/lib/edition/settle";
+import { useAsk } from "../ask";
 import { useSettings, Switch } from "../rows";
 
 export function Places() {
   const [settings, change] = useSettings();
   const [places, setPlaces] = useState<(PlaceRow & { count: number })[]>();
   const [naming, setNaming] = useState<string>();
+  const [asking, ask] = useAsk();
   useEffect(() => {
     let wanted = true;
     const stops: (() => void)[] = [];
@@ -44,13 +46,20 @@ export function Places() {
     await (await journal()).renamePlace(id, name.trim());
     kick();
   };
-  const forget = async (id: string) => {
+  const forget = async ({ id, name }: PlaceRow) => {
+    const isSure = await ask({
+      question: `Forget where ${name} is?`,
+      about: "Its name stays. A new thought written there no longer gets it by itself.",
+      verb: "Forget it",
+    });
+    if (!isSure) return;
     settle("page", () => setNaming(undefined));
     await (await journal()).clearPlace(id);
     kick();
   };
   return (
     <>
+      {asking}
       <p className="say">
         Call one Home, and everything written there says so. A thought written near a place of yours
         gets its name by itself.
@@ -84,7 +93,7 @@ export function Places() {
                 </button>
               </form>
               {place.lat !== null && (
-                <button type="button" className="small-key" onClick={() => void forget(place.id)}>
+                <button type="button" className="small-key" onClick={() => void forget(place)}>
                   Forget where it is
                 </button>
               )}
