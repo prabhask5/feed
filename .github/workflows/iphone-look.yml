@@ -9,20 +9,20 @@ jobs:
     timeout-minutes: 85
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2
       matrix:
         include:
-          - { kind: sim, os: macos-26, what: all }
-          - { kind: webkit, os: macos-26, size: phone, what: "0" }
-          - { kind: sim, os: macos-26, what: less }
+          - { kind: sim, os: macos-15, what: all }
+          - { kind: webkit, os: macos-15, size: phone, what: "0" }
           - { kind: sim, os: xcode-27, what: all }
+          - { kind: sim, os: macos-26, what: less }
     steps:
       - uses: actions/checkout@v4
       - if: matrix.kind == 'sim'
         timeout-minutes: 75
         run: |
           set -x
-          for x in $(ls -d /Applications/Xcode_27*.app 2>/dev/null | tail -1); do sudo xcode-select -s $x; done
+          for x in $(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | sort -V | tail -1); do sudo xcode-select -s $x; done
           mkdir -p /tmp/look; python3 -m venv /tmp/v; /tmp/v/bin/pip install -q pillow &
           D=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys,re
@@ -30,7 +30,7 @@ jobs:
           for r in sorted(d,key=lambda r:[int(x) for x in re.findall(r'\d+',r)]):
               if 'iOS' not in r: continue
               for x in d[r]:
-                  if re.fullmatch(r'iPhone 1[78] Pro',x['name']): b=(r,x['name'],x['udid'])
+                  if re.fullmatch(r'iPhone 1[678] Pro',x['name']): b=(r,x['name'],x['udid'])
           print(b[2]); print(b,file=sys.stderr)")
           xcrun simctl boot $D
           if ! command -v xcodegen; then curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/x.zip && unzip -q /tmp/x.zip -d /tmp/x; export PATH=/tmp/x/xcodegen/bin:$PATH; fi
