@@ -96,7 +96,8 @@ export async function ensureSetup(request: APIRequestContext, passcode = PASSCOD
       return;
     }
   }
-  if (now.stage === "complete") resetInstance();
+  // Another passcode, another database, or a setup that a test left half way: from the start.
+  resetInstance();
   const { url, anonKey, serviceRoleKey, databaseUrl } = stack();
   const connected = await post(request, "/setup/connect", {
     supabase_url: url,

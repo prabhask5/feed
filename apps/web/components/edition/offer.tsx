@@ -31,7 +31,9 @@ export function Offer({ onDone }: { onDone: () => void }) {
         <Sign name="passkey" />
         Add a passkey
       </Key>
-      <Key onClick={onDone}>Not now</Key>
+      <Key className="key light" onClick={onDone}>
+        Not now
+      </Key>
       <p className="note" role="status">
         {said || "You can add one later, in Settings under Passcode."}
       </p>

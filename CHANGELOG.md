@@ -12,10 +12,14 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 - The page of single movements (`/design/press`) is gone: it is all in the journeys.
 - Setting up says that the tables are made when one goes back to its first page.
+- Setting up is as wide on a computer as it was drawn, in the middle of the page; on a phone its keys are at the foot. On the pages of the settings and in a question, only the key that is meant to be pressed has a colour.
 
 ### Fixed
 
 - A thought that is thrown away is always seen to be torn, on a slow device as well.
+- The line over the keys no longer shows through under a message.
+- Coming back to a setup that is half done, the first digit typed is heard, and the empty form is not seen first.
+- Without live updates Feed says how often it asks instead: every thirty seconds.
 - A day that cannot be read no longer takes the words of its whole month off the papers.
 
 ## 2.6.0, 28 December 2026

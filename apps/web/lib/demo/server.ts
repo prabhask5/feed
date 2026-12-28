@@ -115,7 +115,7 @@ type Said = Record<string, string>;
 const LATEST = 14;
 const KEY_REFUSED = "The service role key was refused. Copy it again from your Supabase settings.";
 const NOT_LIVE =
-  "Your Supabase does not tell of changes as they happen. Feed asks every few minutes instead.";
+  "Your Supabase does not tell of changes as they happen. Feed asks every thirty seconds instead.";
 const SQL = `-- Feed: the tables, and what guards them. An invented script: the real one is longer.
 create table if not exists public.fd_thoughts (
   id uuid primary key,

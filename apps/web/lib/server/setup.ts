@@ -196,7 +196,7 @@ export async function probeSupabase(input: {
     ok: live,
     message: live
       ? "Changes are told as they happen."
-      : "Your Supabase does not tell of changes as they happen. Feed asks every few minutes instead.",
+      : "Your Supabase does not tell of changes as they happen. Feed asks every thirty seconds instead.",
   });
   return checks;
 }
