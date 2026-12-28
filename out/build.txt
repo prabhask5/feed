@@ -1,0 +1,112 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Look.xcodeproj -scheme Look -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /tmp/dd
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-28 17:53:03.250525+0000 UITests-Runner[6790:25721] [Default] Running tests...
+objc[6790]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1076e0310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10625c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-28 17:53:10.720.
+Test Suite 'UITests.xctest' started at 2026-12-28 17:53:10.721.
+Test Suite 'Look' started at 2026-12-28 17:53:10.721.
+Test Case '-[UITests.Look testLook]' started.
+    t =     0.00s Start Test at 2026-12-28 17:53:10.722
+    t =     0.93s Set Up
+    t =     0.93s Open com.apple.mobilesafari
+    t =     0.93s     Launch com.apple.mobilesafari
+    t =     2.98s         Setting up automation session
+    t =     3.03s         Wait for com.apple.mobilesafari to idle
+    t =     7.31s Opening default application for URL https://feed.prabhas.io/demo
+    t =     7.42s     Wait for com.apple.mobilesafari to idle
+    t =    23.63s Tap Application 'com.apple.springboard'[0.37, 0.46]
+    t =    23.63s     Wait for com.apple.springboard to idle
+    t =    23.85s     Find the Application 'com.apple.springboard'
+    t =    23.97s     Check for interrupting elements affecting " " Application
+    t =    23.98s         Wait for com.apple.mobilesafari to idle
+    t =    24.14s     Synthesize event
+    t =    24.14s         Find the Application 'com.apple.springboard'
+    t =    24.18s         Find the Application 'com.apple.springboard'
+    t =    24.21s         Find the Application 'com.apple.springboard'
+    t =    24.67s     Wait for com.apple.springboard to idle
+    t =    27.87s Get number of matches for: Descendants matching type Keyboard
+said: keyboard up: 0
+    t =    27.91s Checking existence of `"Close" Button`
+    t =    28.01s Tap "Close" Button
+    t =    28.01s     Wait for com.apple.mobilesafari to idle
+    t =    28.01s     Find the "Close" Button
+    t =    28.05s     Check for interrupting elements affecting "StopButton" Button
+    t =    28.10s     Synthesize event
+    t =    28.46s     Wait for com.apple.mobilesafari to idle
+    t =    30.16s Tap Application 'com.apple.springboard'[0.37, 0.34]
+    t =    30.16s     Wait for com.apple.springboard to idle
+    t =    30.16s     Find the Application 'com.apple.springboard'
+    t =    30.21s     Check for interrupting elements affecting " " Application
+    t =    30.22s         Wait for com.apple.mobilesafari to idle
+    t =    30.27s     Synthesize event
+    t =    30.27s         Find the Application 'com.apple.springboard'
+    t =    30.31s         Find the Application 'com.apple.springboard'
+    t =    30.34s         Find the Application 'com.apple.springboard'
+    t =    30.65s     Wait for com.apple.springboard to idle
+    t =    32.66s Get number of matches for: Descendants matching type Keyboard
+said: keyboard up: 0
+    t =    32.89s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    33.23s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    33.58s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    33.93s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    34.28s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    34.63s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    34.97s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    35.31s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    35.65s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    36.00s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    36.38s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    36.74s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    37.08s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    37.41s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    37.76s Get number of matches for: Elements matching predicate 'label ==[c] "Journeys" OR identifier ==[c] "Journeys"'
+    t =    41.32s Checking existence of `"Play all" Button`
+said: list open with the keyboard up: false
+    t =    50.61s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    50.97s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    51.32s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    51.67s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    52.02s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    52.37s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    52.71s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    53.06s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    53.40s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    53.74s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    54.09s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    54.43s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    54.77s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    55.12s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =    55.48s Get number of matches for: Elements matching predicate 'label ==[c] "Play all" OR identifier ==[c] "Play all"'
+    t =   162.97s Tap Application 'com.apple.springboard'[0.50, 0.57]
+    t =   163.03s     Wait for com.apple.springboard to idle
+    t =   163.09s     Find the Application 'com.apple.springboard'
+    t =   163.57s     Check for interrupting elements affecting " " Application
+    t =   163.66s         Wait for com.apple.mobilesafari to idle
+    t =   164.07s     Synthesize event
+    t =   164.08s         Find the Application 'com.apple.springboard'
+    t =   164.11s         Find the Application 'com.apple.springboard'
+    t =   164.17s         Find the Application 'com.apple.springboard'
+    t =   164.58s     Wait for com.apple.springboard to idle
+    t =   166.80s Tear Down
+Test Case '-[UITests.Look testLook]' passed (167.773 seconds).
+Test Suite 'Look' passed at 2026-12-28 17:55:58.496.
+	 Executed 1 test, with 0 failures (0 unexpected) in 167.773 (167.775) seconds
+Test Suite 'UITests.xctest' passed at 2026-12-28 17:55:58.497.
+	 Executed 1 test, with 0 failures (0 unexpected) in 167.773 (167.776) seconds
+Test Suite 'All tests' passed at 2026-12-28 17:55:58.497.
+	 Executed 1 test, with 0 failures (0 unexpected) in 167.773 (167.777) seconds
+2026-12-28 17:56:01.188 xcodebuild[4384:19210] [MT] IDETestOperationsObserverDebug: 236.151 elapsed -- Testing started completed.
+2026-12-28 17:56:01.188 xcodebuild[4384:19210] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 17:56:01.188 xcodebuild[4384:19210] [MT] IDETestOperationsObserverDebug: 236.151 sec, +236.151 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Look-2026.12.28_17-51-53-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
