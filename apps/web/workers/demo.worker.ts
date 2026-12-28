@@ -59,6 +59,10 @@ export type DemoAsk =
       written: Written[];
     }
   | { kind: "signal"; there: boolean }
+  /** Nothing takes its time: a journey is on its way to one of its parts (spec 18). */
+  | { kind: "hurry"; is: boolean }
+  /** All of the journal is needed now, and is here with the answer. */
+  | { kind: "years" }
   | { kind: "ask"; what: "total" | "revisions" | "sketch"; of?: string }
   /** Ops that another device sent. The page hears of them as it always does. */
   | { kind: "elsewhere"; ops: Op[]; quietly?: boolean }
@@ -110,7 +114,7 @@ function rowOf(thought: Thought, seq: number, places: Map<string, string>): Thou
 }
 
 const RECENT = 150;
-const PAGE = 1500;
+const PAGE = 500;
 const say = (told: DemoTold) => self.postMessage(told);
 
 /** Today is not over: what would be written in its evening was written in the part of it there has been. */
@@ -184,7 +188,13 @@ function overTheLine(transport: Transport): Transport {
   };
 }
 /** An answer takes a little longer now and then, as answers do. */
+let isHurried = false;
+/** The years of the journal, and whether somebody waits for them. */
+let isWanted = false;
+let allIn: () => void;
+const years = new Promise<void>((done) => (allIn = done));
 const aWhile = (usually: number) => {
+  if (isHurried) return Promise.resolve();
   const by = Math.random();
   return new Promise<void>((done) =>
     setTimeout(done, usually * (0.6 + by * 0.8 + (by > 0.93 ? 4 : 0))),
@@ -278,7 +288,14 @@ async function open(ask: Asked & { kind: "open" }): Promise<void> {
   // The last weeks first, which are all that is looked at at once; the years come in after them.
   await bring(0, RECENT);
   say({ id });
-  for (let at = RECENT; at < all.length; at += PAGE) await bring(at, at + PAGE);
+  // (In pieces, with room between them for what the page wants to read meanwhile. Whoever is in a
+  // hurry gets there first, unless they need it.)
+  for (let at = RECENT; at < all.length; at += PAGE) {
+    while (isHurried && !isWanted) await new Promise((done) => setTimeout(done, 10));
+    await bring(at, at + PAGE);
+    await new Promise((done) => setTimeout(done, 4));
+  }
+  allIn();
   say("all");
 }
 
@@ -412,6 +429,11 @@ async function answer(ask: Asked): Promise<void> {
     server.offline = !online;
     wire.heard(online ? "open" : "lost");
     if (online) void sync?.kick();
+  }
+  if (ask.kind === "hurry") isHurried = ask.is;
+  if (ask.kind === "years") {
+    isWanted = true;
+    await years;
   }
   if (ask.kind === "elsewhere") await elsewhere(ask.ops, ask.quietly);
   if (ask.kind === "happens") await HAPPENS[ask.what]();

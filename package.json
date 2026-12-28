@@ -30,6 +30,7 @@
     "places": "node scripts/places.ts",
     "fonts": "node scripts/fonts.ts",
     "screenshots": "node tests/support/screenshots.ts",
+    "demo:lengths": "node scripts/demo-lengths.ts",
     "tokens": "pnpm --filter @feed/ui-tokens generate",
     "perf": "rm -f tests/test-results/perf.json && pnpm test:perf; pnpm test:sync; FEED_SOAK_MINUTES=5 pnpm test:soak; node scripts/perf-table.mjs",
     "stack:up": "docker compose -f dev/supabase/docker-compose.yml up -d --wait",

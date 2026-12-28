@@ -72,12 +72,6 @@ html {
   --slip-room: 34px;
   --tuck: -12px;
 }
-/* In the demo there is a slip at the head of every page (spec 18). Its room is there from the start. */
-[data-demo]:not([data-demo="bare"]) .press {
-  --head-room: calc(var(--inset-top) + calc(var(--slip-room) + 56px));
-  --shade: calc(var(--inset-top) + calc(var(--slip-room) + 56px));
-  --tuck: 0px;
-}
 .press [class*="paper-"] {
   --line: color-mix(in srgb, var(--ink) 55%, transparent);
   --grid: light-dark(var(--ink), color-mix(in srgb, var(--ink) 55%, transparent));
@@ -128,10 +122,9 @@ html {
 }
 
 /* ── Sheets ──────────────────────────────────────────────────────────────── */
-/* The sheet with a journey's name, and the bar at its head, from the first paint of a page (spec 18). */
+/* The sheet with the name of a journey or of a part of it, from the first paint of a page (spec 18). */
 [data-card] body::before,
-[data-card] body::after,
-[data-bar] body::after {
+[data-card] body::after {
   position: absolute;
   z-index: 20;
   content: var(--card-0);
@@ -140,19 +133,17 @@ html {
   display: flex;
   align-items: flex-end;
   inset: 0 0 -40px;
-  padding: 0 28px calc(56dvh + 40px);
+  padding: 0 max(28px, calc(50% - 320px)) calc(50dvh + 55px);
   background: var(--paper);
-  box-shadow: 0 0 40px rgb(42 26 36 / 0.3);
-  font: 50px/52px var(--head);
-  letter-spacing: -0.01em;
+  font: 44px/50px var(--head);
 }
 [data-card] body::after {
-  inset: calc(44dvh + 20px) 28px auto;
+  inset: calc(50dvh - 1px) max(28px, calc(50% - 320px)) auto;
   padding-top: 16px;
   border: solid var(--ink);
-  border-width: 4px 0 0;
+  border-width: 3px 0 0;
   content: var(--card-1);
-  font: 19px/28px var(--text);
+  font: 17px/24px var(--text);
   white-space: pre-line;
 }
 [data-card="comes"] body::before,
@@ -161,25 +152,18 @@ html {
     background-color 420ms,
     border-color 420ms,
     color 420ms;
-  animation: sheet-up calc(560ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: sheet-there 220ms both;
 }
 [data-card="goes"] body::before,
 [data-card="goes"] body::after {
-  animation: sheet-up calc(620ms * var(--pace)) cubic-bezier(0.6, 0, 0.3, 1) reverse both;
+  animation: sheet-there 220ms reverse both;
+  /* (It is still there, and nobody sees it.) */
+  pointer-events: none;
 }
-@keyframes sheet-up {
+@keyframes sheet-there {
   from {
-    transform: translateY(110dvh);
+    opacity: 0;
   }
-}
-[data-bar] body::after {
-  inset: calc(var(--inset-top) + var(--slip-room)) 8px auto;
-  height: 48px;
-  max-width: 460px;
-  margin-inline: auto;
-  border-radius: 12px;
-  background: var(--ink);
-  content: "";
 }
 /* (Not fixed: behind the clock an iPhone goes on with the colour of whatever is fixed at the top of
    a page as it first finds it, whatever that becomes. With nothing fixed it is the page's own.) */
@@ -2107,12 +2091,6 @@ mark::before {
     --tuck: 0px;
     /* What is left of the desk above the sheets. */
     --edge: 26px;
-  }
-  [data-demo]:not([data-demo="bare"]) .stage > * {
-    --edge: 60px;
-  }
-  [data-demo]:not([data-demo="bare"]) .stage > .cover {
-    --head-room: 60px;
   }
   .stage > .view {
     inset: var(--edge) 26px 26px 424px;

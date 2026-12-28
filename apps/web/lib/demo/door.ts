@@ -23,6 +23,21 @@ export function hideCard(): void {
   if (dataset.card !== undefined) dataset.card = "goes";
 }
 
+/** The bar of a journey as it looks, for the page after this one. */
+const BAR = "fd-demo-bar";
+/** (Not an element that a page of the app has: React passes over it when it takes the page over.) */
+export const KEPT_BAR = "fd-bar";
+/** Keeps the bar as it is, so that it is on the next page from its first paint, and never blinks. */
+export function keepBar(): void {
+  const bar = document.querySelector(".demo-bar");
+  if (!bar) return sessionStorage.removeItem(BAR);
+  let looks = "";
+  for (const sheet of document.styleSheets)
+    for (const rule of sheet.cssRules)
+      if (rule.cssText.includes(".demo-bar")) looks += rule.cssText;
+  sessionStorage.setItem(BAR, `<style>${looks}</style>${bar.outerHTML}`);
+}
+
 /**
  * Runs before anything else of the page. Whoever opens `/demo` has demo mode on, in that tab and
  * until it is closed or left: every other address of the app leads to the same one of the demo (also
@@ -32,15 +47,15 @@ export function hideCard(): void {
  * It also says what a Home Screen would keep: the journal and the demo are the same page, and are
  * two apps.
  *
- * While a journey plays, what is over the page is there from its first paint as well: the sheet with
- * the journey's name, or the bar at its head. And a field that is given the cursor brings no keyboard
+ * While a journey plays, what is over the page is there from its first paint as well: the bar, and
+ * the sheet with a name if there is one. And a field that is given the cursor brings no keyboard
  * up: an iPhone's own would come over the sheet, and over the one that a journey shows. Under the
  * sheet it does not get the cursor at all, which Safari draws over everything.
  *
  * From here on nothing of the page can ask the owner's server for anything, whatever is wrong with
  * the rest: what is not a file of the app is answered by the demo's own server, when that is there.
  */
-export const DEMO_SCRIPT = `(function(){try{var d=document.documentElement,l=location,p=l.pathname,s=sessionStorage,m=s.getItem("${KEY}"),w=/^\\/demo(\\/|$)/.test(p),h=document.head,n=document.createElement("link"),a=document.createElement("meta");n.rel="manifest";n.href=w?"/demo/demo.webmanifest":"/demo/feed.webmanifest";a.name="apple-mobile-web-app-title";a.content=w?"Feed demo":"Feed";h.append(n,a);if(!w){if(m){var q=p==="/signin"&&new URLSearchParams(l.search).get("next");d.dataset.arriving="";l.replace("/demo"+(q||(p==="/"?"":p)+l.search))}return}if(/(^|; )${DEMO_COOKIE}=/.test(document.cookie))m="only";s.setItem("${KEY}",d.dataset.demo=m=m||"on");var t=s.getItem("fd-theme");if(t)d.dataset.theme=t;var c=JSON.parse(s.getItem("${CARD}")||"null");if(c){c.forEach(function(w,i){d.style.setProperty("--card-"+i,w)});d.dataset.card=""}else if(s.getItem("${JOURNEY}"))d.dataset.bar="";document.addEventListener("focusin",function(e){if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&s.getItem("${JOURNEY}")){e.target.inputMode="none";if(/^(comes)?$/.test(d.dataset.card))e.target.blur()}},true);var f=window.fetch,go,r=new Promise(function(y){go=y});window.__demo=go;window.fetch=function(a,b){var u=new URL(a.url||a,l.href);if(u.origin===l.origin&&u.pathname.slice(0,5)!=="/api/")return f.call(window,a,b);return r.then(function(e){return e(u,b)})}}catch(e){}})()`;
+export const DEMO_SCRIPT = `(function(){try{var d=document.documentElement,l=location,p=l.pathname,s=sessionStorage,m=s.getItem("${KEY}"),w=/^\\/demo(\\/|$)/.test(p),h=document.head,n=document.createElement("link"),a=document.createElement("meta");n.rel="manifest";n.href=w?"/demo/demo.webmanifest":"/demo/feed.webmanifest";a.name="apple-mobile-web-app-title";a.content=w?"Feed demo":"Feed";h.append(n,a);if(!w){if(m){var q=p==="/signin"&&new URLSearchParams(l.search).get("next");d.dataset.arriving="";l.replace("/demo"+(q||(p==="/"?"":p)+l.search))}return}if(/(^|; )${DEMO_COOKIE}=/.test(document.cookie))m="only";s.setItem("${KEY}",d.dataset.demo=m=m||"on");var t=s.getItem("fd-theme");if(t)d.dataset.theme=t;var c=JSON.parse(s.getItem("${CARD}")||"null");if(c){c.forEach(function(w,i){d.style.setProperty("--card-"+i,w)});d.dataset.card=""}var g=s.getItem("${BAR}");if(g&&s.getItem("${JOURNEY}")){var k=document.createElement("${KEPT_BAR}");k.innerHTML=g;document.body.append(k)}document.addEventListener("focusin",function(e){if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&s.getItem("${JOURNEY}")){e.target.inputMode="none";if(/^(comes)?$/.test(d.dataset.card))e.target.blur()}},true);var f=window.fetch,go,r=new Promise(function(y){go=y});window.__demo=go;window.fetch=function(a,b){var u=new URL(a.url||a,l.href);if(u.origin===l.origin&&u.pathname.slice(0,5)!=="/api/")return f.call(window,a,b);return r.then(function(e){return e(u,b)})}}catch(e){}})()`;
 
 /** Forgets what the demo kept in this tab. */
 function forget(): void {
