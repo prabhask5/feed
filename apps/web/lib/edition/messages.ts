@@ -1,0 +1,107 @@
+// The words of what the app says by itself (spec 23), and what is said before what.
+import { number } from "@feed/shared/edition/words";
+
+export interface SlipOf {
+  /** What it is about: a newer one about the same thing takes its place without a word. */
+  about: string;
+  text: string;
+  /** What follows from it, in a line under it. */
+  more?: string;
+  /** The dot before it: something is away, is well again, or went wrong. */
+  dot?: "lost" | "good" | "bad";
+  action?: { name: string; run: () => void };
+  /** How long it stays, in milliseconds. Left out: until it is answered or put away. */
+  stays?: number;
+  /** It says how things are, and not what has happened: it gives way to whatever else there is to say. */
+  state?: true;
+  /** It was put away. */
+  onAway?: () => void;
+}
+
+/** How long one stays that only says something, and one that offers to undo it. */
+export const STAYS_MS = 4000;
+export const UNDO_MS = 6000;
+
+const things = (many: number) => `${many} ${many === 1 ? "thing" : "things"}`;
+
+/** What there is to say. The words are the same in all of the owner's apps. */
+export const MESSAGES = {
+  lost: (): SlipOf => ({
+    about: "signal",
+    text: "No signal.",
+    more: "Your thoughts are kept here.",
+    dot: "lost",
+    stays: STAYS_MS,
+  }),
+  server: (again: () => void): SlipOf => ({
+    about: "signal",
+    text: "Your server isn’t answering.",
+    more: "Nothing is lost. It keeps trying.",
+    dot: "lost",
+    state: true,
+    action: { name: "Try now", run: again },
+  }),
+  back: (sent: number): SlipOf => ({
+    about: "signal",
+    text: "Back online.",
+    more: sent > 0 ? `${sent} sent.` : undefined,
+    dot: "good",
+    stays: STAYS_MS,
+  }),
+  signedOut: (waiting: number, signIn: () => void): SlipOf => ({
+    about: "signed out",
+    text: "You are signed out.",
+    more: waiting > 0 ? `Sign in to send ${things(waiting)}.` : "Sign in to go on.",
+    state: true,
+    action: { name: "Sign in", run: signIn },
+  }),
+  refused: (look: () => void): SlipOf => ({
+    about: "refused",
+    text: "A thought was not taken.",
+    more: "It is kept here.",
+    dot: "bad",
+    action: { name: "Look", run: look },
+  }),
+  /** `come` is how many are new; none, when something on the page has changed. */
+  more: (come: number, show: () => void): SlipOf => ({
+    about: "more",
+    text: come > 0 ? `${number(come)} more from another device.` : "Changed on another device.",
+    action: { name: "Show", run: show },
+  }),
+  both: (look: () => void, onAway: () => void): SlipOf => ({
+    about: "both",
+    text: "Changed on two devices.",
+    more: "Both are kept.",
+    action: { name: "Look", run: look },
+    onAway,
+  }),
+  thrownAway: (undo: () => void): SlipOf => ({
+    about: "thrown away",
+    text: "Thrown away.",
+    stays: UNDO_MS,
+    action: { name: "Undo", run: undo },
+  }),
+  said: (text: string): SlipOf => ({ about: "said", text, stays: STAYS_MS }),
+  edition: (open: () => void): SlipOf => ({
+    about: "new edition",
+    text: "A new edition is ready.",
+    action: { name: "Open it", run: open },
+  }),
+  home: (): SlipOf => ({
+    about: "home screen",
+    text: "Keep Feed as an app.",
+    more: "Share, then Add to Home Screen.",
+  }),
+};
+
+/** What can be undone comes first, then what there is to answer, and last how things are. */
+const rank = (slip: SlipOf) => (slip.state ? 2 : slip.stays === undefined ? 1 : 0);
+/** Puts one among those that wait. One that can be undone is said at once, over whatever was. */
+export function queued(slips: SlipOf[], next: SlipOf): SlipOf[] {
+  const others = slips.filter((each) => each.about !== next.about);
+  const wasShown = slips[0]?.about === next.about;
+  const at = others.findIndex((each) =>
+    wasShown || rank(next) === 0 ? rank(each) >= rank(next) : rank(each) > rank(next),
+  );
+  return at < 0 ? [...others, next] : others.toSpliced(at, 0, next);
+}

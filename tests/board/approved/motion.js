@@ -104,15 +104,18 @@ async function press(name, ready) {
 /* Small type */
 function typeset(e, text) { if (e.textContent === text) return; e.innerHTML = [...text].map((c) => `<span style="display:inline-block;white-space:pre">${esc(c)}</span>`).join(''); $$('span', e).forEach((s, i) => move(s, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 90, 'out', i * 9)); }
 function roll(e, to) { const was = e.textContent.trim(); if (was === String(to)) return; e.innerHTML = `<span>${to}</span><span>${was}</span>`; $$('span', e).forEach((s) => move(s, [{ transform: 'translateY(-1.4em)' }, { transform: 'none' }], 300, 'snap')); setTimeout(() => (e.innerHTML = `<span>${to}</span>`), 320 * SP); }
-const meta = () => typeset($('#quiet'), S.online ? `${clock(23, S.min)}, at home, full moon` : 'No signal. Your thoughts are kept here.');
+const meta = () => typeset($('#quiet'), S.online ? `${clock(23, S.min)}, at home, full moon` : `${clock(23, S.min)}, at home, full moon`);
 const count = () => roll($('#cnt'), on(TODAY).length);
 /* The double rule is the wire: a pulse of ink runs along it for each thought sent */
 async function wire(n = 1) { const w = $(`#${cur} .wire`) || $('#write .wire'), i = $('i', w); for (let k = 0; k < n; k++) await move(i, [{ transform: 'translateX(-120px)' }, { transform: `translateX(${w.clientWidth + 10}px)` }], 460, 'io'); }
-/* A slip lies beside the keys on a computer, and over them on a phone. It rises a little and is there; it sinks a little and is gone. */
-let slipT, metaT; function slip(text, act, fn, keep = 6000) {
-  $('.slip')?.remove(); const s = make('slip', `<span>${text}</span>${act ? `<button>${act}</button>` : ''}`), off = () => { clearTimeout(slipT); return move(s, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(14px)', opacity: 0 }], 200, 'io').then(() => s.remove()); };
-  s.setAttribute('role', 'status'); app.append(s); move(s, [{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 340, 'cover'); if (act) $('button', s).onclick = () => { off(); fn?.(); }; clearTimeout(slipT); slipT = setTimeout(off, keep * SP); return s;
+/* What the app says by itself: a box over the keys on a phone, in the middle of the paper on a computer. It is the same in all
+   of the owner's apps (the shared screens, approved on 27 December 2026). `more` is a line under it, `dot` its colour, `x` a way to put it away. */
+let slipT, metaT; function slip(text, act, fn, keep = 6000, { more, dot, x } = {}) {
+  $('.slip')?.remove(); const s = make('slip' + (dot ? ' ' + dot : ''), `<span>${text}${more ? `<small>${more}</small>` : ''}</span>${act ? `<button>${act}</button>` : ''}${x ? '<button class="away"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}`), off = () => { clearTimeout(slipT); return move(s, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(20px)', opacity: 0 }], 180, 'fall').then(() => s.remove()); };
+  s.setAttribute('role', 'status'); app.append(s); move(s, [{ transform: 'translateY(36px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, 'rise'); if (act) $('button', s).onclick = () => { off(); fn?.(); }; clearTimeout(slipT); slipT = setTimeout(off, keep * SP); return s;
 }
+/* While there is no signal, the box folds up into a small sign. */
+function noSignal(n) { $('.nosignal')?.remove(); const p = make('nosignal', `No signal${n ? `, ${n} waiting` : ''}`); app.append(p); $('#quiet').style.opacity = innerWidth < 900 ? 0 : ''; return p; }
 
 /* ---- the moments ---- */
 const ta = $('#ta');
@@ -268,7 +271,7 @@ const STILL = {
   one() { ALL = ALL.filter((t) => t.day !== TODAY || t.h === 22); start.paper(); }, none() { ALL = ALL.filter((t) => t.day !== TODAY); start.paper(); }, nopapers() { ALL = []; start.stand(); }, nomatch() { start.stand(); $('#q').value = 'giraffe'; find('giraffe'); }, noclues() { ALL = ALL.slice(-4); start.back(); },
   many() { ['Someone is practising the trumpet and getting better.', 'Every kitchen has one drawer that gave up.', 'The bus driver waved at the other bus driver.', 'Salt is just very small ice that never melts.'].forEach((text, i) => ALL.push({ id: 'x' + i, day: TODAY, h: 9 + i, m: 14, place: 'Out', wx: 'clear', text })); start.paper(); },
   search() { start.stand(); $('#q').value = 'moon'; find('moon'); }, settings() { drawSettings(); show('settings'); }, lock() { drawLock(); show('lock'); }, setup() { drawSetup(); show('setup'); },
-  offline() { S.online = false; app.classList.add('off'); $('#quiet').textContent = 'No signal. Your thoughts are kept here.'; }, slip() { start.paper(); slip('Two more from your computer', 'Show', null, 1e6); }
+  offline() { S.online = false; app.classList.add('off'); noSignal(2); }, lost() { S.online = false; app.classList.add('off'); slip('No signal.', '', null, 1e6, { more: 'Your thoughts are kept here.', dot: 'lost' }); }, slip() { start.paper(); slip('Two more from another device.', 'Show', null, 1e6, { x: 1 }); }
 };
 let runN = 0;
 async function route() {

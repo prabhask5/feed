@@ -35,9 +35,10 @@ export async function signOutDevice(): Promise<void> {
   localStorage.removeItem(SEEN_KEY);
   // (With no signal the page to sign in on is one of those the worker keeps. There is nothing of the
   // journal in them.)
-  if (await tellLeft()) {
+  const isTold = await tellLeft();
+  if (isTold) {
     for (const name of await caches.keys()) if (name.startsWith("feed-")) await caches.delete(name);
     await (await navigator.serviceWorker?.getRegistration())?.unregister();
   }
-  toSignIn();
+  location.assign(`/signin${isTold ? "" : "?left"}`);
 }

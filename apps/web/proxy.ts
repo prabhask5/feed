@@ -58,7 +58,9 @@ function route(req: NextRequest): NextResponse {
   if (!configured()) return pathname === "/setup" ? NextResponse.next() : to("/setup");
   const signedIn = req.cookies.has(AUTH_COOKIE);
   if (pathname === "/setup") return to(signedIn ? "/" : "/signin");
-  if (pathname === "/signin") return signedIn ? to("/") : NextResponse.next();
+  // (One that signed out with no signal has a cookie still, and comes to say so.)
+  const hasLeft = req.nextUrl.searchParams.has("left");
+  if (pathname === "/signin") return signedIn && !hasLeft ? to("/") : NextResponse.next();
   if (!signedIn) {
     const asked = pathname + req.nextUrl.search;
     return to("/signin", asked === "/" ? undefined : asked);

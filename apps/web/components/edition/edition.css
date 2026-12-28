@@ -2084,17 +2084,19 @@ mark::before {
   background: none;
   color: var(--paper);
 }
-/* How long there is still for undoing it. */
+/* How long there is still for undoing it. (It is begun again for ever, as far as the browser knows, so
+   that nobody waits for it who waits for what moves to be still; the box is gone before that.) */
 .slip > i {
   position: absolute;
   inset: auto 0 0;
   height: 3px;
   background: color-mix(in srgb, var(--spot) 50%, var(--paper));
   transform-origin: 0 0;
-  animation: runs-out linear forwards;
+  animation: runs-out linear infinite;
 }
 @keyframes runs-out {
-  to {
+  90%,
+  100% {
     transform: scaleX(0);
   }
 }

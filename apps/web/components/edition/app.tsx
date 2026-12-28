@@ -19,7 +19,7 @@ import {
 } from "@feed/press";
 import type { SyncStatus } from "@feed/local";
 import type { SetupState } from "@feed/shared/api";
-import { clock, moonName, number, weekday, where } from "@feed/shared/edition/words";
+import { clock, moonName, weekday, where } from "@feed/shared/edition/words";
 import type { CountedYear } from "@/lib/client/back";
 import { demoMode, isDemo, toSignIn } from "@/lib/client/demo";
 import { journal, kick, onReach, startSync } from "@/lib/client/journal";
@@ -30,11 +30,11 @@ import type * as Whereabouts from "@/lib/client/where";
 import { addressOf, type Place, placeAt, samePlace } from "@/lib/edition/address";
 import { arrivedFrom } from "@/lib/edition/arrive";
 import { minds, putAway } from "@/lib/edition/keyboard";
+import type { SlipOf } from "@/lib/edition/messages";
 import type * as Reading from "@/lib/edition/read";
 import { minutesHere, todayHere } from "@/lib/edition/today";
 import type { DemoSlip } from "@/components/demo/demo-slip";
 import type * as SheetsOf from "./sheets";
-import type { SlipOf } from "./messages";
 import { WriteSheet } from "./write";
 
 type Sheets = typeof SheetsOf;
@@ -1427,15 +1427,7 @@ export function App() {
       {sheets && locked !== "no" && <sheets.Lock today={date} onOpen={hands.opened} />}
       <div className="air" data-air aria-hidden="true" />
       <div className="slips" role="status">
-        {sheets && locked === "no" && (
-          <sheets.Messages
-            slip={slip}
-            sign={
-              kept === undefined ? undefined : `No signal${kept > 0 ? `, ${kept} waiting` : ""}`
-            }
-            onGone={take}
-          />
-        )}
+        {sheets && locked === "no" && <sheets.Messages slip={slip} kept={kept} onGone={take} />}
       </div>
       {Demo && <Demo app={start} />}
       <div className="cover" aria-hidden="true">

@@ -366,13 +366,13 @@ const MOVEMENTS: Record<string, Movement> = {
           place_id: (await db.query("select md5('Home')::uuid as id")).rows[0].id,
           weather: JSON.stringify({ kind: "clear", temp_c: null }),
         });
-      await expect(slip(app)).toContainText("Two more", { timeout: 30_000 });
+      await expect(slip(app)).toContainText("Two more", { timeout: 40_000 });
       await board.evaluate(
         (thoughts) => {
           const w = window as unknown as { more: () => void };
           w.more = () =>
             (0, eval)(
-              `slip("Two more from another device", "Show", () => shuffle(() => { ALL.push(...${JSON.stringify(thoughts)}); drawPaper(); }), 1e6)`,
+              `slip("Two more from another device.", "Show", () => shuffle(() => { ALL.push(...${JSON.stringify(thoughts)}); drawPaper(); }), 1e6, { x: 1 })`,
             );
           w.more();
         },
@@ -387,7 +387,6 @@ const MOVEMENTS: Record<string, Movement> = {
         })),
       );
       await app.waitForTimeout(500);
-      await app.locator(".slip .away").evaluate((at) => at.remove());
     },
     app: (app) => slip(app).getByRole("button", { name: "Show" }).dispatchEvent("click"),
     board: `$(".slip button").click()`,

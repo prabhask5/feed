@@ -15,6 +15,8 @@ import { todayHere } from "@/lib/edition/today";
 import { Renewing } from "./renewing";
 import { NOT_THAT, Pad, type PadHands } from "./pad";
 
+const AWAY = "Your server isn’t answering.";
+
 /** Where to go once signed in: a path of this app, never another site. */
 function destination(): string {
   const next = new URLSearchParams(location.search).get("next") ?? (base() || "/");
@@ -33,15 +35,20 @@ export function SignIn() {
 
   useEffect(() => {
     setToday(todayHere());
-    // One that signed out with no signal says so first.
-    void tellLeft();
-    addEventListener("online", tellLeft);
-    void call<SetupState>("/setup/state").then((answer) => {
-      if (!answer.ok) return setSaid(answer.message);
+    const begin = async () => {
+      // One that signed out with no signal says so first.
+      await tellLeft();
+      const answer = await call<SetupState>("/setup/state");
+      if (!answer.ok)
+        return setSaid(navigator.onLine ? AWAY : "There is no signal to sign in with.");
       if (answer.data.stage !== "complete") return location.replace("/setup");
+      setSaid("");
       setSetup(answer.data);
-    });
-    return () => removeEventListener("online", tellLeft);
+    };
+    const again = () => void begin();
+    again();
+    addEventListener("online", again);
+    return () => removeEventListener("online", again);
   }, []);
 
   /** The device keeps its own way of checking the passcode, for the lock of the app. */
@@ -79,7 +86,13 @@ export function SignIn() {
       setBusy(false);
       if (answer.code === "locked" || answer.code === "rate_limited")
         return setUntil(Date.now() + (answer.retryAfter ?? 30) * 1000);
-      return setSaid(answer.code === "unauthorized" ? NOT_THAT : answer.message);
+      return setSaid(
+        answer.code === "unauthorized"
+          ? NOT_THAT
+          : answer.code === "offline"
+            ? AWAY
+            : answer.message,
+      );
     }
     if (setup?.passcode?.kind === "phrase") return setOld(passcode);
     await keep(passcode);

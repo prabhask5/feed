@@ -48,7 +48,9 @@ A day's picture is dots of the day's ink. It follows from the lead thought: its 
 | The paper turns over to its back page      | 640       | ease in and out   |
 | The paper before it comes up               | 480       | ease in and out   |
 | A page covers another                      | 520       | settles           |
-| A slip rises beside the keys; sinks away   | 340; 200  | settles; ease     |
+| A message rises; sinks away                | 380; 180  | past it; falls    |
+| It folds up into the sign for no signal    | 360       | ease              |
+| A light around what has changed            | 1900      | out               |
 | Squares turn over to the next thing asked  | 130 + 170 | let go, then soft |
 | A line of a list is printed over its shape | 280       | ease in and out   |
 | A blank sheet comes up                     | 380       | quick, then soft  |
@@ -76,8 +78,9 @@ The times are in one place, `TIMES` in `packages/press/src/motion.ts`.
 - The sheets are in `apps/web/components/edition`, and `app.tsx` there says which movement leads from which to which. All of it is one page (spec 02).
 - The pressroom, `/design/press`, has every movement by itself, with slow motion, and under it every paper, size, picture and empty page.
 - **Settings** are one list: the switches in it, and a page for each thing that needs more. On a computer a page is 640 px wide. **API tokens** has a page of its own, where a new token stands once beside the address, each with a key that copies it. **About** says which version runs, and leads to the API's description and to the source.
+- **What the app says by itself** is one build in all of the owner's apps: a box over the keys on a phone, 420 px in the middle of the paper on a computer, with a key when there is something to do. It says something for four seconds, and six with _Undo_, while a thin line runs out; one that has to be answered stays, and can be put away. One at a time: what can be undone comes first, then what there is to answer, and last how things are (signed out, a server away). Nothing on the page moves for it. The words are in `lib/edition/messages.ts`.
 - **What cannot be undone is asked first**, in a window that comes up from the foot of a phone and stands in the middle on a computer: the question, a line about what happens, a red key with the action's own verb, and _Stay_. Escape and a touch beside it stay, too. So it is for signing out a device, here and everywhere, stopping a token, removing a passkey, forgetting where a place is, and deleting for good. What can be undone does not ask: it is done, and _Undo_ is offered.
-- The design it was made from is a working prototype, kept in `tests/board/approved` and compared with the app (spec 19). The owner approved it on 24 December 2026, and after the first days of use, the same day, the changes to it: pages that cover, a paper that fills, full-width pictures, slips beside the keys, lists that arrive, the coupon, and the passcode on its own squares. On 27 December 2026 he approved the parts that Feed shares with his other apps; the prototype has those from then on, drawn as they were approved (the passcode's page and its stand, the list of the settings, the devices, the tokens and the window that asks).
+- The design it was made from is a working prototype, kept in `tests/board/approved` and compared with the app (spec 19). The owner approved it on 24 December 2026, and after the first days of use, the same day, the changes to it: pages that cover, a paper that fills, full-width pictures, slips beside the keys, lists that arrive, the coupon, and the passcode on its own squares. On 27 December 2026 he approved the parts that Feed shares with his other apps; the prototype has those from then on, drawn as they were approved (the passcode's page and its stand, the list of the settings, the devices, the tokens, the window that asks and what the app says by itself).
 
 ## Acceptance criteria
 

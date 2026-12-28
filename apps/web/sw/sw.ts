@@ -24,7 +24,10 @@ worker.addEventListener("install", (event) => {
       // so that a gate in front of the app that has gone shut does not keep a new edition out.
       await Promise.all(
         __SHELLS__.map(async (path) => {
-          const response = await fetch(`/demo${path === "/" ? "" : path}`);
+          // (The page to sign in on is one of its own: whoever signs out with no signal ends there.)
+          const response = await fetch(
+            path === "/signin" ? "/signin?left" : `/demo${path === "/" ? "" : path}`,
+          );
           if (response.ok && !response.redirected) await cache.put(path, response);
         }),
       );
@@ -71,6 +74,10 @@ worker.addEventListener("fetch", (event) => {
       // The list of places is large and changes rarely: it is kept in a cache of its own,
       // which outlives a new build of the app.
       const geo = url.pathname.startsWith("/demo/geo/") ? await caches.open(GEO_CACHE) : undefined;
+      // Whether one is signed in is the server's to say, when it can be asked.
+      const isDoor = request.mode === "navigate" && shell === "/signin";
+      const answer = isDoor ? await fetch(request).catch(() => undefined) : undefined;
+      if (answer) return answer;
       const kept =
         (await geo?.match(request)) ??
         (await cache.match(request.mode === "navigate" ? shell : request, {

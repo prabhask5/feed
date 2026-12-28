@@ -5,7 +5,7 @@ const app = $('#app'), fx = $('#fx'), still = matchMedia('(prefers-reduced-motio
 let SP = 1;
 const speed = (n) => { SP = n; document.documentElement.style.setProperty('--sp', n); };
 const wait = (ms) => new Promise((r) => setTimeout(r, still.matches ? Math.min(ms, 40) : ms * SP));
-const EASE = { out: 'cubic-bezier(.2,.8,.2,1)', io: 'cubic-bezier(.6,0,.2,1)', snap: 'cubic-bezier(.3,1.5,.5,1)', fall: 'cubic-bezier(.5,0,.9,.4)', lin: 'linear', cover: 'cubic-bezier(.45,.05,.12,1)' };
+const EASE = { out: 'cubic-bezier(.2,.8,.2,1)', io: 'cubic-bezier(.6,0,.2,1)', snap: 'cubic-bezier(.3,1.5,.5,1)', fall: 'cubic-bezier(.5,0,.9,.4)', lin: 'linear', cover: 'cubic-bezier(.45,.05,.12,1)', rise: 'cubic-bezier(.2,1.25,.4,1)' };
 /* One movement. It leaves nothing behind: what stays is what the page's own styles say. */
 function move(el, frames, ms, ease = 'out', delay = 0) {
   if (still.matches) { ms = 1; delay = 0; }

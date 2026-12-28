@@ -162,6 +162,31 @@ describe("writing", () => {
     expect(answer).toBe("no answer");
   });
 
+  it("a thought that was changed on two devices is remembered until the owner has been told", async () => {
+    const server = new MemoryServer();
+    const [phone, tablet] = [await device(server), await device(server, { name: "tablet" })];
+    const row = await write(phone.store, "First words.");
+    await phone.sync.kick();
+    await tablet.sync.kick();
+    expect((await tablet.store.status()).both).toBeUndefined();
+    await phone.store.editThought(row.id, { body: "The phone's." });
+    await tablet.store.editThought(row.id, { body: "The tablet's." });
+    await phone.sync.kick();
+    expect((await phone.store.status()).both).toBeUndefined();
+    await tablet.sync.kick();
+    await phone.sync.kick();
+    for (const { store } of [phone, tablet]) {
+      expect((await store.status()).both).toBe(row.id);
+      await store.seenBoth();
+      expect((await store.status()).both).toBeUndefined();
+    }
+    // It is no news a second time, when only something else about it changes.
+    await phone.store.pinThought(row.id, true);
+    await phone.sync.kick();
+    await tablet.sync.kick();
+    expect((await tablet.store.status()).both).toBeUndefined();
+  });
+
   it("the newest thoughts come newest first, a page at a time, without the trash", async () => {
     const { store } = await device(new MemoryServer());
     const day = Date.parse("2026-05-01T09:00:00Z");
