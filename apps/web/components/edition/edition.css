@@ -2127,7 +2127,7 @@ mark::before {
   content: "";
 }
 @container stage (max-width: 899px) {
-  [data-away] .quiet-line {
+  .stage:has(.no-signal) .quiet-line {
     opacity: 0;
   }
 }

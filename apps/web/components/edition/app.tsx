@@ -146,6 +146,7 @@ export function App() {
     refused: 0,
     /** That there is no signal, or no answer, has been said: then so is that it is back. */
     told: undefined as "lost" | "server" | undefined,
+    how: undefined as "lost" | "server" | undefined,
     doubt: undefined as ReturnType<typeof setTimeout> | undefined,
     /** Today's thoughts as they were last counted: one more from elsewhere is seen to come. */
     todays: undefined as Set<string> | undefined,
@@ -708,12 +709,15 @@ export function App() {
     const { both } = status;
     if (both) {
       const seen = () => void store.seenBoth();
-      give((words) =>
-        words.both(() => {
-          seen();
-          void go({ view: "story", id: both });
-        }, seen),
-      );
+      // (Its own page says so itself.)
+      if (on().current === "story" && latest.current.shown.told?.row.id === both) seen();
+      else
+        give((words) =>
+          words.both(() => {
+            seen();
+            void go({ view: "story", id: both });
+          }, seen),
+        );
     }
     if (status.refused > it.refused) {
       it.owed.clear();
@@ -737,7 +741,8 @@ export function App() {
   const signal = (away: boolean) => {
     const it = now.current;
     const how = !away ? undefined : navigator.onLine ? "server" : "lost";
-    if (it.away === away && (!away || it.told === how)) return;
+    if (it.how === how) return;
+    it.how = how;
     it.away = away;
     root.current?.toggleAttribute("data-away", away);
     clearTimeout(it.doubt);

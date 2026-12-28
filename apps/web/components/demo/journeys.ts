@@ -5,7 +5,7 @@
 //
 // A new screen, movement or message gets its moment here, where it would happen.
 import type { Op } from "@feed/local";
-import type { SlipOf } from "@/components/edition/messages";
+import type { MESSAGES, SlipOf } from "@/components/edition/messages";
 import { journal, kick } from "@/lib/client/journal";
 import { updateLock } from "@/lib/client/lock";
 import { makeVerifier } from "@/lib/client/verifier";
@@ -38,7 +38,7 @@ import {
 
 /** What of the app can be asked for from outside it: what the phone does, and not the owner. */
 export interface AppHands {
-  give: (slip: SlipOf) => void;
+  give: (make: (words: typeof MESSAGES) => SlipOf) => void;
   lock: () => void;
 }
 /** The two pages that are before the app. In the demo they lie over it. */
@@ -352,10 +352,7 @@ const NEW: Journey = {
     {
       says: "In Safari, Feed says once how to keep it on the Home Screen.",
       does: async ({ give }) => {
-        give({
-          about: "home screen",
-          text: "To keep Feed as an app: Share, then Add to Home Screen.",
-        });
+        give(({ home }) => home());
         await rest(3000);
         await press('.slip [aria-label="Put this away"]');
       },
@@ -376,11 +373,8 @@ const ORDINARY: Journey = {
       says: "A new edition of Feed came while you were away. You take it.",
       does: async ({ give, leaves }) => {
         await rest(900);
-        give({
-          about: "new edition",
-          text: "A new edition is ready",
-          action: { name: "Open it", run: () => location.reload() },
-        });
+        give(({ edition }) => edition(() => location.reload()));
+        await there(".slip");
         await rest(2200);
         leaves();
         await press(".slip button");
@@ -780,12 +774,15 @@ const TRAIN: Journey = {
   moments: [
     {
       part: "No signal",
-      says: "A tunnel. The line breaks into dots: there is no signal.",
-      does: () => signal(false),
-      hold: 3600,
+      says: "A tunnel. The line breaks into dots, and it says once that there is no signal.",
+      does: async () => {
+        signal(false);
+        await there(".no-signal");
+      },
+      hold: 1800,
     },
     {
-      says: "You write all the same. It is kept here.",
+      says: "You write all the same. What waits is counted.",
       does: () => print(WRITTEN[0] as string),
       hold: 2600,
     },
@@ -904,8 +901,29 @@ const TRAIN: Journey = {
     {
       part: "Signal again",
       says: "Out of the tunnel. Ink runs along the line as all are sent.",
-      does: () => signal(true),
+      does: async () => {
+        signal(true);
+        await there(".slip[data-dot=good]");
+      },
       hold: 4400,
+    },
+    {
+      says: "There is signal, but your server does not answer. It keeps trying.",
+      does: async () => {
+        await gone(".slip");
+        await happens("stumbles");
+        await there(".slip[data-dot=lost]");
+      },
+      hold: 3000,
+    },
+    {
+      says: "It is back. Whoever cannot wait asks at once.",
+      does: async () => {
+        void happens("recovers");
+        await key("Try now", ".slip");
+        await there(".slip[data-dot=good]");
+      },
+      hold: 2600,
     },
     {
       part: "Refused",
@@ -1058,26 +1076,28 @@ const OTHER: Journey = {
         await key("Edit", STORY);
         await settled();
         await write(`${STORY} textarea`, " That is what this one says.");
-        await elsewhere(
-          [
-            {
-              kind: "thought.edit",
-              id,
-              base_revision: revision,
-              changes: { body: `${body} That is what the iPad says.` },
-            },
-          ],
-          true,
-        );
         await key("Print the correction", STORY);
-        kick();
-        await says("Edited on two devices");
+        await press(`${STORY} .top button`);
+        await settled();
+        // (Written on the iPad before it had heard of this one.)
+        await elsewhere([
+          {
+            kind: "thought.edit",
+            id,
+            base_revision: revision,
+            changes: { body: `${body} That is what the iPad says.` },
+          },
+        ]);
+        await says("Changed on two devices.");
       },
       hold: 3000,
     },
     {
-      says: "Both are kept.",
+      says: "You look. Both are kept.",
       does: async () => {
+        await key("Look", ".slip");
+        await settled();
+        await rest(1200);
         await key("See the first version", STORY);
         await settled();
       },
