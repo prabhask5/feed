@@ -37,6 +37,7 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 - [x] A new edition comes in when it is asked for or on the next launch, never by itself (e2e with two builds). (`tests/e2e/pwa.spec.ts` "a new edition waits")
 - [x] Safe areas: nothing written or pressed is under an iPhone's insets. (The styles read them through `--inset-top` and `--inset-bottom`; the screens are compared with the design with an iPhone's 59 and 34 points set, `tests/board/screens.spec.ts`. That a real iPhone's insets are those is the owner's to see.)
 - [x] On an iPhone's Home Screen nothing stands in the first 34 points of the page. (`tests/e2e/pwa.spec.ts` "nothing stands in the soft edge". That it is sharp was seen on Apple's simulator.)
+- [x] What is at the foot rides on the keyboard, and is as far from it as from everything else. (`tests/e2e/pwa.spec.ts` "what is at the foot rides". Its movement was filmed beside iOS's own on Apple's simulator, iOS 26.5.)
 - [x] By day it is day, also after the app was left and is seen again. (`tests/e2e/pwa.spec.ts` "a phone that is dark for a moment", "a page that is seen again". Seen on Apple's simulator, iOS 26.5.)
 - [x] The page stands still when iOS moves its view for the keyboard. (`tests/e2e/pwa.spec.ts` "the page is where the phone looks". Seen there too.)
 - [x] What is written stays above the keyboard with no jump. (`tests/e2e/write.spec.ts`. Playwright has no keyboard to raise: it is played by the window growing shorter. On a real iPhone it is the owner's to see.)

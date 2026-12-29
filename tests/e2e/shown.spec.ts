@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { CURVES, TIMES } from "../../packages/press/src/motion.ts";
 import { keyframes, movements, texts } from "../support/shown.ts";
 import { isWide } from "../support/app.ts";
-import { ELSEWHERE, PHONE, UNSEEN } from "../support/unshown.ts";
+import { ELSEWHERE, PHONE, PHONE_MOVES, UNSEEN } from "../support/unshown.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 test.use({ checkInvariants: false });
@@ -109,5 +109,7 @@ test("everything the app can show is in a journey", async ({ page, browserName }
       ),
   );
   expect(still.map(({ of, ms, file }) => `${file}: ${of}, ${ms} ms`)).toEqual([]);
-  expect(keyframes().filter((each) => !(each in ELSEWHERE) && !seen.style.has(each))).toEqual([]);
+  const excused = isWide(page) ? { ...ELSEWHERE, ...PHONE_MOVES } : ELSEWHERE;
+  expect(keyframes().filter((each) => !(each in excused) && !seen.style.has(each))).toEqual([]);
+  expect(Object.keys(PHONE_MOVES).filter((each) => !keyframes().includes(each))).toEqual([]);
 });

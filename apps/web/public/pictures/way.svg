@@ -1,15 +1,15 @@
-<svg role="img" aria-label="A cat watching newspapers go by on a line" viewBox="0 0 640 210" preserveAspectRatio="xMidYMid slice">
+<svg class="way" role="img" aria-label="A cat watching newspapers go by on a line" viewBox="0 0 640 210" preserveAspectRatio="xMidYMid slice">
 <style>
-.whole .line{animation:way-line 9.6s linear infinite}@keyframes way-line{to{transform:translateX(-512px)}}
-.whole .sheet{transform-origin:0 0;animation:way-flap 2.7s ease-in-out infinite alternate}.whole .s1{animation-delay:-1s}.whole .s3{animation-delay:-1.9s}@keyframes way-flap{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
+.way .line{animation:way-line 9.6s linear infinite}@keyframes way-line{to{transform:translateX(-512px)}}
+.way .sheet{transform-origin:0 0;animation:way-flap 2.7s ease-in-out infinite alternate}.way .s1{animation-delay:-1s}.way .s3{animation-delay:-1.9s}@keyframes way-flap{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
 /* The first and the third come by the cat at 4.2 and at 9 s of 9.6: that is when it reaches out. */
-.whole .s0,.whole .s2{animation:way-hit 9.6s linear infinite;animation-delay:-1.74s}.whole .s2{animation-delay:-6.54s}
+.way .s0,.way .s2{animation:way-hit 9.6s linear infinite;animation-delay:-1.74s}.way .s2{animation-delay:-6.54s}
 @keyframes way-hit{0%,60%{transform:rotate(-2deg)}30%{transform:rotate(2deg)}63%{transform:rotate(17deg)}67%{transform:rotate(-13deg)}71%{transform:rotate(9deg)}76%{transform:rotate(-6deg)}82%{transform:rotate(4deg)}90%{transform:rotate(-3deg)}100%{transform:rotate(-2deg)}}
-.whole .paw{transform-origin:-13px -10px;animation:way-paw 4.8s infinite -1.91s}@keyframes way-paw{0%,20%{transform:rotate(-68deg) scale(.55);opacity:0}22%{opacity:1}24%{transform:rotate(-34deg) scale(1)}27%{transform:rotate(24deg) scale(1.2)}31%{transform:rotate(4deg) scale(1.08)}37%{opacity:1}39%,100%{transform:rotate(-68deg) scale(.55);opacity:0}}
-.whole .follows{animation:way-follows 2.4s linear infinite}@keyframes way-follows{0%{transform:translate(2.6px,-1.6px)}84%{transform:translate(-2.6px,-1.6px)}94%,100%{transform:translate(2.6px,-1.6px)}}
-.whole .head{transform-origin:0 -52px;animation:way-head 2.4s linear infinite}@keyframes way-head{0%,100%{transform:rotate(5deg)}84%{transform:rotate(-5deg)}}
-.whole .tail{transform-origin:22px -3px;animation:way-tail 1.7s ease-in-out infinite alternate}@keyframes way-tail{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
-.whole .blinks{transform-origin:0 -66px;animation:way-blinks 4.3s infinite}@keyframes way-blinks{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+.way .paw{transform-origin:-13px -10px;animation:way-paw 4.8s infinite -1.91s}@keyframes way-paw{0%,20%{transform:rotate(-68deg) scale(.55);opacity:0}22%{opacity:1}24%{transform:rotate(-34deg) scale(1)}27%{transform:rotate(24deg) scale(1.2)}31%{transform:rotate(4deg) scale(1.08)}37%{opacity:1}39%,100%{transform:rotate(-68deg) scale(.55);opacity:0}}
+.way .follows{animation:way-follows 2.4s linear infinite}@keyframes way-follows{0%{transform:translate(2.6px,-1.6px)}84%{transform:translate(-2.6px,-1.6px)}94%,100%{transform:translate(2.6px,-1.6px)}}
+.way .head{transform-origin:0 -52px;animation:way-head 2.4s linear infinite}@keyframes way-head{0%,100%{transform:rotate(5deg)}84%{transform:rotate(-5deg)}}
+.way .tail{transform-origin:22px -3px;animation:way-tail 1.7s ease-in-out infinite alternate}@keyframes way-tail{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.way .blinks{transform-origin:0 -66px;animation:way-blinks 4.3s infinite}@keyframes way-blinks{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
 </style>
 <defs>
 <pattern id="way-0" width="6" height="6" patternUnits="userSpaceOnUse">

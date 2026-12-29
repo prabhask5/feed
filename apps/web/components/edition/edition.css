@@ -43,6 +43,36 @@
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
+/* Over a keyboard there is no more room at the foot than between two things on a page. */
+[data-keyboard] .press {
+  --foot-room: 12px;
+}
+/* What is at the foot rides on the keyboard, by the phone's own curve (`keyboard.ts`): `--rise` is how
+   much of the page is covered. (The keys of the papers do not: while something is looked for they are
+   not there. And a key has a transition for when it is pressed, which would hold the ride up.) */
+[data-rides] :is(.write-sheet > :is(.quiet-line, .key), .story-sheet > .bar, .slips > *) {
+  --risen: translateY(calc(var(--foot-room) - calc(12px + var(--rise))));
+  transition: none;
+  animation: sinks 375ms cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+[data-rides="up"] :is(.write-sheet > :is(.quiet-line, .key), .story-sheet > .bar, .slips > *) {
+  animation-name: rises;
+  animation-fill-mode: forwards;
+}
+/* (Where iOS moves its view as well, the stage goes against it in the same time.) */
+:is([data-rides], [data-keyboard]) .stage {
+  transition: translate 375ms cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+@keyframes rises {
+  to {
+    transform: var(--risen);
+  }
+}
+@keyframes sinks {
+  from {
+    transform: var(--risen);
+  }
+}
 html,
 body.press {
   height: 100%;
@@ -75,7 +105,7 @@ html {
 /* The demo's sign (44 points high) stands over the first line of a page and never on it, wherever the
    two rules above put them. The room is the demo's, not the sign's: a page does not move when it goes. */
 [data-demo]:not([data-demo="bare"]) .press {
-  --head-room: calc(var(--inset-top) + calc(var(--slip-room) + calc(38px - var(--tuck))));
+  --head-room: calc(var(--inset-top) + calc(var(--slip-room) + calc(44px - var(--tuck))));
 }
 .press [class*="paper-"] {
   --line: color-mix(in srgb, var(--ink) 55%, transparent);
@@ -354,9 +384,6 @@ html {
 }
 .press .write-sheet h1 {
   font-size: inherit;
-}
-[data-keyboard] .write-sheet {
-  padding-bottom: 12px;
 }
 .blank {
   flex: 1;
@@ -701,6 +728,9 @@ html {
 /* While it is typed what is looked for, the page is for what is found. */
 [data-keyboard] .papers-sheet .bar {
   display: none;
+}
+[data-keyboard] .stage:has(> .papers-sheet:not([hidden])) > .slips > * {
+  bottom: var(--foot-room);
 }
 .find input::placeholder {
   color: var(--soft);
@@ -1053,6 +1083,15 @@ mark::before {
 .field[data-found="right"] input {
   padding-right: 46px;
 }
+/* It is said once the rows under it have made room. */
+.press .field > small {
+  animation: is-said 180ms 200ms backwards;
+}
+@keyframes is-said {
+  from {
+    opacity: 0;
+  }
+}
 .press .field > small {
   margin-top: 6px;
   color: light-dark(#a02b2b, #ffb0a6);
@@ -1130,6 +1169,11 @@ mark::before {
 }
 .list:empty {
   display: none;
+}
+/* The line of the row over it is its first. */
+.press .row + .list {
+  margin-top: 0;
+  border-top: 0;
 }
 .list li {
   display: flex;
@@ -2193,6 +2237,10 @@ mark::before {
   .stage:has(.no-signal, .slip) .quiet-line {
     opacity: 0;
   }
+  /* (It is higher than the line it stands for, and what is written ends over it.) */
+  .stage:has(.no-signal) .blank {
+    padding-bottom: 12px;
+  }
 }
 /* Where something has changed by itself. */
 :has(> .glow) {
@@ -2644,6 +2692,10 @@ mark::before {
     /* What is left of the desk above the sheets. */
     --edge: 26px;
   }
+  /* (There it is not high enough for the demo's sign, which reaches over the head of a sheet.) */
+  [data-demo]:not([data-demo="bare"]) .stage > * {
+    --head-room: 44px;
+  }
   .stage > .view {
     inset: var(--edge) 26px 26px 424px;
   }
@@ -2656,12 +2708,12 @@ mark::before {
   }
   /* A copy of it in the air is laid out as it is. */
   .stage .write-sheet {
-    padding: 20px 28px 28px;
+    padding: var(--head-room) 28px 28px;
   }
   .printed {
     max-width: 1180px;
     margin: 0 auto;
-    padding: 20px 38px 116px;
+    padding: var(--head-room) 38px 116px;
   }
   .press .bar {
     justify-content: flex-end;

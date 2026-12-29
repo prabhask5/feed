@@ -255,7 +255,7 @@ export function boardDown(): void {
   board = undefined;
   down.dataset.down = "";
   covers(0);
-  setTimeout(() => down.remove(), 320 * quick());
+  setTimeout(() => down.remove(), 380);
 }
 const inField = () =>
   document.activeElement?.matches("input:not([type=file],[role=switch]),textarea");

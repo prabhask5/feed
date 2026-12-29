@@ -98,3 +98,8 @@ export const PHONE: Record<string, string> = {
 };
 /** Movements, by what makes them, and movements a style names. */
 export const ELSEWHERE: Record<string, string> = {};
+/** Movements that only a phone has: there they have to be in a journey. */
+export const PHONE_MOVES: Record<string, string> = {
+  rises: "A computer's keyboard covers nothing, and nothing rides on it.",
+  sinks: "As above.",
+};
