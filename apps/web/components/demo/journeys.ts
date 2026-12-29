@@ -1140,7 +1140,9 @@ const OTHER: Journey = {
       part: "The press",
       says: "Ten years come off the press. You could write meanwhile.",
       passed: async () => {
-        // (It may be running already, for whoever goes on from it.)
+        // (It may be running already, for whoever goes on from it, or be about to: until all of the
+        // journal is here, nothing that comes from the iPad is told of.)
+        await gone('.stage:not([data-sync="done"])');
         await gone(".first-sheet");
         await toPaper();
       },
