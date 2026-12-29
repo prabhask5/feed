@@ -1291,7 +1291,8 @@ const ROWS = `date,text,place
 not a day,This one cannot be read.,
 `;
 const chooseFile = async (...chosen: File[]) => {
-  const field = (await there(`${PAGE} input[type="file"]`)) as HTMLInputElement;
+  // (It is off while a file is read or brought in: one that is chosen then loses its page to the other.)
+  const field = (await there(`${PAGE} input[type="file"]:enabled`)) as HTMLInputElement;
   await reach(field);
   // (The phone's own list of files is the phone's.)
   const files = new DataTransfer();
