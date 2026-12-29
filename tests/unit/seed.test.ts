@@ -37,6 +37,19 @@ describe("seed archives", () => {
     expect(generateDay(spec, "2010-01-01")).toEqual([]);
   });
 
+  it("the demo has three thoughts today and one yesterday, whichever date it is", () => {
+    // The dice alone leave one date in twelve without a thought, and the demo's paper without a story;
+    // and one of its journeys throws away the only thought of yesterday.
+    const date = (i: number) => new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10);
+    for (let i = 0; i < 730; i++) {
+      const spec = archive("demo", date(i));
+      const [yesterday, today] = [generateDay(spec, date(i - 1)), generateDay(spec, date(i))];
+      expect([yesterday.length, today.length], date(i)).toEqual([1, 3]);
+      expect([...yesterday, ...today].every((thought) => thought.body.trim() !== "")).toBe(true);
+      expect([dayCount(spec, date(i - 1)), dayCount(spec, date(i))]).toEqual([1, 3]);
+    }
+  });
+
   it("is ordered newest first, with unique UUIDv7 ids that sort the same way", () => {
     const ids = demo.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
