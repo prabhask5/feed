@@ -136,6 +136,106 @@ test("on an iPhone's Home Screen nothing stands in the soft edge under its clock
   }
 });
 
+test("the demo's sign stands over the first line of a page and not on it", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, "there it stands on the desk");
+  const heads = () =>
+    page.evaluate(() => {
+      const sign = document.querySelector(".demo-slip")!.getBoundingClientRect();
+      const words = [
+        ...document.querySelectorAll(
+          ".stage > .view:not([hidden]) :is(a, button, p, h1, h2, .top *)",
+        ),
+      ];
+      return (
+        words
+          .filter((each) =>
+            each.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+          )
+          .map((each) => ({ words: each.textContent, box: each.getBoundingClientRect() }))
+          .filter(({ box }) => box.width > 0 && box.height > 0 && box.right > 0)
+          // (The letters of a line begin some points under the top of the box that is pressed.)
+          .filter(({ box }) => box.top + 8 < sign.bottom)
+          .map(({ words }) => words)
+      );
+    });
+  for (const home of [false, true]) {
+    // As Safari says it of an app on a Home Screen, before the page is drawn.
+    if (home)
+      await page.addInitScript(() =>
+        Object.defineProperty(navigator, "standalone", { value: true, configurable: true }),
+      );
+    for (const path of ["", "/paper", "/papers", "/back", "/settings"]) {
+      await page.goto(`/demo${path}`);
+      await expect(page.locator(".demo-slip")).toBeVisible();
+      await still(page);
+      await expect
+        .poll(heads, { message: `/demo${path}${home ? " on the Home Screen" : ""}` })
+        .toEqual([]);
+    }
+  }
+});
+
+/** The phone's appearance, as a page is told of it; `window.appear(dark)` changes it. */
+const appearance = () => {
+  const real = matchMedia;
+  const told = new EventTarget() as EventTarget & { matches: boolean };
+  told.matches = false;
+  window.matchMedia = (query) =>
+    query === "(prefers-color-scheme: dark)" ? (told as MediaQueryList) : real.call(window, query);
+  Object.assign(window, {
+    appear: (dark: boolean, silently = false) => {
+      told.matches = dark;
+      if (!silently) told.dispatchEvent(new Event("change"));
+    },
+  });
+};
+declare const appear: (dark: boolean, silently?: boolean) => void;
+
+test("a phone that is dark for a moment only is not taken for a dark one", async ({ page }) => {
+  // iOS has an app in both, one right after the other, for the picture in its app switcher.
+  await page.addInitScript(appearance);
+  await page.goto("/demo");
+  await still(page);
+  const becomes = await page.evaluate(async () => {
+    const stage = document.querySelector<HTMLElement>(".stage")!;
+    const next = (options: MutationObserverInit) =>
+      new Promise<void>((done) =>
+        new MutationObserver((_, watching) => {
+          watching.disconnect();
+          done();
+        }).observe(stage, { ...options, subtree: true }),
+      );
+    const spreads = next({ childList: true });
+    appear(true);
+    await spreads;
+    // The night has begun to spread over the page when the day is back.
+    const changed = next({ attributes: true, attributeFilter: ["data-theme"] });
+    appear(false);
+    await changed;
+    return stage.dataset.theme;
+  });
+  expect(becomes).toBe("day");
+  await still(page);
+  await expect(page.locator(".stage")).toHaveAttribute("data-theme", "day");
+});
+
+test("a page that is seen again looks as the phone does by then, from its first frame", async ({
+  page,
+}) => {
+  await page.addInitScript(appearance);
+  await page.goto("/demo");
+  await still(page);
+  const [before, after] = await page.evaluate(() => {
+    const stage = document.querySelector<HTMLElement>(".stage")!;
+    const was = stage.dataset.theme;
+    // It changed while nothing ran here, and did not tell of it.
+    appear(true, true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    return [was, stage.dataset.theme];
+  });
+  expect([before, after]).toEqual(["day", "night"]);
+});
+
 test("a keyboard over the page leaves the words and the key that prints them in sight", async ({
   page,
 }) => {
@@ -168,6 +268,33 @@ test("a keyboard over the page leaves the words and the key that prints them in 
   await covered(0);
   await expect.poll(async () => (await key.boundingBox())?.y ?? 0).toBeGreaterThan(seen);
   expect(await top()).toBe(before);
+});
+
+test("the page is where the phone looks when it moves its view for a keyboard", async ({
+  page: watched,
+}) => {
+  test.skip((watched.viewportSize()?.width ?? 0) >= 900, "a computer's keyboard covers nothing");
+  // (A page of its own: making room for a keyboard is a shift, and is meant.)
+  const page = await watched.context().newPage();
+  await page.goto("/demo");
+  await still(page);
+  await field(page).focus();
+  // An iPhone brings the field to the middle of what its keyboard leaves, and says so.
+  const looks = (left: number, down: number) =>
+    page.evaluate(
+      ([height, top]) => {
+        const says = { height: innerHeight - height!, pageTop: top, offsetTop: top };
+        for (const [name, value] of Object.entries(says))
+          Object.defineProperty(visualViewport!, name, { value, configurable: true });
+        visualViewport!.dispatchEvent(new Event("scroll"));
+        return document.querySelector(".stage")!.getBoundingClientRect().top;
+      },
+      [left, down],
+    );
+  expect(await looks(330, 20)).toBe(20);
+  expect(await looks(330, 0)).toBe(0);
+  expect(await looks(330, 20)).toBe(20);
+  expect(await looks(0, 0)).toBe(0);
 });
 
 test("a keyboard that is up before the page has its script is reckoned with as well", async ({

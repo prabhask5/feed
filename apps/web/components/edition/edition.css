@@ -72,6 +72,11 @@ html {
   --slip-room: 34px;
   --tuck: -12px;
 }
+/* The demo's sign (44 points high) stands over the first line of a page and never on it, wherever the
+   two rules above put them. The room is the demo's, not the sign's: a page does not move when it goes. */
+[data-demo]:not([data-demo="bare"]) .press {
+  --head-room: calc(var(--inset-top) + calc(var(--slip-room) + calc(38px - var(--tuck))));
+}
 .press [class*="paper-"] {
   --line: color-mix(in srgb, var(--ink) 55%, transparent);
   --grid: light-dark(var(--ink), color-mix(in srgb, var(--ink) 55%, transparent));

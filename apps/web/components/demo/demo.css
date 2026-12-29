@@ -1,5 +1,5 @@
 /* Demo mode (spec 18): its sign, the list of the journeys and the bar of the one that plays. All of it
-   lies over the page, which keeps no room for it. */
+   lies over the page, which keeps room for the sign alone (`--head-room` in edition.css). */
 .demo-slip {
   position: absolute;
   top: calc(var(--inset-top) + var(--slip-room));

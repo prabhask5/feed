@@ -2,6 +2,15 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.7.3, 28 December 2026
+
+### Fixed
+
+- Feed on an iPhone's Home Screen no longer has the night's colours after coming back to it by day.
+- On a Home Screen the demo's sign stands above the date, and no longer on it.
+- A page that iOS moves as its keyboard comes up stays where it was.
+- A jump in a journey waits for what it needs: for a file that is still brought in (_Making it yours_), and for the journal to be on the new phone (_Another device_).
+
 ## 2.7.2, 28 December 2026
 
 ### Fixed

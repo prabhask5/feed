@@ -1140,7 +1140,9 @@ const OTHER: Journey = {
       part: "The press",
       says: "Ten years come off the press. You could write meanwhile.",
       passed: async () => {
-        // (It may be running already, for whoever goes on from it.)
+        // (It may be running already, for whoever goes on from it, or be about to: until all of the
+        // journal is here, nothing that comes from the iPad is told of.)
+        await gone('.stage:not([data-sync="done"])');
         await gone(".first-sheet");
         await toPaper();
       },
@@ -1291,7 +1293,8 @@ const ROWS = `date,text,place
 not a day,This one cannot be read.,
 `;
 const chooseFile = async (...chosen: File[]) => {
-  const field = (await there(`${PAGE} input[type="file"]`)) as HTMLInputElement;
+  // (It is off while a file is read or brought in: one that is chosen then loses its page to the other.)
+  const field = (await there(`${PAGE} input[type="file"]:enabled`)) as HTMLInputElement;
   await reach(field);
   // (The phone's own list of files is the phone's.)
   const files = new DataTransfer();

@@ -11,7 +11,7 @@ export function putAway(): void {
   window.visualViewport?.dispatchEvent(new Event("resize"));
 }
 
-/** Keeps `stage` as tall as what can be seen of it while a keyboard is up. */
+/** Keeps `stage` as tall as what can be seen of it, and there, while a keyboard is up. */
 export function minds(stage: HTMLElement): () => void {
   const seen = window.visualViewport;
   if (!seen) return () => {};
@@ -26,11 +26,14 @@ export function minds(stage: HTMLElement): () => void {
       stage.style.height = `${seen.height}px`;
       document.documentElement.dataset.keyboard = "";
       scrollTo(0, 0);
+      // On a Home Screen iOS brings the field to the middle of what is left, and nothing moves that
+      // back: the stage goes to where the phone looks.
+      stage.style.translate = `0 ${seen.pageTop}px`;
       // The field that is written in is not left behind it.
       if (document.activeElement?.matches("[data-scroll] input"))
         document.activeElement.scrollIntoView({ block: "center" });
     } else {
-      stage.style.height = "";
+      stage.style.height = stage.style.translate = "";
       delete document.documentElement.dataset.keyboard;
       // Safari moves the page to a field that gets the cursor also with no keyboard, and leaves it
       // there: a few points up, with its head in the soft edge under the clock.
