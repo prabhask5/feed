@@ -951,20 +951,24 @@ export function App() {
   // ── Night ────────────────────────────────────────────────────────────────
 
   const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+  /** The theme that was asked for last. */
+  const worn = useRef<"day" | "night">(undefined);
   /** Shows a theme. It spreads over the page from the moon, unless nothing is there to see it. */
   const wear = async (night: boolean, seen: boolean) => {
     const at = root.current;
     if (!at) return;
     const theme = night ? "night" : "day";
+    worn.current = theme;
+    // (While one spreads the other can be asked for: iOS has both in a moment, for its app switcher.)
     const change = () => {
-      at.dataset.theme = theme;
-      flushSync(() => setNight(night));
+      at.dataset.theme = worn.current;
+      flushSync(() => setNight(worn.current === "night"));
       tint(on().current);
     };
     if (at.dataset.theme === theme) return;
     if (seen && document.visibilityState === "visible")
       await on().next(async () => {
-        if (at.dataset.theme !== theme) await on().spread(theme, change);
+        if (worn.current === theme && at.dataset.theme !== theme) await on().spread(theme, change);
       });
     else change();
   };
@@ -1123,7 +1127,7 @@ export function App() {
     lock: () => void lock(),
     signal,
     give,
-    dark: () => themed.current === "system" && void wear(dark(), true),
+    dark: (seen: boolean) => themed.current === "system" && void wear(dark(), seen),
     pop: (event: PopStateEvent) => {
       const by = now.current.by;
       now.current.by = undefined;
@@ -1256,6 +1260,8 @@ export function App() {
           else stampSeen();
         }
         delete html.dataset.cover;
+        // What the phone changed to while nothing here ran was not told.
+        start.dark(false);
       }
       if (seen) start.tick();
     });
@@ -1264,6 +1270,7 @@ export function App() {
     const beat = setInterval(() => {
       if (document.visibilityState !== "visible") return;
       if (!html.dataset.lock) stampSeen();
+      start.dark(true);
       start.tick();
     }, 10_000);
     undo.push(() => clearInterval(beat));
@@ -1273,7 +1280,7 @@ export function App() {
     });
     listen(window, "popstate", start.pop as (event: never) => void);
     listen(document, "keydown", start.key as (event: never) => void);
-    listen(matchMedia("(prefers-color-scheme: dark)"), "change", start.dark);
+    listen(matchMedia("(prefers-color-scheme: dark)"), "change", () => start.dark(true));
     listen(window, "online", () => start.signal());
     listen(window, "offline", () => start.signal("lost"));
     if (!navigator.onLine) start.signal("lost");
