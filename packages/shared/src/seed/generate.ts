@@ -14,13 +14,15 @@ export interface ArchiveSpec {
   years: number;
   /** Average thoughts per day over the whole archive. */
   perDay: number;
+  /** How many the last day has at least, whatever the dice say. */
+  lastDay?: number;
 }
 
 const PRESETS = {
   /** Two years, about 1,500 thoughts. */
   small: { seed: 7, years: 2, perDay: 2.05 },
   /** Ten years, about 12,000 thoughts: what the demo and the visual baselines show. */
-  demo: { seed: 2016, years: 10, perDay: 3.29 },
+  demo: { seed: 2016, years: 10, perDay: 3.29, lastDay: 3 },
   /** Forty years, 200,000 thoughts: what the performance budgets are measured on. */
   large: { seed: 1986, years: 40, perDay: 13.72 },
 } as const;
@@ -114,7 +116,9 @@ function countOn(spec: ArchiveSpec, p: Plan, day: number): number {
   const silent = week.chance(SILENT_WEEKS);
   const liveliness = 0.4 + 1.2 * week.next();
   const written = silent ? 0 : poisson(p.mean * liveliness, rng(mix(spec.seed, day, 1)));
-  return written + (p.singles.get(day)?.length ?? 0);
+  const count = written + (p.singles.get(day)?.length ?? 0);
+  // The demo opens on its last day, which is today: a date the dice leave empty would have no paper.
+  return day === p.start + p.days - 1 ? Math.max(count, spec.lastDay ?? 0) : count;
 }
 
 type PartOfDay = "dawn" | "morning" | "afternoon" | "evening" | "night";

@@ -37,6 +37,21 @@ describe("seed archives", () => {
     expect(generateDay(spec, "2010-01-01")).toEqual([]);
   });
 
+  it("the demo has something to read today, whichever date that is", () => {
+    // The dice alone leave one date in twelve without a thought, and the demo's paper without a story.
+    const start = Date.UTC(2026, 11, 26);
+    for (let i = 0; i < 730; i++) {
+      const today = new Date(start + i * 86_400_000).toISOString().slice(0, 10);
+      const day = generateDay(archive("demo", today), today);
+      expect(day.length, today).toBeGreaterThanOrEqual(3);
+      expect(
+        day.some((thought) => thought.body.trim() !== ""),
+        today,
+      ).toBe(true);
+      expect(dayCount(archive("demo", today), today)).toBe(day.length);
+    }
+  });
+
   it("is ordered newest first, with unique UUIDv7 ids that sort the same way", () => {
     const ids = demo.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);

@@ -35,7 +35,7 @@ Each test calls from an address of its own (`X-Forwarded-For`), because the API'
 
 ## Invented journals
 
-The generator is in `packages/shared/src/seed/` (it also makes the demo) and `tests/support/seed.ts` is its command line (`pnpm dev:seed`): `small` (2 years, about 1,500 thoughts), `demo` (10 years, about 12,000), `large` (40 years, 200,000 thoughts, several time zones and clock changes, drawings, replies, edits). The words are invented, never real people's writing. A journal is a pure function of its specification, and so is each of its days (`generateDay`), which is how the demo opens on today without making ten years first. The invented life is lived in three homes in turn, with trips between.
+The generator is in `packages/shared/src/seed/` (it also makes the demo) and `tests/support/seed.ts` is its command line (`pnpm dev:seed`): `small` (2 years, about 1,500 thoughts), `demo` (10 years, about 12,000), `large` (40 years, 200,000 thoughts, several time zones and clock changes, drawings, replies, edits). The words are invented, never real people's writing. A journal is a pure function of its specification, and so is each of its days (`generateDay`), which is how the demo opens on today without making ten years first. `demo` has at least three thoughts on its last day (`lastDay`), because the demo opens on it. The invented life is lived in three homes in turn, with trips between.
 
 ## CI
 
