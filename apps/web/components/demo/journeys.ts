@@ -1303,6 +1303,11 @@ const chooseFile = async (...chosen: File[]) => {
   field.files = files.files;
   field.dispatchEvent(new Event("change", { bubbles: true }));
 };
+/** Brings in what was read, and waits until it is in: its answer clears what is read after it. */
+const bringIn = async () => {
+  await key("Bring them in", PAGE);
+  await gone(`${PAGE} [role="group"]`);
+};
 const MINE: Journey = {
   name: "Making it yours",
   about: "Every setting: place, weather, the lock, tokens, files, names.",
@@ -1630,7 +1635,7 @@ const MINE: Journey = {
       },
       hold: 500,
     },
-    { says: "In they come.", does: () => key("Bring them in", PAGE), hold: 2600 },
+    { says: "In they come.", does: bringIn, hold: 2600 },
     {
       says: "The same file a second time adds nothing.",
       does: async () => {
@@ -1638,7 +1643,7 @@ const MINE: Journey = {
         await there(`${PAGE} [role="group"]`);
         await settled();
         await rest(1000);
-        await key("Bring them in", PAGE);
+        await bringIn();
       },
       hold: 2400,
     },
