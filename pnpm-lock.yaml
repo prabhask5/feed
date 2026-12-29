@@ -203,8 +203,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/gloock':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/grenze-gotisch':
         specifier: ^5.3.1
         version: 5.3.1
@@ -654,8 +654,8 @@ packages:
   '@fontsource-variable/libre-franklin@5.3.1':
     resolution: {integrity: sha512-pjWTrc/QID+z7QxHO8mwSiOnRJyu1fPNm85fOQjbtOQjPRl5keeoHryOqu5zeeUx8pf45FfaImVsBzJNgvAQJg==}
 
-  '@fontsource/gloock@5.3.1':
-    resolution: {integrity: sha512-AM/Ky3HIM5JUKhVM11Gi5UCPeQiBWP5lSdVOO1VHz+pj5QAfERDLSzt5ylgEOkE/vJK0T5MY9h033XWtmn8JFQ==}
+  '@fontsource/gloock@6.0.0':
+    resolution: {integrity: sha512-zSyCOrd15rwNNJM1blPDBEmHiSJ30TGiUewlA1tY1ODgkLQmZpfHgN3BkFhY2E6HtnhbKHC1XhAi1zvRO6KDpA==}
 
   '@fontsource/grenze-gotisch@5.3.1':
     resolution: {integrity: sha512-Safdi6uymCVD1GUrPfFAnIh92+m71gqu+Et5GjlVqlTKL41E93b5/p3/UDAsY4zuzU+Ts2o+8vO7uHcNk1T+Pg==}
@@ -2800,7 +2800,7 @@ snapshots:
 
   '@fontsource-variable/libre-franklin@5.3.1': {}
 
-  '@fontsource/gloock@5.3.1': {}
+  '@fontsource/gloock@6.0.0': {}
 
   '@fontsource/grenze-gotisch@5.3.1': {}
 
