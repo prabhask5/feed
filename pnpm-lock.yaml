@@ -206,8 +206,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource/grenze-gotisch':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/stix-two-text':
         specifier: ^6.0.0
         version: 6.0.0
@@ -657,8 +657,8 @@ packages:
   '@fontsource/gloock@6.0.0':
     resolution: {integrity: sha512-zSyCOrd15rwNNJM1blPDBEmHiSJ30TGiUewlA1tY1ODgkLQmZpfHgN3BkFhY2E6HtnhbKHC1XhAi1zvRO6KDpA==}
 
-  '@fontsource/grenze-gotisch@5.3.1':
-    resolution: {integrity: sha512-Safdi6uymCVD1GUrPfFAnIh92+m71gqu+Et5GjlVqlTKL41E93b5/p3/UDAsY4zuzU+Ts2o+8vO7uHcNk1T+Pg==}
+  '@fontsource/grenze-gotisch@6.0.0':
+    resolution: {integrity: sha512-EJl4cov02VtZITNdadnLkOYcpB19aRuudFmtd+CSpJXs9CMSGPYRgN6hxmV7tjZivOB3J0vkg5S9DElXfTiulA==}
 
   '@fontsource/stix-two-text@6.0.0':
     resolution: {integrity: sha512-bJ5nBTvvdzn7272/KdgjDLYncdafP5ljEeU70hONDgrIQbvs+iEjWLzn1r4E4u5fCP0gCi1Q54Ag0owcv6sZ7g==}
@@ -2802,7 +2802,7 @@ snapshots:
 
   '@fontsource/gloock@6.0.0': {}
 
-  '@fontsource/grenze-gotisch@5.3.1': {}
+  '@fontsource/grenze-gotisch@6.0.0': {}
 
   '@fontsource/stix-two-text@6.0.0': {}
 
