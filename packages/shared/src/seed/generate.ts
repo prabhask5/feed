@@ -14,15 +14,15 @@ export interface ArchiveSpec {
   years: number;
   /** Average thoughts per day over the whole archive. */
   perDay: number;
-  /** How many the last day has at least, whatever the dice say. */
-  lastDay?: number;
+  /** How many the last days have, whatever the dice say; the last of them is the last day. */
+  lastDays?: readonly number[];
 }
 
 const PRESETS = {
   /** Two years, about 1,500 thoughts. */
   small: { seed: 7, years: 2, perDay: 2.05 },
   /** Ten years, about 12,000 thoughts: what the demo and the visual baselines show. */
-  demo: { seed: 2016, years: 10, perDay: 3.29, lastDay: 3 },
+  demo: { seed: 2016, years: 10, perDay: 3.29, lastDays: [1, 3] },
   /** Forty years, 200,000 thoughts: what the performance budgets are measured on. */
   large: { seed: 1986, years: 40, perDay: 13.72 },
 } as const;
@@ -110,15 +110,20 @@ export function dayCount(spec: ArchiveSpec, date: string): number {
   return countOn(spec, plan(spec), dayNumber(date));
 }
 
+/** What `lastDays` says of a day, if it is one of them. */
+function said(spec: ArchiveSpec, p: Plan, day: number): number | undefined {
+  return spec.lastDays?.at(day - (p.start + p.days));
+}
+
 function countOn(spec: ArchiveSpec, p: Plan, day: number): number {
   if (!inArchive(p, day)) return 0;
   const week = rng(mix(spec.seed, Math.floor(day / 7), 2));
   const silent = week.chance(SILENT_WEEKS);
   const liveliness = 0.4 + 1.2 * week.next();
   const written = silent ? 0 : poisson(p.mean * liveliness, rng(mix(spec.seed, day, 1)));
-  const count = written + (p.singles.get(day)?.length ?? 0);
-  // The demo opens on its last day, which is today: a date the dice leave empty would have no paper.
-  return day === p.start + p.days - 1 ? Math.max(count, spec.lastDay ?? 0) : count;
+  // The demo opens on its last day, which is today, and one of its journeys throws away the only
+  // thought of yesterday: neither may hang on what the dice say of the date.
+  return said(spec, p, day) ?? written + (p.singles.get(day)?.length ?? 0);
 }
 
 type PartOfDay = "dawn" | "morning" | "afternoon" | "evening" | "night";
@@ -252,7 +257,11 @@ function draftsOn(spec: ArchiveSpec, p: Plan, day: number): Draft[] {
     const source: ThoughtSource = r.chance(0.95) ? "app" : r.chance(0.8) ? "shortcut" : "api";
     return {
       id: uuidv7(writtenAt, r),
-      body: sketched && single === undefined && !reply && r.chance(0.2) ? "" : body,
+      // (A day that is counted on is read too: its thoughts have words.)
+      body:
+        sketched && single === undefined && !reply && r.chance(0.2) && !said(spec, p, day)
+          ? ""
+          : body,
       writtenAt,
       tz: city.tz,
       localDate: date,
