@@ -209,8 +209,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/stix-two-text':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@next/eslint-plugin-next':
         specifier: ^16.5.3
         version: 16.5.3(eslint@10.17.0(jiti@2.7.0))
@@ -660,8 +660,8 @@ packages:
   '@fontsource/grenze-gotisch@5.3.1':
     resolution: {integrity: sha512-Safdi6uymCVD1GUrPfFAnIh92+m71gqu+Et5GjlVqlTKL41E93b5/p3/UDAsY4zuzU+Ts2o+8vO7uHcNk1T+Pg==}
 
-  '@fontsource/stix-two-text@5.3.1':
-    resolution: {integrity: sha512-ZKAPLqUM1xmgC3uQ3X8CbQ9RmQ7ugB5H4KnqD45zdQRyqODOT6tApDsghvBw8PtbRyfo0b2Mt3Fgrdb2i0lhuw==}
+  '@fontsource/stix-two-text@6.0.0':
+    resolution: {integrity: sha512-bJ5nBTvvdzn7272/KdgjDLYncdafP5ljEeU70hONDgrIQbvs+iEjWLzn1r4E4u5fCP0gCi1Q54Ag0owcv6sZ7g==}
 
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
@@ -2804,7 +2804,7 @@ snapshots:
 
   '@fontsource/grenze-gotisch@5.3.1': {}
 
-  '@fontsource/stix-two-text@5.3.1': {}
+  '@fontsource/stix-two-text@6.0.0': {}
 
   '@hexagon/base64@1.1.28': {}
 
