@@ -553,18 +553,11 @@ export function App() {
     return press.cover(name);
   };
 
-  /** How many papers lie side by side: asked of the sheet, which is shown for the moment of asking. */
+  /** How many papers lie side by side. */
   const measure = () => {
     const sheet = root.current?.querySelector<HTMLElement>(':scope > [data-view="papers"]');
-    if (!sheet) return;
-    const was = sheet.hidden;
-    sheet.hidden = false;
-    const box = sheet.querySelector<HTMLElement>("[data-body]") as HTMLElement;
-    const style = getComputedStyle(box);
-    const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    sheet.hidden = was;
-    const least = on().wide ? 112 : 98;
-    flushSync(() => setAcross(Math.max(1, Math.floor((room + 12) / (least + 12)))));
+    const many = sheet && latest.current.sheets?.howManyAcross(sheet, on().wide);
+    if (many) flushSync(() => setAcross(many));
   };
 
   // ── What changes while it is looked at ───────────────────────────────────
@@ -961,7 +954,8 @@ export function App() {
     worn.current = theme;
     // (While one spreads the other can be asked for: iOS has both in a moment, for its app switcher.)
     const change = () => {
-      at.dataset.theme = worn.current;
+      // (The body has it too: what is under the stage, and behind the clock, is of one colour with it.)
+      at.dataset.theme = document.body.dataset.theme = worn.current;
       flushSync(() => setNight(worn.current === "night"));
       tint(on().current);
     };
@@ -1164,33 +1158,18 @@ export function App() {
       if (latest.current.shown.months) measure();
     },
     key: (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
-      if (locked !== "no") return;
-      const target = event.target as Element;
-      if (target.closest("input,textarea,select")) {
-        if (event.key === "Escape") (target as HTMLElement).blur();
-        return;
-      }
-      const act = (
-        {
-          n: hands.write,
-          t: hands.paper,
-          p: hands.papers,
-          b: hands.back,
-          "/": () =>
+      if (locked === "no")
+        latest.current.sheets?.shortcut(event, {
+          ...hands,
+          find: () =>
             void go({ view: "papers" }).then(() =>
               on().view("papers").querySelector("input")?.focus({ preventScroll: true }),
             ),
-          Escape: () => {
+          leave: () => {
             if (on().current === "story" || cameFrom()) hands.leaveStory();
           },
-          ArrowLeft: () => passTo(-1),
-          ArrowRight: () => passTo(1),
-        } as Record<string, () => void>
-      )[event.key.length === 1 ? event.key.toLowerCase() : event.key];
-      if (!act) return;
-      event.preventDefault();
-      act();
+          pass: passTo,
+        });
     },
   });
 
@@ -1223,7 +1202,7 @@ export function App() {
         (!document.documentElement.dataset.theme && dark()),
     );
     setWide(press.wide);
-    at.dataset.theme =
+    at.dataset.theme = document.body.dataset.theme =
       document.documentElement.dataset.theme === "night" ||
       (!document.documentElement.dataset.theme && dark())
         ? "night"
@@ -1253,7 +1232,7 @@ export function App() {
       if (!seen) {
         // Out of sight, the cover goes on at once: it is what the app switcher shows.
         if (!html.dataset.lock) stampSeen();
-        if (readLock()) html.dataset.cover = "";
+        if (readLock()?.after != null) html.dataset.cover = "";
       } else {
         if (!html.dataset.lock) {
           if (isLocked()) start.lock();
@@ -1280,7 +1259,10 @@ export function App() {
     });
     listen(window, "popstate", start.pop as (event: never) => void);
     listen(document, "keydown", start.key as (event: never) => void);
-    listen(matchMedia("(prefers-color-scheme: dark)"), "change", () => start.dark(true));
+    // (Not at once: iOS has an app that is left in both for a moment, and takes its picture of it.)
+    listen(matchMedia("(prefers-color-scheme: dark)"), "change", () =>
+      setTimeout(() => start.dark(true), 300),
+    );
     listen(window, "online", () => start.signal());
     listen(window, "offline", () => start.signal("lost"));
     if (!navigator.onLine) start.signal("lost");

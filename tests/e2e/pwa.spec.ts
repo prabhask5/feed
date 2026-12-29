@@ -137,7 +137,6 @@ test("on an iPhone's Home Screen nothing stands in the soft edge under its clock
 });
 
 test("the demo's sign stands over the first line of a page and not on it", async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 0) >= 900, "there it stands on the desk");
   const heads = () =>
     page.evaluate(() => {
       const sign = document.querySelector(".demo-slip")!.getBoundingClientRect();
@@ -212,9 +211,10 @@ test("a phone that is dark for a moment only is not taken for a dark one", async
     const changed = next({ attributes: true, attributeFilter: ["data-theme"] });
     appear(false);
     await changed;
-    return stage.dataset.theme;
+    return [stage.dataset.theme, document.body.dataset.theme];
   });
-  expect(becomes).toBe("day");
+  // (The body is what is seen under the page and behind the clock.)
+  expect(becomes).toEqual(["day", "day"]);
   await still(page);
   await expect(page.locator(".stage")).toHaveAttribute("data-theme", "day");
 });
@@ -287,14 +287,85 @@ test("the page is where the phone looks when it moves its view for a keyboard", 
         for (const [name, value] of Object.entries(says))
           Object.defineProperty(visualViewport!, name, { value, configurable: true });
         visualViewport!.dispatchEvent(new Event("scroll"));
-        return document.querySelector(".stage")!.getBoundingClientRect().top;
       },
       [left, down],
     );
-  expect(await looks(330, 20)).toBe(20);
-  expect(await looks(330, 0)).toBe(0);
-  expect(await looks(330, 20)).toBe(20);
-  expect(await looks(0, 0)).toBe(0);
+  const top = () =>
+    page.evaluate(() => document.querySelector(".stage")!.getBoundingClientRect().top);
+  for (const [left, down] of [
+    [330, 20],
+    [330, 0],
+    [330, 20],
+    [0, 0],
+  ] as const) {
+    await looks(left, down);
+    await expect.poll(top).toBe(down);
+  }
+});
+
+test("what is at the foot rides on the keyboard, and stands over it as it does without one", async ({
+  page: watched,
+  context,
+}) => {
+  test.skip((watched.viewportSize()?.width ?? 0) >= 900, "a computer's keyboard covers nothing");
+  // (A page of its own: making room for a keyboard is a shift, and is meant.)
+  const page = await context.newPage();
+  await page.goto("/demo");
+  await still(page);
+  await context.setOffline(true);
+  await expect(page.locator(".no-signal")).toBeVisible({ timeout: 20_000 });
+  await still(page);
+  await field(page).focus();
+  /** How far the key is from the foot, and from what is said over it, once it is there; and its way. */
+  const comes = (covered: number) =>
+    page.evaluate(async (left) => {
+      const at = (what: string) => document.querySelector(what)!.getBoundingClientRect();
+      const way = [at("[data-print]").top];
+      Object.defineProperty(visualViewport!, "height", {
+        value: innerHeight - left,
+        configurable: true,
+      });
+      visualViewport!.dispatchEvent(new Event("resize"));
+      const start = performance.now();
+      while (performance.now() - start < 900) {
+        await new Promise(requestAnimationFrame);
+        way.push(at("[data-print]").top);
+      }
+      return {
+        way,
+        foot: at(".stage").bottom - at("[data-print]").bottom,
+        over: at("[data-print]").top - at(".no-signal").bottom,
+        line: at(".no-signal").top - at(".blank textarea").bottom,
+      };
+    }, covered);
+  const up = await comes(330);
+  const down = await comes(0);
+  expect(up.foot).toBe(12);
+  expect(up.over).toBe(down.over);
+  expect(up.line).toBeGreaterThanOrEqual(0);
+  // From where it was to where it is, and never the other way or there before its time.
+  const [first, last] = [up.way[0] as number, up.way.at(-1) as number];
+  expect(first - last).toBeGreaterThan(250);
+  for (const { way, sign } of [
+    { way: up.way, sign: 1 },
+    { way: down.way, sign: -1 },
+  ])
+    way.slice(1).forEach((top, i) => {
+      expect(sign * ((way[i] as number) - top)).toBeGreaterThanOrEqual(-1);
+    });
+  expect(Math.abs((up.way[1] as number) - first)).toBeLessThan(150);
+  await context.setOffline(false);
+});
+
+test("an app without a lock is not covered as it is left", async ({ page }) => {
+  await page.goto("/demo");
+  await still(page);
+  const covered = await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    return "cover" in document.documentElement.dataset;
+  });
+  expect(covered).toBe(false);
 });
 
 test("a keyboard that is up before the page has its script is reckoned with as well", async ({

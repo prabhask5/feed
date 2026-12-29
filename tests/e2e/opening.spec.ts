@@ -120,6 +120,15 @@ test("while the whole app is on its way to a page there is a cat to look at, and
       .locator(".on-the-way")
       .getByRole("img", { name: "A cat watching newspapers go by on a line" }),
   ).toBeVisible();
+  // The papers go by, and the cat looks after them.
+  for (const part of [".line", ".sheet", ".paw", ".head", ".follows", ".tail"])
+    expect(
+      await page
+        .locator(`.on-the-way ${part}`)
+        .first()
+        .evaluate((each) => each.getAnimations().map(({ playState }) => playState)),
+      part,
+    ).toEqual(["running"]);
   isHeld = false;
   await expect(page.getByRole("searchbox", { name: "Find a story" })).toBeVisible();
   await expect(page.locator(".on-the-way")).toHaveCount(0);

@@ -2,6 +2,23 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.7.4, 29 December 2026
+
+### Changed
+
+- What is at the foot of a page rides up on the phone's keyboard and down behind it, and is as far from it as from everything else.
+- A story that makes room for another goes over the others on paper of its own: their words are not read through each other.
+- An app without a lock no longer covers itself as it is left, which was seen as a flash on coming back.
+
+### Fixed
+
+- The papers on the line move again, and the cat looks after them, while the whole app is on its way.
+- A message and _No signal_ stand as close over the key with a keyboard up as without one, and not on the words that are being written.
+- Coming back to the app on an iPhone no longer shows a page with black above and below it.
+- While setting up, what is wrong with a field is said once there is room for it, and not over the next one.
+- The demo's sign stands above the head of a page on a computer too.
+- One line and not two under _Closer names_.
+
 ## 2.7.3, 28 December 2026
 
 ### Fixed

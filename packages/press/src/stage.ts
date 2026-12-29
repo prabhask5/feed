@@ -460,19 +460,22 @@ export class Stage {
           );
         if (Math.abs(before.x - at.x) + Math.abs(before.y - at.y) < 1) return undefined;
         story.style.transformOrigin = "0 0";
+        // On paper of its own: those it goes over are not read through it.
+        story.style.background = "var(--paper)";
         return move(
           story,
           [
             {
               transform: `translate(${before.x - at.x}px,${before.y - at.y}px) scale(${Math.min(1.6, before.width / at.width)})`,
-              opacity: 0.9,
             },
             THERE,
           ],
           TIMES.storiesMove,
           "inOut",
           i * 12,
-        );
+        ).then(() => {
+          story.style.background = "";
+        });
       }),
     ]);
   }

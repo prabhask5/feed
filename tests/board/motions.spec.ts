@@ -349,7 +349,12 @@ const MOVEMENTS: Record<string, Movement> = {
   "night spreads from the moon": {
     at: "/paper",
     hash: "s-paper",
-    app: (app) => app.emulateMedia({ colorScheme: "dark" }),
+    // (What the phone changes to is believed a moment later.)
+    app: async (app) => {
+      await app.emulateMedia({ colorScheme: "dark" });
+      await app.waitForTimeout(100);
+      await pass(app, 300);
+    },
     board: "void night(true)",
     ms: 700,
   },
