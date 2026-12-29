@@ -194,21 +194,25 @@ test("a phone that is dark for a moment only is not taken for a dark one", async
   // iOS has an app in both, one right after the other, for the picture in its app switcher.
   await page.addInitScript(appearance);
   await page.goto("/demo");
+  // (While it starts it takes on what the phone has at once, and nothing spreads.)
+  await expect(page.locator(".stage")).toHaveAttribute("data-sync", "done");
   await still(page);
   const becomes = await page.evaluate(async () => {
     const stage = document.querySelector<HTMLElement>(".stage")!;
-    const next = (options: MutationObserverInit) =>
+    /** Once the page has changed so that this is true. (Other things on it change as well.) */
+    const until = (is: () => boolean, options: MutationObserverInit) =>
       new Promise<void>((done) =>
         new MutationObserver((_, watching) => {
+          if (!is()) return;
           watching.disconnect();
           done();
         }).observe(stage, { ...options, subtree: true }),
       );
-    const spreads = next({ childList: true });
+    const spreads = until(() => stage.querySelector(".over") !== null, { childList: true });
     appear(true);
     await spreads;
     // The night has begun to spread over the page when the day is back.
-    const changed = next({ attributes: true, attributeFilter: ["data-theme"] });
+    const changed = until(() => true, { attributes: true, attributeFilter: ["data-theme"] });
     appear(false);
     await changed;
     return [stage.dataset.theme, document.body.dataset.theme];
