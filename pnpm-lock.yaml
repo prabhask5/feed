@@ -200,8 +200,8 @@ importers:
         specifier: workspace:*
         version: link:packages/ui-tokens
       '@fontsource-variable/libre-franklin':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/gloock':
         specifier: ^5.3.1
         version: 5.3.1
@@ -651,8 +651,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fontsource-variable/libre-franklin@5.3.1':
-    resolution: {integrity: sha512-pjWTrc/QID+z7QxHO8mwSiOnRJyu1fPNm85fOQjbtOQjPRl5keeoHryOqu5zeeUx8pf45FfaImVsBzJNgvAQJg==}
+  '@fontsource-variable/libre-franklin@6.0.0':
+    resolution: {integrity: sha512-Zc7iHk6hqwrbB2f2Bz1brcBVKMuM6JY4CdM22/PEWGpWKCNwwxyx3hYjPbCHvWjt+KhcZd0Ek8lrEEtsp9Q3BA==}
 
   '@fontsource/gloock@5.3.1':
     resolution: {integrity: sha512-AM/Ky3HIM5JUKhVM11Gi5UCPeQiBWP5lSdVOO1VHz+pj5QAfERDLSzt5ylgEOkE/vJK0T5MY9h033XWtmn8JFQ==}
@@ -2803,7 +2803,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fontsource-variable/libre-franklin@5.3.1': {}
+  '@fontsource-variable/libre-franklin@6.0.0': {}
 
   '@fontsource/gloock@5.3.1': {}
 
