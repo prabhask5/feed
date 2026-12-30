@@ -6,14 +6,14 @@ import { fold } from "@feed/shared/search/fold";
 import { type Found, type IndexChunk, type Order, SearchIndex } from "@feed/shared/search/index";
 import type { SearchDoc } from "@feed/shared/search/match";
 import { parseQuery } from "@feed/shared/search/query";
-import { afterDark } from "@feed/shared/sky";
+import { atNight } from "@feed/shared/sky";
 import { localHour } from "@feed/shared/time";
 import { readWeather } from "@feed/shared/weather";
 import type { Store } from "./store.ts";
 import type { ThoughtRow } from "./types.ts";
 
 /** Goes up when what is written down can no longer be read by this code: the index is then made again. */
-const FORMAT = 1;
+const FORMAT = 2;
 const pad = (n: number, width: number) => String(n).padStart(width, "0");
 
 interface Kept {
@@ -27,22 +27,20 @@ interface Kept {
 /** A thought's row as search needs it. */
 export function searchRow(row: ThoughtRow, places: ReadonlyMap<string, string>): SearchDoc {
   const writtenAt = Date.parse(row.written_at);
+  const hour = localHour(writtenAt, row.tz);
   return {
     id: row.id,
     body: row.body,
     place: (row.place_id && places.get(row.place_id)) || null,
     tags: row.tags.map(fold),
     localDate: row.local_date,
-    hour: localHour(writtenAt, row.tz),
+    hour,
     writtenAt,
     sketch: row.sketch_id !== null,
     reply: row.reply_to !== null,
     pinned: row.pinned,
     weather: readWeather(row.weather)?.kind ?? null,
-    night:
-      row.lat !== null &&
-      row.lng !== null &&
-      afterDark(writtenAt, row.local_date, row.lat, row.lng),
+    night: atNight(writtenAt, row.local_date, hour, row.lat, row.lng),
   };
 }
 

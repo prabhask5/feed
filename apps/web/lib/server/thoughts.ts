@@ -159,11 +159,16 @@ export async function applyOps(
   caller: Caller,
   ops: Record<string, unknown>[],
 ): Promise<OpAnswer[]> {
-  const { data, error } = await caller.supabase.rpc("fd_apply_ops", {
-    ops: ops.map((op) => ({ op_id: uuidv7(), ...op })),
-  });
-  if (error) throw new ApiError("upstream_error", `Could not write: ${error.message}`);
-  return data as OpAnswer[];
+  const answers: OpAnswer[] = [];
+  // The database takes a hundred at a time.
+  for (let i = 0; i < ops.length; i += 100) {
+    const { data, error } = await caller.supabase.rpc("fd_apply_ops", {
+      ops: ops.slice(i, i + 100).map((op) => ({ op_id: uuidv7(), ...op })),
+    });
+    if (error) throw new ApiError("upstream_error", `Could not write: ${error.message}`);
+    answers.push(...(data as OpAnswer[]));
+  }
+  return answers;
 }
 /** The first refusal among the answers, as the caller's mistake or as nothing found. */
 function refused(answers: OpAnswer[]): void {

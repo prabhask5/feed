@@ -370,6 +370,13 @@ html {
 .story-text {
   font: 19px/1.36 var(--text);
 }
+/* Enough of it to know which it is. */
+.beginning {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
 /* What the owner wrote goes the way its own letters go, paragraph by paragraph: Hebrew and Arabic begin at
    the right, and end with their full stop at the left. */
 .press
@@ -1033,6 +1040,7 @@ mark::before {
 /* (A line under what leads somewhere, and not under what is said of it.) */
 a.row small {
   display: inline-block;
+  width: 100%;
 }
 .switch {
   position: relative;
@@ -3034,6 +3042,35 @@ a.row small {
   }
   .press .pin .keys button {
     height: 54px;
+  }
+}
+/* So low that not all of the keys would be there: on its side a phone has the picture beside them, as a
+   computer has, and upright they come before the cat. */
+@container stage (max-width: 899px) and (max-height: 530px) {
+  .stand {
+    min-height: 0;
+  }
+}
+@container stage (min-width: 540px) and (max-width: 899px) and (max-height: 530px) {
+  .stage > .lock-sheet {
+    flex-direction: row;
+  }
+  .stand {
+    flex: 1 1 0;
+    max-height: none;
+    margin: 0;
+  }
+  .pin {
+    flex: none;
+    justify-content: safe center;
+    padding: 12px max(32px, env(safe-area-inset-right)) 12px 32px;
+    overflow-y: auto;
+  }
+  .press .pin .lock-said {
+    margin: 4px 0 8px;
+  }
+  .pin .keys {
+    margin-top: 0;
   }
 }
 @container stage (max-width: 899px) {

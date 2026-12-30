@@ -250,6 +250,16 @@ test("night spreads over the page from its switch, and is not there at once", as
   expect(await seen()).toEqual(["day", "spreads", "night"]);
 });
 
+test("the night switch is over as soon as it is pressed", async ({ page }) => {
+  await open(page);
+  await toSettings(page);
+  const night = settings(page).getByRole("switch", { name: "Night edition" });
+  await night.click();
+  expect(await night.isChecked()).toBe(true);
+  expect(await page.locator(".stage").getAttribute("data-theme")).toBe("day");
+  await still(page);
+});
+
 test("while the headline finds its size the page stays where it is", async ({ page }) => {
   await open(page);
   const seen = await watch(page, () => {
@@ -387,6 +397,19 @@ test("the second press of a double one does nothing to what has taken the place 
   await inStep(page);
   const { rows } = await db.query("select pinned from fd_thoughts where id = $1", [id]);
   expect(rows).toEqual([{ pinned: false }]);
+  // The one that leads has its keys at the same places, and one less.
+  await story(page).locator(".top button").click();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await openStory(page, "The one that leads.");
+  await twice(page, key(page, "Edit"));
+  await expect(words(page)).toBeFocused();
+  await words(page).fill(`The one that leads, corrected. ${mark}`);
+  await twice(page, key(page, "Print the correction"));
+  await expect(story(page).getByRole("heading")).toContainText("corrected.");
+  await still(page);
+  await expect(words(page)).toHaveCount(0);
+  await aBreath(page);
   await twice(page, key(page, "Throw away"));
   await expect(paper(page)).toBeVisible();
   await still(page);
@@ -543,4 +566,356 @@ test("a message is over none of the keys that a passcode is chosen with", async 
   const squares = (await settingsPage(page).locator(".slots").boundingBox())!;
   expect(said.y + said.height).toBeLessThanOrEqual(keys.y);
   expect(said.y).toBeGreaterThanOrEqual(squares.y + squares.height);
+});
+
+test("a story says when it was corrected, also where it was not", async ({ page }) => {
+  const mark = marker();
+  const id = await insert(db, `Once. ${mark}`, new Date());
+  await db.query("update fd_thoughts set body = $2 where id = $1", [id, `First. ${mark}`]);
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await expect(story(page).getByText(/^Corrected at \d/)).toBeVisible();
+  // The time is of the last correction, wherever that was made.
+  await db.query("update fd_thoughts set body = $2 where id = $1", [id, `Again. ${mark}`]);
+  await expect(story(page).getByRole("heading")).toContainText("Again.", { timeout: 40_000 });
+  await expect(story(page).getByText(/^Corrected at \d/)).toBeVisible();
+});
+
+test("what was written late is found, where it was not said", async ({ page }) => {
+  await insert(db, "Cannot sleep.", "2024-05-06T23:40:00Z");
+  await insert(db, "Good morning.", "2024-05-06T08:00:00Z");
+  await open(page, "/papers");
+  await papers(page).getByRole("searchbox").fill("is:night");
+  await expect(papers(page).getByText("Cannot sleep.")).toBeVisible();
+  await expect(papers(page).getByText("Good morning.")).toHaveCount(0);
+});
+
+test("what is thrown away is shown by its beginning, and a message goes when it is had back", async ({
+  page,
+}) => {
+  const mark = marker();
+  const id = await insert(db, `${mark} ${"kettle ".repeat(2000)}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Throw away").click();
+  await expect(slip(page)).toContainText("Thrown away.");
+  await inStep(page);
+  await db.query("update fd_thoughts set deleted_at = null where id = $1", [id]);
+  await expect(slip(page)).toBeEmpty({ timeout: 4000 });
+  await db.query("update fd_thoughts set deleted_at = now() where id = $1", [id]);
+  await toSettings(page, "Thrown away");
+  const line = settingsPage(page).getByRole("listitem");
+  await expect(line).toHaveCount(1, { timeout: 40_000 });
+  expect((await line.boundingBox())!.height).toBeLessThan(260);
+});
+
+test("a story opened by going forward is seen from its beginning", async ({ page }) => {
+  const mark = marker();
+  await insert(db, `${mark}. ${"The kettle and the bus. ".repeat(160)}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await expect(words(page)).toBeFocused();
+  await page.goBack();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await page.goForward();
+  await expect(story(page)).toBeVisible();
+  await still(page);
+  expect(
+    await story(page)
+      .locator("[data-scroll]")
+      .evaluate((at) => at.scrollTop),
+  ).toBe(0);
+});
+
+test("in About each line has its place, and an address that ends in new is not the blank page", async ({
+  page,
+}) => {
+  await open(page, "/settings/about");
+  const api = settingsPage(page).getByRole("link", { name: "The API" });
+  const [link, about] = [(await api.boundingBox())!, (await api.locator("small").boundingBox())!];
+  expect(about.y).toBeGreaterThan(link.y + 20);
+  expect(Math.round(about.x)).toBe(Math.round(link.x));
+  await page.goto("/settings/passcode/new");
+  await expect(page.getByRole("heading", { name: "That page was never printed." })).toBeVisible();
+});
+
+const scrolled = (at: Locator) => at.locator("[data-scroll]").evaluate((each) => each.scrollTop);
+/** (The address is there before the page has begun to move.) */
+const begins = (at: Locator, top: number) => expect.poll(() => scrolled(at)).toBe(top);
+const toFoot = (at: Locator) =>
+  at.locator("[data-scroll]").evaluate((each) => {
+    each.scrollTop = each.scrollHeight;
+    return each.scrollTop;
+  });
+
+test("a paper is gone to at its head, and gone back to where it was left", async ({ page }) => {
+  const long = "The kettle, the bus and the rain on the way. ".repeat(12);
+  const [today, before] = [new Date(), new Date(Date.now() - 86_400_000)];
+  for (const day of [today, before])
+    for (let i = 0; i < 9; i++)
+      await insert(db, `Number ${i}. ${long}`, new Date(Number(day) - (9 - i) * 1000));
+  await open(page);
+  await toPaper(page);
+  await expect(paper(page).locator(".lead")).toContainText("Number 8.");
+  expect(await toFoot(paper(page))).toBeGreaterThan(100);
+  const at = await scrolled(paper(page));
+
+  // The browser goes back to it as it was; a story closes onto it as it was.
+  await press(page, "paper", "Papers", "papers");
+  await page.goBack();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await begins(paper(page), at);
+
+  // And so it is after another day's, which is on the same sheet.
+  await paper(page).locator(".beneath").click();
+  await expect(page).toHaveURL(/\/20\d\d-\d\d-\d\d$/);
+  await still(page);
+  await begins(paper(page), 0);
+  await page.goBack();
+  await still(page);
+  await begins(paper(page), at);
+
+  // By its key it is there from its head: today's, and another day's.
+  await press(page, "paper", "Papers", "papers");
+  await press(page, "papers", "Today", "paper");
+  await still(page);
+  await begins(paper(page), 0);
+  await toFoot(paper(page));
+  await press(page, "paper", "Papers", "papers");
+  await papers(page).locator("[data-day]").nth(1).click();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await begins(paper(page), 0);
+  // And from its other side.
+  await toFoot(paper(page));
+  await press(page, "paper", "Back page", "back");
+  await press(page, "back", "Front page", "paper");
+  await still(page);
+  await begins(paper(page), 0);
+});
+
+test("after a thought is printed the paper opens on it, however far down it was left", async ({
+  page,
+}) => {
+  test.skip(isWide(page), "on a computer the blank page is beside the paper");
+  for (let i = 0; i < 12; i++)
+    await insert(db, `Number ${i}. ${"rain ".repeat(60)}`, new Date(Date.now() - (12 - i) * 1000));
+  await open(page);
+  await toPaper(page);
+  await expect(paper(page).locator(".lead")).toContainText("Number 11.");
+  expect(await toFoot(paper(page))).toBeGreaterThan(100);
+  await press(page, "paper", "Write", "write");
+  await field(page).fill("The newest of them.");
+  await write(page).getByRole("button", { name: "Print it" }).click();
+  await still(page);
+  await toPaper(page);
+  await still(page);
+  await expect(paper(page).locator(".lead")).toContainText("The newest of them.");
+  await begins(paper(page), 0);
+});
+
+test("a long story that was read half way begins at its beginning the next time", async ({
+  page,
+}) => {
+  const mark = marker();
+  await insert(db, `${mark}. ${"The kettle and the bus. ".repeat(160)}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  expect(await toFoot(story(page))).toBeGreaterThan(100);
+  await key(page, "Today").click();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await openStory(page, mark);
+  await begins(story(page), 0);
+});
+
+test("the settings are as they were left when one of their pages closes, and new from the papers", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 620 });
+  await open(page, "/papers");
+  const cog = papers(page).getByRole("button", { name: "Settings" });
+  await cog.click();
+  await expect(settings(page)).toBeVisible();
+  await still(page);
+  const at = await toFoot(settings(page));
+  expect(at).toBeGreaterThan(50);
+  await settings(page).getByRole("button", { name: "About" }).click();
+  await expect(settingsPage(page)).toBeVisible();
+  await still(page);
+  await settingsPage(page).getByRole("button", { name: "Settings" }).click();
+  await expect(settings(page)).toBeVisible();
+  await still(page);
+  await begins(settings(page), at);
+  await settings(page).getByRole("button", { name: "Papers" }).click();
+  await expect(papers(page)).toBeVisible();
+  await still(page);
+  await cog.click();
+  await expect(settings(page)).toBeVisible();
+  await still(page);
+  await begins(settings(page), 0);
+});
+
+test("the second of two thrown away can be had back for as long as the first", async ({ page }) => {
+  await insert(db, "The first to go.", new Date(Date.now() - 60_000));
+  await insert(db, "The second to go.", new Date());
+  await insert(db, "The one that stays.", new Date());
+  await open(page);
+  await toPaper(page);
+  for (const one of ["The first to go.", "The second to go."]) {
+    await openStory(page, one);
+    await key(page, "Throw away").click();
+    await expect(slip(page)).toContainText("Thrown away.");
+    await still(page);
+    // The first one's time runs out while the second is said.
+    await page.waitForTimeout(3000);
+  }
+  await expect(slip(page)).toContainText("Thrown away.");
+  await page.waitForTimeout(1500);
+  await slip(page).getByRole("button", { name: "Undo" }).click();
+  await expect(item(page, "The second to go.")).toBeVisible();
+  await expect(item(page, "The first to go.")).toHaveCount(0);
+});
+
+test("a correction that Feed was closed on goes on where it was, and not once it was left", async ({
+  page,
+}) => {
+  const mark = marker();
+  const id = await insert(db, `As it was. ${mark}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await words(page).fill(`As it is to be. ${mark}`);
+  await expect
+    .poll(async () => {
+      await page.reload();
+      await expect(story(page)).toBeVisible();
+      return words(page).inputValue({ timeout: 5000 });
+    })
+    .toBe(`As it is to be. ${mark}`);
+  await still(page);
+  await key(page, "Print the correction").click();
+  await expect(story(page).getByRole("heading")).toContainText("As it is to be.");
+  await inStep(page);
+  const { rows } = await db.query("select body, edit_conflict from fd_thoughts where id = $1", [
+    id,
+  ]);
+  expect(rows).toEqual([{ body: `As it is to be. ${mark}`, edit_conflict: false }]);
+
+  // What was left as it was is not brought up again.
+  await aBreath(page);
+  await key(page, "Edit").click();
+  await words(page).fill("Something else.");
+  await key(page, "Leave it as it was").click();
+  await page.reload();
+  await expect(story(page).getByRole("heading")).toContainText("As it is to be.");
+  await still(page);
+  await expect(words(page)).toHaveCount(0);
+});
+
+test("a correction that Feed was closed on is kept while another is made", async ({ page }) => {
+  const [mark, other] = [marker(), marker()];
+  await insert(db, `As it was. ${mark}`, new Date(Date.now() - 60_000));
+  await insert(db, `Another. ${other}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await words(page).fill(`As it is to be. ${mark}`);
+  await open(page);
+  await toPaper(page);
+  await openStory(page, other);
+  await key(page, "Edit").click();
+  await words(page).fill(`Another one. ${other}`);
+  await key(page, "Print the correction").click();
+  await expect(story(page).getByRole("heading")).toContainText("Another one.");
+  await aBreath(page);
+  await key(page, "Today").click();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await openStory(page, mark);
+  await expect(words(page)).toHaveValue(`As it is to be. ${mark}`);
+});
+
+test("the story that leads its day is not asked to, wherever it was opened from", async ({
+  page,
+}) => {
+  const mark = marker();
+  await insert(db, `The day's only one. ${mark}`, new Date(Date.now() - 5 * 86_400_000));
+  await insert(db, "Today's.", new Date());
+  await open(page, "/papers");
+  await papers(page).getByRole("searchbox").fill(mark);
+  await papers(page).getByText("The day's only one.").click();
+  await expect(story(page)).toBeVisible();
+  await still(page);
+  await expect(key(page, "Edit")).toBeVisible();
+  await expect(key(page, "Make it the lead")).toHaveCount(0);
+  await page.reload();
+  await expect(key(page, "Edit")).toBeVisible();
+  await expect(key(page, "Make it the lead")).toHaveCount(0);
+});
+
+test("what went when the signal was back is as many as waited", async ({ page }) => {
+  await insert(db, "To be corrected.", new Date(Date.now() - 60_000));
+  await insert(db, "To be thrown away.", new Date(Date.now() - 50_000));
+  await insert(db, "The one that stays.", new Date());
+  await open(page);
+  await toPaper(page);
+  await inStep(page);
+  await offline(page, true);
+  await openStory(page, "To be corrected.");
+  await key(page, "Edit").click();
+  await words(page).fill("Corrected.");
+  await key(page, "Print the correction").click();
+  await expect(story(page).getByRole("heading")).toContainText("Corrected.");
+  await aBreath(page);
+  await key(page, "Today").click();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await openStory(page, "To be thrown away.");
+  await key(page, "Throw away").click();
+  await expect(page.locator(".no-signal")).toContainText("2 waiting", { timeout: 15_000 });
+  await offline(page, false);
+  await expect(slip(page)).toContainText("2 sent.", { timeout: 20_000 });
+});
+
+test("in the demo Escape folds the sign, and leaves the page as it is", async ({ page }) => {
+  await page.goto("/demo/paper");
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await paper(page).locator("[data-story]").first().click();
+  await expect(story(page)).toBeVisible();
+  await still(page);
+  await page.locator(".demo-dot").click();
+  await expect(page.locator(".demo-slip")).toContainText("Exit");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".demo-dot")).toBeVisible();
+  await still(page);
+  await expect(story(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(story(page)).toBeHidden();
+  await expect(paper(page)).toBeVisible();
+});
+
+test("on a phone on its side every key of the passcode is in reach", async ({ page }) => {
+  for (const [width, height] of [
+    [874, 402],
+    [667, 375],
+    [320, 470],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/signin");
+    const keys = page.locator(".lock-sheet .keys button");
+    await expect(keys).toHaveCount(11);
+    for (const each of await keys.all()) await expect(each).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".lock-sheet .slots")).toBeInViewport({ ratio: 1 });
+  }
 });

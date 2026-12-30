@@ -2,6 +2,32 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.8.3, 30 December 2026
+
+### Fixed
+
+- A paper, a long story and the back page begin at their beginning when they are gone to. After something else had been read half way down they opened there, and a thought just printed could be out of sight. Going back still finds the page as it was left.
+- A correction that is being written is kept as the draft is: it goes on where it was after the lock, or after Feed was closed on it.
+- A crossword that is being drawn while its year is still brought in ends as the whole year. It could stay black.
+- The second of two thoughts thrown away one after the other can be had back for six seconds too.
+- The lock and the sign-in have all of their keys on a phone that is on its side.
+- The API brings in files of more than a hundred thoughts, which it refused, and its errors are never a web page. Bringing one in within the app always worked.
+- A long list of devices or tokens is there within a second.
+- _Make it the lead_ is not offered on the story that leads its day, wherever it was opened from.
+- _Back online_ says how many changes went, corrections and what was thrown away among them, as _No signal_ says how many wait.
+- A message about the signal is not taken away by the one before it.
+- The second press on _Print the correction_ does nothing to the story that leads its day either.
+- Where Supabase takes a live connection and then cannot serve it, a device waits longer each time before it asks again. It asked every second.
+- A story says when it was corrected on every device, and of its last correction.
+- The night switch is over as soon as it is pressed, and night spreads after it.
+- `is:night` finds what was written late on the device too.
+- Each line of About is on a line of its own on a computer.
+- A message that something was thrown away goes when it is had back in another way.
+- What is long is shown by its beginning under _Thrown away_.
+- The back page names a place only when a tenth of the year was written there, and writes every large number alike.
+- A story's length does not count emoji as words, and is written like every other number.
+- Escape folds the demo's sign wherever the cursor is, and does nothing else then, and `/settings/passcode/new` is a page that was never printed.
+
 ## 2.8.2, 30 December 2026
 
 ### Changed

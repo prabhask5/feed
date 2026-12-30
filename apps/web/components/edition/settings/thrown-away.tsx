@@ -57,7 +57,7 @@ export function ThrownAway() {
       <ul className="list" aria-label="Thrown away">
         {rows?.map((row) => (
           <li key={row.id} className="tall">
-            <p className="story-text">{row.body || "A drawing"}</p>
+            <p className="story-text beginning">{row.body || "A drawing"}</p>
             <p className="byline">
               {longDate(row.local_date)}. {left(row.deleted_at as string)} days left
             </p>

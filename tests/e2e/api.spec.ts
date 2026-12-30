@@ -260,6 +260,11 @@ test("the whole journal comes out as the zip, and files go in once", async () =>
     added: 0,
     already: 2,
   });
+  // A long one, too: what it holds is looked up a few at a time.
+  const many = ["date,text", ...Array.from({ length: 300 }, (_, i) => `2021-03-04,Line ${i}.`)];
+  const long = { format: "csv", text: many.join("\n"), tz: "Europe/Lisbon" };
+  expect(await send(long)).toEqual({ added: 300, already: 0, problems: [] });
+  expect(await send(long)).toEqual({ added: 0, already: 300, problems: [] });
   expect(
     await send({
       format: "markdown",
@@ -290,7 +295,7 @@ test("the whole journal comes out as the zip, and files go in once", async () =>
     ).rows,
   ).toEqual([
     { source: "api", n: 1 },
-    { source: "import:csv", n: 2 },
+    { source: "import:csv", n: 302 },
     { source: "import:dayone", n: 2 },
     { source: "import:markdown", n: 3 },
     { source: "import:notes", n: 1 },

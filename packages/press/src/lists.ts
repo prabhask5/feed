@@ -123,6 +123,8 @@ export async function printLines(
   change: () => void,
 ): Promise<void> {
   const room = makingRoom(() => list.parentElement as Element, change, 280);
+  // One after another, but nobody waits for the last of a long list.
+  const apart = Math.min(80, 640 / list.children.length);
   await Promise.all([
     room,
     ...[...list.children].flatMap((line, i) =>
@@ -132,7 +134,7 @@ export async function printLines(
           [{ clipPath: "inset(0px 0px 100% 0px)" }, { clipPath: "inset(0px 0px 0px 0px)" }],
           280,
           "inOut",
-          i * 80,
+          i * apart,
         ),
       ),
     ),
@@ -142,7 +144,7 @@ export async function printLines(
         [{ opacity: 1 }, { opacity: 0 }],
         220,
         "inOut",
-        Number((bar as HTMLElement).dataset.line) * 80 + 40,
+        Number((bar as HTMLElement).dataset.line) * apart + 40,
       );
       // At once: a movement leaves nothing behind, and the shape would be back until the last was gone.
       bar.remove();

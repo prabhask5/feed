@@ -142,8 +142,8 @@ function allClues(entries: readonly Entry[], squares: readonly Square[], first: 
     return counts;
   };
   const clues: Partial<Record<ClueKind, Omit<Clue, "kind">>> = {};
-  const ofAll = (n: number) =>
-    `${n.toLocaleString("en")} of ${entries.length.toLocaleString("en")}`;
+  const many = (n: number) => n.toLocaleString("en");
+  const ofAll = (n: number) => `${many(n)} of ${many(entries.length)}`;
 
   // Monday first, as a week is read.
   const day = most(
@@ -165,7 +165,7 @@ function allClues(entries: readonly Entry[], squares: readonly Square[], first: 
     clues.hour = {
       clue: "The hour your head is loudest",
       answer: HOURS[hour[0] % 12] as string,
-      note: `${hour[1]} came after ${((hour[0] + 11) % 12) + 1} ${hour[0] < 12 ? "am" : "pm"}`,
+      note: `${many(hour[1])} came after ${((hour[0] + 11) % 12) + 1} ${hour[0] < 12 ? "am" : "pm"}`,
     };
 
   const place = most(
@@ -173,7 +173,8 @@ function allClues(entries: readonly Entry[], squares: readonly Square[], first: 
     ascending,
   );
   const where = place && placed(place[0]);
-  if (place && where)
+  // (Two of a thousand are not most of it: places may have been switched on yesterday.)
+  if (place && where && place[1] * 10 >= entries.length)
     clues.place = { clue: "Where most of it happens", answer: where, note: ofAll(place[1]) };
 
   const month = most(
@@ -184,7 +185,7 @@ function allClues(entries: readonly Entry[], squares: readonly Square[], first: 
     clues.month = {
       clue: "Your fullest month",
       answer: (MONTHS[month[0]] as string).toUpperCase(),
-      note: `${month[1]} ${month[1] === 1 ? "thought" : "thoughts"}`,
+      note: `${many(month[1])} ${month[1] === 1 ? "thought" : "thoughts"}`,
     };
 
   const sky = most(
@@ -203,7 +204,7 @@ function allClues(entries: readonly Entry[], squares: readonly Square[], first: 
     clues.word = {
       clue: "The word you keep coming back to",
       answer: word[0].toUpperCase(),
-      note: `in ${word[1]} thoughts`,
+      note: `in ${many(word[1])} thoughts`,
     };
 
   // The longest thought that says where it was written; of two as long, the earlier.

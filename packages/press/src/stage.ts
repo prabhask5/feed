@@ -84,6 +84,8 @@ export class Stage {
   /** A sheet that has been raised, and is not on show yet. */
   #raised: string | undefined;
   #on: string;
+  /** How far down sheets are to begin: one that is not on show cannot be scrolled. */
+  readonly #begin = new Map<string, number>();
   #last: Promise<void> = Promise.resolve();
   #leave = () => {};
 
@@ -107,6 +109,27 @@ export class Stage {
     return this.#on;
   }
 
+  /** The next time a sheet is there it begins `at` so far down, and not where it was left. */
+  beginAt(name: string, at: number): void {
+    this.#begin.set(name, at);
+  }
+  /** The part of a sheet that scrolls. */
+  scroller(name: string): HTMLElement {
+    return find(this.view(name), "[data-scroll]");
+  }
+  #scroll(name: string, at = this.#begin.get(name)): void {
+    this.#begin.delete(name);
+    if (at !== undefined) this.scroller(name).scrollTop = at;
+  }
+
+  /** A sheet that is about to be seen is there. */
+  #lay(name: string): HTMLElement {
+    const sheet = this.view(name);
+    sheet.hidden = false;
+    this.#scroll(name);
+    return sheet;
+  }
+
   /** Puts a sheet on show at once, with everything on it inked. */
   show(name: string): void {
     if (this.#raised === name) this.#raised = undefined;
@@ -118,7 +141,7 @@ export class Stage {
       Object.assign(sheet.style, { visibility: "", transform: "", zIndex: "" });
     }
     this.#on = name;
-    ink(this.view(name));
+    ink(this.#lay(name));
   }
 
   /** Where something is on the stage. */
@@ -162,7 +185,7 @@ export class Stage {
    */
   async unfold(name: string, from: Place): Promise<void> {
     const behind = this.view(this.current);
-    const sheet = this.view(name);
+    const sheet = this.#lay(name);
     const beside =
       this.wide && behind.dataset.alone !== undefined
         ? this.root.querySelector<HTMLElement>(":scope > [data-always]")
@@ -182,8 +205,7 @@ export class Stage {
   /** The paper on show folds up and goes to its place on another sheet. */
   async foldOnto(name: string, to: () => Place): Promise<void> {
     const sheet = this.view(this.current);
-    const under = this.view(name);
-    under.hidden = false;
+    const under = this.#lay(name);
     ink(under);
     const folding = this.#fold(sheet, to(), true);
     await Promise.all([folding, move(under, [BEHIND, THERE], TIMES.paperFolds, "inOut")]);
@@ -258,7 +280,7 @@ export class Stage {
     const from = this.view(this.current);
     const to = this.view(name);
     if (from === to) return;
-    to.hidden = false;
+    this.#lay(name);
     const inked = direction < 0;
     const drawings = this.#drawings(to);
     for (const draw of drawings) draw(inked ? 1 : 0);
@@ -317,7 +339,7 @@ export class Stage {
     old.inert = true;
     this.#scrollAlike(sheet, old);
     change();
-    find(sheet, "[data-scroll]").scrollTop = 0;
+    this.#scroll(this.current, 0);
     const inking = this.#inkAnew(sheet, 200);
     await Promise.all([
       inking,
@@ -358,9 +380,8 @@ export class Stage {
       this.#scrollAlike(sheet, old);
     }
     change?.();
-    if (same) find(sheet, "[data-scroll]").scrollTop = 0;
-    sheet.hidden = false;
-    ink(sheet);
+    if (same) this.#scroll(name, this.#begin.get(name) ?? 0);
+    ink(this.#lay(name));
     const at = this.place(sheet);
     // Its shadow is a thing of its own, so that it can fade as the sheet settles.
     const edge = document.createElement("i");
@@ -571,7 +592,7 @@ export class Stage {
     const cut = this.#cutOut(sheet, from, 8);
     // Over the page it lifts out of, which may come after it: the papers do.
     sheet.style.zIndex = "1";
-    sheet.hidden = false;
+    this.#lay(name);
     const headline = find(sheet, "[data-headline]");
     await Promise.all([
       // It is under the story before the last of the facts has come, and must not be back till then.
@@ -605,8 +626,7 @@ export class Stage {
   /** And settles back into it. `onto` finds its place once the page is there again. */
   async closeStory(name: string, onto: () => Element | null): Promise<void> {
     const sheet = this.view(this.current);
-    const page = this.view(name);
-    page.hidden = false;
+    const page = this.#lay(name);
     ink(page);
     const target = onto();
     if (target) {
@@ -717,7 +737,7 @@ export class Stage {
   async read(name: string, ready: Promise<void>, waited = false): Promise<void> {
     const sheet = this.view(name);
     this.show(name);
-    const scroll = find(sheet, "[data-scroll]");
+    const scroll = this.scroller(name);
     const body = find(sheet, "[data-body]");
     const left = new Promise<"left">((done) => (this.#leave = () => done("left")));
     const until = async (...others: Promise<unknown>[]) =>

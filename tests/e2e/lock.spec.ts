@@ -2,7 +2,16 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import type pg from "pg";
 import { clearLockout, PASSCODE, post } from "../support/journal.ts";
-import { emptyJournal, inStep, isWide, OWNER, paper, sheet, still } from "../support/app.ts";
+import {
+  emptyJournal,
+  insert,
+  inStep,
+  isWide,
+  OWNER,
+  paper,
+  sheet,
+  still,
+} from "../support/app.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 let db: pg.Client;
@@ -195,6 +204,28 @@ test("words begun and not printed are off the page while it is locked, and on it
   await expect(home(page)).toBeVisible();
   await home(page).fill("");
   await page.waitForTimeout(500);
+});
+
+test("a correction that is being written is off the page while it is locked, and goes on after", async ({
+  page,
+}) => {
+  await db.query("delete from fd_thoughts");
+  const id = await insert(db, "As it was.", new Date());
+  await signIn(page);
+  await page.goto(`/t/${id}`);
+  const story = sheet(page, "story");
+  await story.getByRole("button", { name: "Edit" }).click();
+  await story.getByRole("textbox").fill("Begun, and private.");
+  await visibility(page, "hidden");
+  await lastSeen(page, 6);
+  await visibility(page, "visible");
+  await expect(pad(page)).toBeVisible();
+  await expect(page.getByText("Begun, and private.")).toHaveCount(0);
+  await page.keyboard.type(PASSCODE);
+  await expect(story.getByRole("textbox")).toHaveValue("Begun, and private.");
+  await still(page);
+  await story.getByRole("button", { name: "Leave it as it was" }).click();
+  await expect(story.getByRole("heading")).toContainText("As it was.");
 });
 
 test("the timeout is the owner's: at once, or never", async ({ page, context }) => {

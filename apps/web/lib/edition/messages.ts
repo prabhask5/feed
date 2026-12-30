@@ -4,6 +4,8 @@ import { number } from "@feed/shared/edition/words";
 export interface SlipOf {
   /** What it is about: a newer one about the same thing takes its place without a word. */
   about: string;
+  /** What it happened to: when that is another, it is said anew, for as long as it is said. */
+  of?: string;
   text: string;
   /** What follows from it, in a line under it. */
   more?: string;
@@ -75,8 +77,9 @@ export const MESSAGES = {
     action: { name: "Look", run: look },
     onAway,
   }),
-  thrownAway: (undo: () => void): SlipOf => ({
+  thrownAway: (of: string, undo: () => void): SlipOf => ({
     about: "thrown away",
+    of,
     text: "Thrown away.",
     stays: UNDO_MS,
     action: { name: "Undo", run: undo },

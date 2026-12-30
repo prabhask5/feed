@@ -11,7 +11,8 @@ export class ApiError extends Error {
   readonly code: ErrorCode;
   readonly retryAfterSeconds?: number;
   constructor(code: ErrorCode, message: string, retryAfterSeconds?: number) {
-    super(message);
+    // (What stands in front of Supabase answers with a page of its own when that does not.)
+    super(message.replace(/<(!doctype|html)[^]*/i, "Supabase did not answer."));
     this.name = "ApiError";
     this.code = code;
     this.retryAfterSeconds = retryAfterSeconds;

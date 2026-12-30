@@ -1,5 +1,12 @@
 // The on-device store: IndexedDB schema, the outbox and the sync engine (spec 06).
-export { SAME_PLACE_M, Store, uuidv7, type Initial, type NewThought } from "./store.ts";
+export {
+  SAME_PLACE_M,
+  Store,
+  uuidv7,
+  type Correction,
+  type Initial,
+  type NewThought,
+} from "./store.ts";
 export { bringIn, type Incoming } from "./bring.ts";
 export { backoffMs, Sync, type SyncOptions } from "./sync.ts";
 export { Wire, type Asked, type WireState } from "./wire.ts";

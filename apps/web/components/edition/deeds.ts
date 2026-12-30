@@ -15,7 +15,7 @@ interface Tools {
   from: () => Place | undefined;
   paperOf: (day?: string) => Place;
   give: (make: (words: typeof MESSAGES) => SlipOf) => void;
-  take: (about: string) => void;
+  take: (what: string | SlipOf) => void;
   go: (to: Place, by: { tear: true; history?: "replace" }) => Promise<void>;
   prepare: (to: Place) => Promise<() => void>;
   bring: (moved: boolean) => Promise<void>;
@@ -51,6 +51,7 @@ export function deeds({
       // Whoever corrects what was thrown away meanwhile on another device wants to keep it.
       if (row.deleted_at) await store.restoreThought(row.id);
     }
+    await store.keepCorrection(row.id);
     kick();
     const apply = await prepare({ view: "story", id: row.id });
     await on().next(() => printOver(on().view("story"), apply));
@@ -67,19 +68,24 @@ export function deeds({
   };
 
   /** Says that it is, here or on another device, and takes it back. */
-  const thrownAway = (id: string) =>
-    give((words) =>
-      words.thrownAway(
-        () =>
-          void journal()
-            .then((store) => store.restoreThought(id))
-            .then(async () => {
-              kick();
-              if (on().current === "paper") await bring(true);
-              again();
-            }),
-      ),
-    );
+  const thrownAway = async (id: string) => {
+    // It may be had back in another way, or on another device: then there is nothing to say.
+    const store = await journal();
+    let said: SlipOf | undefined;
+    const stop = store.onChange(async () => {
+      if ((await store.get(id))?.deleted_at !== null) return;
+      stop();
+      if (said) take(said);
+    });
+    setTimeout(stop, 10_000);
+    const undo = async () => {
+      await store.restoreThought(id);
+      kick();
+      if (on().current === "paper") await bring(true);
+      again();
+    };
+    give((words) => (said = words.thrownAway(id, () => void undo())));
+  };
 
   const throwAway = async () => {
     const told = onShow();
@@ -94,7 +100,7 @@ export function deeds({
     const to: Place = from?.view === "papers" ? from : paperOf(day);
     const back = from && samePlace(from, to);
     await go(to, { tear: true, ...(back ? {} : { history: "replace" }) });
-    thrownAway(id);
+    void thrownAway(id);
     now.flying--;
     again();
   };

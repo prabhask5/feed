@@ -132,14 +132,16 @@ export async function exportZip(caller: Caller): Promise<Blob> {
   );
 }
 
+const ASKED = 50;
 /** Which of some ids the journal has, in the trash or not. */
 async function known(caller: Caller, table: string, ids: string[]): Promise<Set<string>> {
   const have = new Set<string>();
-  for (let i = 0; i < ids.length; i += 150) {
+  // (They are asked for in the address, and there is a limit to how long that can be.)
+  for (let i = 0; i < ids.length; i += ASKED) {
     const { data, error } = await caller.supabase
       .from(table)
       .select("id")
-      .in("id", ids.slice(i, i + 150));
+      .in("id", ids.slice(i, i + ASKED));
     if (error) throw new ApiError("upstream_error", `Could not read ${table}: ${error.message}`);
     for (const row of data ?? []) have.add((row as { id: string }).id);
   }
@@ -244,18 +246,14 @@ export async function importText(
     });
   }
   let added = fresh.length;
-  for (let i = 0; i < ops.length; i += 500) {
-    const batch = ops.slice(i, i + 500);
-    const answers = await applyOps(caller, batch);
-    answers.forEach((answer, n) => {
-      if (answer.status !== "refused") return;
-      const op = batch[n] as { kind: string; thought?: { body: string } };
-      if (op.kind === "thought.create") added--;
-      found.problems.push(
-        `${op.kind === "thought.create" ? `"${op.thought?.body.slice(0, 40)}"` : `A ${op.kind.split(".")[0]}`} was refused: ${answer.message ?? answer.code}`,
-      );
-    });
-  }
+  (await applyOps(caller, ops)).forEach((answer, n) => {
+    if (answer.status !== "refused") return;
+    const op = ops[n] as { kind: string; thought?: { body: string } };
+    if (op.kind === "thought.create") added--;
+    found.problems.push(
+      `${op.kind === "thought.create" ? `"${op.thought?.body.slice(0, 40)}"` : `A ${op.kind.split(".")[0]}`} was refused: ${answer.message ?? answer.code}`,
+    );
+  });
   return {
     added,
     already: ready.thoughts.length - fresh.length,

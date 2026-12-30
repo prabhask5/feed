@@ -2,16 +2,27 @@
 
 // A thought on its own (spec 23): all of it, what was noted when it was printed, and the three
 // things that can be done with it.
-import { memo, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { Correction } from "@feed/local";
 import { headlineSize, splitThought } from "@feed/shared/edition/headline";
-import { clock, longDate, skyLine, weekday } from "@feed/shared/edition/words";
+import { clock, longDate, number, skyLine, weekday } from "@feed/shared/edition/words";
 import { wallTime } from "@feed/shared/time";
 import type { Told } from "@/lib/edition/read";
 import { Drawing } from "./drawing";
 import { Icon, Key, Rule, Sheet, TextKey } from "./parts";
+import { journal } from "@/lib/client/journal";
 import { settle } from "@/lib/edition/settle";
 import { byline } from "./paper";
+
+/** Keeps what is written, or lets go of it: the app may be closed on it, or locked. */
+const keep = (id: string, correction?: Correction) =>
+  void journal().then((store) => store.keepCorrection(id, correction));
+
+const toEnd = (field: HTMLTextAreaElement) => {
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(field.value.length, field.value.length);
+};
 
 interface StoryProps {
   told: Told;
@@ -39,7 +50,7 @@ function when(iso: string, today: string): string {
 }
 
 export const StorySheet = memo(function StorySheet({
-  told: { entry, row, revisions, refused },
+  told: { entry, row, revisions, refused, begun: kept },
   today,
   back,
   leading,
@@ -49,27 +60,53 @@ export const StorySheet = memo(function StorySheet({
   onThrowAway,
   onVersions,
 }: StoryProps) {
-  const [editing, setEditing] = useState(false);
+  // A correction that Feed was closed on goes on where it was.
+  const [editing, setEditing] = useState(kept !== undefined);
   const [versions, setVersions] = useState<"closed" | "open" | "away">("closed");
   const [copied, setCopied] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   /** The words as they were when their correction was begun: others may come from another device. */
-  const begun = useRef(row);
+  const begun = useRef({ body: row.body, revision: kept?.revision ?? row.revision });
+  const { id } = row;
+  /** What the field begins with. */
+  const first = useRef(kept?.body ?? row.body);
+  const leaveIt = () => {
+    keep(row.id);
+    setEditing(false);
+  };
   const { headline, story } = splitThought(entry.body);
   const size = headline ? headlineSize(headline.length) + 2 : 22;
-  const last = revisions.at(-1);
+  // When it was corrected is known with the version that was replaced last. Another device's come when
+  // they are asked for: at once, since the story says when.
+  const last = revisions.find((each) => each.revision === row.revision - 1);
+  const corrected = last ? ` ${when(last.replaced_at, today)}` : "";
+  const isTold = row.revision === 1 || last !== undefined;
+  useEffect(() => {
+    if (!isTold) void onVersions();
+  }, [isTold, row.id, onVersions]);
 
   // The field is as tall as its words, before it is seen.
   useLayoutEffect(() => {
     const at = document.querySelector('.stage > [data-view="story"]');
-    const leave = () =>
+    const leave = () => {
+      if (field.current) keep(id);
+      // (Where the words were written was at their end. The story begins at its beginning.)
+      const scroll = field.current?.closest("[data-scroll]");
+      if (scroll) scroll.scrollTop = 0;
       flushSync(() => {
         setEditing(false);
         setVersions("closed");
       });
+    };
+    // (A field that is not on show yet cannot have the cursor.)
+    const come = () => field.current && toEnd(field.current);
     at?.addEventListener("left", leave);
-    return () => at?.removeEventListener("left", leave);
-  }, []);
+    at?.addEventListener("came", come);
+    return () => {
+      at?.removeEventListener("left", leave);
+      at?.removeEventListener("came", come);
+    };
+  }, [id]);
   const fit = () => {
     const at = field.current;
     if (!at) return;
@@ -86,13 +123,18 @@ export const StorySheet = memo(function StorySheet({
   useLayoutEffect(() => {
     if (!editing) return;
     fit();
-    const at = field.current;
-    at?.focus({ preventScroll: true });
-    at?.setSelectionRange(at.value.length, at.value.length);
+    const at = field.current as HTMLTextAreaElement;
+    toEnd(at);
+    // (One that is not on show has no height: it gets it in the frame in which it is first seen.)
+    const seen = new ResizeObserver(fit);
+    seen.observe(at.closest("[data-scroll]") as Element);
     // The keyboard comes a moment later, and takes half of the page.
     const page = window.visualViewport;
     page?.addEventListener("resize", fit);
-    return () => page?.removeEventListener("resize", fit);
+    return () => {
+      seen.disconnect();
+      page?.removeEventListener("resize", fit);
+    };
   }, [editing]);
 
   const print = async () => {
@@ -100,8 +142,11 @@ export const StorySheet = memo(function StorySheet({
     if (!body && !entry.sketch) return field.current?.focus();
     setEditing(false);
     if (body !== begun.current.body || refused) await onCorrect(body, begun.current.revision);
+    else keep(row.id);
   };
-  const words = entry.body.split(/\s+/).filter(Boolean).length;
+  const parts = entry.body.split(/\s+/).filter(Boolean);
+  // (A row of emoji is no word, unless there is nothing else.)
+  const words = parts.filter((each) => /[\p{L}\p{N}]/u.test(each)).length || parts.length;
   const facts = [
     [
       "Printed",
@@ -109,7 +154,7 @@ export const StorySheet = memo(function StorySheet({
         (entry.day.slice(0, 4) === today.slice(0, 4) ? "" : ` ${entry.day.slice(0, 4)}`),
     ],
     ["Sky", skyLine(entry.day, entry.weather)],
-    ["Length", words === 1 ? "1 word" : `${words} words`],
+    ["Length", words === 1 ? "1 word" : `${number(words)} words`],
   ] as const;
 
   const why = refused && !editing && (
@@ -138,7 +183,8 @@ export const StorySheet = memo(function StorySheet({
       paper={weekday(entry.day)}
       bar={
         editing ? (
-          <Key main onClick={() => void print()}>
+          // (A key of its own, and not the other one with new words on it: see `pressedOnce`.)
+          <Key main key="print" onClick={() => void print()}>
             Print the correction
           </Key>
         ) : (
@@ -146,7 +192,8 @@ export const StorySheet = memo(function StorySheet({
             <Key
               main
               onClick={() => {
-                begun.current = row;
+                begun.current = { body: row.body, revision: row.revision };
+                first.current = row.body;
                 setEditing(true);
               }}
             >
@@ -161,7 +208,7 @@ export const StorySheet = memo(function StorySheet({
       }
     >
       <div className="top" data-beside="">
-        <TextKey onClick={editing ? () => setEditing(false) : onBack}>
+        <TextKey onClick={editing ? leaveIt : onBack}>
           <Icon name="back" />
           {editing ? "Leave it as it was" : back}
         </TextKey>
@@ -178,11 +225,15 @@ export const StorySheet = memo(function StorySheet({
       {editing ? (
         <textarea
           ref={field}
+          data-headline
           className={headline ? "correction" : "correction small"}
           style={{ fontSize: size }}
           aria-label="The words"
-          defaultValue={entry.body}
-          onChange={fit}
+          defaultValue={first.current}
+          onChange={(event) => {
+            fit();
+            keep(row.id, { body: event.target.value, revision: begun.current.revision });
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void print();
           }}
@@ -207,8 +258,14 @@ export const StorySheet = memo(function StorySheet({
         {byline(entry)}
       </p>
       {row.revision > 1 && !editing && (
-        <p className="byline large corrected" data-beside="" data-corrected>
-          Corrected{last ? ` ${when(last.replaced_at, today)}` : ""}.{" "}
+        <p
+          className="byline large corrected"
+          data-beside=""
+          data-corrected
+          // (Another line once it says when: words that change in place would move.)
+          key={corrected}
+        >
+          Corrected{corrected}.{" "}
           <button
             type="button"
             className="link"
