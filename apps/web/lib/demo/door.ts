@@ -1,4 +1,5 @@
 // The way into demo mode and out of it (spec 18).
+import { isDemo } from "@/lib/client/demo";
 import { LOCK_KEY, SEEN_KEY } from "@/lib/client/lock";
 import { leaveFrom } from "@/lib/edition/arrive";
 import { DEMO_COOKIE } from "@/lib/server/cookies";
@@ -47,6 +48,9 @@ export function keepBar(): void {
  * It also says what a Home Screen would keep, and a tab is called: the journal and the demo are the
  * same page, and are two apps.
  *
+ * It begins in the owner's day or night. From then on it has its own, and a page of it that is the
+ * system's is not what the journal's is.
+ *
  * While a journey plays, what is over the page is there from its first paint as well: the bar, and
  * the sheet with a name if there is one. And a field that is given the cursor brings no keyboard
  * up: an iPhone's own would come over the sheet, and over the one that a journey shows. Under the
@@ -55,7 +59,7 @@ export function keepBar(): void {
  * From here on nothing of the page can ask the owner's server for anything, whatever is wrong with
  * the rest: what is not a file of the app is answered by the demo's own server, when that is there.
  */
-export const DEMO_SCRIPT = `(function(){try{var d=document.documentElement,l=location,p=l.pathname,s=sessionStorage,m=s.getItem("${KEY}"),w=/^\\/demo(\\/|$)/.test(p),h=document.head,n=document.createElement("link"),a=document.createElement("meta");n.rel="manifest";n.href=w?"/demo/demo.webmanifest":"/demo/feed.webmanifest";a.name="apple-mobile-web-app-title";a.content=w?"Feed demo":"Feed";h.append(n,a);if(w)document.title="Feed demo";if(!w){if(m){var q=p==="/signin"&&new URLSearchParams(l.search).get("next");d.dataset.arriving="";l.replace("/demo"+(q||(p==="/"?"":p)+l.search))}return}if(/(^|; )${DEMO_COOKIE}=/.test(document.cookie))m="only";s.setItem("${KEY}",d.dataset.demo=m=m||"on");var t=s.getItem("fd-theme");if(t)d.dataset.theme=t;var c=JSON.parse(s.getItem("${CARD}")||"null");if(c){c.forEach(function(w,i){d.style.setProperty("--card-"+i,w)});d.dataset.card=""}var g=s.getItem("${BAR}");if(g&&s.getItem("${JOURNEY}")){var k=document.createElement("${KEPT_BAR}");k.innerHTML=g;document.body.append(k)}document.addEventListener("focusin",function(e){if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&s.getItem("${JOURNEY}")){e.target.inputMode="none";if(/^(comes)?$/.test(d.dataset.card))e.target.blur()}},true);var f=window.fetch,go,r=new Promise(function(y){go=y});window.__demo=go;window.fetch=function(a,b){var u=new URL(a.url||a,l.href);if(u.origin===l.origin&&u.pathname.slice(0,5)!=="/api/")return f.call(window,a,b);return r.then(function(e){return e(u,b)})}}catch(e){}})()`;
+export const DEMO_SCRIPT = `(function(){try{var d=document.documentElement,l=location,p=l.pathname,s=sessionStorage,m=s.getItem("${KEY}"),w=/^\\/demo(\\/|$)/.test(p),h=document.head,n=document.createElement("link"),a=document.createElement("meta");n.rel="manifest";n.href=w?"/demo/demo.webmanifest":"/demo/feed.webmanifest";a.name="apple-mobile-web-app-title";a.content=w?"Feed demo":"Feed";h.append(n,a);if(w)document.title="Feed demo";if(!w){if(m){var q=p==="/signin"&&new URLSearchParams(l.search).get("next");d.dataset.arriving="";l.replace("/demo"+(q||(p==="/"?"":p)+l.search))}return}var b=m;if(/(^|; )${DEMO_COOKIE}=/.test(document.cookie))m="only";s.setItem("${KEY}",d.dataset.demo=m=m||"on");var t=s.getItem("fd-theme");if(t)d.dataset.theme=t;else if(b)delete d.dataset.theme;else if(d.dataset.theme)s.setItem("fd-theme",d.dataset.theme);var c=JSON.parse(s.getItem("${CARD}")||"null");if(c){c.forEach(function(w,i){d.style.setProperty("--card-"+i,w)});d.dataset.card=""}var g=s.getItem("${BAR}");if(g&&s.getItem("${JOURNEY}")){var k=document.createElement("${KEPT_BAR}");k.innerHTML=g;document.body.append(k)}document.addEventListener("focusin",function(e){if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&s.getItem("${JOURNEY}")){e.target.inputMode="none";if(/^(comes)?$/.test(d.dataset.card))e.target.blur()}},true);var f=window.fetch,go,r=new Promise(function(y){go=y});window.__demo=go;window.fetch=function(a,b){var u=new URL(a.url||a,l.href);if(u.origin===l.origin&&u.pathname.slice(0,5)!=="/api/")return f.call(window,a,b);return r.then(function(e){return e(u,b)})}}catch(e){}})()`;
 
 /** Forgets what the demo kept in this tab. */
 function forget(): void {
@@ -63,7 +67,11 @@ function forget(): void {
     if (key.startsWith("fd-")) sessionStorage.removeItem(key);
 }
 
+/** The demo's sign is asked for: it opens out of its dot. */
+export const SIGN = "fd-demo-sign";
 export function enterDemo(): void {
+  // In the demo already, the same key shows what there is of it, and the way out.
+  if (isDemo()) return void dispatchEvent(new Event(SIGN));
   forget();
   leaveFrom("fresh");
   // A page of its own on purpose: nothing of the journal is in it.

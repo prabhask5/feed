@@ -1,8 +1,8 @@
 "use client";
 
 // The bar of a journey (spec 18): what is happening, the keys of a music player, and the line, which is
-// how far it is. It lies over the page and takes no room of it. Collapsed there is only the line left,
-// as the outline of a circle.
+// how far it is. It lies over the page and takes no room of it. Collapsed there is only a dot left at the
+// edge of the page, with the line as a ring in it.
 import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isStill } from "@feed/press";
 import { real } from "@/lib/demo/clock";
@@ -11,6 +11,7 @@ import { JOURNEYS, type Journey } from "./journeys";
 import {
   boxAt,
   cornerAt,
+  DOT,
   ease,
   farAt,
   FOLD_MS,
@@ -70,7 +71,10 @@ export function Bar({ playing }: { playing: Playing }) {
         } = bar.querySelector(selector) as HTMLElement;
         return { x, y, w, h };
       };
-      shape.current = { bar: at(".face"), ring: at(".ring"), corner: 14 };
+      // (What takes a finger for the dot is larger than it.)
+      const { x, y, w, h } = at(".demo-dot");
+      const ring = { x: x + (w - DOT) / 2, y: y + (h - DOT) / 2, w: DOT, h: DOT };
+      shape.current = { bar: at(".face"), ring, corner: 14 };
       last = 0;
     };
     let last = 0;
@@ -124,14 +128,14 @@ export function Bar({ playing }: { playing: Playing }) {
       pieces(form, e, ends, at.shown).forEach(({ all, done }, i) => {
         const [under, over] = [drawn[i * 2], drawn[i * 2 + 1]];
         if (!under || !over) return;
-        const thick = String((i === held ? 11 : 6) * (1 - e) + 4 * e);
+        const thick = String((i === held ? 11 : 6) * (1 - e) + 2.5 * e);
         set(under, "d", all);
         set(over, "d", done);
         set(under, "stroke-width", thick);
         set(over, "stroke-width", thick);
       });
       const sign = bar.querySelector(".stands") as SVGPathElement;
-      set(sign, "transform", `translate(${x + w / 2} ${y + h / 2})`);
+      set(sign, "transform", `translate(${x + w / 2} ${y + h / 2}) scale(0.4)`);
       sign.style.opacity = player.now()?.held && e > 0.9 ? "1" : "0";
       setEarly(player.isEarly("journey"));
     };
@@ -151,7 +155,7 @@ export function Bar({ playing }: { playing: Playing }) {
     if (isFirst.current) isFirst.current = false;
     else
       root.current
-        ?.querySelector<HTMLElement>(folded ? ".ring" : ".fold")
+        ?.querySelector<HTMLElement>(folded ? ".demo-dot" : ".fold")
         ?.focus({ preventScroll: true });
   }, [folded]);
 
@@ -253,7 +257,7 @@ export function Bar({ playing }: { playing: Playing }) {
       </div>
       <button
         type="button"
-        className="ring"
+        className="demo-dot"
         aria-label="Open the bar"
         inert={!folded}
         onClick={() => setFolded(false)}

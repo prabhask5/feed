@@ -7,6 +7,7 @@
 import type { Op } from "@feed/local";
 import type { MESSAGES, SlipOf } from "@/lib/edition/messages";
 import { journal } from "@/lib/client/journal";
+import type { Theme } from "@/lib/client/theme";
 import { VERSION } from "@/lib/version";
 import { opens } from "./opens";
 import { updateLock } from "@/lib/client/lock";
@@ -96,6 +97,8 @@ const elsewhere = (doing: Doing[], quietly = false) =>
     quietly,
     ops: doing.map((op) => ({ ...op, op_id: crypto.randomUUID() }) as Op),
   });
+/** The viewer's own theme, while a journey shows the other one. */
+let worn: Theme = "system";
 /** Minutes ago, but still today. */
 const lately = (minutes: number) => Math.max(day(0, 0) + 1000, Date.now() - minutes * 60_000);
 /** The story that leads the paper on show. */
@@ -1226,16 +1229,18 @@ const OTHER: Journey = {
       hold: 3000,
     },
     {
-      says: "Night is switched on there, and it is night here.",
+      says: "Day and night are switched there, and here with it.",
       does: async () => {
-        await elsewhere([{ kind: "settings.set", changes: { theme: "night" } }]);
+        ({ theme: worn } = await (await journal()).settings());
+        const isNight = (await there(".stage")).dataset.theme === "night";
+        await elsewhere([{ kind: "settings.set", changes: { theme: isNight ? "day" : "night" } }]);
       },
       hold: 3000,
     },
     {
-      says: "And day again.",
+      says: "And back again.",
       does: async () => {
-        await elsewhere([{ kind: "settings.set", changes: { theme: "day" } }]);
+        await elsewhere([{ kind: "settings.set", changes: { theme: worn } }]);
       },
       hold: 2200,
     },
@@ -1329,7 +1334,7 @@ const MINE: Journey = {
       hold: 2600,
     },
     {
-      says: "The night edition spreads from the switch. And day again.",
+      says: "Day and night spread from the switch. And back again.",
       does: async () => {
         await row("Night edition");
         await settled();

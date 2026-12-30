@@ -75,6 +75,7 @@ Rules:
 - **Nothing moves after it is painted**, unless the owner asked for it. Content that arrives later goes into room that was kept for it, or waits behind a slip. A placeholder that grows is a layout shift.
 - **Text that changes in place counts as moving**; give it a new element (`key`) instead.
 - **Under 120 ms, nothing shows.** What takes longer to read shows its own shape (`Stage.read`), and never a spinner.
+- **A page of the demo is the live page.** Never move, resize, reword or leave out anything because it is the demo. What is the demo's own floats over the page and collapses to the dot (spec 18).
 - **The demo touches nothing of the owner's.** What a page keeps on the device goes through `kept()`, what it asks a server for through `fetch`, and a file of the app is addressed under `/demo` (spec 18).
 - **Budgets are law.** `budgets.json` holds bundle sizes, time to cursor, frame times, search latency and memory at 200,000 thoughts (spec 17). Never raise a budget to pass; make the code fit or explain in the pull request why the budget was wrong, for the owner to approve.
 - **Migrations are immutable and idempotent.** Never edit a migration that has shipped; add a new numbered one written so it can re-run, then regenerate the bundle (`pnpm db:bundle`).

@@ -1285,7 +1285,7 @@ export function App() {
           void import("@/components/demo/demo-slip").then((found) => setDemo(() => found.DemoSlip));
         void import("@/lib/edition/new-edition").then(({ newEditions, wantsHomeScreen }) => {
           undo.push(newEditions((take) => start.give(({ edition }) => edition(take))));
-          if (!isDemo() && wantsHomeScreen()) start.give(({ home }) => home());
+          if (wantsHomeScreen()) start.give(({ home }) => home());
         });
         void rest();
         // So is how many thoughts each day has, which takes a moment when there are many days.

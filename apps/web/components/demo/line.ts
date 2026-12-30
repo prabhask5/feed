@@ -1,5 +1,5 @@
 // The line of the demo's bar (spec 18), which is how far a journey is: straight along the foot of the
-// open bar, and curled up into the ring that is all there is of it when it is collapsed. Between the
+// open bar, and curled up into a ring in the dot that is all there is of it when it is collapsed. Between the
 // two it is one line that bends, so everything here goes by `fold`, from 0 (open) to 1 (the ring).
 
 export interface Box {
@@ -17,7 +17,9 @@ export interface Shape {
   corner: number;
 }
 export const FOLD_MS = 520;
-const RADIUS = 19;
+/** The dot that all of the demo's collapses into, and the ring in it. */
+export const DOT = 20;
+const RADIUS = 6.5;
 const STEPS = 120;
 /** How far the line is from the bar's sides, and its middle from the bar's head. */
 const INSET = 16;
@@ -59,11 +61,16 @@ function bend(shape: Shape, e: number, box: Box): { points: Point[]; length: num
   const [left, right] = [Math.min(...xs), Math.max(...xs)];
   const [top, foot] = [Math.min(...ys), Math.max(...ys)];
   // It never leaves its box: on the way it is drawn smaller, and further in.
-  const size = Math.min(1, (box.w - 10) / (right - left), (box.h - 10) / Math.max(foot - top, 1));
+  const edge = mix(5, DOT / 2 - RADIUS, e);
+  const size = Math.min(
+    1,
+    (box.w - edge * 2) / (right - left),
+    (box.h - edge * 2) / Math.max(foot - top, 1),
+  );
   const tall = ((foot - top) * size) / 2;
   const middle = Math.max(
-    box.y + tall + 5,
-    Math.min(box.y + box.h - tall - 5, mix(box.y + LINE_Y, box.y + box.h / 2, e)),
+    box.y + tall + edge,
+    Math.min(box.y + box.h - tall - edge, mix(box.y + LINE_Y, box.y + box.h / 2, e)),
   );
   return {
     length,
@@ -98,7 +105,8 @@ export interface Piece {
  */
 export function pieces(shape: Shape, e: number, ends: number[], far: number): Piece[] {
   const { points, length } = bend(shape, e, boxAt(shape, e));
-  const gap = GAP / length / 2;
+  // (In the dot it is one ring.)
+  const gap = ((1 - e) * GAP) / length / 2;
   return ends.map((end, i) => {
     const start = ends[i - 1] ?? 0;
     const [from, to] = [start + gap, Math.max(start + gap + 0.001, end - gap)];

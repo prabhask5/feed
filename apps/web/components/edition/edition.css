@@ -102,11 +102,6 @@ html {
   --slip-room: 34px;
   --tuck: -12px;
 }
-/* The demo's sign (44 points high) stands over the first line of a page and never on it, wherever the
-   two rules above put them. The room is the demo's, not the sign's: a page does not move when it goes. */
-[data-demo]:not([data-demo="bare"]) .press {
-  --head-room: calc(var(--inset-top) + calc(var(--slip-room) + calc(44px - var(--tuck))));
-}
 .press [class*="paper-"] {
   --line: color-mix(in srgb, var(--ink) 55%, transparent);
   --grid: light-dark(var(--ink), color-mix(in srgb, var(--ink) 55%, transparent));
@@ -319,6 +314,7 @@ html {
   color: var(--paper);
   font-size: 16px;
   font-weight: 600;
+  text-align: center;
   transition: transform calc(90ms * var(--pace));
 }
 .press .key:active {
@@ -2691,10 +2687,6 @@ mark::before {
     --tuck: 0px;
     /* What is left of the desk above the sheets. */
     --edge: 26px;
-  }
-  /* (There it is not high enough for the demo's sign, which reaches over the head of a sheet.) */
-  [data-demo]:not([data-demo="bare"]) .stage > * {
-    --head-room: 44px;
   }
   .stage > .view {
     inset: var(--edge) 26px 26px 424px;

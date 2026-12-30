@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 import { CURVES, TIMES } from "../../packages/press/src/motion.ts";
 import { keyframes, movements, texts } from "../support/shown.ts";
-import { isWide } from "../support/app.ts";
+import { isWide, onSign } from "../support/app.ts";
 import { ELSEWHERE, PHONE, PHONE_MOVES, UNSEEN } from "../support/unshown.ts";
 import { expect, test } from "./support/fixtures.ts";
 
@@ -62,7 +62,7 @@ const play = async (page: Page) => {
   await page.addInitScript(watchAll);
   await page.goto("/demo");
   await page.evaluate(() => sessionStorage.setItem("fd-demo-quick", "0.15"));
-  await page.getByRole("button", { name: "Journeys" }).click();
+  await onSign(page, "Journeys");
   await page.getByRole("button", { name: "Play all" }).click();
   const over = (nth: number) =>
     page

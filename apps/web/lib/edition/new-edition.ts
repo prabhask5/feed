@@ -1,7 +1,7 @@
 // The service worker (spec 16): registered once the page is at rest. A new edition of the app
 // waits until the owner takes it, or until Feed is next opened; it never comes in by itself.
 
-import { isDemo } from "@/lib/client/demo";
+import { isDemo, kept } from "@/lib/client/demo";
 
 /**
  * Once the worker in charge has done what it does on taking over. A page that is loaded again while
@@ -76,8 +76,8 @@ export function wantsHomeScreen(): boolean {
   const installed = (navigator as { standalone?: boolean }).standalone === true;
   if (!iOS || installed) return false;
   try {
-    if (localStorage.getItem(HINT)) return false;
-    localStorage.setItem(HINT, "1");
+    if (kept().getItem(HINT)) return false;
+    kept().setItem(HINT, "1");
     return true;
   } catch {
     // Storage that cannot be read: say nothing rather than say it every time.
