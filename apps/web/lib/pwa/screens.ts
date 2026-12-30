@@ -33,8 +33,16 @@ export const splashMedia = (
 ): string =>
   `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${density}) and (orientation: portrait) and (prefers-color-scheme: ${theme === "night" ? "dark" : "light"})`;
 
+// A picture that changes gets another name: a browser keeps what it has under the old one.
+/** The night drawing on black. A launcher may cut a circle out of the last. */
 export const ICONS = [
-  { file: "/icons/icon-192.png", size: 192, purpose: "any" },
-  { file: "/icons/icon-512.png", size: 512, purpose: "any" },
-  { file: "/icons/maskable-512.png", size: 512, purpose: "maskable" },
+  { file: "/icons/edition-192.png", size: 192, purpose: "any" },
+  { file: "/icons/edition-512.png", size: 512, purpose: "any" },
+  { file: "/icons/edition-maskable-512.png", size: 512, purpose: "maskable" },
 ] as const;
+/** The same on an iPhone's Home Screen. */
+export const HOME_ICON = "/icons/edition-home-180.png";
+/** In a browser's tab: the drawing alone. */
+export const tabIcon = (theme: (typeof THEMES)[number]) => `/icons/edition-tab-${theme}.png`;
+export const tabMedia = (theme: (typeof THEMES)[number]) =>
+  `(prefers-color-scheme: ${theme === "night" ? "dark" : "light"})`;

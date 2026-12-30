@@ -1,12 +1,20 @@
-// Makes the app's icons and its launch images (spec 16): `pnpm icons`. The icon is the first letter
-// of the name on Wednesday's paper, under the double rule; a launch image is the name on the plain
-// paper of a Sunday, by day and by night.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+// Makes the app's icons and its launch images (spec 16): `pnpm icons`. The icon is the edition itself, two
+// sheets of paper with the F of the name, and nothing behind it: `icon/icon-day.svg` and
+// `icon-night.svg`, which the owner chose and every file is made from. A launch image is the name on the
+// plain paper of a Sunday, by day and by night.
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import * as fontkit from "fontkit";
 import sharp from "sharp";
-import { paperOf, type Paper } from "../packages/ui-tokens/src/papers.ts";
-import { SCREENS, splashFile, THEMES } from "../apps/web/lib/pwa/screens.ts";
+import { paperOf } from "../packages/ui-tokens/src/papers.ts";
+import {
+  HOME_ICON,
+  ICONS,
+  SCREENS,
+  splashFile,
+  tabIcon,
+  THEMES,
+} from "../apps/web/lib/pwa/screens.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const out = path.join(root, "apps/web/public");
@@ -33,19 +41,40 @@ const svg = (width: number, height: number, body: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${body}</svg>`,
   );
 
-/** `inset`: how much of the edge a launcher may cut away, as a share of the whole. */
-function icon(size: number, { paper, ink, spot }: Paper, inset = 0): Buffer {
-  const k = (size * (1 - inset * 2)) / 100;
-  return svg(
-    size,
-    size,
-    `<rect width="100%" height="100%" fill="${paper}"/>
-     <g transform="translate(${size / 2},${size / 2}) scale(${k})" fill="${ink}">
-       <rect x="-33" y="-35" width="66" height="5"/><rect x="-33" y="-28" width="66" height="1.4"/>
-       <g transform="translate(0,3.500)">${letters("F", 48)}</g>
-       <rect x="-33" y="36" width="66" height="3" fill="${spot}"/>
-     </g>`,
-  );
+type Theme = (typeof THEMES)[number];
+const drawing = (theme: Theme) =>
+  readFileSync(path.join(import.meta.dirname, `icon/icon-${theme}.svg`));
+/** The drawing, `size` wide. (Drawn from its shapes at that size, and not made smaller.) */
+const drawn = (theme: Theme, size: number) =>
+  sharp(drawing(theme), { density: (72 * size) / 512 }).resize(size, size);
+
+/**
+ * On plain black, which is what iOS puts behind an icon that lets something through. `share`: how much
+ * of the width the drawing's square has.
+ */
+async function onBlack(size: number, share: number): Promise<Buffer> {
+  const input = await drawn("night", Math.round(size * share))
+    .png()
+    .toBuffer();
+  return sharp({ create: { width: size, height: size, channels: 3, background: "#000000" } })
+    .composite([{ input }])
+    .removeAlpha()
+    .png()
+    .toBuffer();
+}
+
+/** Nothing behind it, and next to no room around it: a tab is small. */
+async function forTab(theme: Theme, size: number): Promise<Buffer> {
+  // (In two steps: in one, sharp would trim first, and pull what is left into a square.)
+  const whole = await drawn(theme, 1024).png().toBuffer();
+  const { data, info } = await sharp(whole).trim().png().toBuffer({ resolveWithObject: true });
+  const mark = Math.round(size * 0.92);
+  const inside = info.width > info.height ? { width: mark } : { height: mark };
+  const input = await sharp(data).resize(inside).png().toBuffer();
+  return sharp({ create: { width: size, height: size, channels: 4, background: "#00000000" } })
+    .composite([{ input }])
+    .png()
+    .toBuffer();
 }
 
 const png = async (file: string, image: Buffer) => {
@@ -55,12 +84,11 @@ const png = async (file: string, image: Buffer) => {
   return made.length;
 };
 
-const wednesday = paperOf(3, "day");
-await png("/icons/icon-192.png", icon(192, wednesday));
-await png("/icons/icon-512.png", icon(512, wednesday));
-await png("/icons/maskable-512.png", icon(512, wednesday, 0.1));
-await png("/icons/apple-touch-icon.png", icon(180, wednesday));
-await png("/icons/favicon-32.png", icon(32, wednesday, -0.12));
+rmSync(path.join(out, "icons"), { recursive: true, force: true });
+for (const { file, size, purpose } of ICONS)
+  await png(file, await onBlack(size, purpose === "maskable" ? 0.66 : 0.84));
+await png(HOME_ICON, await onBlack(180, 0.84));
+for (const theme of THEMES) await png(tabIcon(theme), await forTab(theme, 64));
 
 rmSync(path.join(out, "splash"), { recursive: true, force: true });
 let bytes = 0;
