@@ -163,6 +163,10 @@ test("a page of the demo is the live one to the point, and its dot covers nothin
       await page.goto(`/demo${path}`);
       await expect(page.locator(".demo-slip")).toBeVisible();
       await still(page);
+      // (Some words are fetched once the page stands: those on the papers, say.)
+      await expect(page.locator(".stage")).toHaveAttribute("data-sync", "done");
+      if (path === "/papers")
+        await expect(page.locator(".tile > span:last-child").first()).toHaveText(/\w/);
       const demo = await all();
       expect(demo.length, what).toBeGreaterThan(10);
       const under = await page.evaluate(() => {
