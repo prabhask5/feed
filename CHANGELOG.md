@@ -2,6 +2,13 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.8.0, 30 December 2026
+
+### Changed
+
+- Feed has a new icon: the edition itself, two sheets of paper with the F of the name. On a Home Screen it is on black; in a browser's tab there is nothing behind it. An app that is on a Home Screen already keeps the old one until it is removed and added again.
+- Feed opens with it: the two sheets are there, and the F is struck on the upper one.
+
 ## 2.7.5, 30 December 2026
 
 ### Changed

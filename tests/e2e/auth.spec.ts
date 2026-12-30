@@ -501,7 +501,7 @@ test("the policy and the other headers are on every answer", async ({ page, requ
     "/signin",
     "/api/v1/health",
     "/demo/fonts/gloock-400-normal.woff2",
-    "/demo/icons/icon-192.png",
+    "/demo/icons/edition-192.png",
     "/demo/sw.js",
   ]) {
     const headers = (await request.get(path)).headers();

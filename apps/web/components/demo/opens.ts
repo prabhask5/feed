@@ -5,10 +5,9 @@ import { drawOpening, OPENING_MS } from "@feed/press/opening";
 
 export async function opens(): Promise<void> {
   const stage = document.querySelector(".stage") as HTMLElement;
-  const style = getComputedStyle(document.querySelector(".write-sheet") as Element);
-  const [paper, ink, spot] = ["--paper", "--ink", "--spot"].map((name) =>
-    style.getPropertyValue(name),
-  ) as [string, string, string];
+  const paper = getComputedStyle(
+    document.querySelector(".write-sheet") as Element,
+  ).getPropertyValue("--paper");
   const canvas = document.createElement("canvas");
   canvas.className = "opening";
   // (Under the bar, which is not Feed's.)
@@ -23,7 +22,7 @@ export async function opens(): Promise<void> {
       const ms = performance.now() - began;
       pen.setTransform(dense, 0, 0, dense, 0, 0);
       pen.clearRect(0, 0, width, height);
-      drawOpening(pen, ms, { width, height }, { paper, ink, spot });
+      drawOpening(pen, ms, { width, height }, paper);
       if (ms < OPENING_MS) requestAnimationFrame(draw);
       else done();
     };

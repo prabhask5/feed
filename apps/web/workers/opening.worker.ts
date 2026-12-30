@@ -1,5 +1,5 @@
 // Draws how Feed opens, beside the page: the page starts meanwhile, and neither waits for the other.
-import { drawOpening, OPENING_MS, type OpeningColours } from "@feed/press/opening";
+import { drawOpening, OPENING_MS } from "@feed/press/opening";
 
 interface Told {
   canvas: OffscreenCanvas;
@@ -7,11 +7,11 @@ interface Told {
   height: number;
   /** Pixels to a point. */
   dense: number;
-  colours: OpeningColours;
+  paper: string;
 }
 
 self.addEventListener("message", ({ data }: MessageEvent<Told>) => {
-  const { canvas, dense, colours, ...size } = data;
+  const { canvas, dense, paper, ...size } = data;
   canvas.width = Math.round(size.width * dense);
   canvas.height = Math.round(size.height * dense);
   const pen = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
@@ -20,7 +20,7 @@ self.addEventListener("message", ({ data }: MessageEvent<Told>) => {
     began ??= now;
     pen.setTransform(dense, 0, 0, dense, 0, 0);
     pen.clearRect(0, 0, size.width, size.height);
-    drawOpening(pen, now - began, size, colours);
+    drawOpening(pen, now - began, size, paper);
     // The first is told of, since until then the page is covered; and the last.
     if (now === began) self.postMessage("drawn");
     if (now - began < OPENING_MS) requestAnimationFrame(draw);

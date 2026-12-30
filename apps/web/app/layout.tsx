@@ -5,7 +5,15 @@ import { paperOf } from "@feed/ui-tokens/papers";
 import "@feed/ui-tokens/css/papers.css";
 import "@/components/edition/name.css";
 import "@/components/edition/edition.css";
-import { SCREENS, splashFile, splashMedia, THEMES } from "@/lib/pwa/screens";
+import {
+  HOME_ICON,
+  SCREENS,
+  splashFile,
+  splashMedia,
+  tabIcon,
+  tabMedia,
+  THEMES,
+} from "@/lib/pwa/screens";
 import { THEME_SCRIPT } from "@/lib/client/theme";
 
 export const metadata: Metadata = {
@@ -13,8 +21,13 @@ export const metadata: Metadata = {
   description: "A newspaper of your passing thoughts.",
   robots: { index: false, follow: false },
   icons: {
-    icon: [{ url: "/demo/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
-    apple: [{ url: "/demo/icons/apple-touch-icon.png", sizes: "180x180" }],
+    icon: THEMES.map((theme) => ({
+      url: `/demo${tabIcon(theme)}`,
+      media: tabMedia(theme),
+      sizes: "64x64",
+      type: "image/png",
+    })),
+    apple: [{ url: `/demo${HOME_ICON}`, sizes: "180x180" }],
   },
   appleWebApp: {
     capable: true,

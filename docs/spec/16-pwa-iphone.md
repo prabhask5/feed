@@ -4,7 +4,8 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 
 ## Install and shell
 
-- Web app manifest: `display: standalone`, name "Feed", an icon of the name's F on paper with maskable variants, and iOS launch images for sixteen iPhone and iPad screens (`apps/web/lib/pwa/screens.ts`), by day and by night, all drawn by `pnpm icons`. The colour of the browser's own bars is the paper's, and changes with the sheet.
+- Web app manifest: `display: standalone`, name "Feed", icons, and iOS launch images for sixteen iPhone and iPad screens (`apps/web/lib/pwa/screens.ts`), by day and by night, all drawn by `pnpm icons`. The colour of the browser's own bars is the paper's, and changes with the sheet.
+- **The icon** is the edition itself: two sheets of paper with the F of the name, and nothing behind it. It has two drawings, for the day and for the night (`scripts/icon/`), which every file is made from. On a Home Screen and in the manifest it is the night drawing on plain black, since black is what iOS puts behind an icon that lets something through; its square is 84% of the width there, and 66% where a launcher may cut a circle. A browser's tab has the drawing alone, the one for the browser's own day or night. A picture that changes gets another name, so that nobody goes on with the old one.
 - How Feed is kept on the Home Screen is said once, in a message, and only in Safari on an iPhone or an iPad.
 - `viewport-fit=cover`, safe areas via `env(safe-area-inset-*)` variables only; paper is full-bleed under the insets, what is written and pressed keeps clear of them. `dvh`/`svh`, never `100vh`.
 - The keyboard: what is written, and the key that prints it, stay above it (`lib/edition/keyboard.ts`, from `visualViewport`), and nothing jumps when it comes or goes.

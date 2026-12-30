@@ -27,6 +27,17 @@ test("the page says it is an app: a manifest, icons, launch images, the paper's 
     expect((await request.get(icon.src)).status(), icon.src).toBe(200);
   expect(await page.locator('link[rel="apple-touch-startup-image"]').count()).toBe(32);
   expect(await page.locator('link[rel="apple-touch-icon"]').count()).toBe(1);
+  // The tab has a drawing for the day and one for the night.
+  const tabs = await page
+    .locator('link[rel="icon"]')
+    .evaluateAll((all) =>
+      all.map((each) => [each.getAttribute("media"), each.getAttribute("href")]),
+    );
+  expect(tabs).toEqual([
+    ["(prefers-color-scheme: light)", "/demo/icons/edition-tab-day.png"],
+    ["(prefers-color-scheme: dark)", "/demo/icons/edition-tab-night.png"],
+  ]);
+  for (const [, file] of tabs) expect((await request.get(file as string)).status()).toBe(200);
   expect(await page.locator('meta[name="theme-color"]').count()).toBe(2);
   expect(await page.locator('meta[name="viewport"]').getAttribute("content")).toContain(
     "viewport-fit=cover",
