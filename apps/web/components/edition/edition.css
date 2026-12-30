@@ -665,6 +665,10 @@ html {
   font-size: 22px;
   line-height: 1.42;
 }
+/* What is written is not under the key that prints it. */
+.story-sheet > .scroll {
+  scroll-padding-bottom: calc(100px + var(--foot-room));
+}
 .correction {
   display: block;
   width: 100%;

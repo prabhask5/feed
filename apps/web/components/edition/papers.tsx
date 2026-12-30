@@ -243,7 +243,7 @@ function Found({
   const query = useMemo(() => parseQuery(found?.asked ?? ""), [found?.asked]);
 
   if (!found) return null;
-  const words = found.asked.includes('"') ? found.asked : `“${found.asked}”`;
+  const words = /["\u201c-\u201f\u00ab\u00bb]/.test(found.asked) ? found.asked : `“${found.asked}”`;
   if (found.total === 0)
     return (
       <div className="found" role="status">

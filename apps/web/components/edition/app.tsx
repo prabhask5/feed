@@ -416,7 +416,8 @@ export function App() {
       if (isOther || (on().current !== name && name !== "papers" && (name === "story" || !isLeft)))
         on().beginAt(name, (isBack && isOther && it.read.get(day)) || 0);
     };
-    if (asked.view === "story") show({ back: backWords(from) });
+    if (asked.view === "story")
+      show({ back: latest.current.sheets?.backWords(from, it.today, on().wide) });
     // A correction that was begun is left as it was: the sheet closes with its words on it.
     // (One that is thrown away is torn up as it is.)
     const left = () => on().view("story").dispatchEvent(new Event("left"));
@@ -489,14 +490,6 @@ export function App() {
     apply();
     return latest.current.shown.told?.row.id === id && !latest.current.shown.told.row.deleted_at;
   };
-  const backWords = (from: Place): string =>
-    from.view === "papers"
-      ? "Papers"
-      : from.view === "write" && !on().wide
-        ? "Write"
-        : from.view === "paper" && from.day && from.day !== now.current.today
-          ? "The paper"
-          : "Today";
 
   const icon = () => on().view("write").querySelector("[data-paper-icon]") as Element;
   const tileOf = (day: string) => latest.current.sheets?.tileOf(on().view("papers"), day);

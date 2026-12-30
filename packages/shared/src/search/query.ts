@@ -116,9 +116,11 @@ function filter(name: string, value: string): Term | undefined {
 /** One piece of what was typed: an optional `-`, an optional `name:`, and a word or a "quoted run". */
 const PIECE = /(-?)(?:([a-z]+):)?(?:"([^"]*)"?|(\S+))/giu;
 
+const QUOTES = /[\u201c-\u201f\u00ab\u00bb]/g;
 export function parseQuery(text: string): Query {
   const clauses: Clause[] = [];
-  for (const [whole, minus, name, quoted, bare] of text.matchAll(PIECE)) {
+  // (An iPhone writes a pair of quotation marks as “ and ”, and other keyboards have their own.)
+  for (const [whole, minus, name, quoted, bare] of text.replace(QUOTES, '"').matchAll(PIECE)) {
     const not = minus === "-";
     const value = quoted ?? bare ?? "";
     const add = (term: Term) => clauses.push({ term, not });

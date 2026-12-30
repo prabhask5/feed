@@ -969,3 +969,70 @@ test("a phrase that is found over two lines is marked on each of them", async ({
     expect(await each.evaluate((at) => at.getClientRects().length)).toBe(1);
   await expect(papers(page).getByRole("status")).toContainText('One story with "on the corner');
 });
+
+test("a word is corrected where it is read, in the middle of a long story and at its foot", async ({
+  page,
+}) => {
+  const mark = marker();
+  const sentences = Array.from({ length: 160 }, (_, i) => `Sentence ${i} of the kettle.`).join(" ");
+  await insert(db, `${mark} ${sentences}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  const scroll = story(page).locator("[data-scroll]");
+  for (const far of [0.5, 1]) {
+    await scroll.evaluate((each, by) => {
+      each.scrollTop = (each.scrollHeight - each.clientHeight) * by;
+    }, far);
+    /** Which sentence is read a third of the way down the page. */
+    const read = await scroll.evaluate((each) => {
+      const box = each.getBoundingClientRect();
+      const [x, y] = [box.left + 60, box.top + box.height * 0.3];
+      const at =
+        "caretPositionFromPoint" in document
+          ? document.caretPositionFromPoint(x, y)
+          : (document as Document).caretRangeFromPoint(x, y);
+      const [node, offset] =
+        at && "offsetNode" in at
+          ? [at.offsetNode, at.offset]
+          : [at?.startContainer, at?.startOffset];
+      const before = (node?.textContent ?? "").slice(0, offset);
+      return Number(/.*Sentence (\d+)/s.exec(before)?.[1]);
+    });
+    await key(page, "Edit").click();
+    await expect(words(page)).toBeFocused();
+    await aBreath(page);
+    // What is typed is where it can be seen, and the page does not go from under it.
+    const before = await scrolled(story(page));
+    await page.keyboard.type("umbrella ", { delay: 60 });
+    expect(Math.abs((await scrolled(story(page))) - before)).toBeLessThan(60);
+    const [value, start] = await words(page).evaluate((each) => {
+      const field = each as HTMLTextAreaElement;
+      return [field.value, field.selectionStart] as const;
+    });
+    const typed = value.indexOf("umbrella ");
+    expect(start).toBe(typed + "umbrella ".length);
+    // (At the foot it is at the end of the words, if that is in sight.)
+    const there = Number(/.*Sentence (\d+)/s.exec(value.slice(0, typed))?.[1]);
+    expect(Math.abs(there - read)).toBeLessThan(far < 1 ? 12 : 40);
+    await key(page, "Leave it as it was").evaluate((each) => (each as HTMLElement).click());
+    await still(page);
+    await aBreath(page);
+  }
+});
+
+test("a correction that the server refuses is spoken of while its story is open", async ({
+  page,
+}) => {
+  const mark = marker();
+  await insert(db, `Short. ${mark}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await words(page).fill(`${mark} ${"long ".repeat(4100)}`);
+  await key(page, "Print the correction").click();
+  await expect(slip(page)).toContainText("A thought was not taken.");
+  await still(page);
+  await expect(slip(page)).toContainText("A thought was not taken.");
+});

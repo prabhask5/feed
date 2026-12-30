@@ -42,6 +42,8 @@ export function deeds({
     const { row, refused } = told;
     const store = await journal();
     now.mine.add(row.id);
+    // (Before it is sent: the server may refuse this one too, and that is said.)
+    take("refused");
     if (refused?.op.kind === "thought.create")
       // The server never had it: it is sent again as it now reads, and is no correction.
       await store.rewrite(refused, body);
@@ -60,7 +62,6 @@ export function deeds({
         close();
       }),
     );
-    take("refused");
   };
 
   const lead = async () => {

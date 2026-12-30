@@ -19,14 +19,37 @@ import { byline } from "./paper";
 const keep = (id: string, correction?: Correction) =>
   void journal().then((store) => store.keepCorrection(id, correction));
 
-/** Gives a field the cursor: at its end, if that is in sight. The page stays where it is. */
+/**
+ * Gives a field the cursor where it can be seen, and leaves the page where it is: at the end of its
+ * words, or where those are longer than the page, before a word that is on it.
+ */
 const begin = (field: HTMLTextAreaElement) => {
   const scroll = field.closest("[data-scroll]") as Element;
-  const [was, foot] = [scroll.scrollTop, scroll.nextElementSibling?.getBoundingClientRect().top];
-  const at = field.getBoundingClientRect().bottom > (foot ?? 0) ? 0 : field.value.length;
+  const [was, box, page] = [
+    scroll.scrollTop,
+    field.getBoundingClientRect(),
+    scroll.getBoundingClientRect(),
+  ];
+  const foot = scroll.nextElementSibling?.getBoundingClientRect().top ?? page.bottom;
+  let at = field.value.length;
+  if (box.bottom > foot) {
+    const above = was > 0 ? (page.top + (foot - page.top) * 0.3 - box.top) / box.height : 0;
+    at = above > 0 ? field.value.indexOf(" ", Math.floor(at * above)) + 1 : 0;
+  }
   field.focus({ preventScroll: true });
   field.setSelectionRange(at, at);
   scroll.scrollTop = was;
+};
+
+/** How far down the story is, and how much of its words is above the page. */
+const whereRead = () => {
+  const scroll = document.querySelector('.stage > [data-view="story"] [data-scroll]') as Element;
+  const parts = [...scroll.querySelectorAll(".whole, .whole + .story-text")].map((each) =>
+    each.getBoundingClientRect(),
+  );
+  const [head, foot] = [parts[0]?.top ?? 0, parts.at(-1)?.bottom ?? 0];
+  const through = (scroll.getBoundingClientRect().top - head) / (foot - head || 1);
+  return { top: scroll.scrollTop, through: Math.min(1, through) };
 };
 
 interface StoryProps {
@@ -72,6 +95,8 @@ export const StorySheet = memo(function StorySheet({
   const [copied, setCopied] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const printing = useRef(false);
+  /** How far down the page was, and through its words, when their correction was begun. */
+  const read = useRef<{ top: number; through: number }>(undefined);
   /** The words as they were when their correction was begun: others may come from another device. */
   const begun = useRef({ body: row.body, revision: kept?.revision ?? row.revision });
   const { id } = row;
@@ -116,14 +141,17 @@ export const StorySheet = memo(function StorySheet({
   }, [id]);
   const fit = () => {
     const at = field.current;
-    if (!at) return;
+    const scroll = at?.closest("[data-scroll]");
+    if (!at || !scroll) return;
+    // (For a moment the page is shorter, and may not be able to stay as far down as it is.)
+    const was = scroll.scrollTop;
     at.style.height = "auto";
     const words = at.scrollHeight;
     at.style.height = `${Math.max(words + 8, 160)}px`;
+    scroll.scrollTop = was;
     // What is written at the end stays in sight, over the keyboard and the key.
-    const scroll = at.closest("[data-scroll]");
-    const bar = scroll?.nextElementSibling;
-    if (!scroll || !bar || at.selectionEnd < at.value.length) return;
+    const bar = scroll.nextElementSibling;
+    if (!bar || at.selectionEnd < at.value.length) return;
     const under = at.getBoundingClientRect().top + words + 8 - bar.getBoundingClientRect().top;
     if (under > 0) scroll.scrollTop += under;
   };
@@ -131,10 +159,17 @@ export const StorySheet = memo(function StorySheet({
     if (!editing) return;
     fit();
     const at = field.current as HTMLTextAreaElement;
+    const scroll = at.closest("[data-scroll]") as Element;
+    // The words may be larger in the field than they were: what was at the head of the page is there.
+    if (read.current) {
+      const { top, through } = read.current;
+      scroll.scrollTop = through > 0 ? at.offsetTop + through * at.offsetHeight : top;
+      read.current = undefined;
+    }
     begin(at);
     // (One that is not on show has no height: it gets it in the frame in which it is first seen.)
     const seen = new ResizeObserver(fit);
-    seen.observe(at.closest("[data-scroll]") as Element);
+    seen.observe(scroll);
     // The keyboard comes a moment later, and takes half of the page.
     const page = window.visualViewport;
     page?.addEventListener("resize", fit);
@@ -206,6 +241,7 @@ export const StorySheet = memo(function StorySheet({
             <Key
               main
               onClick={() => {
+                read.current = whereRead();
                 begun.current = { body: row.body, revision: row.revision };
                 first.current = row.body;
                 setEditing(true);
