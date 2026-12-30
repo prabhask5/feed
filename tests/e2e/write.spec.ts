@@ -199,6 +199,12 @@ test("a server that does not answer is said to be away when there is signal, and
   await print(page, `While it was away. ${mark}`);
   await expect(slip(page)).toContainText("Your server isn’t answering.", { timeout: 20_000 });
   await expect(slip(page)).toContainText("Nothing is lost. It keeps trying.");
+  // On a phone it lies over the page: what is written ends above it, however much that is.
+  if (!isWide(page)) {
+    const said = (await slip(page).locator(".slip").boundingBox())!;
+    const words = (await field(page).boundingBox())!;
+    expect(words.y + words.height).toBeLessThanOrEqual(said.y);
+  }
   // (It says how things are: it cannot be put away, and it is not in the way of anything else.)
   await expect(slip(page).getByRole("button")).toHaveCount(1);
   await page.context().unroute(asked);

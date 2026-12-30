@@ -2249,9 +2249,12 @@ mark::before {
   .stage:has(.no-signal, .slip) .quiet-line {
     opacity: 0;
   }
-  /* (It is higher than the line it stands for, and what is written ends over it.) */
+  /* (They are higher than the line they stand for, and what is written ends over them.) */
   .stage:has(.no-signal) .blank {
     padding-bottom: 12px;
+  }
+  .stage:has(.slip) .blank {
+    padding-bottom: 29px;
   }
 }
 /* Where something has changed by itself. */
