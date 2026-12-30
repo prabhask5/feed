@@ -668,6 +668,15 @@ test("a paper is gone to at its head, and gone back to where it was left", async
   await still(page);
   expect(await scrolled(paper(page))).toBe(at);
 
+  // And so it is after another day's, which is on the same sheet.
+  await paper(page).locator(".beneath").click();
+  await expect(page).toHaveURL(/\/20\d\d-\d\d-\d\d$/);
+  await still(page);
+  expect(await scrolled(paper(page))).toBe(0);
+  await page.goBack();
+  await still(page);
+  expect(await scrolled(paper(page))).toBe(at);
+
   // By its key it is there from its head: today's, and another day's.
   await press(page, "paper", "Papers", "papers");
   await press(page, "papers", "Today", "paper");
@@ -804,6 +813,30 @@ test("a correction that Feed was closed on goes on where it was, and not once it
   await expect(story(page).getByRole("heading")).toContainText("As it is to be.");
   await still(page);
   await expect(words(page)).toHaveCount(0);
+});
+
+test("a correction that Feed was closed on is kept while another is made", async ({ page }) => {
+  const [mark, other] = [marker(), marker()];
+  await insert(db, `As it was. ${mark}`, new Date(Date.now() - 60_000));
+  await insert(db, `Another. ${other}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await words(page).fill(`As it is to be. ${mark}`);
+  await open(page);
+  await toPaper(page);
+  await openStory(page, other);
+  await key(page, "Edit").click();
+  await words(page).fill(`Another one. ${other}`);
+  await key(page, "Print the correction").click();
+  await expect(story(page).getByRole("heading")).toContainText("Another one.");
+  await aBreath(page);
+  await key(page, "Today").click();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await openStory(page, mark);
+  await expect(words(page)).toHaveValue(`As it is to be. ${mark}`);
 });
 
 test("the story that leads its day is not asked to, wherever it was opened from", async ({

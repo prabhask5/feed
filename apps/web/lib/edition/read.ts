@@ -73,14 +73,14 @@ export async function readStory(id: string): Promise<Told | undefined> {
   if (!row) return undefined;
   const [entry] = (await entries([row])) as [Entry];
   const day = await entries(await store.day(row.local_date));
-  const begun = await store.correction();
+  const begun = await store.correction(id);
   const letter = (await store.deadLetters()).find((each) => each.target === id);
   return {
     entry,
     row,
     revisions: row.revision > 1 ? await store.revisions(id) : [],
     leads: layOut(day).lead?.id === id,
-    ...(begun?.id === id ? { begun } : {}),
+    ...(begun ? { begun } : {}),
     ...(letter ? { refused: letter } : {}),
   };
 }

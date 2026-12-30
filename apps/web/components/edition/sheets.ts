@@ -10,6 +10,6 @@ export { guessMonths, PapersSheet } from "./papers";
 export { SettingsPageSheet, SettingsSheet } from "./settings";
 export { StorySheet } from "./story";
 export { Broke, Keeps, Lost } from "./trouble";
-export { howManyAcross, pressedOnce, shortcut } from "@/lib/edition/later";
+export { howManyAcross, pressedOnce, shortcut, tileOf } from "@/lib/edition/later";
 export { MESSAGES, queued } from "@/lib/edition/messages";
 export { solveAll, takesHands } from "@feed/press";

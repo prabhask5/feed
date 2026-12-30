@@ -23,11 +23,16 @@ export function drawsWith(canvas: HTMLCanvasElement, make: Maker): void {
 
 /** A drawing of the canvas as it now is, or nothing for one that is hidden or unknown. */
 export function drawingOf(canvas: HTMLCanvasElement, like = canvas): Draw | undefined {
-  const draw = canvas.clientWidth > 0 ? makers.get(like)?.(canvas) : undefined;
+  let make = makers.get(like);
+  let draw = canvas.clientWidth > 0 ? make?.(canvas) : undefined;
   if (!draw) return undefined;
   whole.delete(canvas);
   return (progress) => {
-    draw(progress);
+    // What there is to draw may be another by now, as when a year is still being brought in: what it
+    // was would end up over what it is.
+    const now = makers.get(like);
+    if (now && now !== make) draw = (make = now)(canvas);
+    draw?.(progress);
     if (progress === 1) whole.set(canvas, lookOf(canvas));
     else whole.delete(canvas);
   };

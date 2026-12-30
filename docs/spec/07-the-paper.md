@@ -13,7 +13,7 @@ The thoughts of a day are that day's newspaper. It is laid out by one function (
 
 Every story has its time and, when it is known, where: "6:15 pm, on the train". A thought that has not been sent yet has a small ring before its time.
 
-What is gone to by a key or a press begins at its beginning, a paper as much as a story. What is gone back to is as it was left: by the browser, or as the story or the page that lay on it closes.
+What is gone to by a key or a press begins at its beginning, a paper as much as a story. A paper, or what else is gone back to, is as it was left: by the browser, or as the story or the page that lay on it closes.
 
 ## A story
 

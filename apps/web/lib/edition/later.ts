@@ -47,6 +47,17 @@ export function howManyAcross(sheet: HTMLElement, isWide: boolean): number {
   return Math.max(1, Math.floor((room + 12) / ((isWide ? 112 : 98) + 12)));
 }
 
+/** Where a day lies among the papers, brought into sight if it is not. */
+export function tileOf(sheet: HTMLElement, day: string): HTMLElement | null {
+  const tile = sheet.querySelector<HTMLElement>(`[data-day="${day}"]`);
+  const scroll = sheet.querySelector("[data-scroll]") as Element;
+  if (!tile) return null;
+  const [box, seen] = [tile.getBoundingClientRect(), scroll.getBoundingClientRect()];
+  if (box.top < seen.top || box.bottom > seen.bottom - 100)
+    scroll.scrollTop += box.top - seen.top - seen.height / 3;
+  return tile;
+}
+
 /** The second press of a double one comes within this. */
 const TWICE_MS = 350;
 const NEAR_PX = 24;

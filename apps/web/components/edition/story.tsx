@@ -16,8 +16,13 @@ import { settle } from "@/lib/edition/settle";
 import { byline } from "./paper";
 
 /** Keeps what is written, or lets go of it: the app may be closed on it, or locked. */
-const keep = (correction?: Correction) =>
-  void journal().then((store) => store.keepCorrection(correction));
+const keep = (id: string, correction?: Correction) =>
+  void journal().then((store) => store.keepCorrection(id, correction));
+
+const toEnd = (field: HTMLTextAreaElement) => {
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(field.value.length, field.value.length);
+};
 
 interface StoryProps {
   told: Told;
@@ -55,18 +60,18 @@ export const StorySheet = memo(function StorySheet({
   onThrowAway,
   onVersions,
 }: StoryProps) {
-  const [editing, setEditing] = useState(false);
+  // A correction that Feed was closed on goes on where it was.
+  const [editing, setEditing] = useState(kept !== undefined);
   const [versions, setVersions] = useState<"closed" | "open" | "away">("closed");
   const [copied, setCopied] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   /** The words as they were when their correction was begun: others may come from another device. */
-  const begun = useRef({ body: row.body, revision: row.revision });
-  const latest = useRef({ row, kept });
-  latest.current = { row, kept };
+  const begun = useRef({ body: row.body, revision: kept?.revision ?? row.revision });
+  const { id } = row;
   /** What the field begins with. */
-  const first = useRef("");
+  const first = useRef(kept?.body ?? row.body);
   const leaveIt = () => {
-    keep();
+    keep(row.id);
     setEditing(false);
   };
   const { headline, story } = splitThought(entry.body);
@@ -84,7 +89,7 @@ export const StorySheet = memo(function StorySheet({
   useLayoutEffect(() => {
     const at = document.querySelector('.stage > [data-view="story"]');
     const leave = () => {
-      if (field.current) keep();
+      if (field.current) keep(id);
       // (Where the words were written was at their end. The story begins at its beginning.)
       const scroll = field.current?.closest("[data-scroll]");
       if (scroll) scroll.scrollTop = 0;
@@ -93,21 +98,15 @@ export const StorySheet = memo(function StorySheet({
         setVersions("closed");
       });
     };
-    // A correction that Feed was closed on goes on where it was.
-    const come = () => {
-      const { row, kept } = latest.current;
-      if (!kept || field.current) return;
-      begun.current = { body: row.body, revision: kept.revision };
-      first.current = kept.body;
-      setEditing(true);
-    };
+    // (A field that is not on show yet cannot have the cursor.)
+    const come = () => field.current && toEnd(field.current);
     at?.addEventListener("left", leave);
     at?.addEventListener("came", come);
     return () => {
       at?.removeEventListener("left", leave);
       at?.removeEventListener("came", come);
     };
-  }, []);
+  }, [id]);
   const fit = () => {
     const at = field.current;
     if (!at) return;
@@ -124,13 +123,18 @@ export const StorySheet = memo(function StorySheet({
   useLayoutEffect(() => {
     if (!editing) return;
     fit();
-    const at = field.current;
-    at?.focus({ preventScroll: true });
-    at?.setSelectionRange(at.value.length, at.value.length);
+    const at = field.current as HTMLTextAreaElement;
+    toEnd(at);
+    // (One that is not on show has no height: it gets it in the frame in which it is first seen.)
+    const seen = new ResizeObserver(fit);
+    seen.observe(at.closest("[data-scroll]") as Element);
     // The keyboard comes a moment later, and takes half of the page.
     const page = window.visualViewport;
     page?.addEventListener("resize", fit);
-    return () => page?.removeEventListener("resize", fit);
+    return () => {
+      seen.disconnect();
+      page?.removeEventListener("resize", fit);
+    };
   }, [editing]);
 
   const print = async () => {
@@ -138,7 +142,7 @@ export const StorySheet = memo(function StorySheet({
     if (!body && !entry.sketch) return field.current?.focus();
     setEditing(false);
     if (body !== begun.current.body || refused) await onCorrect(body, begun.current.revision);
-    else keep();
+    else keep(row.id);
   };
   const parts = entry.body.split(/\s+/).filter(Boolean);
   // (A row of emoji is no word, unless there is nothing else.)
@@ -221,13 +225,14 @@ export const StorySheet = memo(function StorySheet({
       {editing ? (
         <textarea
           ref={field}
+          data-headline
           className={headline ? "correction" : "correction small"}
           style={{ fontSize: size }}
           aria-label="The words"
           defaultValue={first.current}
           onChange={(event) => {
             fit();
-            keep({ id: row.id, body: event.target.value, revision: begun.current.revision });
+            keep(row.id, { body: event.target.value, revision: begun.current.revision });
           }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void print();

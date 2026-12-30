@@ -8,6 +8,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 - A paper, a long story and the back page begin at their beginning when they are gone to. After something else had been read half way down they opened there, and a thought just printed could be out of sight. Going back still finds the page as it was left.
 - A correction that is being written is kept as the draft is: it goes on where it was after the lock, or after Feed was closed on it.
+- A crossword that is being drawn while its year is still brought in ends as the whole year. It could stay black.
 - The second of two thoughts thrown away one after the other can be had back for six seconds too.
 - _Make it the lead_ is not offered on the story that leads its day, wherever it was opened from.
 - _Back online_ says how many changes went, corrections and what was thrown away among them, as _No signal_ says how many wait.

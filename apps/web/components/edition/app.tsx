@@ -148,6 +148,8 @@ export function App() {
     unsent: new Set<string>(),
     /** Those that waited for a signal: that they have gone is said once, of all of them. */
     owed: undefined as Set<string> | undefined,
+    /** How far down each paper was when it was left. */
+    read: new Map<string, number>(),
     /** How many changes wait. */
     kept: 0,
     refused: 0,
@@ -403,15 +405,16 @@ export function App() {
     const name = asked.view === "write" ? "paper" : sheetOf(asked);
     // What is gone to begins at its beginning. What is gone back to is as it was left: by the
     // browser, or as the story or the page that lay on it closes. (The papers are where the day is.)
-    const isLeft =
-      (by.history === "none" && !by.arrived) ||
-      (/story|page/.test(on().current) && name !== "story");
-    const isOther =
-      name === "paper" &&
-      ((asked.view === "paper" && asked.day) || it.today) !== latest.current.shown.paper?.day;
+    const isBack = by.history === "none" && !by.arrived;
+    const isLeft = isBack || (/story|page/.test(on().current) && name !== "story");
+    const day = (asked.view === "paper" && asked.day) || it.today;
+    const wasDay = latest.current.shown.paper?.day;
+    // (All the papers are one sheet: how far each was read is noted as it is left.)
+    if (wasDay && on().current === "paper") it.read.set(wasDay, on().scroller("paper").scrollTop);
+    const isOther = name === "paper" && day !== wasDay;
     const begins = () => {
-      if (on().current !== name && name !== "papers" && (name === "story" || isOther || !isLeft))
-        on().beginAnew(name);
+      if (isOther || (on().current !== name && name !== "papers" && (name === "story" || !isLeft)))
+        on().beginAt(name, (isBack && isOther && it.read.get(day)) || 0);
     };
     if (asked.view === "story") show({ back: backWords(from) });
     // A correction that was begun is left as it was: the sheet closes with its words on it.
@@ -493,17 +496,7 @@ export function App() {
           : "Today";
 
   const icon = () => on().view("write").querySelector("[data-paper-icon]") as Element;
-  /** Where a day lies among the papers, brought into sight if it is not. */
-  const tileOf = (day: string): HTMLElement | null => {
-    const sheet = on().view("papers");
-    const tile = sheet.querySelector<HTMLElement>(`[data-day="${day}"]`);
-    const scroll = sheet.querySelector<HTMLElement>("[data-scroll]") as HTMLElement;
-    if (!tile) return null;
-    const [box, seen] = [tile.getBoundingClientRect(), scroll.getBoundingClientRect()];
-    if (box.top < seen.top || box.bottom > seen.bottom - 100)
-      scroll.scrollTop += box.top - seen.top - seen.height / 3;
-    return tile;
-  };
+  const tileOf = (day: string) => latest.current.sheets?.tileOf(on().view("papers"), day);
   const spotOf = (from: Element | Spot): Spot =>
     from instanceof Element ? on().place(from) : from;
   const story = (name: string, id: string) =>
@@ -522,7 +515,7 @@ export function App() {
     const was = press.current;
     const wasDay = latest.current.shown.paper?.day;
     if (was === name) {
-      if (still || !press.root.isConnected) return apply();
+      if (still || !press.root.isConnected) return (apply(), press.show(name));
       if (name === "paper") {
         const day = (to.view === "paper" && to.day) || now.current.today;
         if (day === wasDay) return apply();
@@ -650,7 +643,7 @@ export function App() {
         show({ told });
         if (told.row.deleted_at && !was.deleted_at) (await deed()).thrownAway(was.id);
         if (was.body !== told.row.body && !it.mine.has(told.row.id))
-          void glow(on().view("story").querySelector("[data-headline]"));
+          void glow(on().view("story").querySelector("h2[data-headline]"));
       }
     }
   };

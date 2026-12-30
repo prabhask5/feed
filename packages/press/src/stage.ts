@@ -84,8 +84,8 @@ export class Stage {
   /** A sheet that has been raised, and is not on show yet. */
   #raised: string | undefined;
   #on: string;
-  /** Sheets that are to begin at their beginning: one that is not on show cannot be scrolled. */
-  readonly #anew = new Set<string>();
+  /** How far down sheets are to begin: one that is not on show cannot be scrolled. */
+  readonly #begin = new Map<string, number>();
   #last: Promise<void> = Promise.resolve();
   #leave = () => {};
 
@@ -109,16 +109,24 @@ export class Stage {
     return this.#on;
   }
 
-  /** The next time a sheet is there it is at its beginning, and not where it was left. */
-  beginAnew(name: string): void {
-    this.#anew.add(name);
+  /** The next time a sheet is there it begins `at` so far down, and not where it was left. */
+  beginAt(name: string, at: number): void {
+    this.#begin.set(name, at);
+  }
+  /** The part of a sheet that scrolls. */
+  scroller(name: string): HTMLElement {
+    return find(this.view(name), "[data-scroll]");
+  }
+  #scroll(name: string, at = this.#begin.get(name)): void {
+    this.#begin.delete(name);
+    if (at !== undefined) this.scroller(name).scrollTop = at;
   }
 
   /** A sheet that is about to be seen is there. */
   #lay(name: string): HTMLElement {
     const sheet = this.view(name);
     sheet.hidden = false;
-    if (this.#anew.delete(name)) find(sheet, "[data-scroll]").scrollTop = 0;
+    this.#scroll(name);
     return sheet;
   }
 
@@ -331,7 +339,7 @@ export class Stage {
     old.inert = true;
     this.#scrollAlike(sheet, old);
     change();
-    find(sheet, "[data-scroll]").scrollTop = 0;
+    this.#scroll(this.current, 0);
     const inking = this.#inkAnew(sheet, 200);
     await Promise.all([
       inking,
@@ -372,7 +380,7 @@ export class Stage {
       this.#scrollAlike(sheet, old);
     }
     change?.();
-    if (same) find(sheet, "[data-scroll]").scrollTop = 0;
+    if (same) this.#scroll(name, this.#begin.get(name) ?? 0);
     ink(this.#lay(name));
     const at = this.place(sheet);
     // Its shadow is a thing of its own, so that it can fade as the sheet settles.
@@ -729,7 +737,7 @@ export class Stage {
   async read(name: string, ready: Promise<void>, waited = false): Promise<void> {
     const sheet = this.view(name);
     this.show(name);
-    const scroll = find(sheet, "[data-scroll]");
+    const scroll = this.scroller(name);
     const body = find(sheet, "[data-body]");
     const left = new Promise<"left">((done) => (this.#leave = () => done("left")));
     const until = async (...others: Promise<unknown>[]) =>

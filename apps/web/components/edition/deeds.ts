@@ -51,7 +51,7 @@ export function deeds({
       // Whoever corrects what was thrown away meanwhile on another device wants to keep it.
       if (row.deleted_at) await store.restoreThought(row.id);
     }
-    await store.keepCorrection();
+    await store.keepCorrection(row.id);
     kick();
     const apply = await prepare({ view: "story", id: row.id });
     await on().next(() => printOver(on().view("story"), apply));

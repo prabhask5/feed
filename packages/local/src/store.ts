@@ -150,7 +150,6 @@ function fromServer(row: ThoughtRow, stamped: boolean): ThoughtRow {
 
 /** New words for a thought that are not printed yet, and the version they are written over. */
 export interface Correction {
-  id: string;
   body: string;
   revision: number;
 }
@@ -846,18 +845,18 @@ export class Store {
     );
   }
 
-  /** The correction that was being written when the app was last open. */
-  correction(): Promise<Correction | undefined> {
+  /** The correction of a thought that was being written when the app was last open. */
+  correction(id: string): Promise<Correction | undefined> {
     return transact(this.db, [S.meta], "readonly", (stores) =>
-      request<Correction | undefined>((stores[S.meta] as IDBObjectStore).get("correction")),
+      request<Correction | undefined>((stores[S.meta] as IDBObjectStore).get(`correction ${id}`)),
     );
   }
 
   /** Keeps it, as the draft is kept; with nothing, lets go of it. */
-  async keepCorrection(correction?: Correction): Promise<void> {
+  async keepCorrection(id: string, correction?: Correction): Promise<void> {
     await transact(this.db, [S.meta], "readwrite", (stores, tx) => {
-      if (correction) (stores[S.meta] as IDBObjectStore).put(correction, "correction");
-      else (stores[S.meta] as IDBObjectStore).delete("correction");
+      if (correction) (stores[S.meta] as IDBObjectStore).put(correction, `correction ${id}`);
+      else (stores[S.meta] as IDBObjectStore).delete(`correction ${id}`);
       tx.commit?.();
     });
   }
