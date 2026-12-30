@@ -93,22 +93,23 @@ export async function readPasskeys(): Promise<Passkey[] | undefined> {
 }
 
 /** Makes one for this address. `left`: the browser's window was closed. */
-export async function addPasskey(name: string): Promise<"added" | "left" | "failed"> {
+export async function addPasskey(name: string): Promise<"added" | "left" | "failed" | "known"> {
   const asked = await asOwner("/auth/passkeys/options", { method: "POST" });
   if (!asked?.ok) return "failed";
   const options = (await asked.json()) as Json;
   const user = options.user as { id: string };
-  const made = await orNothing(
-    navigator.credentials.create({
+  const made = await navigator.credentials
+    .create({
       publicKey: {
         ...(options as unknown as PublicKeyCredentialCreationOptions),
         challenge: bytes(options.challenge as string),
         user: { ...(user as unknown as PublicKeyCredentialUserEntity), id: bytes(user.id) },
         excludeCredentials: listed(options.excludeCredentials),
       },
-    }),
-  );
-  if (!made) return "left";
+    })
+    .catch((error: Error) => error);
+  // (Nothing is said to whoever closed the browser's window. That there is one already is an answer.)
+  if (!made || made instanceof Error) return made?.name === "InvalidStateError" ? "known" : "left";
   const answer = await asOwner("/auth/passkeys", {
     method: "POST",
     body: { response: asJson(made as PublicKeyCredential), name },

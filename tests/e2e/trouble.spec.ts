@@ -30,7 +30,14 @@ test.afterAll(() => db.end());
 
 test("an address of nothing says so, and leads to the front page", async ({ page }) => {
   await open(page);
-  for (const wrong of ["/nowhere", "/paper/yesterday", "/settings/colours", "/a/b/c"]) {
+  for (const wrong of [
+    "/nowhere",
+    "/paper/yesterday",
+    "/paper/2026-13-45",
+    "/paper/2026-02-31",
+    "/settings/colours",
+    "/a/b/c",
+  ]) {
     await page.goto(wrong);
     const lost = sheet(page, "lost");
     await expect(lost.getByRole("heading"), wrong).toHaveText("That page was never printed.");

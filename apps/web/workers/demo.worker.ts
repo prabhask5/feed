@@ -265,7 +265,8 @@ async function open(ask: Asked & { kind: "open" }): Promise<void> {
   });
   tabs.addEventListener("message", ({ data }: MessageEvent<{ kind: string }>) => {
     if (data.kind === "look") tabs.postMessage({ kind: "wire", wire: wire.look() });
-    else void sync?.kick();
+    // (Not what another worker says of itself: they would answer each other for ever.)
+    else if (data.kind !== "reach" && data.kind !== "wire") void sync?.kick();
   });
   wire.heard("open");
   // The real one is asked every so often too, whatever it tells by itself.

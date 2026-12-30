@@ -2,6 +2,27 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.8.2, 30 December 2026
+
+### Changed
+
+- The second press of a double one does nothing to a key that has taken the place of the first: a correction printed twice made its story the lead, and one thrown away twice led to the back page.
+- Setting up says in plain words what is wrong, also when something that is no Supabase answers, and looks at the connection string as it is left. What it said goes when something is changed.
+
+### Fixed
+
+- Going back while a correction is being written goes back, and leaves the story as it was.
+- On a computer the way back from Papers and the back page leads to the paper again.
+- A thought that is too long says so in words, where it is seen, and is not spoken of once it has been thrown away.
+- The demo does not say that a new edition is ready when it is opened for the first time.
+- A message is over none of the keys of a story on a computer, nor of those a passcode is chosen with.
+- On a computer the blank page opens beside whatever is behind the lock.
+- The night switch can be pressed again while night still spreads.
+- What is brought in from a file without dates is never put later than the file.
+- A day that there is not is a page that was never printed.
+- The demo can be open in several tabs. Three of them answered each other without end, until the browser gave up.
+- In the demo nothing is missing after signing in on the train, _Touch to go on_ goes away by itself, and the space bar goes on being a touch after the bar is folded.
+
 ## 2.8.1, 30 December 2026
 
 ### Changed

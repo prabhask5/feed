@@ -250,7 +250,10 @@ export function App() {
       import("@/lib/edition/read"),
       faces(),
     ]).then(([parts, read]): [Sheets, Read] => {
-      if (!latest.current.sheets) flushSync(() => setSheets(parts));
+      if (!latest.current.sheets) {
+        flushSync(() => setSheets(parts));
+        parts.pressedOnce(root.current as HTMLElement);
+      }
       return [parts, read];
     }));
 
@@ -348,7 +351,14 @@ export function App() {
     }
     const from = it.place;
     // Beside the paper the blank page is always there: going to it is putting the cursor on it.
-    if (asked.view === "write" && on().wide && it.started && sheetOf(from) !== "write") {
+    // (Unless the browser goes back to where the paper was beside it.)
+    if (
+      asked.view === "write" &&
+      by.history !== "none" &&
+      on().wide &&
+      it.started &&
+      sheetOf(from) !== "write"
+    ) {
       words.current?.focus({ preventScroll: true });
       if (["paper", "papers", "back"].includes(on().current)) return;
     }
@@ -387,6 +397,8 @@ export function App() {
     if (asked.view !== "write") putAway();
     const name = asked.view === "write" ? "paper" : sheetOf(asked);
     if (asked.view === "story") show({ back: backWords(from) });
+    // A correction that was begun is left as it was: the sheet closes with its words on it.
+    if (on().current === "story") on().view("story").dispatchEvent(new Event("left"));
 
     // What cannot be read is a page that broke: it says so, and the rest goes on.
     const ready = prepare(asked).then(
@@ -517,6 +529,8 @@ export function App() {
     // Laying it out is one piece of work and moving it another: the page breathes between them.
     await new Promise((done) => setTimeout(done));
     if (still) return press.show(name);
+    // Out of the squares of the lock, whatever it is. (Beside it the blank page opens, too.)
+    if (was === "lock" && from) return press.unfold(name, spotOf(from));
     if (name === "story") {
       if (from instanceof Element) {
         top("story");
@@ -926,7 +940,7 @@ export function App() {
     if (!at) return;
     const theme = night ? "night" : "day";
     // (Asked for twice, by the switch and by what it wrote down: the second would end the first.)
-    const isOnItsWay = worn.current === theme;
+    if ((worn.current ?? at.dataset.theme) === theme) return;
     worn.current = theme;
     // (While one spreads the other can be asked for: iOS has both in a moment, for its app switcher.)
     const change = () => {
@@ -935,7 +949,6 @@ export function App() {
       flushSync(() => setNight(worn.current === "night"));
       tint(on().current);
     };
-    if (at.dataset.theme === theme || isOnItsWay) return;
     if (seen && document.visibilityState === "visible")
       await on().next(async () => {
         if (worn.current === theme && at.dataset.theme !== theme) await on().spread(theme, change);
@@ -944,6 +957,9 @@ export function App() {
   };
   const turnNight = async (night: boolean) => {
     // The phone's own choice is not written down: it is followed again.
+    // (Pressed again while it still spreads, the switch says what it said before, and means the other.)
+    const asked = night ? "night" : "day";
+    if (worn.current === asked && root.current?.dataset.theme !== asked) night = !night;
     const theme: Theme = night === dark() ? "system" : night ? "night" : "day";
     applyTheme(theme);
     turning.current = theme;

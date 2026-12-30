@@ -1030,6 +1030,10 @@ mark::before {
 .page-sheet .top {
   margin-bottom: 0;
 }
+/* (A line under what leads somewhere, and not under what is said of it.) */
+a.row small {
+  display: inline-block;
+}
 .switch {
   position: relative;
   flex: none;
@@ -2995,6 +2999,24 @@ mark::before {
   }
 }
 
+/* Where a passcode is chosen, over the keys it is chosen with. */
+@container stage (max-width: 899px) and (min-height: 640px) {
+  :is(.slip, .no-signal) {
+    transition: translate calc(300ms * var(--pace)) cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+  .stage:has(> .page-sheet:not([hidden]) .choosing) .slip {
+    translate: 0 -248px;
+  }
+  .stage:has(> .page-sheet:not([hidden]) .choosing) .no-signal {
+    translate: -50% -248px;
+  }
+}
+/* A story that does not lead has one key more. */
+@container stage (min-width: 900px) and (max-width: 1600px) {
+  .stage:has(> .story-sheet:not([hidden])) :is(.slip, .no-signal) {
+    bottom: 122px;
+  }
+}
 /* Where there is no room beside the keys, over them. */
 @container stage (min-width: 900px) and (max-width: 1360px) {
   .slip,

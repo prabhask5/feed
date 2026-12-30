@@ -196,7 +196,7 @@ export function Choosing({
           <button
             type="button"
             className="word"
-            style={ask === "fresh" ? undefined : { visibility: "hidden" }}
+            style={ask === "fresh" && length < MOST ? undefined : { visibility: "hidden" }}
             aria-label="Longer: one more digit"
             onClick={() => press(LONGER)}
           >

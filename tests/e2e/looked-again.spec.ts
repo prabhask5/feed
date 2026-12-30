@@ -3,6 +3,7 @@
 import type pg from "pg";
 import type { Locator, Page } from "@playwright/test";
 import {
+  aBreath,
   back,
   empty,
   emptyJournal,
@@ -120,10 +121,12 @@ test("what another device writes while a correction is being written is kept, an
       { timeout: 40_000 },
     )
     .toBe(2);
-  // Leaving the words as they were changes nothing of the other's.
+  // Leaving the words as they were changes nothing of the other's. (Not in the breath of a double press.)
+  await aBreath(page);
   await key(page, "Print the correction").click();
   await inStep(page);
   expect(await onServer(db, mark)).toMatchObject([{ revision: 2, body: `From the desk. ${mark}` }]);
+  await aBreath(page);
 
   await key(page, "Edit").click();
   await db.query("update fd_thoughts set body = $2 where id = $1", [id, `And again. ${mark}`]);
@@ -332,4 +335,212 @@ test("the small keys are as large to a finger as the others", async ({ page }) =
   const box = (await papers(page).getByRole("button", { name: "Settings" }).boundingBox())!;
   await page.mouse.click(box.x - 8, box.y + box.height / 2);
   await expect(settings(page)).toBeVisible();
+});
+
+// ── And once more ────────────────────────────────────────────────────────────
+
+test("going back while a correction is being written leaves the story as it was", async ({
+  page,
+}) => {
+  const mark = marker();
+  await insert(db, `The bus was late. ${mark}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await words(page).fill("Something else.");
+  await page.goBack();
+  await expect(story(page)).toBeHidden();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await openStory(page, mark);
+  await expect(words(page)).toHaveCount(0);
+  await expect(story(page).getByRole("heading")).toContainText("The bus was late.");
+});
+
+/** Two presses at one place, as fast as a finger is. */
+async function twice(page: Page, at: Locator): Promise<void> {
+  const box = (await at.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.click(x, y);
+  await page.waitForTimeout(140);
+  await page.mouse.click(x, y, { clickCount: 2 });
+}
+
+test("the second press of a double one does nothing to what has taken the place of the first", async ({
+  page,
+}) => {
+  const mark = marker();
+  const id = await insert(db, `Pressed twice. ${mark}`, new Date(Date.now() - 60_000));
+  await insert(db, `The one that leads. ${mark}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, "Pressed twice.");
+  await twice(page, key(page, "Edit"));
+  await expect(words(page)).toBeFocused();
+  await words(page).fill(`Pressed two times. ${mark}`);
+  // What takes its place is another key: "Make it the lead", or "Edit".
+  await twice(page, key(page, "Print the correction"));
+  await expect(story(page).getByRole("heading")).toContainText("Pressed two times.");
+  await still(page);
+  await expect(words(page)).toHaveCount(0);
+  await inStep(page);
+  const { rows } = await db.query("select pinned from fd_thoughts where id = $1", [id]);
+  expect(rows).toEqual([{ pinned: false }]);
+  await twice(page, key(page, "Throw away"));
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await expect(paper(page)).toBeVisible();
+  await expect(slip(page)).toContainText("Thrown away.");
+});
+
+test("what is too long says so in words, where it is seen, and is not spoken of once it is thrown away", async ({
+  page,
+}) => {
+  await open(page);
+  await field(page).fill("kettle ".repeat(2900));
+  await write(page).getByRole("button", { name: "Print it" }).click();
+  await expect(slip(page)).toContainText("A thought was not taken.", { timeout: 40_000 });
+  await slip(page).getByRole("button", { name: "Look" }).click();
+  await still(page);
+  const why = story(page).getByText("It is longer than 20,000 letters.");
+  await expect(why).toBeInViewport();
+  await key(page, "Throw away").click();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await page.reload();
+  await inStep(page);
+  await still(page);
+  await expect(slip(page)).toBeEmpty();
+});
+
+test("the demo has no new edition to speak of the first time it is opened on a device with Feed on it", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "One browser is enough for how workers take over");
+  await open(page);
+  await workerReady(page);
+  await page.goto("/demo");
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          async () =>
+            (await navigator.serviceWorker.getRegistration("/demo"))?.active?.state ===
+              "activated" &&
+            (await navigator.serviceWorker.getRegistration("/demo"))?.scope.endsWith("/demo"),
+        ),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  await page.waitForTimeout(1500);
+  await expect(slip(page)).not.toContainText("A new edition is ready.");
+});
+
+test("a message is over no key of a story", async ({ page }) => {
+  test.skip(!isWide(page), "On a phone it is over all of them");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const mark = marker();
+  await insert(db, `Not the lead. ${mark}`, new Date(Date.now() - 60_000));
+  await insert(db, `The lead. ${mark}`, new Date());
+  await open(page);
+  await openStory(page, "Not the lead.");
+  await page.evaluate(() => dispatchEvent(new Event("offline")));
+  await expect(slip(page)).toContainText("No signal.");
+  await still(page);
+  const said = (await slip(page).locator(".slip").boundingBox())!;
+  const keys = (await key(page, "Edit").boundingBox())!;
+  expect(said.y + said.height).toBeLessThanOrEqual(keys.y);
+});
+
+test("on a computer the way back from the papers leads to the paper", async ({ page }) => {
+  test.skip(!isWide(page), "On a phone the blank page is a page of its own");
+  await open(page);
+  for (const [name, sheet] of [
+    ["Papers", papers(page)],
+    ["Back page", back(page)],
+  ] as const) {
+    await paper(page).getByRole("button", { name, exact: true }).click();
+    await expect(sheet).toBeVisible();
+    await still(page);
+    await page.goBack();
+    await expect(paper(page)).toBeVisible();
+    await expect(sheet).toBeHidden();
+    await still(page);
+  }
+});
+
+test("a second press of the night switch is the other way", async ({ page }) => {
+  await open(page);
+  await toSettings(page);
+  const night = settings(page).getByRole("switch", { name: "Night edition" });
+  await night.click();
+  await page.waitForTimeout(200);
+  await night.click();
+  await still(page);
+  await expect(page.locator(".stage")).toHaveAttribute("data-theme", "day");
+  await expect(night).not.toBeChecked();
+  await inStep(page);
+  await expect(page.locator(".stage")).toHaveAttribute("data-theme", "day");
+});
+
+test("the demo in several tabs is one demo in each: they say nothing to each other", async ({
+  context,
+}) => {
+  test.slow();
+  const pages: Page[] = [];
+  for (const at of ["/paper", "/papers", "/back", "/settings"]) {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      sessionStorage.setItem("fd-demo", "bare");
+      sessionStorage.setItem("fd-install-hint", "1");
+      Object.assign(window, { __heard: 0 });
+      const { addEventListener } = BroadcastChannel.prototype;
+      BroadcastChannel.prototype.addEventListener = function (
+        this: BroadcastChannel,
+        ...how: Parameters<BroadcastChannel["addEventListener"]>
+      ) {
+        addEventListener.call(this, "message", () => {
+          (window as unknown as { __heard: number }).__heard++;
+        });
+        return addEventListener.apply(this, how);
+      } as typeof addEventListener;
+    });
+    await page.goto(`/demo${at}`);
+    await inStep(page);
+    pages.push(page);
+  }
+  const heard = () =>
+    Promise.all(
+      pages.map((page) => page.evaluate(() => (window as unknown as { __heard: number }).__heard)),
+    );
+  // (Its own years come in after its first weeks, and it tells itself of them. It was thousands.)
+  const before = await heard();
+  await pages[0]!.waitForTimeout(3000);
+  const after = await heard();
+  after.forEach((many, i) => expect(many - before[i]!).toBeLessThan(100));
+  // What is written in one is not in the others.
+  const names = await pages[0]!.evaluate(async () =>
+    (await indexedDB.databases()).map(({ name }) => name).filter((name) => name?.includes("demo")),
+  );
+  expect(names).toHaveLength(4);
+  await Promise.all(pages.map((page) => page.close()));
+});
+
+test("a message is over none of the keys that a passcode is chosen with", async ({ page }) => {
+  test.skip(isWide(page), "On a computer it is beside them");
+  await open(page);
+  await toSettings(page, "Passcode");
+  await settingsPage(page).getByRole("button", { name: "Change it" }).click();
+  await expect(settingsPage(page).locator(".keys")).toBeVisible();
+  await still(page);
+  await page.evaluate(() => dispatchEvent(new Event("offline")));
+  await expect(slip(page)).toContainText("No signal.");
+  await still(page);
+  const said = (await slip(page).locator(".slip").boundingBox())!;
+  const keys = (await settingsPage(page).locator(".keys").boundingBox())!;
+  const squares = (await settingsPage(page).locator(".slots").boundingBox())!;
+  expect(said.y + said.height).toBeLessThanOrEqual(keys.y);
+  expect(said.y).toBeGreaterThanOrEqual(squares.y + squares.height);
 });

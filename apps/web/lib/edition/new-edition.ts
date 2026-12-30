@@ -43,13 +43,16 @@ export function newEditions(ready: (take: () => void) => void): () => void {
   const register = async () => {
     // With no network there is nothing to fetch the worker from; the next launch will.
     if (!navigator.onLine) return;
-    const registration = await navigator.serviceWorker.register("/demo/sw.js", {
-      scope: isDemo() ? "/demo" : "/",
-    });
+    const scope = isDemo() ? "/demo" : "/";
+    // (The demo's pages have been the app's own worker's until they have one: that is not theirs.)
+    const own = await navigator.serviceWorker.getRegistration();
+    if (own?.scope !== new URL(scope, location.origin).href) had = false;
+    const registration = await navigator.serviceWorker.register("/demo/sw.js", { scope });
     const look = () => {
-      const { waiting } = registration;
-      // A worker that waits while another is in charge is the next edition.
-      if (wanted && waiting && navigator.serviceWorker.controller)
+      const { waiting, active } = registration;
+      // A worker that waits while another is in charge is the next edition. (Of the same pages: the
+      // first of the demo's comes while the app's own is still in charge of them, and is no news.)
+      if (wanted && waiting && active && navigator.serviceWorker.controller)
         ready(() => {
           taken = true;
           waiting.postMessage({ kind: "take over" });

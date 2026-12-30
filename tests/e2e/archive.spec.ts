@@ -7,7 +7,14 @@ import type { Browser, Page } from "@playwright/test";
 import { encodeSketch } from "@feed/ink";
 import { unzip } from "@feed/shared/archive/zip";
 import { fromRoot } from "../support/paths.ts";
-import { empty as emptied, open, papers, settingsPage, toSettings } from "../support/app.ts";
+import {
+  aBreath,
+  empty as emptied,
+  open,
+  papers,
+  settingsPage,
+  toSettings,
+} from "../support/app.ts";
 import { ensureSetup, stack } from "../support/journal.ts";
 import { expect, test } from "./support/fixtures.ts";
 
@@ -151,7 +158,8 @@ test("an export is one zip of plain files; brought into an empty journal it is t
   });
   const link = settings(page).getByRole("link", { name: /^Save/ });
   await expect(link).toHaveAttribute("download", /^feed-\d{4}-\d{2}-\d{2}\.zip$/);
-  // Saved as a browser saves it.
+  // Saved as a browser saves it. (It is where the key was that made it.)
+  await aBreath(page);
   const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
   expect(download.suggestedFilename()).toMatch(/^feed-\d{4}-\d{2}-\d{2}\.zip$/);
   const bytes = readFileSync(await download.path());

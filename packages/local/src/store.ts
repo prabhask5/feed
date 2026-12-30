@@ -34,7 +34,28 @@ const WRITE = [
   S.settings,
   S.prompts,
   S.revisions,
+  S.dead,
 ];
+
+/** Whether the server has refused this thought itself: it knows nothing of it, and is told nothing of it. */
+async function isUnknown(stores: Stores, id: string): Promise<boolean> {
+  const letters = (await request((stores[S.dead] as IDBObjectStore).getAll())) as DeadLetter[];
+  return letters.some((each) => each.target === id && each.op.kind === "thought.create");
+}
+/** Those there is something to do about: not of a thought that has been thrown away. */
+async function lettersIn(stores: Stores): Promise<DeadLetter[]> {
+  const all = (await request((stores[S.dead] as IDBObjectStore).getAll())) as DeadLetter[];
+  const kept: DeadLetter[] = [];
+  for (const each of all) {
+    const row = (await request((stores[S.thoughts] as IDBObjectStore).get(each.target))) as
+      ThoughtRow | undefined;
+    if (each.op.kind !== "thought.create" || (row && !row.deleted_at)) kept.push(each);
+  }
+  return kept;
+}
+/** Why, for a person: a database says it in words of its own. */
+const inWords = (message = "") =>
+  /fd_thoughts_body_chk/.test(message) ? "It is longer than 20,000 letters." : message;
 
 /** Thoughts written within this many metres of a place are written at that place (spec 10). */
 export const SAME_PLACE_M = 150;
@@ -336,7 +357,7 @@ export class Store {
             replaced_at: changed.updated_at,
           } satisfies Revision);
         moved = changed.local_date !== row.local_date;
-        queue({ op_id: uuidv7(), ...op(row) } as Op, id);
+        if (!(await isUnknown(stores, id))) queue({ op_id: uuidv7(), ...op(row) } as Op, id);
         return changed;
       },
       [id],
@@ -518,7 +539,8 @@ export class Store {
     await this.write(
       async (stores, queue) => {
         (stores[S.thoughts] as IDBObjectStore).delete(id);
-        queue({ op_id: uuidv7(), kind: "thought.purge", id }, id);
+        if (!(await isUnknown(stores, id)))
+          queue({ op_id: uuidv7(), kind: "thought.purge", id }, id);
       },
       [id],
     );
@@ -889,12 +911,12 @@ export class Store {
   }
 
   async status(): Promise<SyncStatus> {
-    return transact(this.db, [S.outbox, S.dead, S.meta], "readonly", async (stores) => {
+    return transact(this.db, [S.outbox, S.dead, S.meta, S.thoughts], "readonly", async (stores) => {
       const meta = stores[S.meta] as IDBObjectStore;
       const unsent = await request((stores[S.outbox] as IDBObjectStore).count());
       return {
         unsent,
-        refused: await request((stores[S.dead] as IDBObjectStore).count()),
+        refused: (await lettersIn(stores)).length,
         unpacking: ((await request(meta.get("initial"))) as Initial | undefined)?.done !== true,
         signedOut: (await request(meta.get("signed-out"))) === true,
         both: (await request(meta.get("both"))) as string | undefined,
@@ -910,12 +932,7 @@ export class Store {
   }
 
   deadLetters(): Promise<DeadLetter[]> {
-    return transact(
-      this.db,
-      [S.dead],
-      "readonly",
-      (stores) => request((stores[S.dead] as IDBObjectStore).getAll()) as Promise<DeadLetter[]>,
-    );
+    return transact(this.db, [S.dead, S.thoughts], "readonly", lettersIn);
   }
 
   /**
@@ -988,7 +1005,7 @@ export class Store {
               target: entry.target,
               at: entry.at,
               code: result.code ?? "",
-              message: result.message ?? "",
+              message: inWords(result.message),
               refused_at: new Date().toISOString(),
             };
             (stores[S.dead] as IDBObjectStore).add(letter);

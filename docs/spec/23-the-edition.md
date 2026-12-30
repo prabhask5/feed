@@ -74,6 +74,8 @@ The times are in one place, `TIMES` in `packages/press/src/motion.ts`.
 - **With `prefers-reduced-motion`** the pages change at once: no roller, no press.
 - **Only the cat moves by itself**, and the sheet in the draught, on a page with nothing on it; and, the first time on a device, the press that brings the papers in.
 
+A second press within a third of a second, at the place of the first, is for what was pressed first. Where another key is by then, it does nothing.
+
 ## Before there is a page, and where there is none
 
 - **Feed opens** when it is started from its icon or in a new tab: the icon's two sheets lie on the paper of the day, a roller rules the upper one, its F comes up in dots and is struck like type, and its ink opens onto the blank page. (It is the drawing for the night on dark paper, and the one for the day on any other.) It is drawn over that page, by a worker, and the page has the cursor from the first moment: a key ends it and is written, and so does a touch. Nothing opens for a page that is loaded again, come back to or led to by a link, nor with `prefers-reduced-motion`. (`packages/press/src/opening.ts`, `apps/web/lib/edition/opening.ts`)

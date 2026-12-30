@@ -84,6 +84,7 @@ function Passkeys() {
     const outcome = await addPasskey(thisDevice().name);
     setBusy(false);
     if (outcome === "failed") return setSaid("It could not be added. Try again.");
+    if (outcome === "known") return setSaid("There is one of this device already.");
     if (outcome === "added") await read();
   };
   const remove = async (passkey: Passkey) => {

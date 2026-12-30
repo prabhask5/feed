@@ -44,6 +44,10 @@ export const UNSEEN: Record<string, string> = {
   "It takes ten thoughts.": "Of such a year, as above.",
   "in …": "Of such a year, as above.",
 
+  "All three are needed.": "Setting up with an empty field. setup.spec.ts leaves them empty.",
+  "There is one of this device already.":
+    "A second passkey on one device: the demo's window for it makes one each time.",
+
   "Your busiest day of the week": DAY,
   "The hour your head is loudest": DAY,
   "… came after … …": DAY,

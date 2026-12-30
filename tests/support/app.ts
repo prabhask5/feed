@@ -117,6 +117,11 @@ export async function toPaper(page: Page): Promise<void> {
   await expect(paper(page)).toBeVisible();
   await still(page);
 }
+/**
+ * As long as whoever presses one key and then another takes at least. Sooner, at the same place, it is the
+ * second half of a double press, which is not for what has taken the place of the first (spec 23).
+ */
+export const aBreath = (page: Page) => page.waitForTimeout(400);
 /** Presses a key of the bar of a sheet, and waits for the sheet it leads to. */
 /** Presses a key of the demo's sign, which is a dot once the page has been used. */
 export async function onSign(page: Page, name: string): Promise<void> {
