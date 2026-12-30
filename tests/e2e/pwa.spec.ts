@@ -152,7 +152,10 @@ test("a page of the demo is the live one to the point, and its dot covers nothin
             const { fontSize, padding } = getComputedStyle(each);
             return `${each.tagName} ${[x, y, width, height].map(Math.round).join(" ")} ${fontSize} ${padding}`;
           });
-      // (In one go: what comes to a page later comes to neither.)
+      // (In one go, with nothing moving: what comes to a page later comes to neither.)
+      for (const each of document.getAnimations())
+        if (each.effect?.getComputedTiming().iterations === Infinity) each.cancel();
+        else each.finish();
       const demo = all();
       delete document.documentElement.dataset.demo;
       document.querySelector(".demo-slip")!.remove();
