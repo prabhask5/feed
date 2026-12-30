@@ -367,6 +367,22 @@ html {
 .story-text {
   font: 19px/1.36 var(--text);
 }
+/* What the owner wrote goes the way its own letters go, paragraph by paragraph: Hebrew and Arabic begin at
+   the right, and end with their full stop at the left. */
+.press
+  :is(
+    [data-headline],
+    .headline,
+    .story-text,
+    .brief,
+    .written,
+    .correction,
+    .tile > span:last-child,
+    .blank textarea
+  ) {
+  text-align: start;
+  unicode-bidi: plaintext;
+}
 
 /* ── The blank page ──────────────────────────────────────────────────────── */
 .write-sheet {
@@ -2893,6 +2909,48 @@ mark::before {
 }
 
 /* The name leaves room for the weather beside it. */
+/* The narrowest iPhones there are, and any other whose owner has everything drawn larger. */
+@container stage (max-width: 359px) {
+  .press .key {
+    gap: 6px;
+    padding: 0 9px;
+    font-size: 15px;
+  }
+  .press .bar .main {
+    font-size: 17px;
+  }
+  .bar {
+    gap: 5px;
+  }
+  .press .top,
+  .press .back-top {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .press .dateline {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .press .back-top .title {
+    font-size: 34px;
+  }
+  .press .write-sheet .top {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .press .write-sheet .text-key {
+    flex: none;
+    gap: 5px;
+  }
+  .press .write-sheet .icon {
+    width: 19px;
+  }
+  .press .beneath {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
 @container stage (min-width: 900px) and (max-width: 1010px) {
   .press .paper-sheet:not([data-close]) .name {
     font-size: 86px;

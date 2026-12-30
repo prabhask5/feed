@@ -5,6 +5,7 @@ import type { Locator, Page } from "@playwright/test";
 import {
   empty,
   emptyJournal,
+  field,
   inStep,
   insert,
   isWide,
@@ -505,4 +506,75 @@ test("a drawing from an earlier Feed is the picture of its story", async ({ page
   await page.goBack();
   await openStory(page, "The hill, badly.");
   await expect(story(page).getByRole("img", { name: "A drawing" })).toBeVisible();
+});
+
+test("on the narrowest phone nothing on a line runs into what is beside it", async ({ page }) => {
+  test.skip(isWide(page), "A phone's");
+  await page.setViewportSize({ width: 320, height: 693 });
+  await insert(db, "The kettle sounds like rain.", new Date());
+  await insert(db, "It snowed. Nobody told the magnolia.", new Date(Date.now() - 86_400_000));
+  await open(page);
+  for (const view of ["/", "/paper", "/papers", "/back"]) {
+    await page.goto(view);
+    await inStep(page);
+    await still(page);
+    const wrong = await page.evaluate(() => {
+      const found: string[] = [];
+      // (No date is longer.)
+      const today = document.querySelector("[data-today]");
+      if (today) today.textContent = "Wednesday, 30 September";
+      const words = (element: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect();
+      };
+      const LINES = ".top, .back-top, .dateline, .bar, .beneath, .month";
+      for (const line of document.querySelectorAll(`.stage > .view:not([hidden]) :is(${LINES})`)) {
+        const parts = [...line.children].filter((each) => each.checkVisibility()).map(words);
+        parts.forEach((each, i) => {
+          const next = parts[i + 1];
+          if (next && each.right + 3 > next.left && each.bottom > next.top + 4)
+            found.push(`${line.className}: ${line.textContent}`);
+        });
+        for (const key of line.querySelectorAll(".key"))
+          if (words(key).right > key.getBoundingClientRect().right - 4)
+            found.push(`out of its key: ${key.textContent}`);
+      }
+      return found;
+    });
+    expect(wrong, view).toEqual([]);
+  }
+});
+
+test("what is written from the right is set from the right, and ends at the left", async ({
+  page,
+}) => {
+  const words = "כשירד הגשם הבוקר, החתול ישב בחלון וחיכה.";
+  await insert(db, words, new Date());
+  await open(page);
+  /** Whether its full stop is at the left of its last letter, and how far its first is from the right. */
+  const stop = (at: Locator) =>
+    at.evaluate((element) => {
+      const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode() as Text;
+      const place = (from: number) => {
+        const range = document.createRange();
+        range.setStart(text, from);
+        range.setEnd(text, from + 1);
+        return range.getBoundingClientRect();
+      };
+      const box = element.getBoundingClientRect();
+      const [letter, end] = [place(text.length - 2), place(text.length - 1)];
+      return { ends: end.left < letter.left, gap: box.right - place(0).right };
+    });
+  await page.goto("/paper");
+  await still(page);
+  const headline = paper(page).locator("[data-headline]").first();
+  await expect(headline).toBeVisible();
+  const lead = await stop(headline);
+  expect(lead.ends).toBe(true);
+  expect(lead.gap).toBeLessThan(4);
+  await page.goto("/");
+  await inStep(page);
+  await field(page).fill(words);
+  await expect(field(page)).toHaveCSS("unicode-bidi", "plaintext");
 });

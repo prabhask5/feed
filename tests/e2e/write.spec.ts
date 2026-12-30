@@ -263,3 +263,28 @@ test("with no signal the rule is dotted and a thought is kept; with signal it go
   await toPaper(page);
   await expect(paper(page).getByRole("img", { name: "Not sent yet" })).toHaveCount(0);
 });
+
+test("at midnight the day turns: the page, what is behind it, and today’s paper beside it", async ({
+  page,
+}) => {
+  const night = new Date();
+  night.setHours(23, 59, 30, 0);
+  await page.clock.install({ time: night });
+  await insert(db, "Said before midnight.", night);
+  await open(page);
+  const paperOf = (selector: string) =>
+    page.locator(selector).evaluate((at) => /paper-\d/.exec(at.className)?.[0]);
+  const before = await paperOf(".write-sheet");
+  await field(page).fill("Half written at midnight");
+  await page.clock.runFor(60_000);
+  await expect.poll(() => paperOf(".write-sheet")).not.toBe(before);
+  // (An iPhone has the colour of the page's body behind its clock.)
+  if (!isWide(page)) await expect.poll(() => paperOf("body")).toBe(await paperOf(".write-sheet"));
+  await expect(page.locator(".wheel")).toHaveText(/0/);
+  await expect(field(page)).toHaveValue("Half written at midnight");
+  if (isWide(page)) await expect(paper(page)).toContainText("Nothing happened today. Yet.");
+  await page.getByRole("button", { name: "Print it" }).click();
+  await toPaper(page);
+  await expect(paper(page).locator(".lead")).toContainText("Half written at midnight");
+  await expect(paper(page)).not.toContainText("Said before midnight.");
+});

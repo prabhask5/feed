@@ -229,8 +229,13 @@ export function App() {
     const day = todayHere();
     if (day !== now.current.today) {
       now.current.today = day;
-      setToday(day);
+      flushSync(() => setToday(day));
       again();
+      // Today's paper is another one from now on, and so is the colour behind the page.
+      const { started, place } = now.current;
+      if (started && locked === "no")
+        if (sees(place) === "today") void go(place, { history: "none", still: true });
+        else tint(on().current);
     }
     if (!now.current.said && line.current) line.current.textContent = quiet();
   };
