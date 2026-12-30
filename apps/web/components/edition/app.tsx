@@ -936,7 +936,8 @@ export function App() {
       (await import("@/lib/client/revisions")).lookUp(() => latest.current.shown.told, show),
     opened: (from: Element) => void open(from),
     cameIn: (from: Element) => {
-      if (on().current === "first") void go({ view: "paper" }, { from });
+      // (Also while its page is still coming in: that has its end first.)
+      if (on().current === "first" || now.current.pressing) void go({ view: "paper" }, { from });
       else setShown((was) => ({ ...was, first: false }));
     },
   });

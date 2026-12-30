@@ -954,6 +954,7 @@ export const ROUTES: readonly Route[] = [
     auth: "owner",
     request: createPlaceRequestSchema,
     response: placeSchema,
+    status: 201,
   },
   {
     method: "DELETE",

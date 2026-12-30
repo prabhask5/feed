@@ -27,13 +27,18 @@ export function newEditions(ready: (take: () => void) => void): () => void {
   let wanted = true;
   let taken = false;
   const onTaken = () => {
-    if (!wanted || !had) return;
+    if (!wanted) return;
+    // The first edition of all is in charge from now on. It is the page's own, and the next is not.
+    if (!had) {
+      had = true;
+      return;
+    }
     // Taken in another window: this one goes on as it is, and says so as that one did. The worker
     // keeps the code it is made of.
     if (taken) whenReady(() => location.reload());
     else ready(() => location.reload());
   };
-  const had = navigator.serviceWorker.controller !== null;
+  let had = navigator.serviceWorker.controller !== null;
   navigator.serviceWorker.addEventListener("controllerchange", onTaken);
   const register = async () => {
     // With no network there is nothing to fetch the worker from; the next launch will.
