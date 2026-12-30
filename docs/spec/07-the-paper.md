@@ -20,7 +20,7 @@ Pressed, a story lifts out of the page and becomes a page of its own: all of its
 - **Edit**: the words can be corrected where they stand. "Print the correction" keeps the version before (spec 04), and the story says that and when it was corrected, with a way to see the versions before. Nothing changed is no correction.
 - **Make it the lead**: a day has one lead. The one that leads is not asked.
 - **Throw away**: the page tears, the paper closes over the gap, and a slip offers to undo it for six seconds. It is kept for thirty days under Settings, "Thrown away", where it is brought back, or deleted for good by pressing twice.
-- **A thought the server would not take** says so here, with the reason: it can be corrected and sent again, or copied. It is never dropped.
+- **A thought the server would not take** says so here, with the reason (over the words of a long one, or it would not be seen): it can be corrected and sent again, or copied. It is never dropped. Thrown away, it is not spoken of again.
 - **Edited on two devices** (spec 06): both versions are kept, and the story says so. So it is when the other's words come while a correction is being written: it is made on the version that was read.
 - **Thrown away on another device** while it is open here: it stays, a slip says so and can undo it, and a correction brings it back.
 

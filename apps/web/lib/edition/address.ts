@@ -60,7 +60,11 @@ export function placeAt(pathname: string): Place {
     if (view === "paper" || view === "papers" || view === "back" || view === "settings")
       return { view };
   }
-  if (view === "paper" && is(/^\d{4}-\d\d-\d\d$/)) return { view, day: rest };
+  // (A day there is: the 31st of February would be another one.)
+  if (view === "paper" && is(/^\d{4}-\d\d-\d\d$/)) {
+    const at = Date.parse(rest as string);
+    if (at && new Date(at).toISOString().startsWith(rest as string)) return { view, day: rest };
+  }
   if (view === "t" && is(/^[0-9a-f-]{36}$/)) return { view: "story", id: rest as string };
   if (view === "back" && is(/^\d{4}$/)) return { view, year: Number(rest) };
   if (view === "settings" && more.length === 0) {

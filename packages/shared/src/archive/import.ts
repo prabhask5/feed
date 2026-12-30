@@ -129,9 +129,13 @@ export function readFeed(thoughts: string, sketches = ""): Imported {
  * that is a time (`## 9:41 pm`) begins a thought at that time, and the paragraphs under them
  * are thoughts. Front matter (`date: 2019-03-14`) names the day of a file that has no date
  * heading; with neither, the day is `fileDate`. Paragraphs with no time are given noon and
- * the minutes after it, in the order they stand.
+ * the minutes after it, in the order they stand; on the day the file was `modified` they are never
+ * later than that, or they would be written in time to come.
  */
-export function readMarkdown(text: string, options: { tz: string; fileDate: string }): Imported {
+export function readMarkdown(
+  text: string,
+  options: { tz: string; fileDate: string; modified?: number },
+): Imported {
   const out: Imported = { format: "markdown", thoughts: [], sketches: [], problems: [] };
   let body = text.replace(/\r\n?/g, "\n");
   let date = options.fileDate;
@@ -143,6 +147,8 @@ export function readMarkdown(text: string, options: { tz: string; fileDate: stri
   }
   let time: [number, number] | undefined;
   let untimed = 0;
+  /** Those at noon of the day the file was modified. */
+  const today: ImportThought[] = [];
   let paragraph: string[] = [];
   const flush = () => {
     const words = paragraph.join("\n").trim();
@@ -151,7 +157,7 @@ export function readMarkdown(text: string, options: { tz: string; fileDate: stri
     const day = DATE.exec(date);
     if (!day) return void out.problems.push(`"${words.slice(0, 40)}" has no date.`);
     const [hour, minute] = time ?? [12, untimed++];
-    out.thoughts.push({
+    const thought: ImportThought = {
       body: words,
       writtenAt: momentIn(
         options.tz,
@@ -162,7 +168,10 @@ export function readMarkdown(text: string, options: { tz: string; fileDate: stri
         minute % 60,
       ),
       tz: options.tz,
-    });
+    };
+    out.thoughts.push(thought);
+    if (!time && options.modified !== undefined && date === localDate(options.modified, options.tz))
+      today.push(thought);
     // A time heads one thought; what follows it under the same heading comes a minute later.
     if (time) time = [time[0], Math.min(59, time[1] + 1)];
   };
@@ -182,6 +191,8 @@ export function readMarkdown(text: string, options: { tz: string; fileDate: stri
     else paragraph.push(line);
   }
   flush();
+  const late = (today.at(-1)?.writtenAt ?? 0) - (options.modified ?? 0);
+  if (late > 0) for (const each of today) each.writtenAt -= late;
   return out;
 }
 
@@ -470,8 +481,9 @@ export function summary(imported: Imported): {
     count: imported.thoughts.length,
     from: day(first),
     to: day(last),
-    sample: imported.thoughts
-      .slice(0, 3)
-      .map((thought) => thought.body.split("\n")[0]?.slice(0, 80) ?? ""),
+    sample: imported.thoughts.slice(0, 3).map((thought) => {
+      const line = thought.body.split("\n")[0] ?? "";
+      return line.length > 80 ? `${line.slice(0, 79).replace(/\s+\S*$/, "")}…` : line;
+    }),
   };
 }

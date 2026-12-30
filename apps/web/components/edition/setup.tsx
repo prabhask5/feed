@@ -92,7 +92,11 @@ export function Setup() {
   };
   const fail = (message: string) => {
     setBusy(false);
-    setSaid(message);
+    // (What a field says of itself is not said again.)
+    const isKnown = [...on("one").querySelectorAll(".field small")].some(
+      (each) => each.textContent === message,
+    );
+    setSaid(isKnown ? "" : message);
     void shake(on(STEPS[step] as string).querySelector("[data-go]") as Element);
   };
 
@@ -115,17 +119,27 @@ export function Setup() {
     return answer.ok ? answer.data : undefined;
   };
 
+  /** What was ticked the last time is of the last time. */
+  const untick = () => {
+    for (const line of on("one").querySelectorAll<HTMLElement>(".checks li"))
+      delete line.dataset.done;
+  };
   const connect = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
+    const empty = [...event.currentTarget.querySelectorAll("input")].find(
+      (each) => each.required && !each.value.trim(),
+    );
+    if (empty) {
+      empty.focus();
+      return fail("All three are needed.");
+    }
     const typed = Object.fromEntries(
       [...new FormData(event.currentTarget)].filter(([, value]) => String(value).trim() !== ""),
     );
     setBusy(true);
     setSaid("");
-    // What was ticked the last time is of the last time.
-    for (const line of on("one").querySelectorAll<HTMLElement>(".checks li"))
-      delete line.dataset.done;
+    untick();
     setQuiet(false);
     // (Keys that were saved before the page was opened are not asked for again. Those that were typed
     // stay where they are, and are tried again with the rest.)
@@ -269,7 +283,12 @@ export function Setup() {
         "Where do your papers live?",
         "Feed keeps everything in your own Supabase.",
         <form
+          noValidate
           onSubmit={(event) => void connect(event)}
+          onChange={() => {
+            setSaid("");
+            untick();
+          }}
           data-unknown={(state === undefined && !said) || undefined}
         >
           {state?.unreadable && (
@@ -311,6 +330,7 @@ export function Setup() {
                 <Field
                   name="database_url"
                   label="Postgres connection string"
+                  onLook={look}
                   fixed={state?.from_env.database_url}
                   secret
                   optional

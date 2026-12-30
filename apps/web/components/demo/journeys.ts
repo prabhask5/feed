@@ -834,19 +834,20 @@ const WRITTEN = [
   "Somebody has started on their sandwiches. So it is official.",
 ];
 const LEFT = "Nobody told me I had left.";
+const aboard = () => [
+  ...today(),
+  {
+    body: "Somebody has left one glove on every railing of the bridge. All of them left hands.",
+    was: "Somebody has left one glove on every railing of the bridge.",
+    at: lately(31),
+  },
+  { body: "The hill, badly.", drawn: true, at: day(1, 23, 50) },
+];
 const TRAIN: Journey = {
   name: "On the train",
   about: "No signal, a server that says no, and being signed out.",
   journal: "years",
-  written: () => [
-    ...today(),
-    {
-      body: "Somebody has left one glove on every railing of the bridge. All of them left hands.",
-      was: "Somebody has left one glove on every railing of the bridge.",
-      at: lately(31),
-    },
-    { body: "The hill, badly.", drawn: true, at: day(1, 23, 50) },
-  ],
+  written: aboard,
   moments: [
     {
       part: "A slow start",
@@ -1091,7 +1092,7 @@ const TRAIN: Journey = {
       does: async ({ leaves }) => {
         const mine = [...WRITTEN, "This one is too good for a database. Almost.", LEFT];
         leaves({
-          written: [...today(), ...mine.map((body, i) => ({ body, at: lately(6 - i) }))],
+          written: [...aboard(), ...mine.map((body, i) => ({ body, at: lately(6 - i) }))],
         });
         await code(CODE, ".lock-sheet");
       },

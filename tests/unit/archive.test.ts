@@ -186,6 +186,25 @@ describe("Markdown and plain text", () => {
     ).toEqual(["2019-03-14T00:00:00.000Z"]);
   });
 
+  it("puts nothing in time to come: noon is not over on the day the file was written", () => {
+    const at = (hour: number) => Date.UTC(2019, 5, 1, hour);
+    const read = (modified: number) =>
+      readMarkdown("One.\n\nTwo.\n\n# 2019-05-30\nEarlier.", {
+        tz: "UTC",
+        fileDate: "2019-06-01",
+        modified,
+      }).thoughts.map((each) => iso(each.writtenAt));
+    expect(read(at(9))).toEqual([
+      "2019-06-01T08:59:00.000Z",
+      "2019-06-01T09:00:00.000Z",
+      "2019-05-30T12:00:00.000Z",
+    ]);
+    expect(read(at(18)).slice(0, 2)).toEqual([
+      "2019-06-01T12:00:00.000Z",
+      "2019-06-01T12:01:00.000Z",
+    ]);
+  });
+
   it("says so when there is no date at all", () => {
     expect(readMarkdown("Words.", { tz: "UTC", fileDate: "" }).problems).toEqual([
       '"Words." has no date.',

@@ -34,9 +34,20 @@ test("a new server leads to setting up, which ends with a page to write on", asy
   const done = one.locator(".checks li[data-done]");
 
   const { url, anonKey, serviceRoleKey, databaseUrl } = stack();
+  // With nothing in it, it says so in its own words, and goes to what is missing.
+  await one.getByRole("button", { name: "Connect" }).click();
+  await expect(one.locator(".setup-said")).toHaveText("All three are needed.");
+  await expect(one.getByLabel("Supabase address")).toBeFocused();
   // A field says what is wrong with it as it is left, and is ticked when it is right.
   const address = one.locator(".field", { hasText: "Supabase address" });
   const service = one.locator(".field", { hasText: "Service role key" });
+  // Something else that answers to everything is no Supabase. (This one is Feed.)
+  await one.getByLabel("Supabase address").fill(new URL(page.url()).origin);
+  await expect(one.locator(".setup-said")).toHaveText("");
+  await one.getByLabel("Anon key").focus();
+  await expect(address.getByRole("alert")).toHaveText(
+    "Something answers there, and it is not a Supabase.",
+  );
   await one.getByLabel("Supabase address").fill("my server");
   await one.getByLabel("Anon key").fill(anonKey);
   await expect(address.getByRole("alert")).toHaveText(/^That is not an address\./);
@@ -63,6 +74,10 @@ test("a new server leads to setting up, which ends with a page to write on", asy
   await one.getByLabel("Anon key").fill(anonKey);
   await one.getByLabel("Service role key").fill(serviceRoleKey);
   await one.getByText("The tables can’t be made with the keys alone?").click();
+  const string = one.locator(".field", { hasText: "Postgres connection string" });
+  await one.getByLabel("Postgres connection string").fill("hello");
+  await one.getByLabel("Anon key").focus();
+  await expect(string.getByRole("alert")).toHaveText(/^That is not a connection string\./);
   await one.getByLabel("Postgres connection string").fill(databaseUrl);
   await one.getByRole("button", { name: "Connect" }).click();
   await expect(two.getByRole("heading", { name: "Choose a passcode" })).toBeVisible({

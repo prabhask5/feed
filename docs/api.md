@@ -89,7 +89,7 @@ Every route, under `/api/v1`. "Owner" routes need `Authorization: Bearer` with a
 | `POST /connection/test`         | Checks it again, one thing at a time. Changes nothing                             |
 | `GET /devices`                  | The signed-in devices                                                             |
 | `DELETE /devices/:id`           | Signs one out                                                                     |
-| `GET /tokens`                   | The API tokens. Session                                                           |
+| `GET /tokens`                   | The API tokens                                                                    |
 | `POST /tokens`                  | Makes one; it is shown this once. Session                                         |
 | `DELETE /tokens/:id`            | Revokes one. Session                                                              |
 

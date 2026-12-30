@@ -14,7 +14,7 @@ export function Offer({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setSaid("");
     const outcome = await addPasskey(thisDevice().name);
-    if (outcome === "added") return onDone();
+    if (outcome === "added" || outcome === "known") return onDone();
     setBusy(false);
     if (outcome === "failed") setSaid("It could not be added. Try again, or do it later.");
   };

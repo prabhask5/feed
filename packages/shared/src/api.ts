@@ -78,12 +78,13 @@ export const connectRequestSchema = z.object({
 export type ConnectRequest = z.infer<typeof connectRequestSchema>;
 
 /** One thing of the connection, looked at by itself as its field is left. */
-const FIELDS = ["supabase_url", "anon_key", "service_role_key"] as const;
+const FIELDS = ["supabase_url", "anon_key", "service_role_key", "database_url"] as const;
 export const checkFieldRequestSchema = z.object({
   field: z.enum(FIELDS),
   supabase_url: z.string().trim().max(500).optional(),
   anon_key: z.string().trim().max(2000).optional(),
   service_role_key: z.string().trim().max(2000).optional(),
+  database_url: z.string().trim().max(1000).optional(),
 });
 export type CheckFieldRequest = z.infer<typeof checkFieldRequestSchema>;
 export const fieldCheckSchema = z.object({

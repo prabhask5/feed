@@ -17,13 +17,13 @@ Export of the 200,000 seed completes in under a minute on a phone and never bloc
 
 On the same page. A file is read on the device, and what is in it is shown (how many, from when to when, the first few, and anything that could not be read) before anything is written. Imported thoughts go through the outbox like any other (idempotent by a stable id derived from source and content, so importing the same file twice adds nothing).
 
-| Format                                   | Notes                                                                                                                                                       |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Feed export (`.zip` or `thoughts.jsonl`) | Lossless round trip                                                                                                                                         |
-| Markdown / plain text                    | One file per day or one big file; dates from headings or front matter (`# 2019-03-14`, `## 9:41 pm`), configurable pattern; undated lines use the file date |
-| CSV                                      | Columns mapped in the preview (date/time, text, optional place, lat, lng)                                                                                   |
-| Day One JSON                             | Text, dates, time zone, location                                                                                                                            |
-| Apple Notes                              | Via a text export (one note → one thought with the note's date)                                                                                             |
+| Format                                   | Notes                                                                                                                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feed export (`.zip` or `thoughts.jsonl`) | Lossless round trip                                                                                                                                                                                                             |
+| Markdown / plain text                    | One file per day or one big file; dates from headings or front matter (`# 2019-03-14`, `## 9:41 pm`), configurable pattern; undated lines use the file date, at noon or the moment the file was last changed if that was before |
+| CSV                                      | Columns mapped in the preview (date/time, text, optional place, lat, lng)                                                                                                                                                       |
+| Day One JSON                             | Text, dates, time zone, location                                                                                                                                                                                                |
+| Apple Notes                              | Via a text export (one note → one thought with the note's date)                                                                                                                                                                 |
 
 ## API (`/api/v1`)
 

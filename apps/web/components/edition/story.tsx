@@ -3,6 +3,7 @@
 // A thought on its own (spec 23): all of it, what was noted when it was printed, and the three
 // things that can be done with it.
 import { memo, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { headlineSize, splitThought } from "@feed/shared/edition/headline";
 import { clock, longDate, skyLine, weekday } from "@feed/shared/edition/words";
 import { wallTime } from "@feed/shared/time";
@@ -59,6 +60,16 @@ export const StorySheet = memo(function StorySheet({
   const last = revisions.at(-1);
 
   // The field is as tall as its words, before it is seen.
+  useLayoutEffect(() => {
+    const at = document.querySelector('.stage > [data-view="story"]');
+    const leave = () =>
+      flushSync(() => {
+        setEditing(false);
+        setVersions("closed");
+      });
+    at?.addEventListener("left", leave);
+    return () => at?.removeEventListener("left", leave);
+  }, []);
   const fit = () => {
     const at = field.current;
     if (!at) return;
@@ -101,6 +112,25 @@ export const StorySheet = memo(function StorySheet({
     ["Length", words === 1 ? "1 word" : `${words} words`],
   ] as const;
 
+  const why = refused && !editing && (
+    <div className="refused" role="group" aria-label="Not sent" data-beside="">
+      <p>Your server would not take this: {refused.message}</p>
+      <p>It is kept here. Change it and it is sent again, or take a copy.</p>
+      <Key
+        onClick={() =>
+          void navigator.clipboard?.writeText(entry.body).then(
+            () => setCopied(true),
+            () => undefined,
+          )
+        }
+      >
+        {copied ? "Copied" : "Copy"}
+      </Key>
+    </div>
+  );
+  // (Under a long one it would not be seen.)
+  const isLong = entry.body.length > 600;
+
   return (
     <Sheet
       name="story"
@@ -139,6 +169,7 @@ export const StorySheet = memo(function StorySheet({
       <div data-beside="">
         <Rule />
       </div>
+      {isLong && why}
       {entry.sketch && (
         <div data-beside="">
           <Drawing id={entry.sketch} className="whole-drawing" />
@@ -215,22 +246,7 @@ export const StorySheet = memo(function StorySheet({
           ))}
         </ol>
       )}
-      {refused && !editing && (
-        <div className="refused" role="group" aria-label="Not sent" data-beside="">
-          <p>Your server would not take this: {refused.message}</p>
-          <p>It is kept here. Change it and it is sent again, or take a copy.</p>
-          <Key
-            onClick={() =>
-              void navigator.clipboard?.writeText(entry.body).then(
-                () => setCopied(true),
-                () => undefined,
-              )
-            }
-          >
-            {copied ? "Copied" : "Copy"}
-          </Key>
-        </div>
-      )}
+      {!isLong && why}
       <dl className="facts">
         {facts.map(([name, value]) => (
           <div key={name} data-beside="fact">

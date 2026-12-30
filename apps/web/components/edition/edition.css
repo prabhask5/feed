@@ -1030,6 +1030,10 @@ mark::before {
 .page-sheet .top {
   margin-bottom: 0;
 }
+/* (A line under what leads somewhere, and not under what is said of it.) */
+a.row small {
+  display: inline-block;
+}
 .switch {
   position: relative;
   flex: none;
@@ -2995,6 +2999,12 @@ mark::before {
   }
 }
 
+/* A story that does not lead has one key more. */
+@container stage (min-width: 900px) and (max-width: 1600px) {
+  .stage:has(> .story-sheet:not([hidden])) :is(.slip, .no-signal) {
+    bottom: 122px;
+  }
+}
 /* Where there is no room beside the keys, over them. */
 @container stage (min-width: 900px) and (max-width: 1360px) {
   .slip,

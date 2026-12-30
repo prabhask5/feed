@@ -46,3 +46,39 @@ export function howManyAcross(sheet: HTMLElement, isWide: boolean): number {
   sheet.hidden = was;
   return Math.max(1, Math.floor((room + 12) / ((isWide ? 112 : 98) + 12)));
 }
+
+/** The second press of a double one comes within this. */
+const TWICE_MS = 350;
+const NEAR_PX = 24;
+/**
+ * The second press of a double one is for what was pressed first. Where something else is by then, it
+ * does nothing: it was not meant for that.
+ */
+export function pressedOnce(on: HTMLElement): void {
+  const keyAt = (event: MouseEvent) =>
+    (event.target as Element).closest("button, a, label, summary") ?? (event.target as Element);
+  let last: { at: number; x: number; y: number; key: Element } | undefined;
+  const isStray = (event: MouseEvent) => {
+    if (!last || event.timeStamp - last.at > TWICE_MS) return false;
+    if (Math.hypot(event.clientX - last.x, event.clientY - last.y) > NEAR_PX) return false;
+    return keyAt(event) !== last.key;
+  };
+  const look = (event: MouseEvent) => {
+    // (What is pressed with the keyboard has no place, and no second press that went astray.)
+    if (event.detail === 0) return;
+    if (isStray(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+    } else if (event.type === "click") {
+      const key = keyAt(event);
+      last = key.matches("button, a, summary")
+        ? { at: event.timeStamp, x: event.clientX, y: event.clientY, key }
+        : undefined;
+    }
+  };
+  // Whoever has written something since has seen what is there.
+  on.addEventListener("input", () => (last = undefined), true);
+  // (The cursor stays in the field that has just been given it.)
+  on.addEventListener("mousedown", look, true);
+  on.addEventListener("click", look, true);
+}

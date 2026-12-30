@@ -94,6 +94,24 @@ async function get(
   }
 }
 
+/** Whether what answered at `/auth/v1/health` is a Supabase: it says so, or that it wants a key first. */
+const isSupabase = ({ status, body }: { status: number; body: string }) =>
+  status === 200 ? body.includes("GoTrue") : status !== 404 && status < 500;
+const NOT_SUPABASE = "Something answers there, and it is not a Supabase.";
+const NOTHING = "Nothing answers there. Is it written right, and can this server reach it?";
+/** Whether a Postgres can be reached with this. */
+async function checkDatabase(url: string): Promise<string | undefined> {
+  if (!/^postgres(ql)?:\/\/\S+@\S+/.test(url))
+    return "That is not a connection string. It looks like postgresql://postgres:…@host:5432/postgres.";
+  try {
+    const pg = await connect(url);
+    await pg.end().catch(() => {});
+    return undefined;
+  } catch {
+    return "Postgres does not answer to it. Is the password right, and can this server reach it?";
+  }
+}
+
 function roleOf(key: string): string | null {
   if (key.startsWith("sb_publishable_")) return "anon";
   if (key.startsWith("sb_secret_")) return "service_role";
@@ -126,10 +144,12 @@ export async function probeSupabase(input: {
         id: "url",
         label: "Supabase URL",
         ok: false,
-        message: `Could not reach ${url} (${health.error}). Check the address, and that this server can reach it.`,
+        message: NOTHING,
       },
     ];
   }
+  if (!isSupabase(health))
+    return [{ id: "url", label: "Supabase URL", ok: false, message: NOT_SUPABASE }];
   checks.push({ id: "url", label: "Supabase URL", ok: true, message: `Reached ${url}.` });
   const anonRole = roleOf(input.anonKey);
   checks.push(
@@ -211,10 +231,12 @@ export async function checkField(asked: CheckFieldRequest): Promise<FieldCheck> 
     if (!url) return wrong("That is not an address. It looks like https://database.example.com.");
     // (It wants a key before it says anything, and that is an answer.)
     const answer = await get(`${url}/auth/v1/health`, asked.anon_key ?? "");
-    if ("error" in answer) return wrong(`Nothing answers there (${answer.error}).`);
-    return answer.status === 404 || answer.status >= 500
-      ? wrong(`Something answers there, and it is not a Supabase (HTTP ${answer.status}).`)
-      : { ok: true, message: "" };
+    if ("error" in answer) return wrong(NOTHING);
+    return isSupabase(answer) ? { ok: true, message: "" } : wrong(NOT_SUPABASE);
+  }
+  if (asked.field === "database_url") {
+    const said = await checkDatabase(asked.database_url ?? "");
+    return said ? wrong(said) : { ok: true, message: "" };
   }
   const isAnon = asked.field === "anon_key";
   const key = (isAnon ? asked.anon_key : asked.service_role_key) ?? "";
@@ -291,17 +313,8 @@ export async function saveConnection(input: {
     ? now.databaseUrl
     : input.database_url || now.databaseUrl;
   if (databaseUrl && !now.fromEnv.databaseUrl && passes(checks)) {
-    try {
-      const pg = await connect(databaseUrl);
-      await pg.end().catch(() => {});
-    } catch (err) {
-      checks.push({
-        id: "rest",
-        label: "Postgres connection",
-        ok: false,
-        message: `Could not connect to Postgres: ${err instanceof Error ? err.message : "unknown error"}.`,
-      });
-    }
+    const said = await checkDatabase(databaseUrl);
+    if (said) checks.push({ id: "rest", label: "Postgres connection", ok: false, message: said });
   }
   const ok = passes(checks);
   if (ok) {

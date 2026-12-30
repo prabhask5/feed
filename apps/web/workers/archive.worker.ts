@@ -339,7 +339,7 @@ async function readFiles(ask: Extract<ArchiveAsk, { type: "read" }>): Promise<Pr
                 fileDate: date,
                 modified: DATE_IN_NAME.test(file.name) ? undefined : file.modified,
               })
-            : readMarkdown(file.text, { tz: ask.tz, fileDate: date }),
+            : readMarkdown(file.text, { tz: ask.tz, fileDate: date, modified: file.modified }),
           file.name,
           texts.length > 1,
         );

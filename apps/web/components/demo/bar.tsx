@@ -153,7 +153,9 @@ export function Bar({ playing }: { playing: Playing }) {
   // Whoever uses the keyboard goes on with the bar where it is now. (After a touch Safari has nothing in
   // focus, and would draw a frame around what is given it.)
   const turnTo = (isFolded: boolean) => {
-    const isOnIt = root.current?.contains(document.activeElement);
+    const isOnIt =
+      root.current?.contains(document.activeElement) &&
+      document.activeElement?.matches(":focus-visible");
     flushSync(() => setFolded(isFolded));
     if (isOnIt)
       root.current

@@ -2,7 +2,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import type pg from "pg";
 import { clearLockout, PASSCODE, post } from "../support/journal.ts";
-import { emptyJournal, inStep, OWNER, paper, sheet, still } from "../support/app.ts";
+import { emptyJournal, inStep, isWide, OWNER, paper, sheet, still } from "../support/app.ts";
 import { expect, test } from "./support/fixtures.ts";
 
 let db: pg.Client;
@@ -149,6 +149,35 @@ test("out of sight the cover goes on; back within the timeout it comes off, and 
   await expect(paper(page)).toHaveCount(0);
   for (const digit of PASSCODE) await key(page, digit).click();
   await expect(home(page)).toBeVisible();
+});
+
+test("on a computer the blank page opens beside whatever the lock was before", async ({
+  page,
+  context,
+}) => {
+  test.skip(!isWide(page), "On a phone there is one sheet at a time");
+  await signIn(page);
+  await asksAfter(page, 300);
+  const later = await context.newPage();
+  await seenOnNextLoad(later, 60);
+  await later.goto("/papers");
+  await expect(later.locator(".lock-sheet")).toBeVisible();
+  await later.evaluate(() => {
+    const seen: boolean[] = [];
+    Object.assign(window, { __seen: seen });
+    const look = () => {
+      const beside = document.querySelector<HTMLElement>('.stage > [data-view="write"]');
+      if (document.querySelector(".air .folding")) seen.push(beside?.hidden === false);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await later.keyboard.type(PASSCODE);
+  await expect(sheet(later, "papers")).toBeVisible();
+  await still(later);
+  const seen = await later.evaluate(() => (window as unknown as { __seen: boolean[] }).__seen);
+  expect(seen.length).toBeGreaterThan(3);
+  expect(seen).not.toContain(false);
 });
 
 test("words begun and not printed are off the page while it is locked, and on it again after", async ({

@@ -281,8 +281,18 @@
   translate: -50% 0;
   transition: opacity 200ms;
 }
+/* It is said, and out of the way again: the bar shows that everything stands still. */
 .demo-pane span[data-on] {
-  opacity: 1;
+  animation: demo-hint 2.4s both;
+}
+@keyframes demo-hint {
+  12%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 /* The hand of a journey. */
 .demo-hand {
