@@ -33,6 +33,8 @@ export const UNSEEN: Record<string, string> = {
     "Blind type under a list that is read: its shape is seen, and never its words.",
   "fd_1234…, used today": "Blind type under a list that is read, as above.",
   "Added today, not used yet": "Blind type under a list that is read, as above.",
+  ", for …":
+    "A passkey of another address: the demo has one. passkeys.spec.ts makes one of another.",
   "The busiest day of the week":
     "Blind type of the back page, on a device that takes long to count.",
   "The hour of the day": "Blind type of the back page, as above.",

@@ -102,6 +102,17 @@ test("one is added in Settings, signs in beside the passcode, and is taken away"
   await toSettings(page, "Passcode");
   const list = settingsPage(page).getByRole("list", { name: "Passkeys" });
   await expect(list).toContainText("used today");
+  await expect(list).not.toContainText(", for");
+  // One that was made at another address of this Feed says so.
+  await page.route("**/api/v1/auth/passkeys", async (route) => {
+    const answer = await route.fetch();
+    const { passkeys } = (await answer.json()) as { passkeys: object[] };
+    const made = passkeys.map((each) => ({ ...each, host: "feed.example.com" }));
+    await route.fulfill({ response: answer, json: { passkeys: made } });
+  });
+  await page.reload();
+  await expect(list).toContainText("used today, for feed.example.com");
+  await page.unroute("**/api/v1/auth/passkeys");
   await list.getByRole("button", { name: /^Remove: / }).click();
   await asked(page).getByRole("button", { name: "Remove it" }).click();
   await expect(list.getByRole("listitem")).toHaveCount(0);
