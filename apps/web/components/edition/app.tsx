@@ -1040,8 +1040,8 @@ export function App() {
     };
     if (place.view === "write" && !on().wide) {
       // (And not before: it would be there for a moment, gone, and then come.)
-      // (It opens on paper, as the page before it ended.)
-      on().root.toggleAttribute("data-opens", !!out);
+      // (It opens on paper, as the page before it ended. The lock is behind it, on the desk.)
+      on().root.toggleAttribute("data-opens", !!out && on().current !== "lock");
       if (out)
         await on().next(() => {
           // The cursor comes when the sheet has: a phone goes to wherever the field is.
