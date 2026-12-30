@@ -3,6 +3,7 @@
 import type pg from "pg";
 import type { Page } from "@playwright/test";
 import {
+  aBreath,
   back,
   emptyJournal,
   field,
@@ -163,6 +164,7 @@ test("with reduced motion the pages change at once, with no press", async ({ pag
     await go(page);
     await expect(to(page)).toBeVisible();
     await isWhole(page);
+    await aBreath(page);
   }
   expect(await page.evaluate(() => (window as unknown as { moved: number }).moved)).toBe(0);
 });

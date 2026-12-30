@@ -3,6 +3,7 @@
 import type pg from "pg";
 import type { Locator, Page } from "@playwright/test";
 import {
+  aBreath,
   back,
   empty,
   emptyJournal,
@@ -121,11 +122,11 @@ test("what another device writes while a correction is being written is kept, an
     )
     .toBe(2);
   // Leaving the words as they were changes nothing of the other's. (Not in the breath of a double press.)
-  await page.waitForTimeout(400);
+  await aBreath(page);
   await key(page, "Print the correction").click();
   await inStep(page);
   expect(await onServer(db, mark)).toMatchObject([{ revision: 2, body: `From the desk. ${mark}` }]);
-  await page.waitForTimeout(400);
+  await aBreath(page);
 
   await key(page, "Edit").click();
   await db.query("update fd_thoughts set body = $2 where id = $1", [id, `And again. ${mark}`]);
