@@ -2,6 +2,22 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.8.3, 30 December 2026
+
+### Fixed
+
+- The second press on _Print the correction_ does nothing to the story that leads its day either.
+- A story says when it was corrected on every device, and of its last correction.
+- The night switch is over as soon as it is pressed, and night spreads after it.
+- `is:night` finds what was written late on the device too.
+- Each line of About is on a line of its own on a computer.
+- A story that is gone forward to begins at its beginning.
+- A message that something was thrown away goes when it is had back in another way.
+- What is long is shown by its beginning under _Thrown away_.
+- The back page names a place only when a tenth of the year was written there, and writes every large number alike.
+- A story's length does not count emoji as words.
+- Escape folds the demo's sign wherever the cursor is, and `/settings/passcode/new` is a page that was never printed.
+
 ## 2.8.2, 30 December 2026
 
 ### Changed

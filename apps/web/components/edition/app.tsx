@@ -126,6 +126,8 @@ export function App() {
   /** How many changes wait for a signal; nothing while there is one. */
   const [kept, setKept] = useState<number>();
   const [night, setNight] = useState(false);
+  /** What the switch says: at once, and not when night has spread. */
+  const [asksNight, setAsksNight] = useState(false);
   const [wide, setWide] = useState(false);
   const [across, setAcross] = useState(3);
   /** The slip of the demo, in the demo. */
@@ -949,6 +951,7 @@ export function App() {
       flushSync(() => setNight(worn.current === "night"));
       tint(on().current);
     };
+    flushSync(() => setAsksNight(night));
     if (seen && document.visibilityState === "visible")
       await on().next(async () => {
         if (worn.current === theme && at.dataset.theme !== theme) await on().spread(theme, change);
@@ -956,10 +959,8 @@ export function App() {
     else change();
   };
   const turnNight = async (night: boolean) => {
+    flushSync(() => setAsksNight(night));
     // The phone's own choice is not written down: it is followed again.
-    // (Pressed again while it still spreads, the switch says what it said before, and means the other.)
-    const asked = night ? "night" : "day";
-    if (worn.current === asked && root.current?.dataset.theme !== asked) night = !night;
     const theme: Theme = night === dark() ? "system" : night ? "night" : "day";
     applyTheme(theme);
     turning.current = theme;
@@ -1034,7 +1035,7 @@ export function App() {
     const draft = await store.draft();
     if (draft && words.current && !words.current.value) putBack(draft);
     if (handed) putBack(handed);
-    if (handed || location.pathname.endsWith("/new")) {
+    if (handed || /^(\/demo)?\/new$/.test(location.pathname)) {
       history.replaceState(history.state, "", addressOf({ view: "write" }));
       void keepDraft();
     }
@@ -1196,16 +1197,13 @@ export function App() {
     const day = todayHere();
     now.current.today = day;
     setToday(day);
-    setNight(
+    const isDark =
       document.documentElement.dataset.theme === "night" ||
-        (!document.documentElement.dataset.theme && dark()),
-    );
+      (!document.documentElement.dataset.theme && dark());
+    setNight(isDark);
+    setAsksNight(isDark);
     setWide(press.wide);
-    at.dataset.theme = document.body.dataset.theme =
-      document.documentElement.dataset.theme === "night" ||
-      (!document.documentElement.dataset.theme && dark())
-        ? "night"
-        : "day";
+    at.dataset.theme = document.body.dataset.theme = isDark ? "night" : "day";
     at.dataset.ready = "";
     const undo: (() => void)[] = [minds(at)];
     const listen = <K extends string>(
@@ -1400,7 +1398,7 @@ export function App() {
       {sheet("settings", shown.settings, (sheets) => (
         <sheets.SettingsSheet
           today={date}
-          night={night}
+          night={asksNight}
           onNight={hands.night}
           onClose={hands.papers}
           onPage={hands.page}

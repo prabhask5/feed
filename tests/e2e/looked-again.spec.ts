@@ -250,6 +250,16 @@ test("night spreads over the page from its switch, and is not there at once", as
   expect(await seen()).toEqual(["day", "spreads", "night"]);
 });
 
+test("the night switch is over as soon as it is pressed", async ({ page }) => {
+  await open(page);
+  await toSettings(page);
+  const night = settings(page).getByRole("switch", { name: "Night edition" });
+  await night.click();
+  expect(await night.isChecked()).toBe(true);
+  expect(await page.locator(".stage").getAttribute("data-theme")).toBe("day");
+  await still(page);
+});
+
 test("while the headline finds its size the page stays where it is", async ({ page }) => {
   await open(page);
   const seen = await watch(page, () => {
@@ -387,6 +397,19 @@ test("the second press of a double one does nothing to what has taken the place 
   await inStep(page);
   const { rows } = await db.query("select pinned from fd_thoughts where id = $1", [id]);
   expect(rows).toEqual([{ pinned: false }]);
+  // The one that leads has its keys at the same places, and one less.
+  await story(page).locator(".top button").click();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await openStory(page, "The one that leads.");
+  await twice(page, key(page, "Edit"));
+  await expect(words(page)).toBeFocused();
+  await words(page).fill(`The one that leads, corrected. ${mark}`);
+  await twice(page, key(page, "Print the correction"));
+  await expect(story(page).getByRole("heading")).toContainText("corrected.");
+  await still(page);
+  await expect(words(page)).toHaveCount(0);
+  await aBreath(page);
   await twice(page, key(page, "Throw away"));
   await expect(paper(page)).toBeVisible();
   await still(page);
@@ -543,4 +566,80 @@ test("a message is over none of the keys that a passcode is chosen with", async 
   const squares = (await settingsPage(page).locator(".slots").boundingBox())!;
   expect(said.y + said.height).toBeLessThanOrEqual(keys.y);
   expect(said.y).toBeGreaterThanOrEqual(squares.y + squares.height);
+});
+
+test("a story says when it was corrected, also where it was not", async ({ page }) => {
+  const mark = marker();
+  const id = await insert(db, `Once. ${mark}`, new Date());
+  await db.query("update fd_thoughts set body = $2 where id = $1", [id, `First. ${mark}`]);
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await expect(story(page).getByText(/^Corrected at \d/)).toBeVisible();
+  // The time is of the last correction, wherever that was made.
+  await db.query("update fd_thoughts set body = $2 where id = $1", [id, `Again. ${mark}`]);
+  await expect(story(page).getByRole("heading")).toContainText("Again.", { timeout: 40_000 });
+  await expect(story(page).getByText(/^Corrected at \d/)).toBeVisible();
+});
+
+test("what was written late is found, where it was not said", async ({ page }) => {
+  await insert(db, "Cannot sleep.", "2024-05-06T23:40:00Z");
+  await insert(db, "Good morning.", "2024-05-06T08:00:00Z");
+  await open(page, "/papers");
+  await papers(page).getByRole("searchbox").fill("is:night");
+  await expect(papers(page).getByText("Cannot sleep.")).toBeVisible();
+  await expect(papers(page).getByText("Good morning.")).toHaveCount(0);
+});
+
+test("what is thrown away is shown by its beginning, and a message goes when it is had back", async ({
+  page,
+}) => {
+  const mark = marker();
+  const id = await insert(db, `${mark} ${"kettle ".repeat(2000)}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Throw away").click();
+  await expect(slip(page)).toContainText("Thrown away.");
+  await inStep(page);
+  await db.query("update fd_thoughts set deleted_at = null where id = $1", [id]);
+  await expect(slip(page)).toBeEmpty({ timeout: 4000 });
+  await db.query("update fd_thoughts set deleted_at = now() where id = $1", [id]);
+  await toSettings(page, "Thrown away");
+  const line = settingsPage(page).getByRole("listitem");
+  await expect(line).toHaveCount(1, { timeout: 40_000 });
+  expect((await line.boundingBox())!.height).toBeLessThan(260);
+});
+
+test("a story opened by going forward is seen from its beginning", async ({ page }) => {
+  const mark = marker();
+  await insert(db, `${mark}. ${"The kettle and the bus. ".repeat(160)}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await expect(words(page)).toBeFocused();
+  await page.goBack();
+  await expect(paper(page)).toBeVisible();
+  await still(page);
+  await page.goForward();
+  await expect(story(page)).toBeVisible();
+  await still(page);
+  expect(
+    await story(page)
+      .locator("[data-scroll]")
+      .evaluate((at) => at.scrollTop),
+  ).toBe(0);
+});
+
+test("in About each line has its place, and an address that ends in new is not the blank page", async ({
+  page,
+}) => {
+  await open(page, "/settings/about");
+  const api = settingsPage(page).getByRole("link", { name: "The API" });
+  const [link, about] = [(await api.boundingBox())!, (await api.locator("small").boundingBox())!];
+  expect(about.y).toBeGreaterThan(link.y + 20);
+  expect(Math.round(about.x)).toBe(Math.round(link.x));
+  await page.goto("/settings/passcode/new");
+  await expect(page.getByRole("heading", { name: "That page was never printed." })).toBeVisible();
 });

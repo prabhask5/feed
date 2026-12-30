@@ -63,6 +63,19 @@ export function sunDay(date: string, lat: number, lng: number): SunDay {
   return { kind: "day", sunrise: Math.round(noon - half), sunset: Math.round(noon + half) };
 }
 
+/**
+ * Whether a thought was written at night: after dark where it was written or, of one that does not say
+ * where, at an hour that is dark almost anywhere. `hour`: on the clock there.
+ */
+export const atNight = (
+  moment: number,
+  date: string,
+  hour: number,
+  lat: number | null,
+  lng: number | null,
+): boolean =>
+  lat !== null && lng !== null ? afterDark(moment, date, lat, lng) : hour >= 21 || hour < 5;
+
 /** Whether a moment at a place was after dark: after that day's sunset or before its sunrise. */
 export function afterDark(moment: number, date: string, lat: number, lng: number): boolean {
   const day = sunDay(date, lat, lng);

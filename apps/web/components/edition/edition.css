@@ -370,6 +370,13 @@ html {
 .story-text {
   font: 19px/1.36 var(--text);
 }
+/* Enough of it to know which it is. */
+.beginning {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
 /* What the owner wrote goes the way its own letters go, paragraph by paragraph: Hebrew and Arabic begin at
    the right, and end with their full stop at the left. */
 .press
@@ -1033,6 +1040,7 @@ mark::before {
 /* (A line under what leads somewhere, and not under what is said of it.) */
 a.row small {
   display: inline-block;
+  width: 100%;
 }
 .switch {
   position: relative;

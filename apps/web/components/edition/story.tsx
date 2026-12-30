@@ -2,7 +2,7 @@
 
 // A thought on its own (spec 23): all of it, what was noted when it was printed, and the three
 // things that can be done with it.
-import { memo, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { headlineSize, splitThought } from "@feed/shared/edition/headline";
 import { clock, longDate, skyLine, weekday } from "@feed/shared/edition/words";
@@ -57,16 +57,27 @@ export const StorySheet = memo(function StorySheet({
   const begun = useRef(row);
   const { headline, story } = splitThought(entry.body);
   const size = headline ? headlineSize(headline.length) + 2 : 22;
-  const last = revisions.at(-1);
+  // When it was corrected is known with the version that was replaced last. Another device's come when
+  // they are asked for: at once, since the story says when.
+  const last = revisions.find((each) => each.revision === row.revision - 1);
+  const corrected = last ? ` ${when(last.replaced_at, today)}` : "";
+  const isTold = row.revision === 1 || last !== undefined;
+  useEffect(() => {
+    if (!isTold) void onVersions();
+  }, [isTold, row.id, onVersions]);
 
   // The field is as tall as its words, before it is seen.
   useLayoutEffect(() => {
     const at = document.querySelector('.stage > [data-view="story"]');
-    const leave = () =>
+    const leave = () => {
+      // (Where the words were written was at their end. The story begins at its beginning.)
+      const scroll = field.current?.closest("[data-scroll]");
+      if (scroll) scroll.scrollTop = 0;
       flushSync(() => {
         setEditing(false);
         setVersions("closed");
       });
+    };
     at?.addEventListener("left", leave);
     return () => at?.removeEventListener("left", leave);
   }, []);
@@ -101,7 +112,9 @@ export const StorySheet = memo(function StorySheet({
     setEditing(false);
     if (body !== begun.current.body || refused) await onCorrect(body, begun.current.revision);
   };
-  const words = entry.body.split(/\s+/).filter(Boolean).length;
+  const parts = entry.body.split(/\s+/).filter(Boolean);
+  // (A row of emoji is no word, unless there is nothing else.)
+  const words = parts.filter((each) => /[\p{L}\p{N}]/u.test(each)).length || parts.length;
   const facts = [
     [
       "Printed",
@@ -138,7 +151,8 @@ export const StorySheet = memo(function StorySheet({
       paper={weekday(entry.day)}
       bar={
         editing ? (
-          <Key main onClick={() => void print()}>
+          // (A key of its own, and not the other one with new words on it: see `pressedOnce`.)
+          <Key main key="print" onClick={() => void print()}>
             Print the correction
           </Key>
         ) : (
@@ -207,8 +221,14 @@ export const StorySheet = memo(function StorySheet({
         {byline(entry)}
       </p>
       {row.revision > 1 && !editing && (
-        <p className="byline large corrected" data-beside="" data-corrected>
-          Corrected{last ? ` ${when(last.replaced_at, today)}` : ""}.{" "}
+        <p
+          className="byline large corrected"
+          data-beside=""
+          data-corrected
+          // (Another line once it says when: words that change in place would move.)
+          key={corrected}
+        >
+          Corrected{corrected}.{" "}
           <button
             type="button"
             className="link"

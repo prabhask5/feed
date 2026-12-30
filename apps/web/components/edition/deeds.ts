@@ -67,7 +67,15 @@ export function deeds({
   };
 
   /** Says that it is, here or on another device, and takes it back. */
-  const thrownAway = (id: string) =>
+  const thrownAway = async (id: string) => {
+    // It may be had back in another way, or on another device: then there is nothing to say.
+    const store = await journal();
+    const stop = store.onChange(async () => {
+      if ((await store.get(id))?.deleted_at !== null) return;
+      stop();
+      take("thrown away");
+    });
+    setTimeout(stop, 10_000);
     give((words) =>
       words.thrownAway(
         () =>
@@ -80,6 +88,7 @@ export function deeds({
             }),
       ),
     );
+  };
 
   const throwAway = async () => {
     const told = onShow();
@@ -94,7 +103,7 @@ export function deeds({
     const to: Place = from?.view === "papers" ? from : paperOf(day);
     const back = from && samePlace(from, to);
     await go(to, { tear: true, ...(back ? {} : { history: "replace" }) });
-    thrownAway(id);
+    void thrownAway(id);
     now.flying--;
     again();
   };
