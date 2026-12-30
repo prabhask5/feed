@@ -15,7 +15,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - On a computer the way back from Papers and the back page leads to the paper again.
 - A thought that is too long says so in words, where it is seen, and is not spoken of once it has been thrown away.
 - The demo does not say that a new edition is ready when it is opened for the first time.
-- A message on a computer is over none of the keys of a story.
+- A message is over none of the keys of a story on a computer, nor of those a passcode is chosen with.
 - On a computer the blank page opens beside whatever is behind the lock.
 - The night switch can be pressed again while night still spreads.
 - What is brought in from a file without dates is never put later than the file.

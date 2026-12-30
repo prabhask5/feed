@@ -527,3 +527,20 @@ test("the demo in several tabs is one demo in each: they say nothing to each oth
   expect(names).toHaveLength(4);
   await Promise.all(pages.map((page) => page.close()));
 });
+
+test("a message is over none of the keys that a passcode is chosen with", async ({ page }) => {
+  test.skip(isWide(page), "On a computer it is beside them");
+  await open(page);
+  await toSettings(page, "Passcode");
+  await settingsPage(page).getByRole("button", { name: "Change it" }).click();
+  await expect(settingsPage(page).locator(".keys")).toBeVisible();
+  await still(page);
+  await page.evaluate(() => dispatchEvent(new Event("offline")));
+  await expect(slip(page)).toContainText("No signal.");
+  await still(page);
+  const said = (await slip(page).locator(".slip").boundingBox())!;
+  const keys = (await settingsPage(page).locator(".keys").boundingBox())!;
+  const squares = (await settingsPage(page).locator(".slots").boundingBox())!;
+  expect(said.y + said.height).toBeLessThanOrEqual(keys.y);
+  expect(said.y).toBeGreaterThanOrEqual(squares.y + squares.height);
+});

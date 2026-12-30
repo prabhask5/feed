@@ -2999,6 +2999,12 @@ a.row small {
   }
 }
 
+/* Where a passcode is chosen, over the keys it is chosen with. */
+@container stage (max-width: 899px) and (min-height: 640px) {
+  .stage:has(> .page-sheet:not([hidden]) .choosing) :is(.slip, .no-signal) {
+    bottom: calc(320px + var(--foot-room));
+  }
+}
 /* A story that does not lead has one key more. */
 @container stage (min-width: 900px) and (max-width: 1600px) {
   .stage:has(> .story-sheet:not([hidden])) :is(.slip, .no-signal) {
