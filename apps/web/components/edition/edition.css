@@ -201,7 +201,9 @@ html {
   position: absolute;
   inset: 0 0 auto;
   height: 100dvh;
+  /* (Not only hidden: a browser scrolls what is hidden to where the cursor goes, sideways too.) */
   overflow: hidden;
+  overflow: clip;
   background: var(--desk);
   color: var(--ink);
   /* What is on it is laid out for its width, and not the window's: see WIDE in @feed/press. */
@@ -216,6 +218,7 @@ html {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overflow: clip;
   background: var(--paper);
   color: var(--ink);
   outline: none;
@@ -382,6 +385,9 @@ html {
   ) {
   text-align: start;
   unicode-bidi: plaintext;
+}
+.brief .byline {
+  unicode-bidi: isolate;
 }
 
 /* ── The blank page ──────────────────────────────────────────────────────── */
@@ -601,6 +607,7 @@ html {
   background: var(--paper);
   color: var(--ink);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 /* A drawing from an earlier Feed is the picture of its story. */
@@ -676,7 +683,18 @@ html {
   margin-top: 3px;
 }
 .press .link {
+  position: relative;
   text-decoration: underline;
+}
+/* A small thing is still easy to press. */
+.press .link::after,
+.papers-sheet .top .text-key::after {
+  position: absolute;
+  inset: -12px -11px;
+  content: "";
+}
+.papers-sheet .top .text-key {
+  position: relative;
 }
 .versions {
   margin: 12px 0 0;
@@ -700,6 +718,9 @@ html {
 }
 .press .facts {
   margin-top: 26px;
+}
+/* (Each line is of the row it is on: they go with it when the story closes.) */
+.facts div:first-child {
   border-top: 1px solid var(--line);
 }
 .facts div {
@@ -2008,7 +2029,8 @@ mark::before {
   visibility: hidden;
 }
 @media (max-width: 899px) {
-  [data-arriving] .stage {
+  [data-arriving] .stage,
+  .stage[data-opens] {
     background: var(--paper);
   }
 }
@@ -2965,7 +2987,6 @@ mark::before {
   }
   .press .beneath {
     font-size: 14px;
-    white-space: nowrap;
   }
 }
 @container stage (min-width: 900px) and (max-width: 1010px) {

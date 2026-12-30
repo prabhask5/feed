@@ -59,6 +59,7 @@ export const BackSheet = memo(function BackSheet({
       Math.min(ACROSS - 1, Math.floor((event.clientX - box.left) / side));
     return i >= 0 && i < squares.length ? i : undefined;
   };
+  const isPast = year < Number(today.slice(0, 4));
   const now = Math.min(at ?? squares.length - 1, squares.length - 1);
   return (
     <Sheet
@@ -93,9 +94,13 @@ export const BackSheet = memo(function BackSheet({
       </div>
       <Rule />
       {early ? (
-        <Nothing key={page.thoughts} art="clues" title="Too early for a crossword.">
-          Come back when you have written ten thoughts.{" "}
-          {page.thoughts > 0 && `${number(page.thoughts)} so far.`}
+        <Nothing
+          key={page.thoughts}
+          art="clues"
+          title={isPast ? "Too few for a crossword." : "Too early for a crossword."}
+        >
+          {isPast ? "It takes ten thoughts." : "Come back when you have written ten thoughts."}{" "}
+          {page.thoughts > 0 && `${number(page.thoughts)} ${isPast ? `in ${year}` : "so far"}.`}
         </Nothing>
       ) : (
         <div className="year">

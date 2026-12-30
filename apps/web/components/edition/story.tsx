@@ -21,7 +21,7 @@ interface StoryProps {
   leading: boolean;
   onBack: () => void;
   /** Prints new words over the old ones. Resolves when they are there. */
-  onCorrect: (body: string) => Promise<void>;
+  onCorrect: (body: string, on?: number) => Promise<void>;
   onLead: () => void;
   onThrowAway: () => void;
   /** Reads the earlier versions, from the server if they are not here. */
@@ -52,6 +52,8 @@ export const StorySheet = memo(function StorySheet({
   const [versions, setVersions] = useState<"closed" | "open" | "away">("closed");
   const [copied, setCopied] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  /** The words as they were when their correction was begun: others may come from another device. */
+  const begun = useRef(row);
   const { headline, story } = splitThought(entry.body);
   const size = headline ? headlineSize(headline.length) + 2 : 22;
   const last = revisions.at(-1);
@@ -86,7 +88,7 @@ export const StorySheet = memo(function StorySheet({
     const body = field.current?.value.trim() ?? "";
     if (!body && !entry.sketch) return field.current?.focus();
     setEditing(false);
-    if (body !== entry.body || refused) await onCorrect(body);
+    if (body !== begun.current.body || refused) await onCorrect(body, begun.current.revision);
   };
   const words = entry.body.split(/\s+/).filter(Boolean).length;
   const facts = [
@@ -111,7 +113,13 @@ export const StorySheet = memo(function StorySheet({
           </Key>
         ) : (
           <>
-            <Key main onClick={() => setEditing(true)}>
+            <Key
+              main
+              onClick={() => {
+                begun.current = row;
+                setEditing(true);
+              }}
+            >
               Edit
             </Key>
             {!leading && <Key onClick={onLead}>Make it the lead</Key>}

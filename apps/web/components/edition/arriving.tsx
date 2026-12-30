@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { flushSync } from "react-dom";
 import { pressLines, printLines } from "@feed/press";
 import { kept } from "@/lib/client/demo";
+import { onReach } from "@/lib/client/journal";
 import { whileLaid } from "@/lib/edition/laid";
 import { settle } from "@/lib/edition/settle";
 
@@ -25,6 +26,21 @@ const counts = (): Partial<Record<What, number>> => {
 export function remember(what: What, lines: unknown[]): void {
   known.set(what, lines);
   kept().setItem(KEY, JSON.stringify({ ...counts(), [what]: lines.length }));
+}
+/** Reads what only the server knows, and once more when it can be reached again. `read` gives whether it was. */
+export function useServer(read: () => Promise<boolean>): void {
+  const latest = useRef(read);
+  latest.current = read;
+  useEffect(() => {
+    let state: "none" | "asked" | "read" = "none";
+    const go = async () => {
+      if (state !== "none") return;
+      state = "asked";
+      state = (await latest.current()) ? "read" : "none";
+    };
+    void go();
+    return onReach((reached) => reached && void go());
+  }, []);
 }
 export const recall = <T,>(what: What) => known.get(what) as T[] | undefined;
 

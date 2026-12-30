@@ -2,16 +2,17 @@
 
 // The API tokens (specs 15 and 22): what an app or a script signs in with. A token is shown once,
 // beside the address, which is all that an iPhone app asks for; after that only its first letters are.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ApiToken } from "@feed/shared/api";
 import { asOwner } from "@/lib/client/owner";
 import { settle } from "@/lib/edition/settle";
-import { Arriving, dayInWords, recall, remember } from "../arriving";
+import { Arriving, dayInWords, recall, remember, useServer } from "../arriving";
 import { useAsk } from "../ask";
 import { Key } from "../parts";
 import { Copies } from "./copies";
 
 const APP = "iPhone app";
+const AWAY = "Tokens are kept on your server, and it cannot be reached just now.";
 
 /** The tokens as the server has them, or nothing when it cannot be asked. */
 export async function readTokens(): Promise<ApiToken[] | undefined> {
@@ -31,12 +32,11 @@ export function Tokens() {
   const [asking, ask] = useAsk();
   const read = async () => {
     const found = await readTokens();
-    if (!found) setSaid("Tokens are kept on your server, and it cannot be reached just now.");
+    setSaid((was) => (!found ? AWAY : was === AWAY ? "" : was));
     setTokens((was) => found ?? was ?? []);
+    return !!found;
   };
-  useEffect(() => {
-    void read();
-  }, []);
+  useServer(read);
   const make = async () => {
     if (busy) return;
     setBusy(true);

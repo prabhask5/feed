@@ -40,6 +40,8 @@ export function Archive() {
   const [busy, setBusy] = useState<"export" | "read" | "bring">();
   const [progress, setProgress] = useState<{ done: number; total: number }>();
   const [said, setSaid] = useState("");
+  /** Which of the two was asked for last: what is said is said under its key. */
+  const [about, setAbout] = useState<"out" | "in">("out");
   const [preview, setPreview] = useState<Preview>();
   const [link, setLink] = useState<{ href: string; name: string }>();
   const files = useRef<File[]>([]);
@@ -94,11 +96,27 @@ export function Archive() {
       });
     }
     setBusy(message.type);
+    setAbout(message.type === "export" ? "out" : "in");
     worker.current.postMessage(message);
   };
   const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
   const reread = (changes: { columns?: Preview["columns"]; notes?: boolean }) =>
     ask({ type: "read", files: files.current, tz: tz(), notes, ...changes });
+
+  /** Room is kept for what is said, so that nothing below it moves. */
+  const note = (of: "out" | "in") => (
+    <p className="note two-lines" role="status">
+      {of !== about
+        ? ""
+        : busy
+          ? progress
+            ? `${busy === "export" ? "Writing" : "Bringing in"} ${progress.done.toLocaleString("en")} of ${progress.total.toLocaleString("en")}`
+            : busy === "read"
+              ? "Reading it"
+              : "Working on it"
+          : said}
+    </p>
+  );
 
   return (
     <>
@@ -116,16 +134,7 @@ export function Archive() {
           Export everything
         </Key>
       )}
-      {/* Room is kept for what is said, so that nothing below it moves. */}
-      <p className="note two-lines" role="status">
-        {busy
-          ? progress
-            ? `${busy === "export" ? "Writing" : "Bringing in"} ${progress.done.toLocaleString("en")} of ${progress.total.toLocaleString("en")}`
-            : busy === "read"
-              ? "Reading it"
-              : "Working on it"
-          : said}
-      </p>
+      {note("out")}
       <h3>Bring in</h3>
       <p className="say">
         An export of Feed, Markdown, plain text, CSV or Day One. You see what is in it first, and
@@ -147,6 +156,7 @@ export function Archive() {
           }}
         />
       </label>
+      {note("in")}
       {preview && (
         <div role="group" aria-label="What would be brought in">
           <p className="say">

@@ -43,8 +43,10 @@ export async function readPaper(day: string, today: string): Promise<Paper> {
             label:
               dayNumber(before) === dayNumber(today) - 1
                 ? `Yesterday, ${weekdayName(before)}`
-                : longDate(before) +
-                  (before.slice(0, 4) === day.slice(0, 4) ? "" : ` ${before.slice(0, 4)}`),
+                : before.slice(0, 4) === day.slice(0, 4)
+                  ? longDate(before)
+                  : // (With its year it has room for no weekday.)
+                    `${longDate(before).split(", ")[1]} ${before.slice(0, 4)}`,
             count: (await store.idsOf(before)).length,
           },
         }

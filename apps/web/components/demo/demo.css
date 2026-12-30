@@ -268,7 +268,8 @@
 }
 .demo-pane span {
   position: absolute;
-  bottom: calc(var(--inset-bottom) + 44px);
+  /* (Over the keys at the foot, and over a message that is over them.) */
+  bottom: calc(var(--inset-bottom) + 168px);
   left: 50%;
   padding: 14px 18px;
   border-radius: 14px;

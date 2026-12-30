@@ -2,6 +2,32 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.8.2, 30 December 2026
+
+### Changed
+
+- `in:` finds a month or a day of one year too (`in:2026-12`, `in:2026-12-29`), and `is:night` finds what was written late and says nothing of where.
+- A year with few thoughts in it that is over says so, and no longer that it is too early.
+
+### Fixed
+
+- A story that is thrown away on another device while it is open says so, and a correction of it brings it back.
+- What another device wrote while a correction was being written is kept as changed on two devices, and it is said.
+- The first version of a story is there with no signal, also of one that was never sent, and the list has every version at once.
+- A full device says so with no signal too.
+- Night spreads over the page from its switch again.
+- After signing in the page opens on paper. There was a white page for a moment.
+- The page no longer jumps to the side as a headline finds its size.
+- Devices, tokens and passkeys are read again when there is signal again.
+- What is said of a file that is brought in stands under its own key.
+- _That was another one_ stays long enough to be read.
+- A paper of another year has its date on one line under the one after it.
+- The hour beside a line of Hebrew or Arabic reads the right way round.
+- As a story closes no line stays across its words.
+- A letter that is typed as a thought is being printed is of the next one.
+- On a computer the press no longer comes when all papers are here already.
+- _Touch to go on_ is over the keys of the page and not on them.
+
 ## 2.8.1, 30 December 2026
 
 ### Fixed
