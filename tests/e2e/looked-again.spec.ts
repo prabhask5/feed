@@ -1036,3 +1036,23 @@ test("a correction that the server refuses is spoken of while its story is open"
   await still(page);
   await expect(slip(page)).toContainText("A thought was not taken.");
 });
+
+test("a letter typed beside the field of a correction is no shortcut out of it", async ({
+  page,
+}) => {
+  const mark = marker();
+  await insert(db, `As it was. ${mark}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await words(page).fill(`Begun. ${mark}`);
+  await words(page).blur();
+  for (const pressed of ["t", "p", "b", "/", "Escape", "ArrowLeft"])
+    await page.keyboard.press(pressed);
+  await still(page);
+  await expect(words(page)).toHaveValue(`Begun. ${mark}`);
+  await key(page, "Leave it as it was").click();
+  await page.keyboard.press("Escape");
+  await expect(paper(page)).toBeVisible();
+});

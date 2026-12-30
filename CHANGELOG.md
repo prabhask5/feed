@@ -8,6 +8,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 - A correction goes from its field to the new words. The old ones were seen for a moment in between.
 - A word in the middle of a longer story is corrected where it is read: _Edit_ leaves the page where it is (it went to the last line), and what is written stays in sight, above the key.
+- With a keyboard, a letter that is typed beside the field of a correction no longer goes to another page, and the correction with it.
 - A phrase in the quotation marks that an iPhone writes, “like these”, is searched for as a phrase.
 - A correction that the server refuses is spoken of while its story is open, too.
 - The number of today's thoughts goes from one to the next, and is never both for a moment.

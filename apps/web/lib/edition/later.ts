@@ -22,6 +22,8 @@ export function shortcut(event: KeyboardEvent, goes: Goes): void {
     if (event.key === "Escape") (target as HTMLElement).blur();
     return;
   }
+  // (Not out of a correction, whose words would be let go of: that has a key of its own.)
+  if (document.querySelector('[data-view="story"]:not([hidden]) textarea')) return;
   const acts: Record<string, () => void> = {
     n: goes.write,
     t: goes.paper,
