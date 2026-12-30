@@ -33,7 +33,7 @@ const OWNER = "(select id from auth.users where email = 'owner@feed.local')";
 const id = (n: number) => `018f0000-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const fixture = (name: string) => fromRoot(`tests/fixtures/import/${name}`);
 const settings = settingsPage;
-const said = (page: Page) => settings(page).locator(".two-lines");
+const said = (page: Page) => settings(page).locator(".two-lines:not(:empty)");
 const preview = (page: Page) =>
   settings(page).getByRole("group", { name: "What would be brought in" });
 

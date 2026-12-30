@@ -609,9 +609,9 @@ test("setting up in the demo ends in a Feed that nobody has written in", async (
   await page.getByLabel("Anon key").fill("invented");
   await page.getByLabel("Service role key").fill("invented too");
   await page.getByRole("button", { name: "Connect" }).click();
-  await expect(page.getByRole("heading", { name: "Choose a passcode" })).toBeVisible();
-  for (const _ of ["first", "again"]) {
-    await page.waitForTimeout(1500);
+  for (const name of ["Choose a passcode", "Once more"]) {
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    await still(page);
     await page.keyboard.type("271828");
   }
   await page.getByRole("button", { name: "Not now" }).click();

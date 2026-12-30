@@ -354,7 +354,8 @@ export function App() {
     }
     // To where one is already: nothing moves, and there is nothing new to go back from.
     // (The press of the first time is no place: it is left for the one it stands before.)
-    if (!by.history && it.started && on().current !== "first" && sees(asked) === sees(from)) return;
+    const isFirst = it.pressing || on().current === "first";
+    if (!by.history && it.started && !isFirst && sees(asked) === sees(from)) return;
     if (by.history !== "none") {
       const back = cameFrom();
       if (!by.history && back && samePlace(back, asked)) {

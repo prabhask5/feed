@@ -124,7 +124,7 @@ test("a day with nothing on it says so, and shows the paper before it", async ({
     paper(page).getByRole("heading", { name: "Nothing happened today. Yet." }),
   ).toBeVisible();
   await expect(paper(page).locator(".dateline")).toContainText("No thoughts");
-  await paper(page).getByRole("button", { name: "Monday, 6 May 2024 One thought" }).click();
+  await paper(page).getByRole("button", { name: "6 May 2024 One thought" }).click();
   await still(page);
   expect(path(page)).toBe("/paper/2024-05-06");
   await expect.poll(async () => (await laidOut(page)).lead).toEqual(["Written some time ago."]);
