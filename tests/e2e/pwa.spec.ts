@@ -630,14 +630,17 @@ test("a new edition waits, says so, and comes in when it is asked for or at the 
     await open(first);
     const beside = await context.newPage();
     await workerReady(first);
-    // Open under the first edition's worker.
-    await first.reload();
-    await inStep(first);
-    expect(await first.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+    // It is the page that put the first edition on the device, and it stays open.
+    await expect
+      .poll(() => first.evaluate(() => navigator.serviceWorker.controller !== null))
+      .toBe(true);
     // Another window of the same edition.
+    // (A window that is behind another moves nothing.)
+    await beside.bringToFront();
     await open(beside);
     await beside.evaluate(() => void Object.assign(window, { old: true }));
 
+    await first.bringToFront();
     await deploy(first, "second");
     // While it is written on nothing changes hands, and what is being written is not lost.
     await field(first).fill("Still the same page.");
@@ -663,6 +666,7 @@ test("a new edition waits, says so, and comes in when it is asked for or at the 
         waiting: null,
         caches: [`feed-${build}`, `feed-${build}-second`],
       });
+    await beside.bringToFront();
     // The other window is not loaded again by itself, whether it is looked at or not. It goes on
     // working, with what was not fetched yet as well, and says the same.
     await expect(slip(beside)).toContainText("A new edition is ready.");
@@ -697,6 +701,13 @@ test("a new edition waits, says so, and comes in when it is asked for or at the 
         waiting: null,
         caches: [`feed-${build}-second`, `feed-${build}-third`],
       });
+    // This one was opened under an edition that was there already: it is taken there as well.
+    await deploy(next, "fourth");
+    await next.evaluate(() => void Object.assign(window, { old: true }));
+    await slip(next).getByRole("button", { name: "Open it" }).click();
+    await expect
+      .poll(() => next.evaluate(() => "old" in window).catch(() => true), { timeout: 20_000 })
+      .toBe(false);
   } finally {
     writeFileSync(served, original);
     await context.close();

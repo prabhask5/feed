@@ -261,6 +261,46 @@ test("the first time on a device its papers are brought in, with a page to write
   await empty(db);
 });
 
+test("papers that have all come while their page is still sliding in leave it for the paper", async ({
+  page,
+}) => {
+  await empty(db);
+  await db.query(
+    `insert into fd_thoughts (id, user_id, body, written_at, tz)
+     select gen_random_uuid(), (select id from auth.users where email = 'owner@feed.local'), 'Number ' || n, now() - n * interval '5 hours', 'UTC'
+     from generate_series(1, 3000) n`,
+  );
+  // The page of the first time is there: from then on nothing keeps the rest back.
+  let isThere = false;
+  await page.exposeFunction("__there", () => (isThere = true));
+  await page.addInitScript(() => {
+    localStorage.setItem("fd-install-hint", "1");
+    new MutationObserver((_, watching) => {
+      if (!document.querySelector('[data-view="first"]')) return;
+      watching.disconnect();
+      (window as unknown as { __there: () => void }).__there();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  let pages = 0;
+  await page.route(/fd_pull_initial/, async (route) => {
+    pages++;
+    for (let i = 0; i < 400 && pages > 1 && !isThere; i++)
+      await new Promise((done) => setTimeout(done, 5));
+    await route.continue();
+  });
+  const errors: string[] = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  const { signIn } = await import("../support/journal.ts");
+  await signIn(page);
+  await page.goto("/");
+  await expect.poll(() => isThere, { timeout: 20_000 }).toBe(true);
+  await inStep(page);
+  await expect(page.locator('.stage > [data-view="first"]')).toHaveCount(0);
+  await expect(paper(page)).toBeVisible();
+  expect(errors).toEqual([]);
+  await empty(db);
+});
+
 test("a page that is left lets go of the journal, for the one that comes after it", async ({
   page,
 }) => {

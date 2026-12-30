@@ -2,6 +2,40 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.8.1, 30 December 2026
+
+### Changed
+
+- `in:` finds a month or a day of one year too (`in:2026-12`, `in:2026-12-29`), and `is:night` finds what was written late and says nothing of where.
+- A year with few thoughts in it that is over says so, and no longer that it is too early.
+
+### Fixed
+
+- At midnight the day turns while Feed is open. A computer kept yesterday's paper beside the page, and an iPhone yesterday's colour behind the clock.
+- _Open it_ takes a new edition also in the first window that ever opened Feed on a device. There it did nothing.
+- A device's first papers no longer break the page when all of them come while it is still sliding in.
+- What is written in Hebrew, Arabic and the like is set from the right.
+- On the narrowest phones, and with the display enlarged, no line runs into another or out of the page.
+- While the bar of a journey is open, the cursor is not drawn over it.
+- What is written ends above a message, and not under it.
+- The API's description says what `POST /places` answers.
+- A story that is thrown away on another device while it is open says so, and a correction of it brings it back.
+- What another device wrote while a correction was being written is kept as changed on two devices, and it is said.
+- The first version of a story is there with no signal, also of one that was never sent, and the list has every version at once.
+- A full device says so with no signal too.
+- Night spreads over the page from its switch again.
+- After signing in the page opens on paper. There was a white page for a moment.
+- The page no longer jumps to the side as a headline finds its size.
+- Devices, tokens and passkeys are read again when there is signal again.
+- What is said of a file that is brought in stands under its own key.
+- _That was another one_ stays long enough to be read.
+- A paper of another year has its date on one line under the one after it.
+- The hour beside a line of Hebrew or Arabic reads the right way round.
+- As a story closes no line stays across its words.
+- A letter that is typed as a thought is being printed is of the next one.
+- On a computer the press no longer comes when all papers are here already.
+- _Touch to go on_ is over the keys of the page and not on them.
+
 ## 2.8.0, 30 December 2026
 
 ### Changed

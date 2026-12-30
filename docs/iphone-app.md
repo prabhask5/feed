@@ -26,7 +26,7 @@ data: {"seq":1207}
 : beat
 ```
 
-- `ready` comes at once. From then on, whatever changes is told of, usually within a third of a second.
+- `ready` comes at once. From then on, whatever changes is told of, usually within half a second.
 - On `ready` and on every `change`: if its `seq` is higher than yours, `GET /sync/pull?since=<yours>` and keep the `seq` it answers, until `more` is false. An event never says what changed.
 - A line that begins with `:` says only that the connection lives. It comes every 20 seconds: after 45 seconds of nothing at all, take the connection for dead.
 - When it ends, connect again after 1 second, then 2, 4 and so on up to 30. `ready` tells you whether you missed something.
@@ -40,20 +40,20 @@ data: {"seq":1207}
 
 Put a change in the phone's own store and in a queue, show it, and send the queue in order: `POST /sync/push` with `{ "ops": [...] }`, a hundred at most. Each has an `op_id` made on the phone, so sending one again does nothing. Each is answered for: `applied`, `replayed`, or `refused` with why. What the phone wrote itself comes back as a `change` like any other, and pulling it changes nothing.
 
-| `kind`             | What goes with it                                                                   |
-| ------------------ | ----------------------------------------------------------------------------------- |
-| `thought.create`   | `thought`: `id`, `body`, `written_at`, `tz`; and `lat`, `lng`, `place_id`, `pinned` |
-| `thought.edit`     | `id`, `base_revision`, and `changes` with only what is new                          |
-| `thought.pin`      | `id`, `pinned`: it leads its day, or no longer does                                 |
-| `thought.delete`   | `id`: into the trash, for thirty days                                               |
-| `thought.restore`  | `id`: out of it again                                                               |
-| `thought.purge`    | `id`: gone for good                                                                 |
-| `thought.locate`   | `id`, `lat`, `lng`, `accuracy_m`, `place_id`: found a moment after it was printed   |
-| `thought.unlocate` | `id`: its coordinates are forgotten                                                 |
-| `place.create`     | `place`: `id`, `name`, `lat`, `lng`, `source: "device"`; before its first thought   |
-| `place.rename`     | `id`, `name`                                                                        |
-| `place.clear`      | `id`: where it is is forgotten                                                      |
-| `settings.set`     | `changes` with only what is new                                                     |
+| `kind`             | What goes with it                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thought.create`   | `thought`: `id`, `body`, `written_at`, `tz`; and `lat`, `lng`, `place_id`, `pinned`                                                            |
+| `thought.edit`     | `id`, `base_revision`, and `changes` with only what is new                                                                                     |
+| `thought.pin`      | `id`, `pinned`: it leads its day, or no longer does                                                                                            |
+| `thought.delete`   | `id`: into the trash, for thirty days                                                                                                          |
+| `thought.restore`  | `id`: out of it again                                                                                                                          |
+| `thought.purge`    | `id`: gone for good                                                                                                                            |
+| `thought.locate`   | `id`, `lat`, `lng`, `accuracy_m`, `place_id`: found a moment after it was printed. Only for a thought that has neither coordinates nor a place |
+| `thought.unlocate` | `id`: its coordinates are forgotten                                                                                                            |
+| `place.create`     | `place`: `id`, `name`, `lat`, `lng`, `source: "device"`; before its first thought                                                              |
+| `place.rename`     | `id`, `name`                                                                                                                                   |
+| `place.clear`      | `id`: where it is is forgotten                                                                                                                 |
+| `settings.set`     | `changes` with only what is new                                                                                                                |
 
 Ids are made on the phone, as UUIDv7. `/openapi.json` has every field.
 

@@ -229,8 +229,13 @@ export function App() {
     const day = todayHere();
     if (day !== now.current.today) {
       now.current.today = day;
-      setToday(day);
+      flushSync(() => setToday(day));
       again();
+      // Today's paper is another one from now on, and so is the colour behind the page.
+      const { started, place } = now.current;
+      if (started && locked === "no")
+        if (sees(place) === "today") void go(place, { history: "none", still: true });
+        else tint(on().current);
     }
     if (!now.current.said && line.current) line.current.textContent = quiet();
   };
@@ -349,7 +354,8 @@ export function App() {
     }
     // To where one is already: nothing moves, and there is nothing new to go back from.
     // (The press of the first time is no place: it is left for the one it stands before.)
-    if (!by.history && it.started && on().current !== "first" && sees(asked) === sees(from)) return;
+    const isFirst = it.pressing || on().current === "first";
+    if (!by.history && it.started && !isFirst && sees(asked) === sees(from)) return;
     if (by.history !== "none") {
       const back = cameFrom();
       if (!by.history && back && samePlace(back, asked)) {
@@ -623,6 +629,7 @@ export function App() {
       if (told && latest.current.shown.told?.row.id === told.row.id) {
         const was = latest.current.shown.told.row;
         show({ told });
+        if (told.row.deleted_at && !was.deleted_at) (await deed()).thrownAway(was.id);
         if (was.body !== told.row.body && !it.mine.has(told.row.id))
           void glow(on().view("story").querySelector("[data-headline]"));
       }
@@ -770,7 +777,8 @@ export function App() {
   const print = () => {
     const it = now.current;
     const area = words.current as HTMLTextAreaElement;
-    const body = area.value.trim();
+    const written = area.value;
+    const body = written.trim();
     if (!body) {
       area.focus({ preventScroll: true });
       return void shake(area.parentElement as Element);
@@ -791,7 +799,8 @@ export function App() {
     void press
       .next(() =>
         press.printThought("write", area, lead || icon(), icon(), () => {
-          area.value = "";
+          // (What was typed since it was pressed is of the next one.)
+          area.value = area.value.slice(written.length);
           area.style.fontSize = "";
           // The keyboard stays up: the next page is already there.
           area.focus({ preventScroll: true });
@@ -831,67 +840,31 @@ export function App() {
       return row.id;
     } catch {
       putBack(body);
-      say("No room left. It is still on the page.", 8000);
+      const full = "No room left. It is still on the page.";
+      // (On a phone the line is under the sign of no signal.)
+      if (it.away) give(({ said }) => said(full));
+      else say(full, 8000);
       return undefined;
     }
   };
 
   // ── A story ──────────────────────────────────────────────────────────────
 
-  const correct = async (body: string) => {
-    const told = latest.current.shown.told;
-    if (!told) return;
-    const store = await journal();
-    now.current.mine.add(told.row.id);
-    const { refused } = told;
-    if (refused?.op.kind === "thought.create")
-      // The server never had it: it is sent again as it now reads, and is no correction.
-      await store.rewrite(refused, body);
-    else {
-      if (refused) await store.dropDeadLetter(refused.n);
-      await store.editThought(told.row.id, { body });
-    }
-    kick();
-    const apply = await prepare({ view: "story", id: told.row.id });
-    const [parts] = await rest();
-    await on().next(() => parts.correct(on().view("story"), apply));
-    take("refused");
+  /** What is done with the story on show comes with its sheet: see `deeds`. */
+  const tools = {
+    on,
+    now: now.current,
+    told: () => latest.current.shown.told,
+    from: cameFrom,
+    paperOf,
+    give,
+    take,
+    go,
+    prepare,
+    bring,
+    again,
   };
-  const lead = async () => {
-    const id = latest.current.shown.told?.row.id;
-    if (!id) return;
-    now.current.mine.add(id);
-    await (await journal()).lead(id, true);
-    kick();
-    (await prepare({ view: "story", id }))();
-  };
-  const throwAway = async () => {
-    const told = latest.current.shown.told;
-    if (!told) return;
-    const { id, local_date: day } = told.row;
-    const it = now.current;
-    it.mine.add(id);
-    const store = await journal();
-    it.flying++;
-    await store.deleteThought(id);
-    kick();
-    const from = cameFrom();
-    const to: Place = from?.view === "papers" ? from : paperOf(day);
-    const back = from && samePlace(from, to);
-    await go(to, { tear: true, ...(back ? {} : { history: "replace" }) });
-    give(({ thrownAway }) =>
-      thrownAway(
-        () =>
-          void store.restoreThought(id).then(async () => {
-            kick();
-            if (on().current === "paper") await bring(true);
-            again();
-          }),
-      ),
-    );
-    it.flying--;
-    again();
-  };
+  const deed = async () => (await rest())[0].deeds(tools);
 
   const hands = useHands({
     write: () => {
@@ -929,14 +902,15 @@ export function App() {
       if (year?.before != null || year?.year !== newest) void go(to, { history: "replace" });
     },
     night: (dark: boolean) => void turnNight(dark),
-    correct,
-    lead: () => void lead(),
-    throwAway: () => void throwAway(),
+    correct: async (body: string, version?: number) => (await deed()).correct(body, version),
+    lead: async () => (await deed()).lead(),
+    throwAway: async () => (await deed()).throwAway(),
     versions: async () =>
       (await import("@/lib/client/revisions")).lookUp(() => latest.current.shown.told, show),
     opened: (from: Element) => void open(from),
     cameIn: (from: Element) => {
-      if (on().current === "first") void go({ view: "paper" }, { from });
+      // (Also while its page is still coming in: that has its end first.)
+      if (on().current === "first" || now.current.pressing) void go({ view: "paper" }, { from });
       else setShown((was) => ({ ...was, first: false }));
     },
   });
@@ -951,6 +925,8 @@ export function App() {
     const at = root.current;
     if (!at) return;
     const theme = night ? "night" : "day";
+    // (Asked for twice, by the switch and by what it wrote down: the second would end the first.)
+    const isOnItsWay = worn.current === theme;
     worn.current = theme;
     // (While one spreads the other can be asked for: iOS has both in a moment, for its app switcher.)
     const change = () => {
@@ -959,7 +935,7 @@ export function App() {
       flushSync(() => setNight(worn.current === "night"));
       tint(on().current);
     };
-    if (at.dataset.theme === theme) return;
+    if (at.dataset.theme === theme || isOnItsWay) return;
     if (seen && document.visibilityState === "visible")
       await on().next(async () => {
         if (worn.current === theme && at.dataset.theme !== theme) await on().spread(theme, change);
@@ -1064,6 +1040,8 @@ export function App() {
     };
     if (place.view === "write" && !on().wide) {
       // (And not before: it would be there for a moment, gone, and then come.)
+      // (It opens on paper, as the page before it ended. The lock is behind it, on the desk.)
+      on().root.toggleAttribute("data-opens", !!out && on().current !== "lock");
       if (out)
         await on().next(() => {
           // The cursor comes when the sheet has: a phone goes to wherever the field is.
@@ -1088,6 +1066,7 @@ export function App() {
         ...(out && out !== "fresh" ? { from: out } : { still: true }),
       });
     }
+    delete on().root.dataset.opens;
     arrives();
     say(quiet());
     again();
@@ -1109,9 +1088,13 @@ export function App() {
     await rest();
     it.pressing = true;
     show({ first: true });
-    await on().next(() => on().freshSheet("first"));
+    await on().next(async () => {
+      // (What was moving had its end first, and they may all be here by now.)
+      if ((await (await journal()).status()).unpacking) await on().freshSheet("first");
+    });
     it.pressing = false;
-    tint("first");
+    printedIn();
+    tint(on().current);
   };
 
   const start = useHands({

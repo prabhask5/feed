@@ -1,18 +1,19 @@
 "use client";
 
 // The passcode, the lock and the passkeys (spec 05).
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Passkey } from "@feed/shared/api";
 import { thisDevice } from "@/lib/client/api";
 import { updateLock } from "@/lib/client/lock";
 import { addPasskey, canHavePasskeys, readPasskeys, removePasskey } from "@/lib/client/passkey";
-import { Arriving, dayInWords, recall, remember } from "../arriving";
+import { Arriving, dayInWords, recall, remember, useServer } from "../arriving";
 import { useAsk } from "../ask";
 import { Key } from "../parts";
 import { Sign } from "../signs";
 import { Choice, Row, useSettings } from "../rows";
 import type { PageProps } from "./pages";
 
+const AWAY = "Your server knows them, and it cannot be reached just now.";
 const AFTER: [string, string][] = [
   ["0", "At once"],
   ["60", "A minute"],
@@ -72,12 +73,11 @@ function Passkeys() {
   const read = async () => {
     const found = await readPasskeys();
     if (found) remember("passkeys", found);
-    else setSaid("Your server knows them, and it cannot be reached just now.");
+    setSaid((was) => (!found ? AWAY : was === AWAY ? "" : was));
     setPasskeys((was) => found ?? was ?? []);
+    return !!found;
   };
-  useEffect(() => {
-    void read();
-  }, []);
+  useServer(read);
   const add = async () => {
     setBusy(true);
     setSaid("");

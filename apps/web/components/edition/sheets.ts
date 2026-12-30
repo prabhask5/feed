@@ -1,6 +1,7 @@
 // Everything of The Edition but the blank page: fetched while that is already being written on, and
 // kept on the device with it.
 export { BackSheet } from "./back";
+export { deeds } from "./deeds";
 export { First } from "./first";
 export { Lock } from "./lock";
 export { glow, Messages } from "./messages";
@@ -11,4 +12,4 @@ export { StorySheet } from "./story";
 export { Broke, Keeps, Lost } from "./trouble";
 export { howManyAcross, shortcut } from "@/lib/edition/later";
 export { MESSAGES, queued } from "@/lib/edition/messages";
-export { correct, solveAll, takesHands } from "@feed/press";
+export { solveAll, takesHands } from "@feed/press";

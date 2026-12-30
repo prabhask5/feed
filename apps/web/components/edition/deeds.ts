@@ -1,0 +1,103 @@
+// What can be done with the story on show (spec 07): new words over the old ones, the lead of its day,
+// and away with it. It comes with the sheets: the first page has no room for it, nor a story.
+import { correct as printOver, type Stage } from "@feed/press";
+import { journal, kick } from "@/lib/client/journal";
+import { type Place, samePlace } from "@/lib/edition/address";
+import type { MESSAGES, SlipOf } from "@/lib/edition/messages";
+import type { Told } from "@/lib/edition/read";
+
+/** What the app lends them. */
+interface Tools {
+  on: () => Stage;
+  now: { mine: Set<string>; flying: number };
+  told: () => Told | undefined;
+  /** The place that one came from. */
+  from: () => Place | undefined;
+  paperOf: (day?: string) => Place;
+  give: (make: (words: typeof MESSAGES) => SlipOf) => void;
+  take: (about: string) => void;
+  go: (to: Place, by: { tear: true; history?: "replace" }) => Promise<void>;
+  prepare: (to: Place) => Promise<() => void>;
+  bring: (moved: boolean) => Promise<void>;
+  again: () => void;
+}
+
+export function deeds({
+  on,
+  now,
+  told: onShow,
+  from: cameFrom,
+  paperOf,
+  give,
+  take,
+  go,
+  prepare,
+  bring,
+  again,
+}: Tools) {
+  /** `version`: the one the words were written over. */
+  const correct = async (body: string, version?: number) => {
+    const told = onShow();
+    if (!told) return;
+    const { row, refused } = told;
+    const store = await journal();
+    now.mine.add(row.id);
+    if (refused?.op.kind === "thought.create")
+      // The server never had it: it is sent again as it now reads, and is no correction.
+      await store.rewrite(refused, body);
+    else {
+      if (refused) await store.dropDeadLetter(refused.n);
+      await store.editThought(row.id, { body }, version);
+      // Whoever corrects what was thrown away meanwhile on another device wants to keep it.
+      if (row.deleted_at) await store.restoreThought(row.id);
+    }
+    kick();
+    const apply = await prepare({ view: "story", id: row.id });
+    await on().next(() => printOver(on().view("story"), apply));
+    take("refused");
+  };
+
+  const lead = async () => {
+    const id = onShow()?.row.id;
+    if (!id) return;
+    now.mine.add(id);
+    await (await journal()).lead(id, true);
+    kick();
+    (await prepare({ view: "story", id }))();
+  };
+
+  /** Says that it is, here or on another device, and takes it back. */
+  const thrownAway = (id: string) =>
+    give((words) =>
+      words.thrownAway(
+        () =>
+          void journal()
+            .then((store) => store.restoreThought(id))
+            .then(async () => {
+              kick();
+              if (on().current === "paper") await bring(true);
+              again();
+            }),
+      ),
+    );
+
+  const throwAway = async () => {
+    const told = onShow();
+    if (!told) return;
+    const { id, local_date: day } = told.row;
+    now.mine.add(id);
+    const store = await journal();
+    now.flying++;
+    await store.deleteThought(id);
+    kick();
+    const from = cameFrom();
+    const to: Place = from?.view === "papers" ? from : paperOf(day);
+    const back = from && samePlace(from, to);
+    await go(to, { tear: true, ...(back ? {} : { history: "replace" }) });
+    thrownAway(id);
+    now.flying--;
+    again();
+  };
+
+  return { correct, lead, thrownAway, throwAway };
+}

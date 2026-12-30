@@ -12,6 +12,8 @@ export type Term =
   | { kind: "year"; year: number }
   /** 1 to 12, of any year. */
   | { kind: "month"; month: number }
+  /** From one day to another, both included. */
+  | { kind: "within"; first: string; last: string }
   /** On a day before this one (`YYYY-MM-DD`). */
   | { kind: "before"; date: string }
   /** On a day after this one. */
@@ -79,7 +81,9 @@ function filter(name: string, value: string): Term | undefined {
     case "in": {
       if (/^\d{4}$/.test(value)) return { kind: "year", year: Number(value) };
       const month = word.length >= 3 ? MONTHS.findIndex((m) => m.startsWith(word)) : -1;
-      return month >= 0 ? { kind: "month", month: month + 1 } : undefined;
+      if (month >= 0) return { kind: "month", month: month + 1 };
+      const days = period(value);
+      return days && { kind: "within", first: days[0], last: days[1] };
     }
     case "before": {
       const days = period(value);

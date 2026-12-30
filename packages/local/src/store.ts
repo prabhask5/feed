@@ -25,7 +25,16 @@ import type {
 } from "./types.ts";
 
 export const S = STORES;
-const WRITE = [S.thoughts, S.outbox, S.meta, S.sketches, S.places, S.settings, S.prompts];
+const WRITE = [
+  S.thoughts,
+  S.outbox,
+  S.meta,
+  S.sketches,
+  S.places,
+  S.settings,
+  S.prompts,
+  S.revisions,
+];
 
 /** Thoughts written within this many metres of a place are written at that place (spec 10). */
 export const SAME_PLACE_M = 150;
@@ -316,6 +325,16 @@ export class Store {
         if (!row) throw new Error("There is no such thought on this device.");
         const changed = paged({ ...next(row), updated_at: new Date().toISOString() });
         thoughts.put(changed);
+        // What is replaced is kept here at once, as the server will keep it: it can be looked at
+        // before it was sent, and with no signal.
+        if (changed.revision > row.revision)
+          (stores[S.revisions] as IDBObjectStore).put({
+            thought_id: id,
+            revision: row.revision,
+            body: row.body,
+            written_at: row.written_at,
+            replaced_at: changed.updated_at,
+          } satisfies Revision);
         moved = changed.local_date !== row.local_date;
         queue({ op_id: uuidv7(), ...op(row) } as Op, id);
         return changed;
@@ -328,8 +347,11 @@ export class Store {
     });
   }
 
-  /** Changes a thought. The edit says which version it was made on, so the server keeps every version. */
-  editThought(id: string, changes: ThoughtChanges): Promise<ThoughtRow> {
+  /**
+   * Changes a thought. The edit says which version it was made on, so the server keeps every version.
+   * `on`: the one that was read, where another may have come since.
+   */
+  editThought(id: string, changes: ThoughtChanges, on = Infinity): Promise<ThoughtRow> {
     return this.change(
       id,
       (row) => {
@@ -351,7 +373,12 @@ export class Store {
               : 0),
         };
       },
-      (row) => ({ kind: "thought.edit", id, base_revision: row.revision, changes }),
+      (row) => ({
+        kind: "thought.edit",
+        id,
+        base_revision: Math.min(on, row.revision),
+        changes,
+      }),
     );
   }
 

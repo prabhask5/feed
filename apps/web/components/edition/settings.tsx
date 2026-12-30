@@ -1,12 +1,13 @@
 "use client";
 
 // Settings (spec 23): one list, and a page of its own for what needs more than a switch.
-import { memo, useEffect, useState } from "react";
+import { memo, useState } from "react";
 import type { ApiToken, Device } from "@feed/shared/api";
 import { weekday } from "@feed/shared/edition/words";
 import { DEFAULT_AFTER_S, updateLock } from "@/lib/client/lock";
 import type { SettingsPage } from "@/lib/edition/address";
 import { VERSION } from "@/lib/version";
+import { useServer } from "./arriving";
 import { Icon, Sheet, TextKey } from "./parts";
 import { PlaceSwitch, Row, Switch, useKindOfDevice, useSettings, WeatherSwitch } from "./rows";
 import { readDevices } from "./settings/devices";
@@ -47,14 +48,12 @@ export const SettingsSheet = memo(function SettingsSheet({
   const [settings, change] = useSettings();
   const [devices, setDevices] = useState<Device[]>();
   const [tokens, setTokens] = useState<ApiToken[]>();
-  useEffect(() => {
-    let wanted = true;
-    void readDevices().then((found) => found && wanted && setDevices(found));
-    void readTokens().then((found) => found && wanted && setTokens(found));
-    return () => {
-      wanted = false;
-    };
-  }, []);
+  useServer(async () => {
+    const [here, used] = await Promise.all([readDevices(), readTokens()]);
+    if (here) setDevices(here);
+    if (used) setTokens(used);
+    return !!here && !!used;
+  });
   const after = settings?.lock_after_s;
   return (
     <Sheet name="settings" label="Settings" paper={weekday(today)}>

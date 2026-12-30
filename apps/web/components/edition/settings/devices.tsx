@@ -1,14 +1,16 @@
 "use client";
 
 // Where the owner is signed in (spec 05).
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Device } from "@feed/shared/api";
 import { journal } from "@/lib/client/journal";
 import { signOutDevice } from "@/lib/client/sign-out";
 import { asOwner } from "@/lib/client/owner";
-import { Arriving, recall, remember, whenInWords } from "../arriving";
+import { Arriving, recall, remember, useServer, whenInWords } from "../arriving";
 import { useAsk } from "../ask";
 import { Key } from "../parts";
+
+const AWAY = "Your server knows them, and it cannot be reached just now.";
 
 /** The devices as the server has them, or nothing when it cannot be asked. */
 export async function readDevices(): Promise<Device[] | undefined> {
@@ -26,12 +28,11 @@ export function Devices() {
   const [asking, ask] = useAsk();
   const read = async () => {
     const found = await readDevices();
-    if (!found) setSaid("Your server knows them, and it cannot be reached just now.");
+    setSaid((was) => (!found ? AWAY : was === AWAY ? "" : was));
     setDevices((was) => found ?? was ?? []);
+    return !!found;
   };
-  useEffect(() => {
-    void read();
-  }, []);
+  useServer(read);
   const signOut = async (device: Device) => {
     const isSure = await ask({
       question: `Sign out ${device.name}?`,

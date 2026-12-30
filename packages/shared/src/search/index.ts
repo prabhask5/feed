@@ -286,6 +286,10 @@ export class SearchIndex {
         return (entry) => Math.floor(entry.date / 10000) === term.year;
       case "month":
         return (entry) => Math.floor(entry.date / 100) % 100 === term.month;
+      case "within": {
+        const [first, last] = [term.first, term.last].map((day) => Number(day.replaceAll("-", "")));
+        return (entry) => entry.date >= (first as number) && entry.date <= (last as number);
+      }
       case "before": {
         const day = Number(term.date.replaceAll("-", ""));
         return (entry) => entry.date < day;

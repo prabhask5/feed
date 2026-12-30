@@ -201,7 +201,9 @@ html {
   position: absolute;
   inset: 0 0 auto;
   height: 100dvh;
+  /* (Not only hidden: a browser scrolls what is hidden to where the cursor goes, sideways too.) */
   overflow: hidden;
+  overflow: clip;
   background: var(--desk);
   color: var(--ink);
   /* What is on it is laid out for its width, and not the window's: see WIDE in @feed/press. */
@@ -216,6 +218,7 @@ html {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overflow: clip;
   background: var(--paper);
   color: var(--ink);
   outline: none;
@@ -366,6 +369,25 @@ html {
 }
 .story-text {
   font: 19px/1.36 var(--text);
+}
+/* What the owner wrote goes the way its own letters go, paragraph by paragraph: Hebrew and Arabic begin at
+   the right, and end with their full stop at the left. */
+.press
+  :is(
+    [data-headline],
+    .headline,
+    .story-text,
+    .brief,
+    .written,
+    .correction,
+    .tile > span:last-child,
+    .blank textarea
+  ) {
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+.brief .byline {
+  unicode-bidi: isolate;
 }
 
 /* ── The blank page ──────────────────────────────────────────────────────── */
@@ -585,6 +607,7 @@ html {
   background: var(--paper);
   color: var(--ink);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 /* A drawing from an earlier Feed is the picture of its story. */
@@ -660,7 +683,18 @@ html {
   margin-top: 3px;
 }
 .press .link {
+  position: relative;
   text-decoration: underline;
+}
+/* A small thing is still easy to press. */
+.press .link::after,
+.papers-sheet .top .text-key::after {
+  position: absolute;
+  inset: -12px -11px;
+  content: "";
+}
+.papers-sheet .top .text-key {
+  position: relative;
 }
 .versions {
   margin: 12px 0 0;
@@ -684,6 +718,9 @@ html {
 }
 .press .facts {
   margin-top: 26px;
+}
+/* (Each line is of the row it is on: they go with it when the story closes.) */
+.facts div:first-child {
   border-top: 1px solid var(--line);
 }
 .facts div {
@@ -1992,7 +2029,8 @@ mark::before {
   visibility: hidden;
 }
 @media (max-width: 899px) {
-  [data-arriving] .stage {
+  [data-arriving] .stage,
+  .stage[data-opens] {
     background: var(--paper);
   }
 }
@@ -2233,9 +2271,12 @@ mark::before {
   .stage:has(.no-signal, .slip) .quiet-line {
     opacity: 0;
   }
-  /* (It is higher than the line it stands for, and what is written ends over it.) */
+  /* (They are higher than the line they stand for, and what is written ends over them.) */
   .stage:has(.no-signal) .blank {
     padding-bottom: 12px;
+  }
+  .stage:has(.slip) .blank {
+    padding-bottom: 29px;
   }
 }
 /* Where something has changed by itself. */
@@ -2893,6 +2934,61 @@ mark::before {
 }
 
 /* The name leaves room for the weather beside it. */
+/* The narrowest iPhones there are, and any other whose owner has everything drawn larger. */
+@container stage (max-width: 359px) {
+  .press .key {
+    gap: 6px;
+    padding: 0 9px;
+    font-size: 15px;
+  }
+  .press .bar .main {
+    font-size: 17px;
+  }
+  .bar {
+    gap: 5px;
+  }
+  .press .top,
+  .press .back-top {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .press .dateline {
+    flex-wrap: wrap;
+    gap: 0 12px;
+    white-space: nowrap;
+  }
+  .press .choosing .title {
+    font-size: 30px;
+  }
+  .slots {
+    justify-content: center;
+    width: 272px;
+  }
+  .slots i {
+    flex: 0 1 var(--slot);
+  }
+  .clue > span {
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+  .press .back-top .title {
+    font-size: 34px;
+  }
+  .press .write-sheet .top {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .press .write-sheet .text-key {
+    flex: none;
+    gap: 5px;
+  }
+  .press .write-sheet .icon {
+    width: 19px;
+  }
+  .press .beneath {
+    font-size: 14px;
+  }
+}
 @container stage (min-width: 900px) and (max-width: 1010px) {
   .press .paper-sheet:not([data-close]) .name {
     font-size: 86px;

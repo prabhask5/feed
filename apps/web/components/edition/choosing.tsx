@@ -58,6 +58,8 @@ export function Choosing({
     length,
     ask,
     busy: false,
+    /** What the line says. */
+    line: "",
     /** Pressed while the squares were still turning: they have their turn after it. */
     early: [] as string[],
   });
@@ -67,6 +69,7 @@ export function Choosing({
     [title, line].forEach((part, i) => {
       if (part.current) part.current.textContent = words[first][i] as string;
     });
+    it.current.line = words[first][1];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -74,11 +77,16 @@ export function Choosing({
     it.current.typed = next;
     setTyped(next);
   };
-  const say = (text: string) => line.current && void typeset(line.current, text);
+  const say = (text: string) => {
+    if (it.current.line === text) return;
+    it.current.line = text;
+    if (line.current) void typeset(line.current, text);
+  };
   /** The squares turn over to the next thing asked. */
   const turnTo = async (next: Ask, said = words[next][1]) => {
     const long = next === "now" ? now : next === "fresh" ? LEAST : it.current.length;
-    say("");
+    // (What was wrong stays under what is asked next.)
+    if (said !== it.current.line) say("");
     await turnOver(
       () => [...(box.current?.children ?? [])] as HTMLElement[],
       () => {
@@ -127,8 +135,9 @@ export function Choosing({
         return await turnTo("again");
       }
       if (given !== state.fresh) {
-        await wrong("That was another one. From the start.");
-        return await turnTo("fresh");
+        const another = "That was another one. From the start.";
+        await wrong(another);
+        return await turnTo("fresh", another);
       }
       const refused = await onChosen(given, state.now);
       if (!refused) return;

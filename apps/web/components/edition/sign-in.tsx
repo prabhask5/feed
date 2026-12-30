@@ -3,6 +3,7 @@
 // Signing in (spec 05): the passcode or a passkey, checked by the server. One of the few screens that
 // may wait on the network. The page then opens out of the squares, on the next page.
 import { useEffect, useRef, useState } from "react";
+import { moveAway } from "@feed/press";
 import type { Session, SetupState } from "@feed/shared/api";
 import { call, thisDevice } from "@/lib/client/api";
 import { base } from "@/lib/client/demo";
@@ -83,7 +84,16 @@ export function SignIn() {
     stampSeen();
   };
   const enter = async () => {
-    if (pad.current) leaveFrom(await pad.current.right());
+    if (pad.current) {
+      leaveFrom(await pad.current.right());
+      // The next page is plain paper before it opens, and so this one ends as that.
+      const sheet = document.querySelector<HTMLElement>(".lock-sheet");
+      await Promise.all(
+        [...(sheet?.children ?? [])].map((each) =>
+          moveAway(each as HTMLElement, [{ opacity: 1 }, { opacity: 0 }], 140),
+        ),
+      );
+    }
     location.replace(destination());
   };
   const submit = async (passcode: string) => {

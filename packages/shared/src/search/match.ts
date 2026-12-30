@@ -85,6 +85,8 @@ function holds(term: Term, doc: SearchDoc, loose: boolean): boolean {
       return Number(doc.localDate.slice(0, 4)) === term.year;
     case "month":
       return Number(doc.localDate.slice(5, 7)) === term.month;
+    case "within":
+      return doc.localDate >= term.first && doc.localDate <= term.last;
     case "before":
       return doc.localDate < term.date;
     case "after":

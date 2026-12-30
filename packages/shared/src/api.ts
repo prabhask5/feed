@@ -576,12 +576,16 @@ export const operationSchema = z.discriminatedUnion("kind", [
   operation("thought.delete", "Thrown away: it is kept for thirty days.", { id: uuid }),
   operation("thought.restore", "Brought back.", { id: uuid }),
   operation("thought.purge", "Deleted for good, on every device.", { id: uuid }),
-  operation("thought.locate", "Where it was written, found a moment after it was printed.", {
-    id: uuid,
-    ...spot,
-    accuracy_m: z.number().nullable(),
-    place_id: uuid,
-  }),
+  operation(
+    "thought.locate",
+    "Where it was written, found a moment after it was printed. A thought that has coordinates or a place already stays as it is.",
+    {
+      id: uuid,
+      ...spot,
+      accuracy_m: z.number().nullable(),
+      place_id: uuid,
+    },
+  ),
   operation("thought.unlocate", "Its coordinates are forgotten. Its place's name stays.", {
     id: uuid,
   }),
@@ -954,6 +958,7 @@ export const ROUTES: readonly Route[] = [
     auth: "owner",
     request: createPlaceRequestSchema,
     response: placeSchema,
+    status: 201,
   },
   {
     method: "DELETE",

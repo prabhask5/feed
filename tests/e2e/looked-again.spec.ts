@@ -1,0 +1,335 @@
+// What a second pair of eyes found when all of Feed was gone through once more (December 2026):
+// other devices that change what is open here, signals that come back, and what is seen in between.
+import type pg from "pg";
+import type { Locator, Page } from "@playwright/test";
+import {
+  back,
+  empty,
+  emptyJournal,
+  field,
+  insert,
+  inStep,
+  isWide,
+  marker,
+  offline,
+  onServer,
+  open,
+  paper,
+  papers,
+  press,
+  settings,
+  settingsPage,
+  slip,
+  still,
+  story,
+  toPaper,
+  toSettings,
+  workerReady,
+  write,
+} from "../support/app.ts";
+import { PASSCODE } from "../support/journal.ts";
+import { expect, test } from "./support/fixtures.ts";
+
+let db: pg.Client;
+test.beforeAll(async ({ playwright, baseURL }) => {
+  db = await emptyJournal(playwright, baseURL);
+});
+test.beforeEach(() => empty(db));
+test.afterAll(() => db.end());
+
+const item = (page: Page, words: string) =>
+  paper(page).locator("[data-story]").filter({ hasText: words });
+async function openStory(page: Page, words: string): Promise<void> {
+  await item(page, words).click();
+  await expect(story(page)).toBeVisible();
+  await still(page);
+}
+const key = (page: Page, name: string) => story(page).getByRole("button", { name });
+const words = (page: Page) => story(page).getByRole("textbox", { name: "The words" });
+
+/** Notes something of the page at every frame, until it is asked what it was. */
+const watch = async (page: Page, look: () => string) => {
+  await page.evaluate((source) => {
+    const read = new Function(`return (${source})()`) as () => string;
+    const seen: string[] = [];
+    Object.assign(window, { __seen: seen });
+    const on = () => {
+      const now = read();
+      if (seen.at(-1) !== now) seen.push(now);
+      requestAnimationFrame(on);
+    };
+    on();
+  }, look.toString());
+  return () => page.evaluate(() => (window as unknown as { __seen: string[] }).__seen);
+};
+
+test("a story thrown away on another device says so while it is open, and a correction brings it back", async ({
+  page,
+}) => {
+  const mark = marker();
+  const id = await insert(db, `On the way out. ${mark}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await db.query("update fd_thoughts set deleted_at = now() where id = $1", [id]);
+  await expect(slip(page)).toContainText("Thrown away.", { timeout: 40_000 });
+  await expect(slip(page).getByRole("button", { name: "Undo" })).toBeVisible();
+  await words(page).fill(`Not on the way out. ${mark}`);
+  await key(page, "Print the correction").click();
+  await expect(story(page).getByRole("heading")).toContainText("Not on the way out.");
+  await inStep(page);
+  expect(await onServer(db, mark)).toMatchObject([
+    { body: `Not on the way out. ${mark}`, deleted_at: null },
+  ]);
+});
+
+test("what another device writes while a correction is being written is kept, and it is said", async ({
+  page,
+}) => {
+  const mark = marker();
+  const id = await insert(db, `As first written. ${mark}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await expect(words(page)).toBeFocused();
+  await db.query("update fd_thoughts set body = $2 where id = $1", [id, `From the desk. ${mark}`]);
+  // (It has come when the device has it: the page itself says nothing while it is written on.)
+  await expect(story(page).locator("dl")).toContainText("Length");
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          (wanted) =>
+            new Promise<number>((done) => {
+              const asked = indexedDB.open("feed");
+              asked.onsuccess = () => {
+                const get = asked.result
+                  .transaction("thoughts")
+                  .objectStore("thoughts")
+                  .get(wanted);
+                get.onsuccess = () => {
+                  asked.result.close();
+                  done((get.result as { revision: number }).revision);
+                };
+              };
+            }),
+          id,
+        ),
+      { timeout: 40_000 },
+    )
+    .toBe(2);
+  // Leaving the words as they were changes nothing of the other's.
+  await key(page, "Print the correction").click();
+  await inStep(page);
+  expect(await onServer(db, mark)).toMatchObject([{ revision: 2, body: `From the desk. ${mark}` }]);
+
+  await key(page, "Edit").click();
+  await db.query("update fd_thoughts set body = $2 where id = $1", [id, `And again. ${mark}`]);
+  await expect.poll(async () => (await onServer(db, mark))[0].revision).toBe(3);
+  await words(page).fill(`From here. ${mark}`);
+  await key(page, "Print the correction").click();
+  await expect(story(page).getByText("Edited on two devices. Both versions are kept.")).toBeVisible(
+    { timeout: 40_000 },
+  );
+  await inStep(page);
+  expect(await onServer(db, mark)).toMatchObject([
+    { body: `From here. ${mark}`, edit_conflict: true },
+  ]);
+});
+
+test("with no signal the first version of what was never sent is here, and so is every one after it", async ({
+  page,
+}) => {
+  await open(page);
+  await workerReady(page);
+  await offline(page, true);
+  await field(page).fill("The bakery smels of six.");
+  await write(page).getByRole("button", { name: "Print it" }).click();
+  await expect(field(page)).toHaveValue("");
+  await still(page);
+  await toPaper(page);
+  await openStory(page, "The bakery");
+  const correct = async (body: string) => {
+    await key(page, "Edit").click();
+    await words(page).fill(body);
+    await key(page, "Print the correction").click();
+    await expect(story(page).getByRole("heading")).toHaveText(body);
+    await still(page);
+  };
+  await correct("The bakery smells of six.");
+  await expect(story(page).getByText(/Corrected at \d/)).toBeVisible();
+  await key(page, "See the first version").click();
+  const versions = story(page).getByRole("list", { name: "Earlier versions" });
+  await expect(versions.getByRole("listitem")).toHaveText([/smels of six/]);
+  await correct("The bakery smells of seven.");
+  await expect(versions.getByRole("listitem")).toHaveText([/smels of six/, /smells of six/]);
+  await offline(page, false);
+  await inStep(page);
+});
+
+test("a full device says so also where the sign of no signal is", async ({ page }) => {
+  await open(page);
+  await offline(page, true);
+  await expect(slip(page)).toContainText("No signal");
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.add = function () {
+      this.transaction.abort();
+      throw new DOMException("There is no room.", "QuotaExceededError");
+    };
+  });
+  await field(page).fill("Kept on the page.");
+  await write(page).getByRole("button", { name: "Print it" }).click();
+  await expect(slip(page).getByText("No room left. It is still on the page.")).toBeVisible();
+  await expect(field(page)).toHaveValue("Kept on the page.");
+  await offline(page, false);
+});
+
+test("what only the server knows is read again when it can be reached again", async ({ page }) => {
+  await open(page);
+  await toSettings(page);
+  await offline(page, true);
+  await settings(page).getByRole("button", { name: "API tokens" }).click();
+  await expect(settingsPage(page)).toBeVisible();
+  const away = settingsPage(page).getByText("it cannot be reached just now");
+  await expect(away).toBeVisible();
+  await settingsPage(page).locator(".top button").click();
+  await expect(settings(page)).toBeVisible();
+  await still(page);
+  await settings(page).getByRole("button", { name: "Devices" }).click();
+  await expect(away).toBeVisible();
+  await offline(page, false);
+  await expect(
+    settingsPage(page).getByRole("list", { name: "Signed-in devices" }).getByText("This one"),
+  ).toBeVisible({ timeout: 40_000 });
+  await expect(away).toHaveCount(0);
+});
+
+test("after signing in there is paper until the page opens, and never the desk under it", async ({
+  page,
+}) => {
+  test.skip(isWide(page), "On a computer the desk is around the sheets");
+  await page.addInitScript(() => {
+    const on = () => {
+      const stage = document.querySelector<HTMLElement>(".stage");
+      if (stage && location.pathname === "/") {
+        const sheet = stage.querySelector<HTMLElement>(':scope > [data-view="write"]')!;
+        const isThere = !sheet.hidden && getComputedStyle(sheet).visibility === "visible";
+        const paper = getComputedStyle(sheet).backgroundColor;
+        if (!isThere && getComputedStyle(stage).backgroundColor !== paper)
+          sessionStorage.setItem("desk", "seen");
+      }
+      requestAnimationFrame(on);
+    };
+    on();
+  });
+  await page.goto("/signin");
+  await expect(page.locator(".keys")).not.toHaveAttribute("data-resting");
+  await page.keyboard.type(PASSCODE);
+  await expect(field(page)).toBeVisible();
+  await inStep(page);
+  await still(page);
+  expect(await page.evaluate(() => sessionStorage.getItem("desk"))).toBeNull();
+});
+
+test("night spreads over the page from its switch, and is not there at once", async ({ page }) => {
+  await open(page);
+  await toSettings(page);
+  const seen = await watch(page, () => {
+    const over = document.querySelector<HTMLElement>(".over");
+    return over ? "spreads" : (document.querySelector<HTMLElement>(".stage")?.dataset.theme ?? "");
+  });
+  const from = Date.now();
+  await settings(page).getByRole("switch", { name: "Night edition" }).click();
+  await expect(page.locator(".stage")).toHaveAttribute("data-theme", "night");
+  expect(Date.now() - from).toBeGreaterThan(300);
+  expect(await seen()).toEqual(["day", "spreads", "night"]);
+});
+
+test("while the headline finds its size the page stays where it is", async ({ page }) => {
+  await open(page);
+  const seen = await watch(page, () => {
+    const sheet = document.querySelector('.stage > [data-view="write"]')!;
+    const { x } = sheet.querySelector("[data-print]")!.getBoundingClientRect();
+    return `${Math.round(x)}`;
+  });
+  await field(page).pressSequentially(
+    "The man at the bus stop was reading the end of a very long book, on one hand.",
+    { delay: 25 },
+  );
+  await still(page);
+  expect(await seen()).toHaveLength(1);
+});
+
+test("a letter that is typed as a thought is printed is of the next one", async ({ page }) => {
+  await open(page);
+  await field(page).fill("Done with this one.");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await page.keyboard.type("Now");
+  await expect(field(page)).toHaveValue("Now");
+  await inStep(page);
+  expect(await onServer(db, "Done with")).toMatchObject([{ body: "Done with this one." }]);
+});
+
+test("the paper before, of another year, is on one line; a year with little in it has its own words", async ({
+  page,
+}) => {
+  await insert(db, "Before the year was over.", "2023-12-29T10:00:00Z");
+  await insert(db, "A new one.", "2024-01-02T10:00:00Z");
+  await open(page, "/paper/2024-01-02");
+  const under = paper(page).locator(".beneath");
+  await expect(under).toContainText("29 December 2023");
+  const lines = await under
+    .locator("span")
+    .evaluateAll((all) => all.map((each) => each.getBoundingClientRect().height));
+  expect(Math.max(...lines)).toBeLessThan(30);
+  await page.goto("/back/2023");
+  await expect(back(page)).toContainText("Too few for a crossword.");
+  await expect(back(page)).toContainText("It takes ten thoughts. One in 2023.");
+});
+
+test("what is wrong with a file is said under the key that asked for it", async ({ page }) => {
+  await open(page);
+  await toSettings(page, "Bring in and take out");
+  await settingsPage(page)
+    .getByLabel("A file to bring in")
+    .setInputFiles({ name: "x.zip", mimeType: "application/zip", buffer: Buffer.from("no zip") });
+  const said = settingsPage(page).getByText("This is not a zip file.");
+  await expect(said).toBeVisible();
+  const top = async (at: Locator) => (await at.boundingBox())!.y;
+  expect(await top(said)).toBeGreaterThan(
+    await top(settingsPage(page).getByText("Choose a file", { exact: true })),
+  );
+});
+
+test("when a story closes nothing around its words stays behind across them", async ({ page }) => {
+  const mark = marker();
+  await insert(db, `The bus was late. ${mark}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  // Whatever draws a line does so on something that goes with the words.
+  const stays = await story(page)
+    .locator("[data-body] *")
+    .evaluateAll((all) =>
+      all
+        .filter((each) => {
+          const { borderTopWidth, borderBottomWidth } = getComputedStyle(each);
+          return parseFloat(borderTopWidth) + parseFloat(borderBottomWidth) > 0;
+        })
+        .filter((each) => !each.closest("[data-headline],[data-beside]"))
+        .map((each) => each.className),
+    );
+  expect(stays).toEqual([]);
+});
+
+test("the small keys are as large to a finger as the others", async ({ page }) => {
+  test.skip(isWide(page), "A finger's");
+  await open(page);
+  await toPaper(page);
+  await press(page, "paper", "Papers", "papers");
+  const box = (await papers(page).getByRole("button", { name: "Settings" }).boundingBox())!;
+  await page.mouse.click(box.x - 8, box.y + box.height / 2);
+  await expect(settings(page)).toBeVisible();
+});
