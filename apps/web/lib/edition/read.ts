@@ -1,5 +1,5 @@
 // What the sheets show, read from the device (spec 23).
-import type { DeadLetter, Revision, Store, ThoughtRow } from "@feed/local";
+import type { Correction, DeadLetter, Revision, Store, ThoughtRow } from "@feed/local";
 import { type Entry, entryOf, layOut } from "@feed/shared/edition/paper";
 import { longDate, weekdayName } from "@feed/shared/edition/words";
 import { dayNumber } from "@feed/shared/time";
@@ -59,6 +59,10 @@ export interface Told {
   entry: Entry;
   row: ThoughtRow;
   revisions: Revision[];
+  /** Whether it is the one that leads its day now. */
+  leads: boolean;
+  /** Its correction, when that was begun and Feed was closed on it. */
+  begun?: Correction;
   /** What the server would not take about it, with the reason. */
   refused?: DeadLetter;
 }
@@ -68,11 +72,15 @@ export async function readStory(id: string): Promise<Told | undefined> {
   const row = await store.get(id);
   if (!row) return undefined;
   const [entry] = (await entries([row])) as [Entry];
+  const day = await entries(await store.day(row.local_date));
+  const begun = await store.correction();
   const letter = (await store.deadLetters()).find((each) => each.target === id);
   return {
     entry,
     row,
     revisions: row.revision > 1 ? await store.revisions(id) : [],
+    leads: layOut(day).lead?.id === id,
+    ...(begun?.id === id ? { begun } : {}),
     ...(letter ? { refused: letter } : {}),
   };
 }

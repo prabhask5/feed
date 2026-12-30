@@ -192,10 +192,6 @@ function shorten(text: string, most = 210): string {
   return text.length > most + 10 ? `${text.slice(0, most).replace(/\s\S*$/, "")}…` : text;
 }
 
-/** Whether a thought is the lead of its day, by choice or by being the newest on the paper shown. */
-export const isLead = (entry: Entry, paper?: Paper): boolean =>
-  entry.leads || (paper?.day === entry.day && layOut(paper.entries).lead?.id === entry.id);
-
 /** What a paper is laid out with until its words have been read: a usual day, and no words. */
 export const guessPaper = (day: string): Paper => ({
   day,

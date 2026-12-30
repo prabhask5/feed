@@ -69,7 +69,12 @@ export function DemoSlip({ app }: { app: AppHands }) {
     };
     addEventListener("pointerdown", used, true);
     addEventListener("input", used, true);
-    const escape = (event: KeyboardEvent) => event.key === "Escape" && fold(true);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // (That is all it does: the page under it stays as it is.)
+      event.stopPropagation();
+      fold(true);
+    };
     addEventListener("keydown", escape, true);
     return () => {
       removeEventListener("pointerdown", used, true);

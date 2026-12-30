@@ -12,7 +12,7 @@ describe("what the app says", () => {
     const [more, edition, thrown] = [
       MESSAGES.more(2, nothing),
       MESSAGES.edition(nothing),
-      MESSAGES.thrownAway(nothing),
+      MESSAGES.thrownAway("a", nothing),
     ];
     expect(said(out)).toEqual(["signed out"]);
     expect(said(out, more)).toEqual(["more", "signed out"]);
@@ -52,7 +52,7 @@ describe("what the app says", () => {
     expect(
       [MESSAGES.said("Copied."), MESSAGES.lost(), MESSAGES.back(1)].map((s) => s.stays),
     ).toEqual([4000, 4000, 4000]);
-    expect(MESSAGES.thrownAway(nothing).stays).toBe(6000);
+    expect(MESSAGES.thrownAway("a", nothing).stays).toBe(6000);
     for (const waits of [
       MESSAGES.more(1, nothing),
       MESSAGES.both(nothing, nothing),

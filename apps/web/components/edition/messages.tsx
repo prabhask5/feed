@@ -14,7 +14,7 @@ export function Messages({
   slip?: SlipOf;
   /** How many changes wait, while there is no signal. */
   kept?: number;
-  onGone: (about: string) => void;
+  onGone: (slip: SlipOf) => void;
 }) {
   // The box about the signal folds up into the sign. Until it does there is no sign.
   const [isFolding, setIsFolding] = useState(false);
@@ -28,11 +28,11 @@ export function Messages({
       {sign && (!said || isFolding) && <Sign text={sign} />}
       {slip && (
         <Slip
-          key={slip.about + slip.text}
+          key={slip.about + slip.text + (slip.of ?? "")}
           slip={slip}
           folds={sign !== "" && said}
           onFold={() => setIsFolding(true)}
-          onGone={() => onGone(slip.about)}
+          onGone={onGone}
         />
       )}
     </>
@@ -58,13 +58,14 @@ function Slip({
   slip: SlipOf;
   folds: boolean;
   onFold: () => void;
-  onGone: () => void;
+  onGone: (slip: SlipOf) => void;
 }) {
   const paper = useRef<HTMLDivElement>(null);
-  const latest = useRef({ folds, onFold, onGone });
-  latest.current = { folds, onFold, onGone };
+  const latest = useRef({ slip, folds, onFold, onGone });
+  latest.current = { slip, folds, onFold, onGone };
   const leave = async (isOver = false) => {
     const at = paper.current;
+    const said = latest.current.slip;
     if (at && isOver && latest.current.folds) {
       latest.current.onFold();
       await moveAway(
@@ -77,7 +78,8 @@ function Slip({
         "inOut",
       );
     } else if (at) await slipOut(at);
-    latest.current.onGone();
+    // (Another about the same thing may have taken its place as it went.)
+    latest.current.onGone(said);
   };
   useLayoutEffect(() => void slipIn(paper.current as HTMLDivElement), []);
   useEffect(() => {

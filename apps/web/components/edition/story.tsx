@@ -4,14 +4,20 @@
 // things that can be done with it.
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { Correction } from "@feed/local";
 import { headlineSize, splitThought } from "@feed/shared/edition/headline";
 import { clock, longDate, skyLine, weekday } from "@feed/shared/edition/words";
 import { wallTime } from "@feed/shared/time";
 import type { Told } from "@/lib/edition/read";
 import { Drawing } from "./drawing";
 import { Icon, Key, Rule, Sheet, TextKey } from "./parts";
+import { journal } from "@/lib/client/journal";
 import { settle } from "@/lib/edition/settle";
 import { byline } from "./paper";
+
+/** Keeps what is written, or lets go of it: the app may be closed on it, or locked. */
+const keep = (correction?: Correction) =>
+  void journal().then((store) => store.keepCorrection(correction));
 
 interface StoryProps {
   told: Told;
@@ -39,7 +45,7 @@ function when(iso: string, today: string): string {
 }
 
 export const StorySheet = memo(function StorySheet({
-  told: { entry, row, revisions, refused },
+  told: { entry, row, revisions, refused, begun: kept },
   today,
   back,
   leading,
@@ -54,7 +60,15 @@ export const StorySheet = memo(function StorySheet({
   const [copied, setCopied] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   /** The words as they were when their correction was begun: others may come from another device. */
-  const begun = useRef(row);
+  const begun = useRef({ body: row.body, revision: row.revision });
+  const latest = useRef({ row, kept });
+  latest.current = { row, kept };
+  /** What the field begins with. */
+  const first = useRef("");
+  const leaveIt = () => {
+    keep();
+    setEditing(false);
+  };
   const { headline, story } = splitThought(entry.body);
   const size = headline ? headlineSize(headline.length) + 2 : 22;
   // When it was corrected is known with the version that was replaced last. Another device's come when
@@ -70,6 +84,7 @@ export const StorySheet = memo(function StorySheet({
   useLayoutEffect(() => {
     const at = document.querySelector('.stage > [data-view="story"]');
     const leave = () => {
+      if (field.current) keep();
       // (Where the words were written was at their end. The story begins at its beginning.)
       const scroll = field.current?.closest("[data-scroll]");
       if (scroll) scroll.scrollTop = 0;
@@ -78,8 +93,20 @@ export const StorySheet = memo(function StorySheet({
         setVersions("closed");
       });
     };
+    // A correction that Feed was closed on goes on where it was.
+    const come = () => {
+      const { row, kept } = latest.current;
+      if (!kept || field.current) return;
+      begun.current = { body: row.body, revision: kept.revision };
+      first.current = kept.body;
+      setEditing(true);
+    };
     at?.addEventListener("left", leave);
-    return () => at?.removeEventListener("left", leave);
+    at?.addEventListener("came", come);
+    return () => {
+      at?.removeEventListener("left", leave);
+      at?.removeEventListener("came", come);
+    };
   }, []);
   const fit = () => {
     const at = field.current;
@@ -111,6 +138,7 @@ export const StorySheet = memo(function StorySheet({
     if (!body && !entry.sketch) return field.current?.focus();
     setEditing(false);
     if (body !== begun.current.body || refused) await onCorrect(body, begun.current.revision);
+    else keep();
   };
   const parts = entry.body.split(/\s+/).filter(Boolean);
   // (A row of emoji is no word, unless there is nothing else.)
@@ -160,7 +188,8 @@ export const StorySheet = memo(function StorySheet({
             <Key
               main
               onClick={() => {
-                begun.current = row;
+                begun.current = { body: row.body, revision: row.revision };
+                first.current = row.body;
                 setEditing(true);
               }}
             >
@@ -175,7 +204,7 @@ export const StorySheet = memo(function StorySheet({
       }
     >
       <div className="top" data-beside="">
-        <TextKey onClick={editing ? () => setEditing(false) : onBack}>
+        <TextKey onClick={editing ? leaveIt : onBack}>
           <Icon name="back" />
           {editing ? "Leave it as it was" : back}
         </TextKey>
@@ -195,8 +224,11 @@ export const StorySheet = memo(function StorySheet({
           className={headline ? "correction" : "correction small"}
           style={{ fontSize: size }}
           aria-label="The words"
-          defaultValue={entry.body}
-          onChange={fit}
+          defaultValue={first.current}
+          onChange={(event) => {
+            fit();
+            keep({ id: row.id, body: event.target.value, revision: begun.current.revision });
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void print();
           }}

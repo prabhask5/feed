@@ -148,6 +148,8 @@ export function App() {
     unsent: new Set<string>(),
     /** Those that waited for a signal: that they have gone is said once, of all of them. */
     owed: undefined as Set<string> | undefined,
+    /** How many changes wait. */
+    kept: 0,
     refused: 0,
     /** That there is no signal, or no answer, has been said: then so is that it is back. */
     told: undefined as "lost" | "server" | undefined,
@@ -184,10 +186,10 @@ export function App() {
       it.slips = queued(it.slips, typeof make === "function" ? make(MESSAGES) : make);
       setSlip(it.slips[0]);
     });
-  const take = (about: string) =>
+  const take = (what: string | SlipOf) =>
     void rest().then(() => {
       const it = now.current;
-      it.slips = it.slips.filter((each) => each.about !== about);
+      it.slips = it.slips.filter((each) => each.about !== what && each !== what);
       setSlip(it.slips[0]);
     });
 
@@ -325,6 +327,7 @@ export function App() {
     const sheet = on().view(name);
     if (!sheet.contains(document.activeElement) && document.activeElement !== words.current)
       (sheet.querySelector<HTMLElement>("[data-scroll]") ?? sheet).focus({ preventScroll: true });
+    sheet.dispatchEvent(new Event("came"));
   };
 
   /** What a place comes to: on a wide stage the blank page and today's paper are one. */
@@ -398,6 +401,18 @@ export function App() {
     }
     if (asked.view !== "write") putAway();
     const name = asked.view === "write" ? "paper" : sheetOf(asked);
+    // What is gone to begins at its beginning. What is gone back to is as it was left: by the
+    // browser, or as the story or the page that lay on it closes. (The papers are where the day is.)
+    const isLeft =
+      (by.history === "none" && !by.arrived) ||
+      (/story|page/.test(on().current) && name !== "story");
+    const isOther =
+      name === "paper" &&
+      ((asked.view === "paper" && asked.day) || it.today) !== latest.current.shown.paper?.day;
+    const begins = () => {
+      if (on().current !== name && name !== "papers" && (name === "story" || isOther || !isLeft))
+        on().beginAnew(name);
+    };
     if (asked.view === "story") show({ back: backWords(from) });
     // A correction that was begun is left as it was: the sheet closes with its words on it.
     if (on().current === "story") on().view("story").dispatchEvent(new Event("left"));
@@ -428,18 +443,20 @@ export function App() {
       guess(asked);
       unsolved(name);
       if (name === "papers") measure();
-      await on().next(() =>
-        on().read(
+      await on().next(() => {
+        begins();
+        return on().read(
           name,
           ready.then((apply) => {
             if (mine === it.asked) apply();
           }),
           true,
-        ),
-      );
+        );
+      });
     } else
       await on().next(async () => {
         if (mine !== it.asked) return;
+        begins();
         await travel(name, asked, by, () => {
           soon();
           unsolved(name);
@@ -489,10 +506,6 @@ export function App() {
   };
   const spotOf = (from: Element | Spot): Spot =>
     from instanceof Element ? on().place(from) : from;
-  const top = (name: string) => {
-    const scroll = on().view(name).querySelector("[data-scroll]");
-    if (scroll) scroll.scrollTop = 0;
-  };
   const story = (name: string, id: string) =>
     on()
       .view(name)
@@ -534,10 +547,7 @@ export function App() {
     // Out of the squares of the lock, whatever it is. (Beside it the blank page opens, too.)
     if (was === "lock" && from) return press.unfold(name, spotOf(from));
     if (name === "story") {
-      if (from instanceof Element) {
-        top("story");
-        return press.openStory("story", from);
-      }
+      if (from instanceof Element) return press.openStory("story", from);
       return press.cover("story");
     }
     if (was === "story") {
@@ -546,15 +556,11 @@ export function App() {
         return press.closeStory(name, () => story(name, id));
     }
     if (name === "paper") {
-      if (was === "write") {
-        top("paper");
-        return press.unfold("paper", press.place(icon()));
-      }
+      if (was === "write") return press.unfold("paper", press.place(icon()));
       if (was === "papers") {
         const day = latest.current.shown.paper?.day ?? "";
         const tile = from instanceof Element && from.matches("[data-day]") ? from : tileOf(day);
         if (!tile) return press.cover("paper");
-        top("paper");
         return press.unfold("paper", press.place(tile));
       }
       if (was === "back") return press.turnTo("paper", -1);
@@ -568,10 +574,7 @@ export function App() {
       if (!lies) return press.cover("papers");
       return press.foldOnto("papers", () => press.place(tileOf(day) ?? lies));
     }
-    if (name === "back" && was === "paper") {
-      top("back");
-      return press.turnTo("back", 1);
-    }
+    if (name === "back" && was === "paper") return press.turnTo("back", 1);
     return press.cover(name);
   };
 
@@ -701,20 +704,22 @@ export function App() {
     const created = new Set(
       entries.flatMap((entry) => (entry.op.kind === "thought.create" ? [entry.target] : [])),
     );
+    const waiting = new Set(entries.map((entry) => entry.target));
     const about = new Set(
       entries.flatMap((entry) => (entry.op.kind.startsWith("thought.") ? [entry.target] : [])),
     );
     const sent = [...it.unsent].filter((id) => !created.has(id)).length;
     it.unsent = created;
     // Some may have been waiting since Feed was last open.
-    if (it.away || !it.owed) it.owed = new Set([...(it.owed ?? []), ...created]);
+    if (it.away || !it.owed) it.owed = new Set([...(it.owed ?? []), ...waiting]);
     setWaiting((was) => (was.size + about.size === 0 ? was : about));
-    if (sent > 0 && status.refused <= it.refused) {
+    if (status.refused <= it.refused) {
       const wire = root.current?.querySelector("[data-view]:not([hidden]) [data-rule]");
-      if (wire && document.visibilityState === "visible") void pulse(wire, Math.min(sent, 5));
-      if (!it.away && ![...it.owed].some((id) => created.has(id))) isBack();
+      if (sent > 0 && wire && document.visibilityState === "visible")
+        void pulse(wire, Math.min(sent, 5));
+      if (!it.away && it.kept > 0 && ![...it.owed].some((id) => waiting.has(id))) isBack();
     }
-    const kept = new Set(entries.map((entry) => entry.target)).size;
+    const kept = (it.kept = waiting.size);
     setKept(it.told ? kept : undefined);
     if (status.signedOut)
       give(({ signedOut }) => signedOut(kept, () => toSignIn(location.pathname)));
@@ -759,10 +764,10 @@ export function App() {
     root.current?.toggleAttribute("data-away", it.away);
     clearTimeout(it.doubt);
     // What waited is about to go, and it is said when it has.
-    if (!how) return void (it.unsent.size === 0 && isBack());
+    if (!how) return void (it.kept === 0 && isBack());
     const tell = () => {
       it.told = how;
-      setKept(it.unsent.size);
+      setKept(it.kept);
       give(({ lost, server }) => (how === "lost" ? lost() : server(() => kick("online"))));
       again();
     };
@@ -1359,7 +1364,7 @@ export function App() {
           told={told}
           today={date}
           back={shown.back ?? "Today"}
-          leading={sheets.isLead(told.entry, shown.paper)}
+          leading={told.leads}
           onBack={hands.leaveStory}
           onCorrect={hands.correct}
           onLead={hands.lead}
