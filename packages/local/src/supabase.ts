@@ -154,10 +154,14 @@ export function listen(
       // A change; or the subscription is in place, which takes a few seconds in which a
       // change may have gone by.
       if (event === "postgres_changes") heard("change");
-      if (event === "system" && payload?.status === "ok") heard("open");
+      // (Not the answer to the join, which comes also where the subscription then fails: each device
+      // would begin anew every second for as long as that lasts.)
+      if (event === "system" && payload?.status === "ok") {
+        failures = 0;
+        heard("open");
+      }
       if (event === "postgres_changes" || (event === "system" && payload?.status === "ok"))
         onChange();
-      else if (event === "phx_reply" && payload?.status === "ok") failures = 0;
       // The server could not set the subscription up: a channel that is joined and hears
       // nothing. Start again.
       else if (event === "system" && payload?.status === "error") {

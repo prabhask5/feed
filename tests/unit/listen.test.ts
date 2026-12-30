@@ -99,6 +99,32 @@ describe("listening to the server", () => {
     stop();
   });
 
+  it("waits longer each time also where the channel is joined and its subscription fails", async () => {
+    const stop = await start(() => {});
+    const fails = () => {
+      const socket = FakeSocket.made.at(-1) as FakeSocket;
+      socket.open();
+      socket.says("phx_reply", { status: "ok" });
+      socket.says("system", { status: "error" });
+    };
+    for (const [i, seconds] of [1, 2, 4, 8, 16].entries()) {
+      fails();
+      await vi.advanceTimersByTimeAsync(seconds * 1000 - 1);
+      expect(FakeSocket.made).toHaveLength(i + 1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(FakeSocket.made).toHaveLength(i + 2);
+    }
+    // One that is in place begins the count anew.
+    const last = FakeSocket.made.at(-1) as FakeSocket;
+    last.open();
+    last.says("phx_reply", { status: "ok" });
+    last.says("system", { status: "ok" });
+    last.says("phx_error");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(FakeSocket.made).toHaveLength(7);
+    stop();
+  });
+
   it("asks for thoughts alone where the rest is not told of, and for all of it again after", async () => {
     const stop = await start(() => {});
     const asked = (nth: number) => {

@@ -7,6 +7,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 ### Fixed
 
 - The second press on _Print the correction_ does nothing to the story that leads its day either.
+- Where Supabase takes a live connection and then cannot serve it, a device waits longer each time before it asks again. It asked every second.
 - A story says when it was corrected on every device, and of its last correction.
 - The night switch is over as soon as it is pressed, and night spreads after it.
 - `is:night` finds what was written late on the device too.
