@@ -136,26 +136,30 @@ test("on an iPhone's Home Screen nothing stands in the soft edge under its clock
   }
 });
 
-test("the demo's sign stands over the first line of a page and not on it", async ({ page }) => {
-  const heads = () =>
+test("a page of the demo is the live one to the point, and its dot covers nothing", async ({
+  page,
+}) => {
+  test.slow();
+  /** Where everything of the app is: as it is, and without anything of the demo's, which is live. */
+  const both = () =>
     page.evaluate(() => {
-      const sign = document.querySelector(".demo-slip")!.getBoundingClientRect();
-      const words = [
-        ...document.querySelectorAll(
-          ".stage > .view:not([hidden]) :is(a, button, p, h1, h2, .top *)",
-        ),
-      ];
-      return (
-        words
-          .filter((each) =>
-            each.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
-          )
-          .map((each) => ({ words: each.textContent, box: each.getBoundingClientRect() }))
-          .filter(({ box }) => box.width > 0 && box.height > 0 && box.right > 0)
-          // (The letters of a line begin some points under the top of the box that is pressed.)
-          .filter(({ box }) => box.top + 8 < sign.bottom)
-          .map(({ words }) => words)
-      );
+      const all = () =>
+        [...document.querySelectorAll(".stage, .stage *")]
+          .filter((each) => !each.closest(".demo-slip"))
+          .filter((each) => each.checkVisibility({ visibilityProperty: true }))
+          .map((each) => {
+            const { x, y, width, height } = each.getBoundingClientRect();
+            const { fontSize, padding } = getComputedStyle(each);
+            return `${each.tagName} ${[x, y, width, height].map(Math.round).join(" ")} ${fontSize} ${padding}`;
+          });
+      // (In one go, with nothing moving: what comes to a page later comes to neither.)
+      for (const each of document.getAnimations())
+        if (each.effect?.getComputedTiming().iterations === Infinity) each.cancel();
+        else each.finish();
+      const demo = all();
+      delete document.documentElement.dataset.demo;
+      document.querySelector(".demo-slip")!.remove();
+      return [demo, all()] as const;
     });
   for (const home of [false, true]) {
     // As Safari says it of an app on a Home Screen, before the page is drawn.
@@ -163,13 +167,56 @@ test("the demo's sign stands over the first line of a page and not on it", async
       await page.addInitScript(() =>
         Object.defineProperty(navigator, "standalone", { value: true, configurable: true }),
       );
-    for (const path of ["", "/paper", "/papers", "/back", "/settings"]) {
+    for (const path of ["", "/paper", "/papers", "/back", "/settings", "/settings/devices"]) {
+      const what = `/demo${path}${home ? " on the Home Screen" : ""}`;
       await page.goto(`/demo${path}`);
       await expect(page.locator(".demo-slip")).toBeVisible();
       await still(page);
-      await expect
-        .poll(heads, { message: `/demo${path}${home ? " on the Home Screen" : ""}` })
-        .toEqual([]);
+      await expect(page.locator(".stage")).toHaveAttribute("data-sync", "done");
+      await expect(
+        page
+          .locator(
+            ".stage > .view .top:visible, .stage > .view h1:visible, .stage > .view h2:visible",
+          )
+          .first(),
+      ).toBeVisible();
+      const under = await page.evaluate(() => {
+        const dot = document.querySelector(".demo-dot")!.getBoundingClientRect();
+        const range = document.createRange();
+        const found: (string | null)[] = [];
+        const meets = (box: DOMRect) =>
+          box.width > 0 &&
+          box.right > dot.left + 0.5 &&
+          box.top < dot.bottom &&
+          box.bottom > dot.top;
+        const texts = document.createTreeWalker(
+          document.querySelector(".stage")!,
+          NodeFilter.SHOW_TEXT,
+        );
+        while (texts.nextNode()) {
+          const { parentElement: parent, textContent } = texts.currentNode;
+          range.selectNodeContents(texts.currentNode);
+          if (parent!.closest(".demo-slip, .only-read, [aria-hidden]")) continue;
+          const isSeen = parent!.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: true,
+          });
+          if (isSeen && meets(range.getBoundingClientRect())) found.push(textContent);
+        }
+        for (const each of document.querySelectorAll(
+          ".stage :is(button, a, input):not(.demo-slip *)",
+        ))
+          if (
+            each.checkVisibility({ visibilityProperty: true }) &&
+            meets(each.getBoundingClientRect())
+          )
+            found.push(each.textContent);
+        return found;
+      });
+      expect(under, `${what}: under the dot`).toEqual([]);
+      const [demo, live] = await both();
+      expect(demo.length, what).toBeGreaterThan(10);
+      expect(demo, what).toEqual(live);
     }
   }
 });

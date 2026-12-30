@@ -118,6 +118,16 @@ export async function toPaper(page: Page): Promise<void> {
   await still(page);
 }
 /** Presses a key of the bar of a sheet, and waits for the sheet it leads to. */
+/** Presses a key of the demo's sign, which is a dot once the page has been used. */
+export async function onSign(page: Page, name: string): Promise<void> {
+  const sign = page.getByRole("region", { name: "The demo" });
+  await expect(sign).toBeVisible();
+  // (Before that it opens by itself.)
+  if (await page.evaluate(() => sessionStorage.getItem("fd-demo-dot") !== null))
+    await sign.getByRole("button", { name: "Open the sign" }).click();
+  await sign.getByRole("button", { name }).click();
+}
+
 export async function press(page: Page, from: string, key: string, to: string): Promise<void> {
   await sheet(page, from).locator(".bar").getByRole("button", { name: key, exact: true }).click();
   await expect(sheet(page, to)).toBeVisible();

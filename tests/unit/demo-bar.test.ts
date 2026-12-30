@@ -85,7 +85,7 @@ describe("the journeys as they are", () => {
 describe("the line", () => {
   const shape: Shape = {
     bar: { x: 8, y: 56, w: 386, h: 108 },
-    ring: { x: 342, y: 116, w: 48, h: 48 },
+    ring: { x: 380, y: 348, w: 20, h: 20 },
     corner: 14,
   };
   const ends = [0.25, 0.5, 1];
@@ -106,7 +106,7 @@ describe("the line", () => {
 
   it("is a circle around the middle of the ring when it is collapsed", () => {
     for (const { all } of pieces(shape, 1, ends, 0))
-      for (const [x, y] of points(all)) expect(Math.hypot(x - 366, y - 140)).toBeCloseTo(19, 0);
+      for (const [x, y] of points(all)) expect(Math.hypot(x - 390, y - 358)).toBeCloseTo(6.5, 0);
   });
 
   it("never leaves its box on the way", () => {
@@ -133,5 +133,14 @@ describe("the line", () => {
     expect(farAt(shape, 24 + 177)).toBe(0.5);
     expect(farAt(shape, 900)).toBe(0.999);
     expect([0, 0.3, 0.999].map((far) => partAt(ends, far))).toEqual([0, 1, 2]);
+  });
+});
+
+describe("the pages of the demo", () => {
+  it("are the live ones: no style of the app asks whether it is the demo", () => {
+    for (const file of ["edition/edition.css", "edition/name.css"])
+      expect(readFileSync(fromRoot(`apps/web/components/${file}`), "utf8"), file).not.toMatch(
+        /data-demo|\.demo-/,
+      );
   });
 });

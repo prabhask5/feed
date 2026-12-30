@@ -22,6 +22,7 @@ import {
   toSettings,
   workerReady,
   write,
+  onSign,
 } from "../support/app.ts";
 import { fromRoot } from "../support/paths.ts";
 import { expect, test } from "./support/fixtures.ts";
@@ -78,7 +79,7 @@ test("a visitor has the whole app, and asks for nothing but what is under /demo"
   await page.waitForURL("**/demo/papers");
   await expect(papers(page).locator(".tile").first()).toBeVisible();
   // Left, there is only the way in.
-  await demoSlip(page).getByRole("button", { name: "Exit" }).click();
+  await onSign(page, "Exit");
   await page.waitForURL("**/signin");
   // A tab says the app's name, and never which page it is on.
   await expect(page).toHaveTitle("Feed");
@@ -105,6 +106,9 @@ test("on the owner's own device the demo shows and touches nothing of theirs", a
   await expect(page.getByText(SECRET)).toHaveCount(0);
 
   // The device's own settings are the demo's own.
+  // (The way in is there as it is in the journal, and shows what there is of the demo.)
+  await settings(page).getByRole("button", { name: "Open the demo" }).click();
+  await expect(demoSlip(page).getByRole("button", { name: "Exit" })).toBeVisible();
   const night = settings(page).getByRole("switch", { name: "Night edition" });
   await night.click();
   await expect(night).toBeChecked();
@@ -134,7 +138,7 @@ test("on the owner's own device the demo shows and touches nothing of theirs", a
   await expect(paper(other).getByText(SECRET)).toBeVisible();
   await other.close();
 
-  await demoSlip(page).getByRole("button", { name: "Exit" }).click();
+  await onSign(page, "Exit");
   await page.waitForURL((url) => url.pathname === "/");
   await inStep(page);
   await page.goto("/paper");
@@ -169,7 +173,7 @@ test("a lock that is on asks when the demo is left: somebody else may be holding
   await page.waitForURL("**/demo");
   // The demo has a lock of its own, and it is off.
   await expect(field(page)).toBeVisible();
-  await demoSlip(page).getByRole("button", { name: "Exit" }).click();
+  await onSign(page, "Exit");
   await page.waitForURL((url) => url.pathname === "/");
   await expect(sheet(page, "lock")).toBeVisible();
 });
@@ -202,7 +206,7 @@ test.describe("The journeys", () => {
   ];
   const playing = (page: Page) => page.getByRole("region", { name: "The journey" });
   const list = async (page: Page) => {
-    await demoSlip(page).getByRole("button", { name: "Journeys" }).click();
+    await onSign(page, "Journeys");
     return page.getByRole("region", { name: "Journeys" });
   };
   const at = (page: Page, quick: number) =>
@@ -368,6 +372,7 @@ test.describe("The journeys", () => {
     await page.waitForTimeout(4000);
     await key(page, "The journey before").click();
     await expect(bar).toContainText(FIRST[1] as string, { timeout: 30_000 });
+    await arrived(page);
     // The last has none after it, and its last part none either.
     await key(page, "Stop the journey").click();
     await page.evaluate(() =>
@@ -405,16 +410,16 @@ test.describe("The journeys", () => {
       108,
     ]);
     await key(page, "Collapse").click();
-    await expect.poll(async () => (await box()).width).toBe(48);
+    await expect.poll(async () => (await box()).width).toBe(20);
     const ring = await box();
-    expect(ring.right).toBe((page.viewportSize()?.width ?? 0) - 12);
+    expect(ring.right).toBe((page.viewportSize()?.width ?? 0) - 2);
     // Standing still there is a small sign in it.
     await expect(bar.locator(".stands")).toHaveCSS("opacity", "1");
     // It is a ring on the next page as well, from its first paint.
     await page.locator(".demo-pane").click({ position: { x: 200, y: 400 } });
     await expect(bar.locator(".stands")).toHaveCSS("opacity", "0");
     await expect(bar).toContainText("Something crosses your mind", { timeout: 30_000 });
-    expect((await box()).width).toBe(48);
+    expect((await box()).width).toBe(20);
     await key(page, "Open the bar").click();
     await expect.poll(async () => (await box()).width).toBe(open.width);
     // Drawn along the line, a finger is told the name of the part, and let go it goes there.
@@ -451,7 +456,7 @@ test.describe("The journeys", () => {
             ),
           ),
       );
-    expect(width).toBe(48);
+    expect(width).toBe(20);
     await expect(bar).toContainText("Something crosses your mind", { timeout: 30_000 });
     await expect(bar).toContainText("Today’s paper", { timeout: 60_000 });
   });
@@ -541,6 +546,38 @@ test.describe("The journeys", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
     await expect(field(page)).toHaveValue(/^The street/, { timeout: 30_000 });
     await expect(field(page)).toBeFocused();
+  });
+
+  test("a journey is in the viewer's own day or night, on every frame", async ({ page }) => {
+    test.slow();
+    await page.emulateMedia({ colorScheme: "dark" });
+    const seen: string[] = [];
+    await page.exposeFunction("__worn", (colour: string) => seen.push(colour));
+    const watch = () => {
+      const look = () => {
+        // (What is under the page and behind the clock, and the sheet with a name.)
+        if (document.body) {
+          const { color } = getComputedStyle(document.body);
+          void (window as unknown as { __worn: (colour: string) => void }).__worn(color);
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    };
+    await openDemo(page);
+    await expect(page.locator(".stage")).toHaveAttribute("data-theme", "night");
+    await page.addInitScript(watch);
+    await page.evaluate(watch);
+    await start(page, "An ordinary day", 0.3);
+    await expect(playing(page)).toContainText("A new edition", { timeout: 30_000 });
+    await arrived(page);
+    await expect(playing(page)).toContainText("Something crosses your mind", { timeout: 30_000 });
+    // The words are light on every one of them, whichever paper it is.
+    const dark = seen.filter((colour) =>
+      (colour.match(/\d+/g) ?? []).slice(0, 3).some((each) => Number(each) < 128),
+    );
+    expect(seen.length).toBeGreaterThan(20);
+    expect(dark).toEqual([]);
   });
 
   test("what is said of it fits its two lines on a phone", async ({ page }) => {

@@ -37,7 +37,7 @@ interface At {
   /** How long the moment that left the last page had gone on by then, and when it left. */
   spent?: number;
   left?: number;
-  /** How it was before: a journey has a day and a night of its own. */
+  /** The viewer's own: every journey is seen in it, but for those that are of the night. */
   theme: Theme;
   /** What could not be done, and how long each moment took: a test looks here. */
   missed: string[];
@@ -221,15 +221,18 @@ async function begin(journey: number, theme: Theme, to?: number): Promise<void> 
   const at: At = { journey, moment: 0, theme, missed, took, since, asked: since, goal: to };
   sessionStorage.setItem(JOURNEY, JSON.stringify(at));
   layCard(journey, to);
-  const { dataset } = document.documentElement;
   await reallyRest(FADE_MS);
-  // The sheet itself gets dark, or light, before what is under it is another page.
-  const was = document.querySelector<HTMLElement>(".stage")?.dataset.theme;
-  const wear = () => applyTheme(next.night ? "night" : "day");
+  // For a journey by night the sheet itself gets dark before what is under it is another page, and for
+  // the one after it as it was.
+  const seen = () => getComputedStyle(document.body).color;
+  const was = seen();
+  const wear = () => applyTheme(next.night ? "night" : theme);
+  // (The app says its theme of the body too, which the sheet is a part of.)
+  delete document.body.dataset.theme;
   wear();
   // (The app that is left may still be reading its own settings, and put those back.)
   addEventListener("pagehide", () => (wear(), freshLock()), { once: true });
-  if (was !== dataset.theme && to === undefined) await reallyRest(460 * quick());
+  if (was !== seen() && to === undefined) await reallyRest(460 * quick());
   unwind?.();
   Object.assign(server, WELL);
   freshLock();

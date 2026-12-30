@@ -51,7 +51,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .btn{height:58px;border-radius:10px;background:var(--spot);color:var(--on);display:flex;align-items:center;justify-content:center;gap:10px;font-size:19px;font-weight:700;flex:none}
 .btn:active,.btn2:active{transform:scale(.97)}
 .btn,.btn2{transition:transform calc(90ms*var(--sp))}
-.btn2{height:58px;padding:0 15px;border-radius:10px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;flex:none}
+.btn2{height:58px;padding:0 15px;border-radius:10px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;text-align:center;flex:none}
 .bar{z-index:10;position:absolute;left:0;right:0;bottom:0;padding:16px 24px 26px;display:flex;gap:8px;background:linear-gradient(transparent,var(--paper) 16px)}
 .bar .btn{flex:1}
 .by{font-size:13px;font-weight:600;color:var(--soft)}

@@ -59,7 +59,10 @@ async function open(
   });
   const page = await context.newPage();
   // The demo without its slip.
-  await page.addInitScript(() => sessionStorage.setItem("fd-demo", "bare"));
+  await page.addInitScript(() => {
+    sessionStorage.setItem("fd-demo", "bare");
+    sessionStorage.setItem("fd-install-hint", "1");
+  });
   await page.clock.setFixedTime(new Date(values.at));
   return page;
 }

@@ -1,20 +1,14 @@
 "use client";
 
-// Demo mode (spec 18): the sign at the head of the page, which says that this is the demo and leads out
-// of it, and the journeys, which are all of Feed as walks through it that go by themselves.
-import {
-  type ComponentType,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+// Demo mode (spec 18): the sign, which says that this is the demo and leads out of it, and the journeys,
+// which are all of Feed as walks through it that go by themselves. The page under them is the live
+// one to the point: all of this floats over it, and collapses to a dot in its margin.
+import { type ComponentType, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { move, moveAway } from "@feed/press";
 import { demoMode, TO_SIGN_IN } from "@/lib/client/demo";
 import { journal } from "@/lib/client/journal";
-import { exitDemo, hideCard } from "@/lib/demo/door";
+import { exitDemo, hideCard, SIGN } from "@/lib/demo/door";
 import { passcode, server } from "@/lib/demo/server";
 import { makeWorld, nextJournal } from "@/lib/demo/world";
 import { putAway } from "@/lib/edition/keyboard";
@@ -29,6 +23,8 @@ const PAGES: Record<Over, () => Promise<ComponentType>> = {
   "sign in": () => import("../edition/sign-in").then((found) => found.SignIn),
 };
 const none = () => undefined;
+/** The sign has been out of the way in this tab: it stays there until it is asked for. */
+const DOT = "fd-demo-dot";
 
 export function DemoSlip({ app }: { app: AppHands }) {
   const slip = useRef<HTMLDivElement>(null);
@@ -36,6 +32,8 @@ export function DemoSlip({ app }: { app: AppHands }) {
   const [open, setOpen] = useState(false);
   const [over, setOver] = useState<{ Page: ComponentType; nth: number }>();
   const [asks, setAsks] = useState(false);
+  /** (It opens out of its dot as the demo begins.) */
+  const [isDot, setIsDot] = useState(true);
   const nth = useRef(0);
   const playing = useSyncExternalStore(player.listen, player.now, none);
 
@@ -46,17 +44,36 @@ export function DemoSlip({ app }: { app: AppHands }) {
     await there(".demo-over .view");
   };
 
-  // Before it is painted, or it would be seen in its place for a frame first.
   const isPlaying = playing !== undefined;
-  useLayoutEffect(() => {
-    if (slip.current && !isPlaying)
-      void move(
-        slip.current,
-        [{ transform: "translateY(-70px)" }, { transform: "none" }],
-        340,
-        "cover",
-      );
-  }, [isPlaying]);
+  const fold = (isFolded: boolean) => {
+    if (isFolded) sessionStorage.setItem(DOT, "");
+    // Whoever is on it with keys goes on with what is left of it.
+    const isOnIt = slip.current?.contains(document.activeElement);
+    flushSync(() => setIsDot(isFolded));
+    if (isOnIt)
+      slip.current
+        ?.querySelector<HTMLElement>(isFolded ? ".demo-dot" : ".show")
+        ?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (sessionStorage.getItem(DOT) === null) requestAnimationFrame(() => fold(false));
+    const unfold = () => fold(false);
+    addEventListener(SIGN, unfold);
+    return () => removeEventListener(SIGN, unfold);
+  }, []);
+  // It is out of the way as soon as the page is used. (But a passcode is typed with it in sight.)
+  useEffect(() => {
+    if (isDot || asks || isPlaying) return;
+    const used = (event: Event) => {
+      if (!slip.current?.contains(event.target as Node)) fold(true);
+    };
+    addEventListener("pointerdown", used, true);
+    addEventListener("input", used, true);
+    return () => {
+      removeEventListener("pointerdown", used, true);
+      removeEventListener("input", used, true);
+    };
+  }, [isDot, asks, isPlaying]);
   // React puts the page's own title back when it comes to it, which may be late.
   useEffect(() => {
     const name = () => {
@@ -91,7 +108,14 @@ export function DemoSlip({ app }: { app: AppHands }) {
     addEventListener(TO_SIGN_IN, signIn);
     addEventListener(ENDED, show);
     // Where a passcode is asked for, the sign says it.
-    const look = () => setAsks(document.querySelector(".lock-sheet:not([hidden])") !== null);
+    let was = false;
+    const look = () => {
+      const is = document.querySelector(".lock-sheet:not([hidden])") !== null;
+      if (is === was) return;
+      was = is;
+      setAsks(is);
+      setIsDot(!is);
+    };
     look();
     const watching = new MutationObserver(look);
     watching.observe(document.querySelector(".stage") as Element, {
@@ -133,7 +157,12 @@ export function DemoSlip({ app }: { app: AppHands }) {
     setOpen(false);
   };
   function show(): void {
-    flushSync(() => setOpen(true));
+    // (The list goes back to the dot.)
+    sessionStorage.setItem(DOT, "");
+    flushSync(() => {
+      setIsDot(true);
+      setOpen(true);
+    });
     if (!list.current) return;
     list.current.focus({ preventScroll: true });
     void move(
@@ -169,6 +198,11 @@ export function DemoSlip({ app }: { app: AppHands }) {
             if (event.key === "Escape") void close();
           }}
         >
+          <div className="top">
+            <button type="button" className="text-key" onClick={() => void close()}>
+              Close
+            </button>
+          </div>
           <h2 className="title">Journeys</h2>
           <p className="say">
             All of Feed, as you would come by it. They play by themselves. Touch the page, and it
@@ -217,29 +251,45 @@ export function DemoSlip({ app }: { app: AppHands }) {
           </>,
           document.body,
         )}
-      {/* (Another width is another sign: one that grew would move under a finger.) */}
-      {!playing && (
+      {!playing && !open && (
         <div
           className="demo-slip"
-          key={String(asks)}
           ref={slip}
           role="region"
           aria-label="The demo"
+          data-dot={isDot || undefined}
+          data-asks={asks || undefined}
+          onKeyDown={({ key }) => key === "Escape" && fold(true)}
         >
-          <p>{asks ? `Code: ${passcode.now}` : "Demo"}</p>
           <button
             type="button"
-            className="show"
-            aria-expanded={open}
-            onClick={() => (open ? void close() : show())}
-          >
-            {open ? "Close" : "Journeys"}
-          </button>
-          {demoMode() !== "only" && (
-            <button type="button" className="out" onClick={exitDemo}>
-              Exit
+            className="demo-dot"
+            aria-label="Open the sign"
+            inert={!isDot}
+            onClick={() => fold(false)}
+          />
+          <div className="sign" inert={isDot}>
+            <p key={String(asks)}>{asks ? `Code: ${passcode.now}` : "Demo"}</p>
+            <button type="button" className="show" onClick={show}>
+              Journeys
             </button>
-          )}
+            {demoMode() !== "only" && (
+              <button type="button" className="out" onClick={exitDemo}>
+                Exit
+              </button>
+            )}
+            <button
+              type="button"
+              className="fold"
+              aria-label="Collapse"
+              title="Collapse"
+              onClick={() => fold(true)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5" />
+              </svg>
+            </button>
+          </div>
         </div>
       )}
     </>

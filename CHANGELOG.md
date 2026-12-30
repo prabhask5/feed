@@ -2,6 +2,18 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.7.5, 30 December 2026
+
+### Changed
+
+- The pages of the demo are the live ones to the point: nothing on them is moved down for the demo's sign any more, and the settings read the same.
+- All of the demo's own floats over the page and collapses to one small dot in its margin: the sign, the list of the journeys, and the bar of the one that plays.
+
+### Fixed
+
+- A journey stays in the light or dark you have. It no longer turns light as it begins, but for the two that are of the night.
+- _Sign out everywhere_ is centred where it takes two lines.
+
 ## 2.7.4, 29 December 2026
 
 ### Changed

@@ -4,7 +4,6 @@
 import { memo, useEffect, useState } from "react";
 import type { ApiToken, Device } from "@feed/shared/api";
 import { weekday } from "@feed/shared/edition/words";
-import { demoMode, isDemo } from "@/lib/client/demo";
 import { DEFAULT_AFTER_S, updateLock } from "@/lib/client/lock";
 import type { SettingsPage } from "@/lib/edition/address";
 import { VERSION } from "@/lib/version";
@@ -116,26 +115,20 @@ export const SettingsSheet = memo(function SettingsSheet({
       />
       <Row name="Thrown away" about="Kept for thirty days" onPress={() => onPage("thrown-away")} />
       <Row name="Places" about="Your own names for them" onPress={() => onPage("places")} />
-      {demoMode() !== "only" && (
-        <div className="row">
-          <span>
-            Demo mode
-            <small>Invented things, to show somebody.</small>
-          </span>
-          <button
-            type="button"
-            className="small-key"
-            aria-label={isDemo() ? "Leave the demo" : "Open the demo"}
-            onClick={() =>
-              void import("@/lib/demo/door").then(({ enterDemo, exitDemo }) =>
-                (isDemo() ? exitDemo : enterDemo)(),
-              )
-            }
-          >
-            {isDemo() ? "Leave" : "Open"}
-          </button>
-        </div>
-      )}
+      <div className="row">
+        <span>
+          Demo mode
+          <small>Invented things, to show somebody.</small>
+        </span>
+        <button
+          type="button"
+          className="small-key"
+          aria-label="Open the demo"
+          onClick={() => void import("@/lib/demo/door").then(({ enterDemo }) => enterDemo())}
+        >
+          Open
+        </button>
+      </div>
       <Row name="About" about={`Version ${VERSION}, API`} onPress={() => onPage("about")} />
     </Sheet>
   );

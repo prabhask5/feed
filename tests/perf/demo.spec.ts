@@ -5,6 +5,11 @@ import { back, paper, papers, press, stage, still, story, write } from "../suppo
 import { budgets, measured } from "./support/budgets.ts";
 import { measureFling, measureFrames } from "./support/fling.ts";
 
+// The word on the Home Screen has been had: it would lie over what is pressed.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => sessionStorage.setItem("fd-install-hint", "1")),
+);
+
 test("a fling through ten years of papers", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("/demo/papers");
