@@ -39,6 +39,11 @@ export const UNSEEN: Record<string, string> = {
     "Blind type of the back page, on a device that takes long to count.",
   "The hour of the day": "Blind type of the back page, as above.",
 
+  "Too few for a crossword.":
+    "A year that is over with fewer than ten thoughts: the demo's are full. looked-again.spec.ts has one.",
+  "It takes ten thoughts.": "Of such a year, as above.",
+  "in …": "Of such a year, as above.",
+
   "Your busiest day of the week": DAY,
   "The hour your head is loudest": DAY,
   "… came after … …": DAY,

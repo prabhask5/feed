@@ -128,7 +128,7 @@ test("on the owner's own device the demo shows and touches nothing of theirs", a
     .getByLabel("A file to bring in")
     .setInputFiles(fromRoot("tests/fixtures/import/rows.csv"));
   await page_.getByRole("button", { name: "Bring them in" }).click();
-  await expect(page_.getByRole("status")).toContainText("2 thoughts brought in");
+  await expect(page_.getByText("2 thoughts brought in")).toBeVisible();
   expect(asked, "asked for outside /demo").toEqual([]);
 
   // Feed opened anew is the journal, whatever this tab is.
