@@ -3,7 +3,8 @@
 // The bar of a journey (spec 18): what is happening, the keys of a music player, and the line, which is
 // how far it is. It lies over the page and takes no room of it. Collapsed there is only a dot left at the
 // edge of the page, with the line as a ring in it.
-import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { isStill } from "@feed/press";
 import { real } from "@/lib/demo/clock";
 import { KEPT_BAR } from "@/lib/demo/door";
@@ -149,15 +150,16 @@ export function Bar({ playing }: { playing: Playing }) {
       real.cancel(frame);
     };
   }, []);
-  // (Whoever uses the keyboard goes on with the bar where it is now.)
-  const isFirst = useRef(true);
-  useEffect(() => {
-    if (isFirst.current) isFirst.current = false;
-    else
+  // Whoever uses the keyboard goes on with the bar where it is now. (After a touch Safari has nothing in
+  // focus, and would draw a frame around what is given it.)
+  const turnTo = (isFolded: boolean) => {
+    const isOnIt = root.current?.contains(document.activeElement);
+    flushSync(() => setFolded(isFolded));
+    if (isOnIt)
       root.current
-        ?.querySelector<HTMLElement>(folded ? ".demo-dot" : ".fold")
+        ?.querySelector<HTMLElement>(isFolded ? ".demo-dot" : ".fold")
         ?.focus({ preventScroll: true });
-  }, [folded]);
+  };
 
   const drag = (event: PointerEvent<HTMLElement>) => {
     const far = farAt(shape.current as Shape, event.clientX);
@@ -193,7 +195,7 @@ export function Bar({ playing }: { playing: Playing }) {
             name="Collapse"
             className="fold"
             sign="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5"
-            does={() => setFolded(true)}
+            does={() => turnTo(true)}
           />
           <Key
             name="Stop the journey"
@@ -260,7 +262,7 @@ export function Bar({ playing }: { playing: Playing }) {
         className="demo-dot"
         aria-label="Open the bar"
         inert={!folded}
-        onClick={() => setFolded(false)}
+        onClick={() => turnTo(false)}
       />
     </div>
   );

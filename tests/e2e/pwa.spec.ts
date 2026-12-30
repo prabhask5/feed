@@ -140,18 +140,24 @@ test("a page of the demo is the live one to the point, and its dot covers nothin
   page,
 }) => {
   test.slow();
-  /** Where everything of the app is, and how large its letters are. */
-  const all = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll(".stage, .stage *")]
-        .filter((each) => !each.closest(".demo-slip"))
-        .filter((each) => each.checkVisibility({ visibilityProperty: true }))
-        .map((each) => {
-          const { x, y, width, height } = each.getBoundingClientRect();
-          const { fontSize, padding } = getComputedStyle(each);
-          return `${each.tagName} ${[x, y, width, height].map(Math.round).join(" ")} ${fontSize} ${padding}`;
-        }),
-    );
+  /** Where everything of the app is: as it is, and without anything of the demo's, which is live. */
+  const both = () =>
+    page.evaluate(() => {
+      const all = () =>
+        [...document.querySelectorAll(".stage, .stage *")]
+          .filter((each) => !each.closest(".demo-slip"))
+          .filter((each) => each.checkVisibility({ visibilityProperty: true }))
+          .map((each) => {
+            const { x, y, width, height } = each.getBoundingClientRect();
+            const { fontSize, padding } = getComputedStyle(each);
+            return `${each.tagName} ${[x, y, width, height].map(Math.round).join(" ")} ${fontSize} ${padding}`;
+          });
+      // (In one go: what comes to a page later comes to neither.)
+      const demo = all();
+      delete document.documentElement.dataset.demo;
+      document.querySelector(".demo-slip")!.remove();
+      return [demo, all()] as const;
+    });
   for (const home of [false, true]) {
     // As Safari says it of an app on a Home Screen, before the page is drawn.
     if (home)
@@ -163,12 +169,14 @@ test("a page of the demo is the live one to the point, and its dot covers nothin
       await page.goto(`/demo${path}`);
       await expect(page.locator(".demo-slip")).toBeVisible();
       await still(page);
-      // (Some words are fetched once the page stands: those on the papers, say.)
       await expect(page.locator(".stage")).toHaveAttribute("data-sync", "done");
-      if (path === "/papers")
-        await expect(page.locator(".tile > span:last-child").first()).toHaveText(/\w/);
-      const demo = await all();
-      expect(demo.length, what).toBeGreaterThan(10);
+      await expect(
+        page
+          .locator(
+            ".stage > .view .top:visible, .stage > .view h1:visible, .stage > .view h2:visible",
+          )
+          .first(),
+      ).toBeVisible();
       const under = await page.evaluate(() => {
         const dot = document.querySelector(".demo-dot")!.getBoundingClientRect();
         const range = document.createRange();
@@ -203,12 +211,9 @@ test("a page of the demo is the live one to the point, and its dot covers nothin
         return found;
       });
       expect(under, `${what}: under the dot`).toEqual([]);
-      // Without anything of the demo's it is the live page.
-      await page.evaluate(() => {
-        delete document.documentElement.dataset.demo;
-        document.querySelector(".demo-slip")!.remove();
-      });
-      expect(await all(), what).toEqual(demo);
+      const [demo, live] = await both();
+      expect(demo.length, what).toBeGreaterThan(10);
+      expect(demo, what).toEqual(live);
     }
   }
 });
