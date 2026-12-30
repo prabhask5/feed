@@ -52,4 +52,5 @@ Every route is built. The routes, their request, query and response schemas and 
 - [x] Export → import into an empty instance gives an identical archive (round-trip e2e on the seed subset). (`tests/e2e/archive.spec.ts` "an export is one zip of plain files…"; `tests/unit/archive.test.ts`, `tests/unit/zip.test.ts`)
 - [x] Each import format with its fixtures; re-importing adds nothing (unit + e2e). (`tests/unit/archive.test.ts`; `tests/unit/local.test.ts` "bringing thoughts in from a file"; `tests/e2e/archive.spec.ts` "each kind of file…")
 - [x] Every route is in the OpenAPI document (unit test fails on an undocumented route); envelope and rate limits (e2e). (`tests/unit/api.test.ts`; `tests/e2e/auth.spec.ts` "every failure is the same envelope")
+- [x] Every route answers with the status and the shape it is described with, and refuses in the same words. (`tests/e2e/described.spec.ts`)
 - [x] Export of the 200,000 seed within budget without long tasks (performance test). (`tests/perf/sync.spec.ts`, budget `timing.exportMs`)

@@ -29,6 +29,8 @@ They are in `packages/ui-tokens/papers.json`, with what follows from them (what 
 
 A thought of more than 180 letters has its first sentence as its headline, if that has 12 to 140 letters, and the rest as its story. If not, all of it is story.
 
+Each paragraph the owner writes is set in its own direction: Hebrew and Arabic from the right. On a screen narrower than 360 px (the smallest iPhones, or one with its display enlarged) titles and keys are a little smaller, and a line that is too long for its page takes two; no words are left out.
+
 ## The picture
 
 A day's picture is dots of the day's ink. It follows from the lead thought: its hour (sun or moon, and where), the moon's phase that night, the weather, and one of five kinds of ground (roofs, towers, a train, a shop, trees) for the kind of place. The same thought always gets the same picture.
@@ -97,6 +99,8 @@ The times are in one place, `TIMES` in `packages/press/src/motion.ts`.
 - [x] An address of nothing says so and leads back; one of the API is answered as the API answers. (`tests/e2e/trouble.spec.ts`)
 - [x] A page that breaks, while it is read or while it is drawn, takes only itself with it and can be tried again. (`tests/e2e/trouble.spec.ts`)
 - [x] Everything that is read meets WCAG AA on all seven papers, by day and by night. (`tests/unit/press.test.ts`)
+- [x] On a screen of 320 px nothing on a line runs into what is beside it, and no words are outside the margins. (`tests/e2e/paper.spec.ts` "on the narrowest phone")
+- [x] What is written from the right is set from the right. (`tests/e2e/paper.spec.ts` "what is written from the right")
 - [x] A headline's size and its split into headline and story follow from the text alone, and no text is lost in the split. (`tests/unit/press.test.ts`)
 - [x] A picture is the same every time for the same thought, and differs with the hour, the moon, the weather and the place. (`tests/unit/press.test.ts`)
 - [x] No live filter, and nothing that moves makes the browser lay out the page. (`tests/unit/art-rules.test.ts`, `tests/unit/press.test.ts`)

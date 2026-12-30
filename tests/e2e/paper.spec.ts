@@ -546,6 +546,50 @@ test("on the narrowest phone nothing on a line runs into what is beside it", asy
   }
 });
 
+test("on the narrowest phone no words are outside a page’s margins, in the demo’s whole Feed", async ({
+  page,
+}) => {
+  test.skip(isWide(page), "A phone's");
+  test.slow();
+  await page.setViewportSize({ width: 320, height: 693 });
+  await page.addInitScript(() => {
+    sessionStorage.setItem("fd-demo", "bare");
+    sessionStorage.setItem("fd-install-hint", "1");
+  });
+  const pages = ["devices", "passcode", "new-passcode", "api-tokens", "connection", "places"];
+  const more = ["bring-in-and-take-out", "write-from-anywhere", "thrown-away", "about"];
+  for (const at of ["", "/paper", "/papers", "/back", "/settings"].concat(
+    [...pages, ...more].map((each) => `/settings/${each}`),
+  )) {
+    await page.goto(`/demo${at}`);
+    await inStep(page);
+    await still(page);
+    const outside = await page.evaluate(() => {
+      const found = new Set<string>();
+      const texts = document.createTreeWalker(
+        document.querySelector(".stage > .view:not([hidden])")!,
+        NodeFilter.SHOW_TEXT,
+      );
+      const range = document.createRange();
+      while (texts.nextNode()) {
+        const parent = texts.currentNode.parentElement!;
+        if (!texts.currentNode.textContent?.trim() || parent.closest(".only-read, .air")) continue;
+        if (!parent.checkVisibility({ visibilityProperty: true })) continue;
+        range.selectNodeContents(texts.currentNode);
+        const box = range.getBoundingClientRect();
+        if (box.width > 0 && (box.left < 11 || box.right > innerWidth - 11))
+          found.add(texts.currentNode.textContent.trim().slice(0, 40));
+      }
+      for (const each of document.querySelectorAll(".stage > .view:not([hidden]) .slots i")) {
+        const box = each.getBoundingClientRect();
+        if (box.width > 0 && (box.left < 11 || box.right > innerWidth - 11)) found.add("a square");
+      }
+      return [...found];
+    });
+    expect(outside, at).toEqual([]);
+  }
+});
+
 test("what is written from the right is set from the right, and ends at the left", async ({
   page,
 }) => {

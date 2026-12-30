@@ -27,6 +27,8 @@ Pressed, a story lifts out of the page and becomes a page of its own: all of its
 
 Nothing on the page moves under whoever is reading it. When thoughts come from another device a slip says how many, and "Show" makes room for them. What the owner has just done is shown at once.
 
+At midnight the day turns while Feed is open: what is on show for today becomes the new day's paper, in its colour, and yesterday's is the one before it.
+
 ## Acceptance criteria
 
 - [x] The layouts for no thoughts, one, two to seven, and eight or more, and that no thought is ever left out of one. (`tests/unit/edition.test.ts`; `tests/e2e/paper.spec.ts`)
@@ -34,3 +36,4 @@ Nothing on the page moves under whoever is reading it. When thoughts come from a
 - [x] A story is read, corrected, compared with its earlier versions, made the lead, thrown away, taken back and deleted for good. (`tests/e2e/paper.spec.ts`; `tests/e2e/settings.spec.ts` "what was thrown away")
 - [x] Days follow each other by swipe, by the arrows and by the paper underneath. (`tests/e2e/paper.spec.ts`)
 - [x] Arrivals from elsewhere wait for "Show". (`tests/e2e/paper.spec.ts`; `tests/board/motions.spec.ts` "more arrives")
+- [x] At midnight the page, what is behind it and the paper beside it are the new day's. (`tests/e2e/write.spec.ts` "at midnight the day turns")

@@ -199,6 +199,10 @@
   stroke-linejoin: round;
   stroke-width: 2.3;
 }
+/* An iPhone draws the cursor over everything: with nothing written it is under the open bar. */
+.press:has(> .demo-bar .face:not([inert])) .blank textarea:placeholder-shown {
+  caret-color: transparent;
+}
 /* What takes a finger for the line. */
 .demo-bar .along {
   position: absolute;

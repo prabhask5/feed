@@ -2,6 +2,18 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.8.1, 30 December 2026
+
+### Fixed
+
+- At midnight the day turns while Feed is open. A computer kept yesterday's paper beside the page, and an iPhone yesterday's colour behind the clock.
+- _Open it_ takes a new edition also in the first window that ever opened Feed on a device. There it did nothing.
+- A device's first papers no longer break the page when all of them come while it is still sliding in.
+- What is written in Hebrew, Arabic and the like is set from the right.
+- On the narrowest phones, and with the display enlarged, no line runs into another or out of the page.
+- While the bar of a journey is open, the cursor is not drawn over it.
+- The API's description says what `POST /places` answers.
+
 ## 2.8.0, 30 December 2026
 
 ### Changed

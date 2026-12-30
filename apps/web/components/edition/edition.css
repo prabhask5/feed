@@ -2928,9 +2928,23 @@ mark::before {
     white-space: nowrap;
   }
   .press .dateline {
-    font-size: 12px;
-    letter-spacing: -0.01em;
+    flex-wrap: wrap;
+    gap: 0 12px;
     white-space: nowrap;
+  }
+  .press .choosing .title {
+    font-size: 30px;
+  }
+  .slots {
+    justify-content: center;
+    width: 272px;
+  }
+  .slots i {
+    flex: 0 1 var(--slot);
+  }
+  .clue > span {
+    flex-wrap: wrap;
+    gap: 2px 14px;
   }
   .press .back-top .title {
     font-size: 34px;
