@@ -6,7 +6,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Correction } from "@feed/local";
 import { headlineSize, splitThought } from "@feed/shared/edition/headline";
-import { clock, longDate, skyLine, weekday } from "@feed/shared/edition/words";
+import { clock, longDate, number, skyLine, weekday } from "@feed/shared/edition/words";
 import { wallTime } from "@feed/shared/time";
 import type { Told } from "@/lib/edition/read";
 import { Drawing } from "./drawing";
@@ -154,7 +154,7 @@ export const StorySheet = memo(function StorySheet({
         (entry.day.slice(0, 4) === today.slice(0, 4) ? "" : ` ${entry.day.slice(0, 4)}`),
     ],
     ["Sky", skyLine(entry.day, entry.weather)],
-    ["Length", words === 1 ? "1 word" : `${words} words`],
+    ["Length", words === 1 ? "1 word" : `${number(words)} words`],
   ] as const;
 
   const why = refused && !editing && (

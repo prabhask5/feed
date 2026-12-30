@@ -10,6 +10,9 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - A correction that is being written is kept as the draft is: it goes on where it was after the lock, or after Feed was closed on it.
 - A crossword that is being drawn while its year is still brought in ends as the whole year. It could stay black.
 - The second of two thoughts thrown away one after the other can be had back for six seconds too.
+- The lock and the sign-in have all of their keys on a phone that is on its side.
+- The API brings in files of more than a hundred thoughts, which it refused, and its errors are never a web page. Bringing one in within the app always worked.
+- A long list of devices or tokens is there within a second.
 - _Make it the lead_ is not offered on the story that leads its day, wherever it was opened from.
 - _Back online_ says how many changes went, corrections and what was thrown away among them, as _No signal_ says how many wait.
 - A message about the signal is not taken away by the one before it.
@@ -22,7 +25,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - A message that something was thrown away goes when it is had back in another way.
 - What is long is shown by its beginning under _Thrown away_.
 - The back page names a place only when a tenth of the year was written there, and writes every large number alike.
-- A story's length does not count emoji as words.
+- A story's length does not count emoji as words, and is written like every other number.
 - Escape folds the demo's sign wherever the cursor is, and does nothing else then, and `/settings/passcode/new` is a page that was never printed.
 
 ## 2.8.2, 30 December 2026

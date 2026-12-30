@@ -645,6 +645,8 @@ test("in About each line has its place, and an address that ends in new is not t
 });
 
 const scrolled = (at: Locator) => at.locator("[data-scroll]").evaluate((each) => each.scrollTop);
+/** (The address is there before the page has begun to move.) */
+const begins = (at: Locator, top: number) => expect.poll(() => scrolled(at)).toBe(top);
 const toFoot = (at: Locator) =>
   at.locator("[data-scroll]").evaluate((each) => {
     each.scrollTop = each.scrollHeight;
@@ -655,9 +657,11 @@ test("a paper is gone to at its head, and gone back to where it was left", async
   const long = "The kettle, the bus and the rain on the way. ".repeat(12);
   const [today, before] = [new Date(), new Date(Date.now() - 86_400_000)];
   for (const day of [today, before])
-    for (let i = 0; i < 9; i++) await insert(db, `Number ${i}. ${long}`, day);
+    for (let i = 0; i < 9; i++)
+      await insert(db, `Number ${i}. ${long}`, new Date(Number(day) - (9 - i) * 1000));
   await open(page);
   await toPaper(page);
+  await expect(paper(page).locator(".lead")).toContainText("Number 8.");
   expect(await toFoot(paper(page))).toBeGreaterThan(100);
   const at = await scrolled(paper(page));
 
@@ -666,43 +670,45 @@ test("a paper is gone to at its head, and gone back to where it was left", async
   await page.goBack();
   await expect(paper(page)).toBeVisible();
   await still(page);
-  expect(await scrolled(paper(page))).toBe(at);
+  await begins(paper(page), at);
 
   // And so it is after another day's, which is on the same sheet.
   await paper(page).locator(".beneath").click();
   await expect(page).toHaveURL(/\/20\d\d-\d\d-\d\d$/);
   await still(page);
-  expect(await scrolled(paper(page))).toBe(0);
+  await begins(paper(page), 0);
   await page.goBack();
   await still(page);
-  expect(await scrolled(paper(page))).toBe(at);
+  await begins(paper(page), at);
 
   // By its key it is there from its head: today's, and another day's.
   await press(page, "paper", "Papers", "papers");
   await press(page, "papers", "Today", "paper");
   await still(page);
-  expect(await scrolled(paper(page))).toBe(0);
+  await begins(paper(page), 0);
   await toFoot(paper(page));
   await press(page, "paper", "Papers", "papers");
   await papers(page).locator("[data-day]").nth(1).click();
   await expect(paper(page)).toBeVisible();
   await still(page);
-  expect(await scrolled(paper(page))).toBe(0);
+  await begins(paper(page), 0);
   // And from its other side.
   await toFoot(paper(page));
   await press(page, "paper", "Back page", "back");
   await press(page, "back", "Front page", "paper");
   await still(page);
-  expect(await scrolled(paper(page))).toBe(0);
+  await begins(paper(page), 0);
 });
 
 test("after a thought is printed the paper opens on it, however far down it was left", async ({
   page,
 }) => {
   test.skip(isWide(page), "on a computer the blank page is beside the paper");
-  for (let i = 0; i < 12; i++) await insert(db, `Number ${i}. ${"rain ".repeat(60)}`, new Date());
+  for (let i = 0; i < 12; i++)
+    await insert(db, `Number ${i}. ${"rain ".repeat(60)}`, new Date(Date.now() - (12 - i) * 1000));
   await open(page);
   await toPaper(page);
+  await expect(paper(page).locator(".lead")).toContainText("Number 11.");
   expect(await toFoot(paper(page))).toBeGreaterThan(100);
   await press(page, "paper", "Write", "write");
   await field(page).fill("The newest of them.");
@@ -711,7 +717,7 @@ test("after a thought is printed the paper opens on it, however far down it was 
   await toPaper(page);
   await still(page);
   await expect(paper(page).locator(".lead")).toContainText("The newest of them.");
-  expect(await scrolled(paper(page))).toBe(0);
+  await begins(paper(page), 0);
 });
 
 test("a long story that was read half way begins at its beginning the next time", async ({
@@ -727,7 +733,7 @@ test("a long story that was read half way begins at its beginning the next time"
   await expect(paper(page)).toBeVisible();
   await still(page);
   await openStory(page, mark);
-  expect(await scrolled(story(page))).toBe(0);
+  await begins(story(page), 0);
 });
 
 test("the settings are as they were left when one of their pages closes, and new from the papers", async ({
@@ -747,14 +753,14 @@ test("the settings are as they were left when one of their pages closes, and new
   await settingsPage(page).getByRole("button", { name: "Settings" }).click();
   await expect(settings(page)).toBeVisible();
   await still(page);
-  expect(await scrolled(settings(page))).toBe(at);
+  await begins(settings(page), at);
   await settings(page).getByRole("button", { name: "Papers" }).click();
   await expect(papers(page)).toBeVisible();
   await still(page);
   await cog.click();
   await expect(settings(page)).toBeVisible();
   await still(page);
-  expect(await scrolled(settings(page))).toBe(0);
+  await begins(settings(page), 0);
 });
 
 test("the second of two thrown away can be had back for as long as the first", async ({ page }) => {
@@ -897,4 +903,19 @@ test("in the demo Escape folds the sign, and leaves the page as it is", async ({
   await page.keyboard.press("Escape");
   await expect(story(page)).toBeHidden();
   await expect(paper(page)).toBeVisible();
+});
+
+test("on a phone on its side every key of the passcode is in reach", async ({ page }) => {
+  for (const [width, height] of [
+    [874, 402],
+    [667, 375],
+    [320, 470],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/signin");
+    const keys = page.locator(".lock-sheet .keys button");
+    await expect(keys).toHaveCount(11);
+    for (const each of await keys.all()) await expect(each).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".lock-sheet .slots")).toBeInViewport({ ratio: 1 });
+  }
 });
