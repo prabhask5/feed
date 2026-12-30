@@ -120,12 +120,23 @@ export function makeWorld(): void {
   });
 }
 
+/** Holds the store of this tab, and takes away those of tabs that are closed. */
+async function sweep(name: string): Promise<void> {
+  void navigator.locks.request(name, () => new Promise(() => {}));
+  for (const { name: other } of await indexedDB.databases())
+    if (other?.startsWith("feed-demo") && other !== name)
+      await navigator.locks.request(other, { ifAvailable: true }, (free) =>
+        free ? Store.destroy(other) : undefined,
+      );
+}
+
 /** Opens the demo's store, made afresh, with the journal that was asked for. */
 export async function openDemo(name: string): Promise<Store> {
   makeWorld();
   const slow = Number(sessionStorage.getItem(SLOW) ?? 0);
   sessionStorage.removeItem(SLOW);
   await Store.destroy(name);
+  void sweep(name).catch(() => undefined);
   // The page listens before anything is put in: the years that come in later are news to it.
   const store = await Store.open({ name });
   journal = (sessionStorage.getItem(NEXT) ?? "years") as Journal;

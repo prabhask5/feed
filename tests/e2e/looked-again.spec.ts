@@ -484,3 +484,46 @@ test("a second press of the night switch is the other way", async ({ page }) => 
   await inStep(page);
   await expect(page.locator(".stage")).toHaveAttribute("data-theme", "day");
 });
+
+test("the demo in several tabs is one demo in each: they say nothing to each other", async ({
+  context,
+}) => {
+  test.slow();
+  const pages: Page[] = [];
+  for (const at of ["/paper", "/papers", "/back", "/settings"]) {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      sessionStorage.setItem("fd-demo", "bare");
+      sessionStorage.setItem("fd-install-hint", "1");
+      Object.assign(window, { __heard: 0 });
+      const { addEventListener } = BroadcastChannel.prototype;
+      BroadcastChannel.prototype.addEventListener = function (
+        this: BroadcastChannel,
+        ...how: Parameters<BroadcastChannel["addEventListener"]>
+      ) {
+        addEventListener.call(this, "message", () => {
+          (window as unknown as { __heard: number }).__heard++;
+        });
+        return addEventListener.apply(this, how);
+      } as typeof addEventListener;
+    });
+    await page.goto(`/demo${at}`);
+    await inStep(page);
+    pages.push(page);
+  }
+  const heard = () =>
+    Promise.all(
+      pages.map((page) => page.evaluate(() => (window as unknown as { __heard: number }).__heard)),
+    );
+  // (Its own years come in after its first weeks, and it tells itself of them. It was thousands.)
+  const before = await heard();
+  await pages[0]!.waitForTimeout(3000);
+  const after = await heard();
+  after.forEach((many, i) => expect(many - before[i]!).toBeLessThan(100));
+  // What is written in one is not in the others.
+  const names = await pages[0]!.evaluate(async () =>
+    (await indexedDB.databases()).map(({ name }) => name).filter((name) => name?.includes("demo")),
+  );
+  expect(names).toHaveLength(4);
+  await Promise.all(pages.map((page) => page.close()));
+});

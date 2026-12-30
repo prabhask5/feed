@@ -20,6 +20,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - The night switch can be pressed again while night still spreads.
 - What is brought in from a file without dates is never put later than the file.
 - A day that there is not is a page that was never printed.
+- The demo can be open in several tabs. Three of them answered each other without end, until the browser gave up.
 - In the demo nothing is missing after signing in on the train, _Touch to go on_ goes away by itself, and the space bar goes on being a touch after the bar is folded.
 
 ## 2.8.1, 30 December 2026

@@ -3,20 +3,24 @@
 import { Store } from "@feed/local";
 import { isDemo } from "./demo";
 
-/** The demo's store: the same app on an invented journal, in step with an invented server. */
-const DEMO_STORE = "feed-demo";
+/**
+ * The demo's store: the same app on an invented journal, in step with an invented server. That server is
+ * this tab's own, and so is the store: another tab's would tell it of things it knows nothing of.
+ */
+const demoStore = () =>
+  `feed-demo-${(sessionStorage["fd-demo-tab"] ??= Math.random().toString(36).slice(2))}`;
 /** The name of the store this page reads and writes; nothing for the journal's own. */
-export const storeName = (): string | undefined => (isDemo() ? DEMO_STORE : undefined);
+export const storeName = (): string | undefined => (isDemo() ? demoStore() : undefined);
 
 /** Where the pages and the worker that syncs say things to each other: the demo's to nobody else. */
-export const tabsName = () => (isDemo() ? `${DEMO_STORE}-sync` : "feed-sync");
+export const tabsName = () => `${storeName() ?? "feed"}-sync`;
 
 let opened: Promise<Store> | undefined;
 let tabs: BroadcastChannel | undefined;
 
 export function journal(): Promise<Store> {
   return (opened ??= isDemo()
-    ? import("@/lib/demo/world").then((demo) => demo.openDemo(DEMO_STORE))
+    ? import("@/lib/demo/world").then((demo) => demo.openDemo(demoStore()))
     : Store.open());
 }
 

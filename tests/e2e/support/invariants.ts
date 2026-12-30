@@ -203,7 +203,7 @@ export async function watch(page: Page): Promise<Watch> {
   // page to page quickly; the same worker is watched in the other two engines, which would say if
   // it really failed.
   const cutOff = (text: string) =>
-    /Failed to load ‘http:\/\/127\.0\.0\.1:\d+\/(icons|_next\/static|workers)\/\S+’\. A ServiceWorker intercepted the request and encountered an unexpected error/.test(
+    /Failed to load ‘http:\/\/127\.0\.0\.1:\d+\/(demo\/)?(icons|_next\/static|workers)\/\S+’\. A ServiceWorker intercepted the request and encountered an unexpected error/.test(
       text,
     ) || /"NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\//.test(text);
   page.on("console", (message) => {
