@@ -548,6 +548,27 @@ test.describe("The journeys", () => {
     await expect(field(page)).toBeFocused();
   });
 
+  test("a journey that is loaded again half way goes on from its part, in a world of its own", async ({
+    page,
+  }) => {
+    test.slow();
+    await openDemo(page);
+    await start(page, "Looking back", 0.3);
+    await arrived(page);
+    // It has gone to another day by now.
+    await expect(page).toHaveURL(/\/20\d\d-\d\d-\d\d$/, { timeout: 60_000 });
+    const was = (await part(page))?.split(",")[0];
+    await page.reload();
+    await expect(page.locator('html[data-card=""]')).toBeAttached({ timeout: 30_000 });
+    await arrived(page);
+    await expect(playing(page)).toBeVisible({ timeout: 30_000 });
+    expect((await part(page))?.split(",")[0]).toBe(was);
+    // What it does from there on, it can do.
+    await page.waitForTimeout(6000);
+    const at = JSON.parse((await kept(page, "fd-demo-journey")) ?? "{}") as { missed: string[] };
+    expect(at.missed).toEqual([]);
+  });
+
   test("a journey is in the viewer's own day or night, on every frame", async ({ page }) => {
     test.slow();
     await page.emulateMedia({ colorScheme: "dark" });

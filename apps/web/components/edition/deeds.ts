@@ -35,8 +35,8 @@ export function deeds({
   bring,
   again,
 }: Tools) {
-  /** `version`: the one the words were written over. */
-  const correct = async (body: string, version?: number) => {
+  /** `version`: the one the words were written over. `close` puts their field away. */
+  const correct = async (body: string, version: number, close: () => void) => {
     const told = onShow();
     if (!told) return;
     const { row, refused } = told;
@@ -54,7 +54,12 @@ export function deeds({
     await store.keepCorrection(row.id);
     kick();
     const apply = await prepare({ view: "story", id: row.id });
-    await on().next(() => printOver(on().view("story"), apply));
+    await on().next(() =>
+      printOver(on().view("story"), () => {
+        apply();
+        close();
+      }),
+    );
     take("refused");
   };
 

@@ -418,7 +418,9 @@ export function App() {
     };
     if (asked.view === "story") show({ back: backWords(from) });
     // A correction that was begun is left as it was: the sheet closes with its words on it.
-    if (on().current === "story") on().view("story").dispatchEvent(new Event("left"));
+    // (One that is thrown away is torn up as it is.)
+    const left = () => on().view("story").dispatchEvent(new Event("left"));
+    if (on().current === "story" && !by.tear) left();
 
     // What cannot be read is a page that broke: it says so, and the rest goes on.
     const ready = prepare(asked).then(
@@ -465,6 +467,7 @@ export function App() {
           unsolved(name);
         });
       });
+    if (by.tear) left();
     if (name === "back") void latest.current.sheets?.solveAll(on().view("back"));
     if (mine !== it.asked) return;
     printedIn();
@@ -916,7 +919,8 @@ export function App() {
       if (year?.before != null || year?.year !== newest) void go(to, { history: "replace" });
     },
     night: (dark: boolean) => void turnNight(dark),
-    correct: async (body: string, version?: number) => (await deed()).correct(body, version),
+    correct: async (...how: Parameters<ReturnType<Sheets["deeds"]>["correct"]>) =>
+      (await deed()).correct(...how),
     lead: async () => (await deed()).lead(),
     throwAway: async () => (await deed()).throwAway(),
     versions: async () =>
@@ -1123,6 +1127,8 @@ export function App() {
     pop: (event: PopStateEvent) => {
       const by = now.current.by;
       now.current.by = undefined;
+      // (Under the lock there is nothing to go to: the page that opens reads the address.)
+      if (document.documentElement.dataset.lock) return;
       void go(placeAt(location.pathname), {
         ...by,
         history: "none",

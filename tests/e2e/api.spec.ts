@@ -317,6 +317,19 @@ test("the whole journal comes out as the zip, and files go in once", async () =>
       }),
     ),
   ).toEqual([400, "bad_request"]);
+  for (const [data, why] of [
+    [{ format: "markdown", text: "Words.", tz: "Mars/One" }, "Unknown time zone: Mars/One."],
+    [{ format: "markdown", text: "", tz: "UTC" }, "There is no thought in it."],
+  ] as const) {
+    const answer = await program.post("/api/v1/import", { data });
+    expect([answer.status(), (await answer.json()).error.message]).toEqual([400, why]);
+  }
+  // Twelve megabytes arrive whole: a proxy cuts what is longer than it was told of.
+  const heavy = `date,text\n2021-03-05,"${"x".repeat(12_000_000)}"`;
+  expect(await send({ format: "csv", text: heavy, tz: "UTC" })).toMatchObject({
+    added: 0,
+    problems: [expect.stringContaining("longer than 20,000")],
+  });
 });
 
 test("none of it without a token", async ({ playwright, baseURL }) => {

@@ -34,6 +34,8 @@ interface At {
   /** When the sheet was laid over the page, and when a jump was asked for. */
   since?: number;
   asked?: number;
+  /** The page is being opened anew for it. One that is loaded without that was loaded by the viewer. */
+  opens?: boolean;
   /** How long the moment that left the last page had gone on by then, and when it left. */
   spent?: number;
   left?: number;
@@ -180,7 +182,14 @@ export const player = {
   resume(with_: NonNullable<typeof hands>): boolean {
     hands = with_;
     const at = readAt();
-    if (at) void play(at);
+    if (at?.opens) {
+      keepAt({ opens: undefined });
+      void play(at);
+    } else if (at) {
+      // The app's world is a new one: its part is come to again from the beginning.
+      cut(at.journey);
+      player.start(at.journey, partOf(cuts.parts, at.goal ?? at.moment));
+    }
     return at !== null;
   },
   leave: () => unwind?.(),
@@ -218,7 +227,17 @@ async function begin(journey: number, theme: Theme, to?: number): Promise<void> 
   rush(false);
   now({ journey, moment: 0, held: false, going: true });
   const [since, missed, took] = [real.date(), [], []];
-  const at: At = { journey, moment: 0, theme, missed, took, since, asked: since, goal: to };
+  const at: At = {
+    journey,
+    moment: 0,
+    theme,
+    missed,
+    took,
+    since,
+    asked: since,
+    goal: to,
+    opens: true,
+  };
   sessionStorage.setItem(JOURNEY, JSON.stringify(at));
   layCard(journey, to);
   await reallyRest(FADE_MS);
@@ -283,7 +302,7 @@ async function play({ journey, moment: from, goal: to, left, spent: before }: At
       isLeaving = true;
       nextJournal(after ?? "years");
       if (written) nextWritten(written);
-      keepAt({ moment: at + 1, spent: spent(), left: real.date() });
+      keepAt({ moment: at + 1, spent: spent(), left: real.date(), opens: true });
       addEventListener("pagehide", keepBar, { once: true });
     },
   };
@@ -323,7 +342,10 @@ async function play({ journey, moment: from, goal: to, left, spent: before }: At
       await arrive(isLast, at);
       if (!isLast()) return;
     }
-    if (goal === undefined) began = watched();
+    if (goal === undefined) {
+      began = watched();
+      keepAt({ moment: at, left: undefined });
+    }
     flushSync(() => now({ moment: at }));
     paced();
     await rest(readingTime(moment.says));

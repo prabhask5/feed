@@ -157,14 +157,19 @@ export async function importText(
   input: ImportRequest,
 ): Promise<{ added: number; already: number; problems: string[] }> {
   const fileDate = input.date ?? new Date().toISOString().slice(0, 10);
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: input.tz });
+  } catch {
+    throw new ApiError("bad_request", `Unknown time zone: ${input.tz}`);
+  }
   let found: Imported;
   if (input.format === "feed") found = readFeed(input.text, input.sketches);
   else if (input.format === "csv") found = readCsv(input.text, { tz: input.tz });
   else if (input.format === "dayone") found = readDayOne(input.text, { tz: input.tz });
   else if (input.format === "notes") found = readNote(input.text, { tz: input.tz, fileDate });
   else found = readMarkdown(input.text, { tz: input.tz, fileDate });
-  if (found.thoughts.length === 0 && found.problems.length > 0)
-    throw new ApiError("bad_request", found.problems[0] as string);
+  if (found.thoughts.length === 0)
+    throw new ApiError("bad_request", found.problems[0] ?? "There is no thought in it.");
   const fits = found.thoughts.filter(
     (thought) => thought.body.length <= 20_000 && !Number.isNaN(thought.writtenAt),
   );

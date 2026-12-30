@@ -243,7 +243,7 @@ function Found({
   const query = useMemo(() => parseQuery(found?.asked ?? ""), [found?.asked]);
 
   if (!found) return null;
-  const words = `“${found.asked}”`;
+  const words = found.asked.includes('"') ? found.asked : `“${found.asked}”`;
   if (found.total === 0)
     return (
       <div className="found" role="status">
@@ -297,7 +297,16 @@ function Marked({ text, spans }: { text: string; spans: [number, number][] }) {
   let at = from;
   for (const [start, end] of spans) {
     if (start < at || end > to) continue;
-    parts.push(text.slice(at, start), <mark key={start}>{text.slice(start, end)}</mark>);
+    // Word by word: a marker goes over one line at a time.
+    const words = text.slice(start, end).split(/(?<=\s)(?=\S)/);
+    parts.push(
+      text.slice(at, start),
+      ...words.map((word, i) => (
+        <mark key={`${start} ${i}`} data-on={i > 0 || undefined}>
+          {word}
+        </mark>
+      )),
+    );
     at = end;
   }
   return (

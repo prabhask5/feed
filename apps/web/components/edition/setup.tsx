@@ -119,6 +119,8 @@ export function Setup() {
     return answer.ok ? answer.data : undefined;
   };
 
+  /** What there is to be ticked: with the keys saved already, only the tables. */
+  const lines = state?.stage === "database" ? CONNECTED.slice(3) : CONNECTED;
   /** What was ticked the last time is of the last time. */
   const untick = () => {
     for (const line of on("one").querySelectorAll<HTMLElement>(".checks li"))
@@ -160,7 +162,7 @@ export function Setup() {
       setManual(made.data.method === "manual");
       return fail(made.data.method === "manual" ? "" : made.data.message);
     }
-    await tick(3, 4);
+    await tick(lines.length - 1, lines.length);
     await next();
     setHasTables(true);
     setManual(false);
@@ -339,7 +341,7 @@ export function Setup() {
               </details>
             </>
           )}
-          {checks(CONNECTED)}
+          {checks(lines)}
           {manual && (
             <p className="say" role="alert">
               Feed has no way to make its tables itself. Open{" "}

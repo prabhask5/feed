@@ -19,9 +19,14 @@ import { byline } from "./paper";
 const keep = (id: string, correction?: Correction) =>
   void journal().then((store) => store.keepCorrection(id, correction));
 
-const toEnd = (field: HTMLTextAreaElement) => {
+/** Gives a field the cursor: at its end, if that is in sight. The page stays where it is. */
+const begin = (field: HTMLTextAreaElement) => {
+  const scroll = field.closest("[data-scroll]") as Element;
+  const [was, foot] = [scroll.scrollTop, scroll.nextElementSibling?.getBoundingClientRect().top];
+  const at = field.getBoundingClientRect().bottom > (foot ?? 0) ? 0 : field.value.length;
   field.focus({ preventScroll: true });
-  field.setSelectionRange(field.value.length, field.value.length);
+  field.setSelectionRange(at, at);
+  scroll.scrollTop = was;
 };
 
 interface StoryProps {
@@ -33,20 +38,21 @@ interface StoryProps {
   leading: boolean;
   onBack: () => void;
   /** Prints new words over the old ones. Resolves when they are there. */
-  onCorrect: (body: string, on?: number) => Promise<void>;
+  onCorrect: (body: string, on: number, close: () => void) => Promise<void>;
   onLead: () => void;
   onThrowAway: () => void;
   /** Reads the earlier versions, from the server if they are not here. */
   onVersions: () => Promise<boolean>;
 }
 
-/** "at 11:02 pm" today, "on 24 December" on another day. */
-function when(iso: string, today: string): string {
+/** "at 11:02 pm" today, "on 24 December" on another day; of a story of another day, "today at 11:02 pm". */
+function when(iso: string, today: string, day = today): string {
   const { date, minutes } = wallTime(
     Date.parse(iso),
     Intl.DateTimeFormat().resolvedOptions().timeZone,
   );
-  return date === today ? `at ${clock(minutes)}` : `on ${longDate(date).split(", ")[1]}`;
+  if (date === today) return `${day === today ? "" : "today "}at ${clock(minutes)}`;
+  return `on ${longDate(date).split(", ")[1]}`;
 }
 
 export const StorySheet = memo(function StorySheet({
@@ -65,6 +71,7 @@ export const StorySheet = memo(function StorySheet({
   const [versions, setVersions] = useState<"closed" | "open" | "away">("closed");
   const [copied, setCopied] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const printing = useRef(false);
   /** The words as they were when their correction was begun: others may come from another device. */
   const begun = useRef({ body: row.body, revision: kept?.revision ?? row.revision });
   const { id } = row;
@@ -79,7 +86,7 @@ export const StorySheet = memo(function StorySheet({
   // When it was corrected is known with the version that was replaced last. Another device's come when
   // they are asked for: at once, since the story says when.
   const last = revisions.find((each) => each.revision === row.revision - 1);
-  const corrected = last ? ` ${when(last.replaced_at, today)}` : "";
+  const corrected = last ? ` ${when(last.replaced_at, today, entry.day)}` : "";
   const isTold = row.revision === 1 || last !== undefined;
   useEffect(() => {
     if (!isTold) void onVersions();
@@ -99,7 +106,7 @@ export const StorySheet = memo(function StorySheet({
       });
     };
     // (A field that is not on show yet cannot have the cursor.)
-    const come = () => field.current && toEnd(field.current);
+    const come = () => field.current && begin(field.current);
     at?.addEventListener("left", leave);
     at?.addEventListener("came", come);
     return () => {
@@ -124,7 +131,7 @@ export const StorySheet = memo(function StorySheet({
     if (!editing) return;
     fit();
     const at = field.current as HTMLTextAreaElement;
-    toEnd(at);
+    begin(at);
     // (One that is not on show has no height: it gets it in the frame in which it is first seen.)
     const seen = new ResizeObserver(fit);
     seen.observe(at.closest("[data-scroll]") as Element);
@@ -140,9 +147,16 @@ export const StorySheet = memo(function StorySheet({
   const print = async () => {
     const body = field.current?.value.trim() ?? "";
     if (!body && !entry.sketch) return field.current?.focus();
-    setEditing(false);
-    if (body !== begun.current.body || refused) await onCorrect(body, begun.current.revision);
-    else keep(row.id);
+    // (What is being printed is not printed twice.)
+    if (printing.current) return;
+    const close = () => flushSync(() => setEditing(false));
+    if (body === begun.current.body && !refused) {
+      keep(row.id);
+      return close();
+    }
+    // The field stays until the new words are there: the old ones are not seen in between.
+    printing.current = true;
+    await onCorrect(body, begun.current.revision, close).finally(() => (printing.current = false));
   };
   const parts = entry.body.split(/\s+/).filter(Boolean);
   // (A row of emoji is no word, unless there is nothing else.)
@@ -297,7 +311,7 @@ export const StorySheet = memo(function StorySheet({
             <li key={revision.revision}>
               <p className="story-text">{revision.body}</p>
               <p className="byline">
-                Until {when(revision.replaced_at, today).replace(/^(at|on) /, "")}
+                Until {when(revision.replaced_at, today, entry.day).replace(/^(at|on) /, "")}
               </p>
             </li>
           ))}

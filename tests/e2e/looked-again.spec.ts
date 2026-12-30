@@ -919,3 +919,53 @@ test("on a phone on its side every key of the passcode is in reach", async ({ pa
     await expect(page.locator(".lock-sheet .slots")).toBeInViewport({ ratio: 1 });
   }
 });
+
+test("a correction goes from its field to the new words", async ({ page }) => {
+  await insert(db, "The old words.", new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, "The old words.");
+  await key(page, "Edit").click();
+  await words(page).fill("The new words.");
+  const seen = await watch(
+    page,
+    () => document.querySelector('[data-view="story"] h2[data-headline]')?.textContent ?? "field",
+  );
+  await key(page, "Print the correction").click();
+  await expect(story(page).getByRole("heading")).toContainText("The new words.");
+  await still(page);
+  expect(await seen()).toEqual(["field", "The new words."]);
+});
+
+test("Edit leaves a long story where it is", async ({ page }) => {
+  const mark = marker();
+  await insert(db, `${mark}. ${"The kettle and the bus. ".repeat(160)}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await expect(words(page)).toBeFocused();
+  await aBreath(page);
+  expect(await scrolled(story(page))).toBe(0);
+  await expect(key(page, "Leave it as it was")).toBeInViewport();
+});
+
+test("a phrase that is found over two lines is marked on each of them", async ({ page }) => {
+  await insert(
+    db,
+    "The shop on the corner where we were has started to sell umbrellas.",
+    new Date(),
+  );
+  await open(page, "/papers");
+  await papers(page)
+    .getByRole("searchbox")
+    .fill('"on the corner where we were has started to sell"');
+  const marks = papers(page).locator("mark");
+  await expect(marks).toHaveCount(10);
+  expect((await marks.allTextContents()).join("")).toBe(
+    "on the corner where we were has started to sell",
+  );
+  for (const each of await marks.all())
+    expect(await each.evaluate((at) => at.getClientRects().length)).toBe(1);
+  await expect(papers(page).getByRole("status")).toContainText('One story with "on the corner');
+});

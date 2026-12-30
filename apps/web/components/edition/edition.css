@@ -901,6 +901,16 @@ mark::before {
   animation: swipe calc(260ms * var(--pace)) calc(var(--k, 0) * 40ms * var(--pace))
     cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
+mark[data-on]::before {
+  left: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+mark:has(+ [data-on])::before {
+  right: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
 @keyframes swipe {
   from {
     transform: scaleX(0);
@@ -1244,6 +1254,7 @@ a.row small {
 }
 .list .story-text {
   font-weight: 400;
+  overflow-wrap: anywhere;
 }
 /* A line that has gone from a page is seen going (see `resettle`). */
 .press .going {

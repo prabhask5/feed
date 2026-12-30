@@ -2,6 +2,21 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.8.4, 30 December 2026
+
+### Fixed
+
+- A correction goes from its field to the new words. The old ones were seen for a moment in between.
+- _Edit_ leaves a long story where it is. It went to its last line.
+- A phrase that is found over two lines is marked on both.
+- A story of another day that was corrected today says so: _today at 4:30 pm_.
+- A corrected story is torn up as it is when it is thrown away, with its first version open or not.
+- A long address in what would be brought in stays on the page.
+- Setting up that goes on with saved keys ticks what is left to do, and not three things that it does not look at.
+- A demo that is loaded again in the middle of a journey goes on from the beginning of its part.
+- The API takes a file of up to 20 MB, as it says (it was cut at ten), names a time zone it does not know, and says in plain words why a thought is refused.
+- Going back under the lock is no error in the browser's console.
+
 ## 2.8.3, 30 December 2026
 
 ### Fixed

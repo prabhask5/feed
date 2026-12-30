@@ -400,9 +400,13 @@ export async function readSketch(
   return data as { id: string; aspect: "square" | "landscape" | "portrait"; data: string };
 }
 
+/** What the database says of an operation that it refuses, in words that can be shown. */
+export const plainly = (message: string): string =>
+  /violates|relation "/.test(message) ? refusal(message) : message;
 function refusal(message: string): string {
   if (/Unknown time zone/.test(message)) return message;
   if (/fd_thoughts_content_chk/.test(message)) return "A thought needs some text.";
+  if (/fd_thoughts_body_chk/.test(message)) return "It is longer than 20,000 letters.";
   if (/fd_places_name_chk/.test(message)) return "A place needs a name.";
   return "The thought was refused by the database.";
 }

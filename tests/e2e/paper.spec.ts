@@ -390,6 +390,8 @@ test("what the server will not take stays, with the reason, and can be changed a
   await story(page).getByRole("button", { name: "Edit" }).click();
   await story(page).getByRole("textbox", { name: "The words" }).fill(`Shorter. ${mark}`);
   await story(page).getByRole("button", { name: "Print the correction" }).click();
+  // (The field is there until it is printed.)
+  await expect(story(page).getByRole("heading")).toContainText("Shorter.");
   await expect(story(page).getByRole("group", { name: "Not sent" })).toHaveCount(0);
   await inStep(page);
   expect(await onServer(db, mark)).toMatchObject([{ body: `Shorter. ${mark}`, revision: 1 }]);

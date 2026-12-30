@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
       fallback: [{ source: "/:address((?!api/|_next/)[^.]*)", destination: "/" }],
     };
   },
+  // A file that is brought in through the API is up to twenty megabytes; behind the proxy a request is
+  // cut at ten, without a word.
+  experimental: { proxyClientMaxBodySize: "21mb" },
   // On every answer, files included. The Content-Security-Policy names the owner's Supabase,
   // which is only known when the server runs, so the proxy adds it (proxy.ts).
   async headers() {
