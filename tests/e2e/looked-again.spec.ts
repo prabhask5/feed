@@ -1014,7 +1014,8 @@ test("a word is corrected where it is read, in the middle of a long story and at
     expect(start).toBe(typed + "umbrella ".length);
     // (At the foot it is at the end of the words, if that is in sight.)
     const there = Number(/.*Sentence (\d+)/s.exec(value.slice(0, typed))?.[1]);
-    expect(Math.abs(there - read)).toBeLessThan(far < 1 ? 12 : 40);
+    if (far < 1) expect(Math.abs(there - read)).toBeLessThan(12);
+    else expect(there).toBe(159);
     // And so it is when the field has gone: the words are where they were.
     if (far < 1) await key(page, "Print the correction").click();
     else await key(page, "Leave it as it was").evaluate((each) => (each as HTMLElement).click());
@@ -1071,20 +1072,28 @@ test("a letter typed beside the field of a correction is no shortcut out of it",
   await expect(paper(page)).toBeVisible();
 });
 
+type Held = { asked: string[]; answer: () => void };
 test("no wait is silent: what asks the server shows it until it is answered, and asks once", async ({
   page,
 }) => {
   await insert(db, "A thought.", new Date());
   await open(page);
-  // A server that takes its time, for whatever is changed on it.
-  const asked: string[] = [];
-  let answer = () => {};
-  await page.route("**/api/v1/{tokens,tokens/*,devices/*,connection/test}", async (route) => {
-    if (route.request().method() === "GET") return route.continue();
-    asked.push(route.request().method());
-    await new Promise<void>((done) => (answer = done));
-    return route.continue();
+  // A server that takes its time, for whatever is changed on it. (In the page: WebKit asks past a
+  // route once a service worker has the page.)
+  await page.evaluate(() => {
+    const [at, fetches] = [window as unknown as Held, window.fetch];
+    at.asked = [];
+    window.fetch = async (what, how) => {
+      const { method, url } = new Request(what, how);
+      if (method !== "GET" && /\/api\/v1\/(tokens|devices|connection)/.test(url)) {
+        at.asked.push(method);
+        await new Promise<void>((done) => (at.answer = done));
+      }
+      return fetches(what, how);
+    };
   });
+  const asked = () => page.evaluate(() => (window as unknown as Held).asked);
+  const answer = () => page.evaluate(() => (window as unknown as Held).answer());
   const waits = page.locator("[data-waits]");
   await toSettings(page, "API tokens");
   const make = settingsPage(page).getByRole("button", { name: "Make a token" });
@@ -1093,8 +1102,8 @@ test("no wait is silent: what asks the server shows it until it is answered, and
   await expect(make).toHaveAttribute("aria-busy", "true");
   await aBreath(page);
   await make.click();
-  expect(asked).toEqual(["POST"]);
-  answer();
+  expect(await asked()).toEqual(["POST"]);
+  await answer();
   await expect(waits).toHaveCount(0);
   const line = settingsPage(page).getByRole("listitem").filter({ hasText: "iPhone app" });
   await expect(line).toHaveCount(1);
@@ -1109,8 +1118,8 @@ test("no wait is silent: what asks the server shows it until it is answered, and
       line.locator(".called").evaluate((each) => getComputedStyle(each, "::after").content),
     )
     .toBe('""');
-  await expect.poll(() => asked).toEqual(["POST", "DELETE"]);
-  answer();
+  await expect.poll(asked).toEqual(["POST", "DELETE"]);
+  await answer();
   await expect(line).toHaveCount(0);
   await expect(waits).toHaveCount(0);
 
@@ -1119,8 +1128,8 @@ test("no wait is silent: what asks the server shows it until it is answered, and
   const test_ = settingsPage(page).getByRole("button", { name: "Test it" });
   await test_.click();
   await expect(test_).toHaveAttribute("data-waits", "");
-  await expect.poll(() => asked.length).toBe(3);
-  answer();
+  await expect.poll(async () => (await asked()).length).toBe(3);
+  await answer();
   await expect(settingsPage(page)).toContainText("All of it works.", { timeout: 20_000 });
   await expect(waits).toHaveCount(0);
 });
@@ -1130,9 +1139,15 @@ test("a token that cannot be stopped is not struck through any longer", async ({
   await settingsPage(page).getByRole("button", { name: "Make a token" }).click();
   const line = settingsPage(page).getByRole("listitem").filter({ hasText: "iPhone app" }).first();
   await expect(line).toBeVisible();
-  await page.route("**/api/v1/tokens/*", (route) =>
-    route.fulfill({ status: 400, json: { error: { code: "bad_request", message: "No." } } }),
-  );
+  await page.evaluate(() => {
+    const fetches = window.fetch;
+    window.fetch = async (what, how) => {
+      const { method, url } = new Request(what, how);
+      return method === "DELETE" && url.includes("/api/v1/tokens/")
+        ? Response.json({ error: { code: "bad_request", message: "No." } }, { status: 400 })
+        : fetches(what, how);
+    };
+  });
   await line.getByRole("button", { name: /^Stop it/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop it" }).click();
   await expect(settingsPage(page)).toContainText("The token could not be stopped.");

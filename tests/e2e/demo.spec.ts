@@ -531,18 +531,25 @@ test.describe("The journeys", () => {
     page,
   }) => {
     await openDemo(page);
-    await start(page, "By night", 1);
-    // The app that is left reads its own setting, and puts it back.
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+    // The app that is left reads its own setting, and puts it back. (From inside that page: asked from
+    // here, a slow machine has the next one open by then, and it is that one that gets the day.)
     await page.evaluate(() => {
-      document.documentElement.dataset.theme = "day";
-      sessionStorage.setItem("fd-theme", "day");
+      const html = document.documentElement;
+      new MutationObserver((_, watch) => {
+        if (html.dataset.theme !== "night") return;
+        watch.disconnect();
+        html.dataset.theme = "day";
+        sessionStorage.setItem("fd-theme", "day");
+        sessionStorage.setItem("qa-put-back", "yes");
+      }).observe(html, { attributes: true, attributeFilter: ["data-theme"] });
     });
+    await start(page, "By night", 1);
     // No cursor blinks through the sheet with its name; what is written after it is written.
     await expect(page.locator('html[data-card=""]')).toBeAttached({ timeout: 30_000 });
     await expect(page.locator(".stage[data-sync]")).toBeAttached();
     await expect(field(page)).not.toBeFocused();
     await expect(playing(page)).toBeVisible({ timeout: 30_000 });
+    expect(await page.evaluate(() => sessionStorage.getItem("qa-put-back"))).toBe("yes");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
     await expect(field(page)).toHaveValue(/^The street/, { timeout: 30_000 });
     await expect(field(page)).toBeFocused();
