@@ -42,6 +42,8 @@ export const metadata: Metadata = {
       })),
     ),
   },
+  // Next writes only the newer name, `mobile-web-app-capable`, and without this one iOS never asks for a launch image.
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {

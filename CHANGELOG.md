@@ -7,7 +7,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 ### Fixed
 
 - Two taps or two fingers no longer zoom Feed, and a phone shows it upright only.
-- Started from the Home Screen, there is no black or white moment between iOS's launch picture and the page.
+- Started from the Home Screen, there is no black or white moment before the page. iOS shows Feed's launch picture for the first time; an app that is there already shows it once it was removed and added again.
 
 ## 2.9.3, 31 December 2026
 
