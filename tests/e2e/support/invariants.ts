@@ -137,6 +137,11 @@ function observe(): void {
 const loopback = (url: URL) => url.hostname === "127.0.0.1" || url.hostname === "localhost";
 
 export interface Watch {
+  /**
+   * This test makes the server at this address fail, so what the browser says of a request to it is
+   * the failure that was asked for. What it says of any other is still a problem.
+   */
+  fails(address: string): void;
   /** One line per broken invariant, each starting with the invariant's name. */
   problems(): Promise<string[]>;
 }
@@ -206,11 +211,21 @@ export async function watch(page: Page): Promise<Watch> {
     /Failed to load ‘http:\/\/127\.0\.0\.1:\d+\/(demo\/)?(icons|_next\/static|workers)\/\S+’\. A ServiceWorker intercepted the request and encountered an unexpected error/.test(
       text,
     ) || /"NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\//.test(text);
+  // A failure that the test plays. Each of these names the server that was asked, except Firefox's
+  // about an answer that ended in the middle, which names nothing.
+  let failing: string | undefined;
+  const played = (text: string, url: string) =>
+    failing !== undefined &&
+    (url.startsWith(`${failing}/`)
+      ? text.startsWith("Failed to load resource: ")
+      : url === "" && text.includes("Failed to read data from the ReadableStream"));
   page.on("console", (message) => {
     const text = message.text();
+    const { url } = message.location();
     if (
       message.type() !== "error" ||
-      refusal(text, message.location().url) ||
+      refusal(text, url) ||
+      played(text, url) ||
       networkCut(text) ||
       leftBehind(text) ||
       cutOff(text)
@@ -234,6 +249,9 @@ export async function watch(page: Page): Promise<Watch> {
   await page.addInitScript(observe);
 
   return {
+    fails(address) {
+      failing = address;
+    },
     async problems() {
       const found = [...seen];
       const measured = await page.evaluate(async () => {

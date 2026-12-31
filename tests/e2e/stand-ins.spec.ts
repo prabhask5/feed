@@ -94,8 +94,10 @@ test.describe("a journal on it", () => {
   for (const way of FAILING)
     test(`a thought that is printed while it is ${way} is kept, and reaches it once`, async ({
       page,
+      invariants,
     }) => {
       test.slow();
+      invariants.fails(outside.supabase);
       const mark = marker();
       await open(page);
       await inStep(page);

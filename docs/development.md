@@ -79,6 +79,14 @@ pnpm vitest run --config tests/vitest.config.ts --project unit unit/search.test.
 pnpm test:e2e write.spec.ts --project=webkit-iphone
 ```
 
+Where a browser cannot be installed, or a failure is only seen on Linux, Playwright's own image has all three (Firefox needs `xvfb-run -a` in front of `npx`, and the container `--init` with it):
+
+```bash
+docker run --rm --init --network host --ipc host -v "$PWD:$PWD" -w "$PWD" \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
+  npx playwright test --config tests/playwright.config.ts --project webkit-iphone write.spec.ts
+```
+
 ## CI
 
 Every pull request is checked on GitHub, and `ci / required` has to be green. The checks are run by [prabhask5/standards](https://github.com/prabhask5/standards), which finds the tests by itself; [`tests/ci.toml`](../tests/ci.toml) says only what it cannot see: which suites need the local stack or a build.

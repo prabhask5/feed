@@ -50,6 +50,7 @@ const BAD: Record<string, string> = {
   "cut-off": page(
     `<script>console.error("Fetch API cannot load " + location.origin + "/api/v1/auth/session due to access control checks.")</script>`,
   ),
+  unwell: page(`<img src="http://127.0.0.1:9001/unwell.png" alt="A picture">`),
   "refused-elsewhere": page(
     `<script>console.error("Fetch API cannot load http://127.0.0.1:1/api/v1/auth/session due to access control checks.")</script>`,
   ),
@@ -60,6 +61,7 @@ test.beforeEach(async ({ page }) => {
     const name = new URL(route.request().url()).pathname.split("/").pop() ?? "";
     return route.fulfill({ contentType: "text/html", body: BAD[name] ?? "" });
   });
+  await page.route("**/unwell.png", (route) => route.fulfill({ status: 503, body: "" }));
   await page.route("https://tracker.example.com/**", (route) => route.fulfill({ body: "ok" }));
 });
 
@@ -84,6 +86,28 @@ test("a request to the app's own API cut off by a move is not an error; elsewher
   expect(await problemsOn(page, invariants, "cut-off")).toEqual([]);
   expect(await problemsOn(page, invariants, "refused-elsewhere")).toEqual([
     "console: Fetch API cannot load http://127.0.0.1:1/api/v1/auth/session due to access control checks.",
+  ]);
+});
+
+test("a failure is a problem, unless the test makes that very server fail", async ({
+  page,
+  invariants,
+  browserName,
+}) => {
+  // (Firefox writes nothing in the console about a file that is answered with an error.)
+  const failed =
+    browserName === "firefox"
+      ? []
+      : [expect.stringContaining("console: Failed to load resource: ")];
+  invariants.fails("http://127.0.0.1:9002");
+  expect(await problemsOn(page, invariants, "unwell")).toEqual(failed);
+  invariants.fails("http://127.0.0.1:9001");
+  // (The one that is there is from before.)
+  expect(await problemsOn(page, invariants, "unwell")).toEqual(failed);
+  // Something that the page itself says is one all the same.
+  expect(await problemsOn(page, invariants, "console")).toEqual([
+    ...failed,
+    "console: something broke",
   ]);
 });
 
