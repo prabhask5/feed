@@ -1156,6 +1156,7 @@ test("a paper says so when another device throws away what was printed here", as
   await expect(item(page, mark)).toBeVisible();
   await slip(page).getByRole("button", { name: "Show" }).click();
   await expect(item(page, mark)).toHaveCount(0);
+  await still(page);
 });
 
 test("out of sight Feed keeps the phone's day or night: iOS shows it both, for its pictures of it", async ({

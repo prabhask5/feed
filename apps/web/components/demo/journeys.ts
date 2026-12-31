@@ -1570,7 +1570,7 @@ const MINE: Journey = {
       hold: 2000,
     },
     {
-      says: "One is stopped. What cannot be undone asks first, and ink runs while the server answers.",
+      says: "One is stopped. It asks first, and ink runs until that is done.",
       does: async () => {
         await key("Stop it: Kitchen button", PAGE);
         await rest(2400);
