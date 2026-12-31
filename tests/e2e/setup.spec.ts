@@ -40,7 +40,7 @@ test("a new server leads to setting up, which ends with a page to write on", asy
   await expect(one.getByLabel("Supabase address")).toBeFocused();
   // A field says what is wrong with it as it is left, and is ticked when it is right.
   const address = one.locator(".field", { hasText: "Supabase address" });
-  const service = one.locator(".field", { hasText: "Secret key" });
+  const service = one.locator(".field", { hasText: "Secret key (service role)" });
   // Something else that answers to everything is no Supabase. (This one is Feed.)
   await one.getByLabel("Supabase address").fill(new URL(page.url()).origin);
   await expect(one.locator(".setup-said")).toHaveText("");
@@ -62,7 +62,7 @@ test("a new server leads to setting up, which ends with a page to write on", asy
   await expect(one.getByLabel("Secret key")).toHaveAttribute("aria-invalid", "true");
 
   // A key of the newer kind says which it is by how it begins.
-  const publishable = one.locator(".field", { hasText: "Publishable key" });
+  const publishable = one.locator(".field", { hasText: "Publishable key (anon)" });
   await one.getByLabel("Publishable key").fill("sb_secret_invented");
   await one.getByLabel("Secret key").focus();
   await expect(publishable.getByRole("alert")).toHaveText(
