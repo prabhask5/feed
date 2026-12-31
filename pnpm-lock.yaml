@@ -200,17 +200,17 @@ importers:
         specifier: workspace:*
         version: link:packages/ui-tokens
       '@fontsource-variable/libre-franklin':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/gloock':
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource/grenze-gotisch':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/stix-two-text':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@next/eslint-plugin-next':
         specifier: ^16.5.3
         version: 16.5.3(eslint@10.17.0(jiti@2.7.0))
@@ -651,17 +651,17 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fontsource-variable/libre-franklin@6.0.0':
-    resolution: {integrity: sha512-Zc7iHk6hqwrbB2f2Bz1brcBVKMuM6JY4CdM22/PEWGpWKCNwwxyx3hYjPbCHvWjt+KhcZd0Ek8lrEEtsp9Q3BA==}
+  '@fontsource-variable/libre-franklin@6.0.1':
+    resolution: {integrity: sha512-kLVYifnqBSf6GPcdcM8v1CA1JLsaqHoQAaar7bwiL/kYpeYC4kZ7RV4Q3Y/fp2zOR3NGRpd+69AjT7razRR9Xg==}
 
   '@fontsource/gloock@6.0.0':
     resolution: {integrity: sha512-zSyCOrd15rwNNJM1blPDBEmHiSJ30TGiUewlA1tY1ODgkLQmZpfHgN3BkFhY2E6HtnhbKHC1XhAi1zvRO6KDpA==}
 
-  '@fontsource/grenze-gotisch@6.0.0':
-    resolution: {integrity: sha512-EJl4cov02VtZITNdadnLkOYcpB19aRuudFmtd+CSpJXs9CMSGPYRgN6hxmV7tjZivOB3J0vkg5S9DElXfTiulA==}
+  '@fontsource/grenze-gotisch@6.0.1':
+    resolution: {integrity: sha512-iWMxdT9hC4hr3AHYB646INMfvSxf87xim5mhNHR14rLHpq8NCTLLi3ZXM+hbSrGdyyg7Dm8wQwO5s9OpgdGd1w==}
 
-  '@fontsource/stix-two-text@6.0.0':
-    resolution: {integrity: sha512-bJ5nBTvvdzn7272/KdgjDLYncdafP5ljEeU70hONDgrIQbvs+iEjWLzn1r4E4u5fCP0gCi1Q54Ag0owcv6sZ7g==}
+  '@fontsource/stix-two-text@6.0.1':
+    resolution: {integrity: sha512-IqZ08Euh5LvsEPrBHvxy/m1U/5zM+oMUdNjwcW2bB6MMvHs7R7k9nmIF6EbILeXHdRs8wWY2JIXmJ0mGVoH5tA==}
 
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
@@ -2798,13 +2798,13 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fontsource-variable/libre-franklin@6.0.0': {}
+  '@fontsource-variable/libre-franklin@6.0.1': {}
 
   '@fontsource/gloock@6.0.0': {}
 
-  '@fontsource/grenze-gotisch@6.0.0': {}
+  '@fontsource/grenze-gotisch@6.0.1': {}
 
-  '@fontsource/stix-two-text@6.0.0': {}
+  '@fontsource/stix-two-text@6.0.1': {}
 
   '@hexagon/base64@1.1.28': {}
 
