@@ -4,9 +4,12 @@ updates:
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    # Patches come on their own: standards merges those by themselves, and one minor update would hold all of them.
     groups:
-      minor-and-patch:
-        update-types: [minor, patch]
+      patch:
+        update-types: [patch]
+      minor:
+        update-types: [minor]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
