@@ -19,6 +19,18 @@ An older pnpm that is already there should be updated first. It would fetch vers
 
 **A journal needs a Supabase.** `pnpm stack:up` starts a small compatible stack from `dev/supabase` (the gateway on 24421, Postgres on 24422), and `pnpm stack:down` stops it and deletes its data. Open <http://localhost:3000>, which leads to setup, and give it the values in [`dev/supabase/dev.env`](../dev/supabase/dev.env): `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. What setup saves is in `apps/web/.data`; delete that folder and run `pnpm stack:down` to begin again.
 
+**Places and weather** come from two services on the internet, and only once they are switched on. Their stand-in answers with invented ones, and fails in the ways the real ones do:
+
+```bash
+node tests/fakes/outside.ts 4090
+FEED_GEOCODER_URL=http://127.0.0.1:4090 \
+FEED_WEATHER_URL=http://127.0.0.1:4090/forecast \
+FEED_WEATHER_ARCHIVE_URL=http://127.0.0.1:4090/archive pnpm dev
+curl -X POST 'http://127.0.0.1:4090/fail?how=busy'     # busy, broken, half, slow, or nothing: well again
+```
+
+They are asked a minute after the app has started, and then every hour.
+
 **The browser tests** want their browsers once: `pnpm exec playwright install chromium webkit firefox` (with `--with-deps` on Linux). They run against the production build, so `pnpm build` comes first. The database tests, and most of the browser tests, need the stack.
 
 ## Commands

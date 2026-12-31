@@ -82,6 +82,6 @@ Please report a vulnerability privately: [`SECURITY.md`](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 Prabhas Kurapati
+[MIT](LICENSE) © 2026 Claude Code
 
 Place names come from [GeoNames](https://www.geonames.org/) (`cities500`), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The faces are Gloock, STIX Two Text, Libre Franklin and Grenze Gotisch ([SIL Open Font License](apps/web/public/fonts/LICENSES.md)).
