@@ -70,7 +70,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="press paper-0" suppressHydrationWarning>
-        <i className="first" aria-hidden="true">
+        <i className="first" aria-hidden="true" hidden>
           {FIRST}
         </i>
         {/* Before anything is painted: the owner's theme, if it is not the system's. */}
