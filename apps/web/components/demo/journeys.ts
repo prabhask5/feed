@@ -230,7 +230,7 @@ const NEW: Journey = {
         await write(`${SETUP} [name="service_role_key"]`, "eyJhbGciOi.anon", { ms: 40 });
         boardDown();
         (document.activeElement as HTMLElement | null)?.blur();
-        await says("That is the anon key again");
+        await says("That is the publishable key again");
       },
       hold: 2800,
     },
@@ -255,7 +255,7 @@ const NEW: Journey = {
         });
         boardDown();
         await key("Connect", SETUP);
-        await says("The service role key was refused");
+        await says("The secret key was refused");
       },
       hold: 3000,
     },

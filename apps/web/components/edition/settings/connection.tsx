@@ -189,9 +189,9 @@ function reportOf({
 
 const CHECKS = [
   ["url", "It is reached"],
-  ["auth", "It takes the anon key"],
+  ["auth", "It takes the publishable key"],
   ["rest", "Its database answers"],
-  ["service", "It takes the service role key"],
+  ["service", "It takes the secret key"],
   ["live", "It tells of changes"],
 ] as const;
 

@@ -69,7 +69,6 @@ why = "a path of the machine it was written on"
 match = '\bM[0-9]+\b|\b[Mm]ilestone'
 why = "how it was built is not part of what it is"
 in = "docs/spec/*"
-not-in = "docs/spec/21-public-readiness.md"
 
 [[hygiene.forbid]]
 match = 'console\.(log|debug|trace)\('

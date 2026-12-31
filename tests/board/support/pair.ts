@@ -1,6 +1,6 @@
 // The app and the design it was approved from, side by side: the same thoughts, the same minute of
 // the same evening, the same size of screen (spec 23). `approved/` is the prototype on the board, as
-// it was approved, and changes only when the owner approves
+// it was approved, and changes only when the maintainer approves
 // another design.
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";

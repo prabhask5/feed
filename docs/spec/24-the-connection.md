@@ -1,6 +1,6 @@
 # 24 — The connection
 
-`/settings/connection` answers three questions: is this device in step with my Supabase, how fast is it, and what went wrong. It is Stellar's page of the same name, set as Feed's.
+`/settings/connection` answers three questions: is this device in step with my Supabase, how fast is it, and what went wrong.
 
 ## What it shows
 

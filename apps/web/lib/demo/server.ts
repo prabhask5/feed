@@ -113,7 +113,7 @@ const locked = () => {
 type Said = Record<string, string>;
 /** The newest version of Feed's tables, as the demo has it. */
 const LATEST = 14;
-const KEY_REFUSED = "The service role key was refused. Copy it again from your Supabase settings.";
+const KEY_REFUSED = "The secret key was refused. Copy it again from your Supabase settings.";
 const NOT_LIVE =
   "Your Supabase does not tell of changes as they happen. Feed asks every thirty seconds instead.";
 const SQL = `-- Feed: the tables, and what guards them. An invented script: the real one is longer.
@@ -198,7 +198,7 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
     if (typed.field === "service_role_key" && value.endsWith(".anon"))
       return said({
         ok: false,
-        message: "That is the anon key again. The service role key is the other one.",
+        message: "That is the publishable key again. The secret key is the other one.",
       });
     return said({ ok: true, message: "" });
   },

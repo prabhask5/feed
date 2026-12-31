@@ -48,7 +48,7 @@ The framework sets the floor of the first: an empty page of Next.js 16.4 with Re
 
 ## Real devices
 
-CI measures on throttled desktop browsers. The owner's iPhone is the real target: what is measured there belongs in ARCHITECTURE.md § Outside programs, and any miss is a bug.
+CI measures on throttled desktop browsers. A real iPhone is the target: what is measured there belongs in ARCHITECTURE.md § Outside programs, and any miss is a bug.
 
 ## Acceptance criteria
 

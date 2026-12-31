@@ -1,0 +1,41 @@
+name: Something is wrong
+description: Feed does not do what it should, or cannot be set up.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave your own thoughts, keys and address out of this. It is public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw. If it also happens on the demo (`/demo`), say so.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings → About, or the top of CHANGELOG.md in your clone.
+      placeholder: 2.9.1
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device
+      placeholder: From the Home Screen of an iPhone 17, iOS 27
+  - type: dropdown
+    id: supabase
+    attributes:
+      label: Supabase
+      options:
+        - supabase.com
+        - Self-hosted
+        - It happens in the demo
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: For setup and connection problems, `docker compose logs feed`, or the report that Settings → Connection copies. It has no keys and no thoughts in it.
+      render: text

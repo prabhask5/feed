@@ -40,43 +40,51 @@ test("a new server leads to setting up, which ends with a page to write on", asy
   await expect(one.getByLabel("Supabase address")).toBeFocused();
   // A field says what is wrong with it as it is left, and is ticked when it is right.
   const address = one.locator(".field", { hasText: "Supabase address" });
-  const service = one.locator(".field", { hasText: "Service role key" });
+  const service = one.locator(".field", { hasText: "Secret key (service role)" });
   // Something else that answers to everything is no Supabase. (This one is Feed.)
   await one.getByLabel("Supabase address").fill(new URL(page.url()).origin);
   await expect(one.locator(".setup-said")).toHaveText("");
-  await one.getByLabel("Anon key").focus();
+  await one.getByLabel("Publishable key").focus();
   await expect(address.getByRole("alert")).toHaveText(
     "Something answers there, and it is not a Supabase.",
   );
   await one.getByLabel("Supabase address").fill("my server");
-  await one.getByLabel("Anon key").fill(anonKey);
+  await one.getByLabel("Publishable key").fill(anonKey);
   await expect(address.getByRole("alert")).toHaveText(/^That is not an address\./);
   await one.getByLabel("Supabase address").fill(url);
   await expect(address.getByRole("alert")).toHaveCount(0);
-  await one.getByLabel("Service role key").fill(anonKey);
+  await one.getByLabel("Secret key").fill(anonKey);
   await expect(address).toHaveAttribute("data-found", "right");
-  await one.getByLabel("Anon key").focus();
+  await one.getByLabel("Publishable key").focus();
   await expect(service.getByRole("alert")).toHaveText(
-    "That is the anon key again. The service role key is the other one.",
+    "That is the publishable key again. The secret key is the other one.",
   );
-  await expect(one.getByLabel("Service role key")).toHaveAttribute("aria-invalid", "true");
+  await expect(one.getByLabel("Secret key")).toHaveAttribute("aria-invalid", "true");
+
+  // A key of the newer kind says which it is by how it begins.
+  const publishable = one.locator(".field", { hasText: "Publishable key (anon)" });
+  await one.getByLabel("Publishable key").fill("sb_secret_invented");
+  await one.getByLabel("Secret key").focus();
+  await expect(publishable.getByRole("alert")).toHaveText(
+    "That is the secret key. The publishable key is the other one.",
+  );
 
   // The two keys the wrong way round: what passed is ticked, what is wrong is said, and nothing is saved.
   await one.getByLabel("Supabase address").fill(`${url}/rest/v1/`);
-  await one.getByLabel("Anon key").fill(serviceRoleKey);
-  await one.getByLabel("Service role key").fill(anonKey);
+  await one.getByLabel("Publishable key").fill(serviceRoleKey);
+  await one.getByLabel("Secret key").fill(anonKey);
   await one.getByRole("button", { name: "Connect" }).click();
   await expect(one.locator(".setup-said")).toHaveText(
-    "That is the service_role key. The anon key goes here.",
+    "That is the secret key. The publishable key goes here.",
   );
   await expect(done).toHaveText([/Reached it/]);
 
-  await one.getByLabel("Anon key").fill(anonKey);
-  await one.getByLabel("Service role key").fill(serviceRoleKey);
+  await one.getByLabel("Publishable key").fill(anonKey);
+  await one.getByLabel("Secret key").fill(serviceRoleKey);
   await one.getByText("The tables can’t be made with the keys alone?").click();
   const string = one.locator(".field", { hasText: "Postgres connection string" });
   await one.getByLabel("Postgres connection string").fill("hello");
-  await one.getByLabel("Anon key").focus();
+  await one.getByLabel("Publishable key").focus();
   await expect(string.getByRole("alert")).toHaveText(/^That is not a connection string\./);
   await one.getByLabel("Postgres connection string").fill(databaseUrl);
   await one.getByRole("button", { name: "Connect" }).click();
@@ -89,8 +97,8 @@ test("a new server leads to setting up, which ends with a page to write on", asy
   await two.getByRole("button", { name: "Back" }).click();
   await expect(one).toBeVisible();
   await expect(two).toBeHidden();
-  await expect(one.getByLabel("Anon key")).toHaveValue(anonKey);
-  await expect(one.getByLabel("Service role key")).toHaveValue(serviceRoleKey);
+  await expect(one.getByLabel("Publishable key")).toHaveValue(anonKey);
+  await expect(one.getByLabel("Secret key")).toHaveValue(serviceRoleKey);
   await still(page);
   await one.getByRole("button", { name: "Connect" }).click();
   await expect(two.getByRole("heading", { name: "Choose a passcode" })).toBeVisible({

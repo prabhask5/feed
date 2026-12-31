@@ -112,6 +112,8 @@ async function checkDatabase(url: string): Promise<string | undefined> {
   }
 }
 
+/** What Supabase calls the two keys. (Until 2027 they were "anon" and "service_role", as their roles still are.) */
+const NAMES: Record<string, string> = { anon: "publishable", service_role: "secret" };
 function roleOf(key: string): string | null {
   if (key.startsWith("sb_publishable_")) return "anon";
   if (key.startsWith("sb_secret_")) return "service_role";
@@ -156,29 +158,29 @@ export async function probeSupabase(input: {
     health.status === 200 && anonRole === "anon"
       ? {
           id: "auth",
-          label: "Anon key",
+          label: "Publishable key",
           ok: true,
-          message: "The auth service answers to the anon key.",
+          message: "The auth service answers to the publishable key.",
         }
       : {
           id: "auth",
-          label: "Anon key",
+          label: "Publishable key",
           ok: false,
           message:
             anonRole && anonRole !== "anon"
-              ? `That is the ${anonRole} key. The anon key goes here.`
-              : `The auth service did not accept the anon key (HTTP ${health.status}). Copy it again from your Supabase settings.`,
+              ? `That is the ${NAMES[anonRole] ?? anonRole} key. The publishable key goes here.`
+              : `The auth service did not accept the publishable key (HTTP ${health.status}). Copy it again from your Supabase settings.`,
         },
   );
   const serviceRole = roleOf(input.serviceRoleKey);
   if (serviceRole !== "service_role") {
     checks.push({
       id: "service",
-      label: "Service role key",
+      label: "Secret key",
       ok: false,
       message: serviceRole
-        ? `That is the ${serviceRole} key. The service role key goes here.`
-        : "That does not look like a service role key.",
+        ? `That is the ${NAMES[serviceRole] ?? serviceRole} key. The secret key goes here.`
+        : "That does not look like a secret key.",
     });
     return checks;
   }
@@ -198,15 +200,15 @@ export async function probeSupabase(input: {
     "status" in users && users.status === 200
       ? {
           id: "service",
-          label: "Service role key",
+          label: "Secret key",
           ok: true,
-          message: "The service role key is accepted.",
+          message: "The secret key is accepted.",
         }
       : {
           id: "service",
-          label: "Service role key",
+          label: "Secret key",
           ok: false,
-          message: "The service role key was refused. Copy it again from your Supabase settings.",
+          message: "The secret key was refused. Copy it again from your Supabase settings.",
         },
   );
   const live = await answersLive(url, input.anonKey);
@@ -221,7 +223,6 @@ export async function probeSupabase(input: {
   return checks;
 }
 
-const NAMES: Record<string, string> = { anon: "anon", service_role: "service role" };
 /** Looks at one field as it is left. What takes another one that is not there yet is not told. */
 export async function checkField(asked: CheckFieldRequest): Promise<FieldCheck> {
   const now = getConfig();
@@ -247,7 +248,7 @@ export async function checkField(asked: CheckFieldRequest): Promise<FieldCheck> 
       `That is the ${NAMES[other]} key${key === (isAnon ? asked.service_role_key : asked.anon_key) ? " again" : ""}. The ${NAMES[wanted]} key is the other one.`,
     );
   if (role !== wanted)
-    return wrong(`That does not look like ${isAnon ? "an anon" : "a service role"} key.`);
+    return wrong(`That does not look like ${isAnon ? "a publishable" : "a secret"} key.`);
   if (!url) return { ok: null, message: "" };
   const answer = await get(
     isAnon ? `${url}/auth/v1/health` : `${url}/auth/v1/admin/users?per_page=1`,

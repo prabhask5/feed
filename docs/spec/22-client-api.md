@@ -1,6 +1,6 @@
 # 22 — The API, whole
 
-Everything the app does can be done through `/api/v1` by another client that has been given nothing but the server's address. The web app is one client of the journal; this is the contract for any other. It is the shape of the owner's Stellar: a public description of the instance, setup through the API, a passcode sign-in that hands a client its tokens, and resources that can be kept in step.
+Everything the app does can be done through `/api/v1` by another client that has been given nothing but the server's address. The web app is one client of the journal; this is the contract for any other. It has a public description of the instance, setup through the API, a passcode sign-in that hands a client its tokens, and resources that can be kept in step.
 
 ## The promise
 

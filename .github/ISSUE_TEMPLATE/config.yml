@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A vulnerability
+    url: https://github.com/prabhask5/feed/security/advisories/new
+    about: Please report it privately, and not in an issue.
+  - name: How to deploy, connect Supabase, update and back up
+    url: https://github.com/prabhask5/feed/blob/main/docs/deploy.md
+    about: The guide for running your own.

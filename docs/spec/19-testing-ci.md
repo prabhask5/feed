@@ -18,14 +18,14 @@ All tests live in `tests/` (CI fails on a test file anywhere else), found by glo
 
 ## The app beside its design
 
-The Edition was designed as a working prototype, which the owner approved. It is in `tests/board/approved`, and changes only when the owner approves another design. `tests/board` opens it and the app side by side in the same browser, at the same moment, with the same thoughts, and compares what they draw:
+The Edition was designed as a working prototype. It is in `tests/board/approved`, and changes only when the design does. `tests/board` opens it and the app side by side in the same browser, at the same moment, with the same thoughts, and compares what they draw:
 
 - **Screens** (`screens.spec.ts`): each screen in each state it was drawn in, by day and by night, and a paper of each day of the week. At most one picture element in two hundred may differ.
 - **Movements** (`motions.spec.ts`): both pages run on a clock of the test's own (`support/clock.ts`). The same thing is pressed in both, the clock is moved a step at a time, and every frame is compared. At most one in a hundred may differ in any frame. A movement that is allowed more says why beside its number.
 
 Because both are drawn by the same browser on the same machine, nothing but the app can make them differ, and there are no pictures to keep. Where the app differs on purpose, what differs is made the same in the approved copy by the test, in a line that says why.
 
-**Changing the look** means changing the approved copy: it is a design change, shown in the pull request, and needs the owner's approval.
+**Changing the look** means changing the approved copy: it is a design change, shown in the pull request, and needs the maintainer's approval.
 
 ## Invariants
 

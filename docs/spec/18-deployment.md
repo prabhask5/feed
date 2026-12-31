@@ -4,7 +4,7 @@
 
 - One image, from a multi-stage `Dockerfile` on `node:26-bookworm-slim`, for amd64 and arm64. It holds Next's standalone output and `public/` (fonts, icons, the list of places); runs as `node`, listens on 3000, keeps what it must in `VOLUME /data`, and answers its own health check at `/api/v1/health`.
 - The JavaScript is the same for every architecture, so it is built once on the building machine's own, and only the runtime stage is made for each.
-- No image is published (spec 21): whoever hosts Feed builds it, with `docker compose up --build` or on a platform that builds a `Dockerfile` from the repository. It needs a volume at `/data` and HTTPS in front of port 3000. Nothing in the repository names a particular host.
+- No image is published and no release is tagged: whoever hosts Feed builds it from `main`, with `docker compose up --build` or on a platform that builds a `Dockerfile` from the repository. It needs a volume at `/data` and HTTPS in front of port 3000. Nothing in the repository names a particular host.
 - Serverless platforms (Vercel and the like) are not supported: Feed keeps its configuration on disk and runs jobs in the server.
 
 ## Setting up
@@ -41,7 +41,7 @@ It ends on the blank page, with the cursor on it. Setup is closed to everyone bu
 
 ## Supabase
 
-Supabase cloud or self-hosted. Every object is prefixed `fd_` and guarded by row level security, so the project can be shared with other apps, such as the owner's Stellar.
+Supabase cloud or self-hosted. Every object is prefixed `fd_` and guarded by row level security, so the project can be shared with other apps.
 
 ## Watching and backing up
 

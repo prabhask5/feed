@@ -634,8 +634,8 @@ test("setting up in the demo ends in a Feed that nobody has written in", async (
   await page.goto("/demo/setup");
   // It takes whatever is typed: nothing of it goes anywhere.
   await page.getByLabel("Supabase address").fill("https://supabase.example");
-  await page.getByLabel("Anon key").fill("invented");
-  await page.getByLabel("Service role key").fill("invented too");
+  await page.getByLabel("Publishable key").fill("invented");
+  await page.getByLabel("Secret key").fill("invented too");
   await page.getByRole("button", { name: "Connect" }).click();
   for (const name of ["Choose a passcode", "Once more"]) {
     await expect(page.getByRole("heading", { name })).toBeVisible();

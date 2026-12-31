@@ -2,6 +2,17 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.9.1, 31 December 2026
+
+### Changed
+
+- Setting up calls the two keys what Supabase calls them now, _publishable_ and _secret_, with the older names (anon, service role) beside them. Keys of either kind are taken, as before.
+- The guides for [running Feed](docs/deploy.md) and for [working on it](docs/development.md) begin at the beginning: what is needed, where each key is found, HTTPS, a Supabase on the same machine, updating. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how a change goes.
+
+### Fixed
+
+- `pnpm dev` writes no files of its own into the repository.
+
 ## 2.9.0, 30 December 2026
 
 ### Added
@@ -18,7 +29,6 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - Opened again at night from the Home Screen, Feed is dark from the first moment. For a moment it could be seen in its day colours.
 - What is behind a question is dimmed up to the clock, too.
 - _Nothing printed mentions_ is seen whole with the keyboard up.
-
 - A correction goes from its field to the new words. The old ones were seen for a moment in between.
 - A word in the middle of a longer story is corrected where it is read: _Edit_ leaves the page where it is (it went to the last line), and what is written stays in sight, above the key.
 - With a keyboard, a letter that is typed beside the field of a correction no longer goes to another page, and the correction with it.
@@ -339,7 +349,7 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 ### Removed
 
-- Face ID and Touch ID. The passcode is the way in, as in the owner's other apps.
+- Face ID and Touch ID. The passcode is the way in.
 
 ## December 2026: The Edition
 
