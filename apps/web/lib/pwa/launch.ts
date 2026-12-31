@@ -15,6 +15,14 @@ const MOST_MS = 400;
  */
 export const LAUNCH_SCRIPT = `(function(){try{var d=document,h=d.documentElement,n=0;if(navigator.standalone!==true||d.visibilityState!=="visible"||sessionStorage.getItem("fd-launched"))return;sessionStorage.setItem("fd-launched","1");h.dataset.comes="";var comes=function(){if(h.dataset.comes!=="")return;h.dataset.comes="on";d.body.animate([{opacity:0},{opacity:1}],{duration:160,easing:"ease-out"}).onfinish=function(){delete h.dataset.comes}},next=function(){if(++n===1)setTimeout(comes,${MOST_MS});if(n<4)requestAnimationFrame(next);else comes()};requestAnimationFrame(next)}catch(e){}})()`;
 
-/** What makes a page of nothing but its ground a page to Safari (`LAUNCH_SCRIPT`). They are `hidden` in the page
- * itself: until the styles are there, they would be one word that is wider than a phone. */
+/** What makes a page of nothing but its ground a page to Safari (`LAUNCH_SCRIPT`). */
 export const FIRST = ".".repeat(260);
+/** They count from the first bytes on, before the styles are there, and are then one word: small, or it is wider than a phone. */
+export const FIRST_STYLE = {
+  position: "fixed",
+  top: 0,
+  left: 0,
+  fontSize: 1,
+  color: "transparent",
+  pointerEvents: "none",
+} as const;

@@ -95,16 +95,8 @@ html[data-comes=""] body {
 html[data-comes=""] body > :not(.first) {
   opacity: 0;
 }
-.first {
+html:not([data-comes]) .first {
   display: none;
-}
-html[data-comes] .first {
-  display: block;
-  position: fixed;
-  inset: 0 auto auto 0;
-  font-size: 1px;
-  color: transparent;
-  pointer-events: none;
 }
 html {
   -webkit-text-size-adjust: 100%;
