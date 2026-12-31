@@ -72,6 +72,7 @@ Thoughts are mostly append-only; conflicts are rare and must still be lossless.
 
 ## Acceptance criteria
 
+- [x] Whatever way the server fails (late, refused, half an answer, too many requests, unwell, a page of something in between), a thought that is printed meanwhile is kept and reaches it once, in Safari's engine too. (`tests/e2e/stand-ins.spec.ts`)
 - [x] A thought written offline is in IndexedDB before its movement has ended, survives killing the app (e2e: offline, write, close the context, reopen, still there), and reaches the server exactly once when online (db count). (`tests/e2e/sync.spec.ts` "a thought written with no signal"; `tests/unit/local.test.ts`)
 - [x] 1,000 thoughts written offline across two devices, then both online: both devices and the server hold exactly the 2,000 thoughts, in the same order (e2e with two contexts). (`tests/e2e/sync.spec.ts` "thoughts written with no signal on two devices": 1,000 each in Chromium desktop, 100 each in the other browsers; `tests/unit/local.test.ts` does the thousand always)
 - [x] Replaying any outbox operation twice changes nothing the second time (db test per operation). (`tests/db/sync.test.ts`)

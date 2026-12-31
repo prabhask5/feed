@@ -2,7 +2,7 @@
 
 Feed is a self-hosted, single-owner home for passing thoughts, kept for a lifetime. It opens to a blank page; the thoughts of a day are that day's newspaper. Two constraints outrank everything: **writing never waits** (from the icon to a cursor, from a thought to the next blank page), and **no thought is ever lost**.
 
-This document describes how it is built. What it must do is in [`docs/spec/`](docs/spec/README.md); the rules for changing it are in [CONTRIBUTING.md](CONTRIBUTING.md); the commands in [docs/development.md](docs/development.md).
+This document describes how it is built. What it must do is in [`docs/spec/`](docs/spec/README.md); the rules for changing it are in [CLAUDE.md](CLAUDE.md); the commands in [docs/development.md](docs/development.md).
 
 ## Contents
 
@@ -147,7 +147,7 @@ Everything here is in `apps/web/lib/server`, and none of it is asked by a sheet 
 - **The proxy** (`proxy.ts`) decides which page opens (setup until set up, sign-in without the cookie, the demo always) by looking at nothing but the configuration and the presence of the cookie, and adds the Content-Security-Policy, which names the owner's Supabase. The other headers are in `next.config.ts`.
 - **Real time for other clients** (`live.ts`, spec 22): `GET /live` is a stream that says up to which `seq` there is something to pull. One `Hub` in the process holds the one Realtime channel (the device's own `listen`) and the look every three seconds. Next.js packs what it answers unless it says `no-transform`, and waits for open answers when it is told to stop, so the streams are ended on `SIGTERM`.
 - **The connection** (`connection.ts`, spec 24): what Settings → Connection shows of the server's side, and the checks of setup run again on what was saved.
-- **What the server asks of others** (`outside.ts`): closer place names and the weather, written against the few rows they need and a `Net` (fetch, wait, clock), so that unit tests play both the database and the outside world. `jobs.ts` runs them, and the purge, once an hour.
+- **What the server asks of others** (`outside.ts`): closer place names and the weather, written against the few rows they need and a `Net` (fetch, wait, clock), so that unit tests play both the database and the outside world. `jobs.ts` runs them, and the purge, once an hour. An answer that says nothing (5xx, cut off, a page where data should be) settles nothing: that place or day is asked about next time, the ones after it are asked now, and after three such answers the run ends. A 4xx ends it at once; only the weather's 400 is an answer, that there is no record of the day.
 - **Screens**: `components/edition/setup.tsx` and `sign-in.tsx`, sheets like any other.
 
 ## Invented journals and the demo
@@ -185,6 +185,8 @@ What each layer proves is in [spec 19](docs/spec/19-testing-ci.md). Two of them 
 
 - **The app beside its design** (`tests/board`). The approved design is a working prototype, kept in `tests/board/approved`. `support/pair.ts` opens it and the app in two pages of one browser with the same thoughts, and `support/clock.ts` replaces the clock of both, animations included, with one the test turns by hand. A movement is started in both, the clock is moved a step at a time, and each frame of the one is held against the other. There are no baselines: nothing but the app can make the two differ.
 - **The invariants** (`tests/e2e/support/invariants.ts`) are checked at the end of every browser test, on whatever is on screen.
+
+**What is not Feed's has a stand-in** (`dev/stand-ins/stand-ins.ts`), which answers as the real service was seen to and fails on request: late, with the connection ended, with half an answer, with "too many requests", unwell, or with a page of something in between. The geocoder and the weather are played. The Supabase is the local stack behind a small proxy, so that what answers is the real thing and only the failures are played; live updates go through it too, and are cut with the rest. Chosen over requests that a test intercepts in the browser, because Playwright does not see what a worker of WebKit asks, and because the server asks as well. The same program runs beside `pnpm dev`, for looking at a failure by hand.
 
 **CI** is [prabhask5/standards](https://github.com/prabhask5/standards). It finds the unit tests, format, lint, types, unused code, links and the image by itself; `tests/ci.toml` declares the rest. The browser suite is split over several machines by what its tests took lately. What measures frames and memory runs on `main` and at night, not on a pull request: on a machine that changes from run to run it said more about the machine than about the change. `ci / required` gates merges into `main`, which takes squash-merged pull requests only.
 

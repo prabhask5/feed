@@ -11,7 +11,7 @@
 
 Feed needs no environment variables. Every address of a new one leads to `/setup`, three sheets of paper:
 
-1. **Where your papers live**: the Supabase address, its two keys, and, if the tables cannot be made with the keys alone, a Postgres connection string. Each field is looked at as it is left: it gets a tick, or says in words what is wrong with it. _Connect_ then ticks off what it has done: reached it, both keys work, live updates are on, tables are ready. Values the server's environment sets are shown as set. Without a way in to the database the script to paste is offered instead, and what it made is checked.
+1. **Where your papers live**: the Supabase address, its two keys, and, if the tables cannot be made with the keys alone, a Postgres connection string. Each field is looked at as it is left: it gets a tick, or says in words what is wrong with it. A Supabase that is there and unwell (it is starting, or busy) is said to be that, and no key is blamed for it. _Connect_ then ticks off what it has done: reached it, both keys work, live updates are on, tables are ready. Values the server's environment sets are shown as set. Without a way in to the database the script to paste is offered instead, and what it made is checked.
 2. **A passcode**: six to twelve digits, chosen on the squares it is then asked for with, and a passkey beside it for whoever wants one (spec 05).
 3. **Two small things**: whether thoughts say where they were written, and what weather it was. Both are off, and can change later. Beside them it says the two things to do on the server: switch off sign-ups in Supabase, and back up `/data`.
 
@@ -52,6 +52,7 @@ Supabase cloud or self-hosted. Every object is prefixed `fd_` and guarded by row
 
 - [x] The image builds for both architectures, does not run as root, passes its health check, and keeps `/data` over a restart. (`tests/image.toml`)
 - [x] A new server is taken from nothing to a page to write on; a wrong value says which it is; the configuration is encrypted; setup closes. (`tests/e2e/setup.spec.ts`)
+- [x] What setting up says of a Supabase that fails, in each way it can. (`tests/e2e/stand-ins.spec.ts`)
 - [x] `FEED_DEMO_ONLY=true`: no setup, no Supabase, the demo. (`tests/e2e/demo-only.spec.ts`; `tests/image.toml`)
 - [x] In demo mode nothing is asked for outside `/demo`, and nothing of the owner's is shown, taken out or changed; a lock that is on asks when it is left; every journey plays to its end without missing a step, gets to each of its parts, and stands still at a touch. (`tests/e2e/demo.spec.ts`)
 - [x] Every text the app can show and every movement is in a journey, on a phone and on a computer; what is not has its reason written down. (`tests/e2e/shown.spec.ts`, `tests/support/unshown.ts`)

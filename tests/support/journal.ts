@@ -73,7 +73,12 @@ export async function post(
 }
 
 /** Sets the instance up through the setup API, unless it already is. */
-export async function ensureSetup(request: APIRequestContext, passcode = PASSCODE): Promise<void> {
+export async function ensureSetup(
+  request: APIRequestContext,
+  passcode = PASSCODE,
+  /** Another address for the local stack: a stand-in's, that can fail. */
+  supabase = stack().url,
+): Promise<void> {
   const state = async () =>
     (await (await request.get("/api/v1/setup/state")).json()) as {
       stage: string;
@@ -98,9 +103,9 @@ export async function ensureSetup(request: APIRequestContext, passcode = PASSCOD
   }
   // Another passcode, another database, or a setup that a test left half way: from the start.
   resetInstance();
-  const { url, anonKey, serviceRoleKey, databaseUrl } = stack();
+  const { anonKey, serviceRoleKey, databaseUrl } = stack();
   const connected = await post(request, "/setup/connect", {
-    supabase_url: url,
+    supabase_url: supabase,
     anon_key: anonKey,
     service_role_key: serviceRoleKey,
     database_url: databaseUrl,

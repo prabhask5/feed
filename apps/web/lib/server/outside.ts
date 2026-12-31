@@ -17,6 +17,18 @@ export interface Net {
   now: () => number;
 }
 
+/** After so many answers in one run that say nothing, whoever is asked is unwell, and is asked later. */
+const ENOUGH = 3;
+/**
+ * What an answer says; nothing, when it is no answer: the service is unwell, it was cut off half way, or
+ * something in between has answered with a page of its own.
+ */
+async function said<T extends object>(answer: Response): Promise<T | undefined> {
+  if (!answer.ok) return undefined;
+  const body: unknown = await answer.json().catch(() => undefined);
+  return typeof body === "object" && body !== null ? (body as T) : undefined;
+}
+
 // ── place refinement ────────────────────────────────────────────────────────
 interface PlaceToRefine {
   id: string;
@@ -75,6 +87,7 @@ export async function refinePlaces(
 ): Promise<{ asked: number; refined: number }> {
   const done = { asked: 0, refined: 0 };
   if (!(await db.settings())?.place_refine) return done;
+  let failures = 0;
   for (const place of await db.unrefined(options.limit ?? 30)) {
     const [lat, lng] = [round3(place.lat), round3(place.lng)];
     const key = `${lat},${lng}`;
@@ -93,8 +106,14 @@ export async function refinePlaces(
         break;
       }
       // Busy, or refusing: stop asking for now.
-      if (!answer.ok) break;
-      name = nameFromAddress(((await answer.json()) as { address?: Address }).address);
+      if (answer.status >= 400 && answer.status < 500) break;
+      const told = await said<{ address?: Address }>(answer);
+      if (!told) {
+        // This place is asked about again next time; the ones after it need not wait for that.
+        if (++failures >= ENOUGH) break;
+        continue;
+      }
+      name = nameFromAddress(told.address);
       answers.set(key, name);
     }
     if (name) {
@@ -175,14 +194,15 @@ export async function fillWeather(
       break;
     }
     // Told to slow down: stop. Unwell about this day: the other days are still asked, unless
-    // it is unwell about everything.
+    // it is unwell about everything. (400 is an answer: there is no weather of that day.)
     if (answer.status === 429) break;
-    if (answer.status >= 500) {
-      if (++failures >= 3) break;
+    const told = answer.status === 400 ? {} : await said<Hourly>(answer);
+    if (!told) {
+      if (++failures >= ENOUGH) break;
       // Nothing is settled by a failure: these thoughts are asked about again next time.
       continue;
     }
-    const hourly = answer.ok ? ((await answer.json()) as Hourly).hourly : undefined;
+    const hourly = told.hourly;
     for (const thought of day.thoughts) {
       // The hour the thought was written in, by UTC, as the answer is.
       const hour = new Date(thought.written_at).getUTCHours();

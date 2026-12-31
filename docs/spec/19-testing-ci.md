@@ -33,9 +33,13 @@ Every e2e test ends by checking whatever is on screen (`tests/e2e/support/invari
 
 Each test calls from an address of its own (`X-Forwarded-For`), because the API's limits are by address. The journal's configuration is in `tests/.tmp/journal`, which the specs empty and set up again (`tests/support/journal.ts`). The device's side of sync is also tested without a database, against a server in memory that keeps the real one's rules (`tests/support/fake-server.ts`); the SQL tests hold the real one to them.
 
+## Services that are not Feed's
+
+No test asks a real one: the servers under test are given addresses where nobody answers for the geocoder and the weather. `dev/stand-ins` stands in for those and for the owner's Supabase, and fails on request (ARCHITECTURE.md § Testing and CI). What each answers was taken from the real service, and says when.
+
 ## Invented journals
 
-The generator is in `packages/shared/src/seed/` (it also makes the demo) and `tests/support/seed.ts` is its command line (`pnpm dev:seed`): `small` (2 years, about 1,500 thoughts), `demo` (10 years, about 12,000), `large` (40 years, 200,000 thoughts, several time zones and clock changes, drawings, replies, edits). The words are invented, never real people's writing. A journal is a pure function of its specification, and so is each of its days (`generateDay`), which is how the demo opens on today without making ten years first. `demo` has three thoughts on its last day and one on the day before, whatever the date (`lastDays`), because the demo opens on the one and a journey empties the other. The invented life is lived in three homes in turn, with trips between.
+The generator is in `packages/shared/src/seed/` (it also makes the demo) and `tests/support/seed.ts` is its command line (`pnpm dev:seed`, which also fills a Feed on the local stack with `--into`): `small` (2 years, about 1,500 thoughts), `demo` (10 years, about 12,000), `large` (40 years, 200,000 thoughts, several time zones and clock changes, drawings, replies, edits). The words are invented, never real people's writing. A journal is a pure function of its specification, and so is each of its days (`generateDay`), which is how the demo opens on today without making ten years first. `demo` has three thoughts on its last day and one on the day before, whatever the date (`lastDays`), because the demo opens on the one and a journey empties the other. The invented life is lived in three homes in turn, with trips between.
 
 ## CI
 

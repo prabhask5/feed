@@ -1,7 +1,7 @@
 {
   "name": "feed",
   "private": true,
-  "version": "2.9.1",
+  "version": "2.9.2",
   "description": "A private, self-hosted journal for passing thoughts, laid out as a daily newspaper",
   "license": "MIT",
   "homepage": "https://github.com/prabhask5/feed#readme",
@@ -20,7 +20,7 @@
     "dev:seed": "node tests/support/seed.ts",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck && tsc --noEmit -p tests && tsc --noEmit -p scripts",
-    "lint": "turbo run lint && eslint tests scripts",
+    "lint": "turbo run lint && eslint tests scripts dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",
@@ -43,6 +43,7 @@
     "perf": "rm -f tests/test-results/perf.json && pnpm test:perf; pnpm test:sync; FEED_SOAK_MINUTES=5 pnpm test:soak; node scripts/perf-table.mjs",
     "stack:up": "docker compose -f dev/supabase/docker-compose.yml up -d --wait",
     "stack:down": "docker compose -f dev/supabase/docker-compose.yml down -v",
+    "stand-ins": "node dev/stand-ins/stand-ins.ts",
     "db:bundle": "pnpm --filter @feed/db bundle",
     "icons": "node scripts/icons.ts"
   },
@@ -87,11 +88,13 @@
           "tests/support/*.ts",
           "tests/*.config.ts",
           "tests/e2e/support/*.{ts,mjs}",
-          "tests/db/support/*.ts"
+          "tests/db/support/*.ts",
+          "dev/stand-ins/*.ts"
         ],
         "project": [
           "scripts/**",
-          "tests/**"
+          "tests/**",
+          "dev/**/*.ts"
         ]
       },
       "apps/web": {

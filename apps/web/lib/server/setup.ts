@@ -87,7 +87,11 @@ async function get(
       signal: AbortSignal.timeout(8000),
       cache: "no-store",
     });
-    return { status: res.status, body: (await res.text()).slice(0, 2000) };
+    // (Cut off half way, it is as good as a gateway's own word that what is behind it is unwell.)
+    const body = await res.text().catch(() => undefined);
+    return body === undefined
+      ? { status: 502, body: "" }
+      : { status: res.status, body: body.slice(0, 2000) };
   } catch (err) {
     const e = err as Error & { cause?: { code?: string } };
     return { error: e.name === "TimeoutError" ? "timed out" : (e.cause?.code ?? e.message) };
@@ -97,6 +101,9 @@ async function get(
 /** Whether what answered at `/auth/v1/health` is a Supabase: it says so, or that it wants a key first. */
 const isSupabase = ({ status, body }: { status: number; body: string }) =>
   status === 200 ? body.includes("GoTrue") : status !== 404 && status < 500;
+/** Whether it is there, and has no answer now: it is busy, or it is still starting. That says nothing of a key. */
+const isUnwell = ({ status }: { status: number }) => status === 429 || status >= 500;
+const UNWELL = "Something answers there, and it is not well just now. Try again in a minute.";
 const NOT_SUPABASE = "Something answers there, and it is not a Supabase.";
 const NOTHING = "Nothing answers there. Is it written right, and can this server reach it?";
 /** Whether a Postgres can be reached with this. */
@@ -150,6 +157,7 @@ export async function probeSupabase(input: {
       },
     ];
   }
+  if (isUnwell(health)) return [{ id: "url", label: "Supabase URL", ok: false, message: UNWELL }];
   if (!isSupabase(health))
     return [{ id: "url", label: "Supabase URL", ok: false, message: NOT_SUPABASE }];
   checks.push({ id: "url", label: "Supabase URL", ok: true, message: `Reached ${url}.` });
@@ -208,7 +216,10 @@ export async function probeSupabase(input: {
           id: "service",
           label: "Secret key",
           ok: false,
-          message: "The secret key was refused. Copy it again from your Supabase settings.",
+          message:
+            "error" in users || isUnwell(users)
+              ? UNWELL
+              : "The secret key was refused. Copy it again from your Supabase settings.",
         },
   );
   const live = await answersLive(url, input.anonKey);
@@ -233,6 +244,7 @@ export async function checkField(asked: CheckFieldRequest): Promise<FieldCheck> 
     // (It wants a key before it says anything, and that is an answer.)
     const answer = await get(`${url}/auth/v1/health`, asked.anon_key ?? "");
     if ("error" in answer) return wrong(NOTHING);
+    if (isUnwell(answer)) return wrong(UNWELL);
     return isSupabase(answer) ? { ok: true, message: "" } : wrong(NOT_SUPABASE);
   }
   if (asked.field === "database_url") {
@@ -254,7 +266,8 @@ export async function checkField(asked: CheckFieldRequest): Promise<FieldCheck> 
     isAnon ? `${url}/auth/v1/health` : `${url}/auth/v1/admin/users?per_page=1`,
     key,
   );
-  if ("error" in answer) return { ok: null, message: "" };
+  // Nothing is said of a key that could not be tried.
+  if ("error" in answer || isUnwell(answer)) return { ok: null, message: "" };
   return answer.status === 200
     ? { ok: true, message: "" }
     : wrong("It was refused. Copy it again from your Supabase settings.");

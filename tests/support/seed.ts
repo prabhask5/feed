@@ -4,9 +4,16 @@
 //   pnpm dev:seed --archive small              the small archive the e2e tests use
 //   pnpm dev:seed --years 40 --per-day 6       any size
 //   pnpm dev:seed --end 2030-01-01 --out a.json   a fixed last day, written as JSON
+//   pnpm dev:seed --into http://localhost:3000    into the Feed that runs there, on the local stack:
+//                                                 sets it up, with the passcode 314159, and fills it
+//
+// The same words give the same thoughts, each time; filled in twice, they are there once.
+import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { archive, generateArchive, type ArchiveName } from "@feed/shared/seed";
+import { AWAY, HOMES } from "@feed/shared/seed/places";
+import { PASSCODE, stack } from "./journal.ts";
 
 const { values } = parseArgs({
   options: {
@@ -16,6 +23,7 @@ const { values } = parseArgs({
     "per-day": { type: "string" },
     seed: { type: "string" },
     out: { type: "string" },
+    into: { type: "string" },
   },
 });
 
@@ -44,4 +52,84 @@ console.info(
 if (values.out) {
   writeFileSync(values.out, JSON.stringify(thoughts));
   console.info(`Written to ${values.out}.`);
+}
+if (values.into) await fill(values.into);
+
+/** Everything goes in as an app of the owner's would send it. */
+async function fill(address: string): Promise<void> {
+  const { url, anonKey, serviceRoleKey, databaseUrl } = stack();
+  let token = "";
+  async function ask<T>(path: string, body?: object): Promise<T> {
+    for (;;) {
+      const answer = await fetch(`${address.replace(/\/$/, "")}/api/v1${path}`, {
+        method: body ? "POST" : "GET",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: body && JSON.stringify(body),
+      });
+      if (answer.ok) return (await answer.json()) as T;
+      if (answer.status !== 429) throw new Error(`${path}: ${await answer.text()}`);
+      const seconds = Number(answer.headers.get("retry-after")) || 1;
+      await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    }
+  }
+  interface Instance {
+    configured: boolean;
+    supabase_url: string | null;
+  }
+  const before = await ask<Instance>("/instance");
+  // Somebody's own journal is never filled with invented thoughts.
+  if (before.supabase_url && before.supabase_url !== url)
+    throw new Error("That Feed is not on the local stack (pnpm stack:up), and is left as it is.");
+  if (!before.configured) {
+    const connected = await ask<{ ok: boolean }>("/setup/connect", {
+      supabase_url: url,
+      anon_key: anonKey,
+      service_role_key: serviceRoleKey,
+      database_url: databaseUrl,
+    });
+    if (!connected.ok) throw new Error("The local stack does not answer: pnpm stack:up");
+    await ask("/setup/migrate", {});
+    await ask("/setup/passcode", { passcode: PASSCODE, confirm: PASSCODE });
+  }
+  const session = await ask<{ access_token: string }>("/auth/passcode", {
+    passcode: PASSCODE,
+    device: { name: "The invented archive", kind: "client" },
+  });
+  token = session.access_token;
+
+  const spots = [...HOMES, ...AWAY].flatMap((city) => city.spots);
+  const idOf = new Map(
+    spots.map((spot, i) => [
+      spot.name,
+      `00000000-0000-7000-8000-${String(i + 1).padStart(12, "0")}`,
+    ]),
+  );
+  const ops = [
+    ...spots.map(({ name, lat, lng }) => ({
+      kind: "place.create",
+      place: { id: idOf.get(name), name, lat, lng, source: "device" },
+    })),
+    ...thoughts.map((each) => ({
+      kind: "thought.create",
+      thought: {
+        id: each.id,
+        body: each.body || "A page with nothing on it but the time.",
+        written_at: new Date(each.writtenAt).toISOString(),
+        tz: each.tz,
+        place_id: (each.place && idOf.get(each.place)) || null,
+      },
+    })),
+  ].map((op) => ({ op_id: randomUUID(), ...op }));
+  let refused = 0;
+  for (let i = 0; i < ops.length; i += 100) {
+    const { results } = await ask<{ results: { status: string }[] }>("/sync/push", {
+      ops: ops.slice(i, i + 100),
+    });
+    refused += results.filter((each) => each.status === "refused").length;
+  }
+  await ask("/auth/signout", {});
+  console.info(`They are in ${address}, ${refused} refused. The passcode is ${PASSCODE}.`);
 }

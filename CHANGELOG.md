@@ -2,6 +2,21 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.9.2, 31 December 2026
+
+### Added
+
+- For whoever works on Feed: stand-ins for the geocoder, the weather and a Supabase, which fail on request ([`dev/README.md`](dev/README.md#stand-ins)), and one command that sets Feed up on the local stack and fills it with invented thoughts.
+
+### Changed
+
+- A Supabase that is still starting, or busy, is said to be that while setting up. It was said to be no Supabase, or to have refused the key.
+
+### Fixed
+
+- One bad answer from the geocoder no longer keeps the other places from getting their closer names, or the thoughts of that hour from getting their weather.
+- A weather service that refuses to answer for an old day no longer settles that the day had none.
+
 ## 2.9.1, 31 December 2026
 
 ### Changed

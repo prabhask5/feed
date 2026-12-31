@@ -1,38 +1,58 @@
 # Development
 
-How to run Feed locally, change it and check the change. How it works is explained in [ARCHITECTURE.md](../ARCHITECTURE.md), how a change goes and the rules in [CONTRIBUTING.md](../CONTRIBUTING.md), and how it must behave in [the spec](spec/README.md).
+How to work on Feed locally. [CLAUDE.md](../CLAUDE.md) holds the rules of the codebase and [ARCHITECTURE.md](../ARCHITECTURE.md) explains how it works; how it must behave is in [the spec](spec/README.md), and how a change goes in [CONTRIBUTING.md](../CONTRIBUTING.md). This page has the commands.
 
-## Setup
+## Prerequisites
 
-You need Node 24 or newer, pnpm 12 and Docker.
-
-```bash
-npm install --global pnpm@12          # or `corepack enable`, where Node still has it
-git clone https://github.com/prabhask5/feed.git && cd feed
-pnpm install
-pnpm dev                              # http://localhost:3000
-```
+| Tool   | Version      | Why                                                                                    |
+| ------ | ------------ | -------------------------------------------------------------------------------------- |
+| Node   | 24 or newer  | The app, the scripts and the tests                                                     |
+| pnpm   | 12           | Packages: `npm install --global pnpm@12`, or `corepack enable` where Node still has it |
+| Docker | with Compose | The local Supabase in `dev/`, and the image                                            |
 
 An older pnpm that is already there should be updated first. It would fetch version 12 by itself, but Turborepo cannot start what it fetches ("Exec format error").
 
+## Setup
+
+```bash
+git clone https://github.com/prabhask5/feed.git && cd feed
+git config core.hooksPath .githooks     # the pre-push checks
+pnpm install
+```
+
+## Local infrastructure (`dev/`)
+
+```bash
+pnpm stack:up            # a small Supabase: the gateway on 24421, Postgres on 24422
+pnpm stack:down          # stops it and deletes its data
+pnpm stand-ins           # the geocoder, the weather and that Supabase, which fail on request
+```
+
+[`dev/README.md`](../dev/README.md) has the details.
+
+## Running it
+
+```bash
+pnpm dev                 # http://localhost:3000
+```
+
 **The demo needs nothing else**: <http://localhost:3000/demo> is the whole app on invented thoughts.
 
-**A journal needs a Supabase.** `pnpm stack:up` starts a small compatible stack from `dev/supabase` (the gateway on 24421, Postgres on 24422), and `pnpm stack:down` stops it and deletes its data. Open <http://localhost:3000>, which leads to setup, and give it the values in [`dev/supabase/dev.env`](../dev/supabase/dev.env): `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. What setup saves is in `apps/web/.data`; delete that folder and run `pnpm stack:down` to begin again.
-
-**The browser tests** want their browsers once: `pnpm exec playwright install chromium webkit firefox` (with `--with-deps` on Linux). They run against the production build, so `pnpm build` comes first. The database tests, and most of the browser tests, need the stack.
+**A journal** needs the stack. `pnpm dev:seed --into http://localhost:3000` sets Feed up on it, with the passcode 314159, and fills it with ten invented years. To see the setup itself, open <http://localhost:3000> instead and give it the values in [`dev/supabase/dev.env`](../dev/supabase/dev.env): `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. What setup saves is in `apps/web/.data`; delete that folder and run `pnpm stack:down` to begin again.
 
 ## Commands
 
 | Command                                         | What it does                                                                                                                                                            |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm dev`                                      | The app on :3000                                                                                                                                                        |
-| `pnpm dev:seed`                                 | Writes an invented archive (`small` or `demo`, or any size with `--years` and `--per-day`) from the seed generator                                                      |
+| `pnpm dev:seed`                                 | Makes an invented archive (`small` or `demo`, or any size with `--years` and `--per-day`), and puts it into the Feed at `--into <address>`                              |
 | `pnpm build`                                    | The production build (Next.js standalone)                                                                                                                               |
 | `pnpm budgets`                                  | The bundle budgets in `budgets.json`, after a build                                                                                                                     |
 | `pnpm format` / `format:check`                  | Prettier: rewrite, or only check                                                                                                                                        |
 | `pnpm lint` / `pnpm typecheck` / `pnpm knip`    | ESLint, types (apps, packages, tests, scripts), unused code and dependencies                                                                                            |
 | `pnpm test`                                     | Unit tests                                                                                                                                                              |
 | `pnpm stack:up` / `stack:down`                  | The local Supabase-compatible stack ([`dev/README.md`](../dev/README.md))                                                                                               |
+| `pnpm stand-ins`                                | Stand-ins for the outside services, which fail on request ([`dev/README.md`](../dev/README.md#stand-ins))                                                               |
 | `pnpm test:db`                                  | The SQL tests, against the stack                                                                                                                                        |
 | `pnpm db:bundle`                                | Re-embed `packages/db/migrations/*.sql` after adding a migration                                                                                                        |
 | `pnpm test:build`                               | Assertions over the build output (after `pnpm build`)                                                                                                                   |
@@ -50,20 +70,28 @@ An older pnpm that is already there should be updated first. It would fetch vers
 | `pnpm demo:lengths http://localhost:3000 6 7`   | Measure how long the moments of these journeys take, after one has changed (as long as they play; all of them without numbers)                                          |
 | `pnpm screenshots`                              | Take the README's pictures again, on the demo (after `pnpm build`)                                                                                                      |
 
+## Tests
+
+Every test is in `tests/`; what each layer proves is in [spec 19](spec/19-testing-ci.md). The browser tests want their browsers once (`pnpm exec playwright install chromium webkit firefox`, with `--with-deps` on Linux) and run against the production build, so `pnpm build` comes first. The database tests, and most of the browser tests, need the stack.
+
+```bash
+pnpm vitest run --config tests/vitest.config.ts --project unit unit/search.test.ts
+pnpm test:e2e write.spec.ts --project=webkit-iphone
+```
+
 ## CI
 
-Every pull request is checked on GitHub, and `ci / required` has to be green. The checks are run by [prabhask5/standards](https://github.com/prabhask5/standards), which finds the tests by itself; [`tests/ci.toml`](../tests/ci.toml) says only what it cannot see: which suites need the local stack or a build. What each layer proves is in [spec 19](spec/19-testing-ci.md).
+Every pull request is checked on GitHub, and `ci / required` has to be green. The checks are run by [prabhask5/standards](https://github.com/prabhask5/standards), which finds the tests by itself; [`tests/ci.toml`](../tests/ci.toml) says only what it cannot see: which suites need the local stack or a build.
 
 You do not need it to contribute: everything it runs is a command above, but for the check of the image. With its command [installed](https://github.com/prabhask5/standards#on-your-computer) you get what CI does, on your own machine:
 
-| Command                               | What it does                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------ |
-| `standards suites`                    | What is tested                                                           |
-| `standards check`                     | Format, lint, types and the tests your change can affect.                |
-| `standards run board`                 | One suite as CI runs it: the build and the stack on its own              |
-| `standards run image`                 | Builds the image and asks it what `tests/image.toml` says (needs Docker) |
-| `git config core.hooksPath .githooks` | Runs `standards check` before every push from this clone                 |
-| `standards wait`                      | After a push: every failure, as soon as it is known                      |
+| Command               | What it does                                                             |
+| --------------------- | ------------------------------------------------------------------------ |
+| `standards suites`    | What is tested                                                           |
+| `standards check`     | Format, lint, types and the tests your change can affect.                |
+| `standards run board` | One suite as CI runs it: the build and the stack on its own              |
+| `standards run image` | Builds the image and asks it what `tests/image.toml` says (needs Docker) |
+| `standards wait`      | After a push: every failure, as soon as it is known                      |
 
 ## The app beside its design
 

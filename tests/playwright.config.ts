@@ -14,7 +14,13 @@ const server = (url: string, env: Record<string, string>) => ({
   url: `${url}/api/v1/health`,
   reuseExistingServer: !process.env.CI,
   timeout: 120_000,
-  env,
+  // Nobody's real service is ever asked by a test: what the server would ask of the world is nowhere.
+  env: {
+    FEED_GEOCODER_URL: "http://127.0.0.1:9",
+    FEED_WEATHER_URL: "http://127.0.0.1:9",
+    FEED_WEATHER_ARCHIVE_URL: "http://127.0.0.1:9",
+    ...env,
+  },
 });
 
 /**
