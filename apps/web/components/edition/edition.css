@@ -90,7 +90,21 @@ html[data-comes] {
 }
 /* (Laid out all the same: what measures the page while it starts finds it as it is.) */
 html[data-comes=""] body {
+  background: none !important;
+}
+html[data-comes=""] body > :not(.first) {
   opacity: 0;
+}
+.first {
+  display: none;
+}
+html[data-comes] .first {
+  display: block;
+  position: fixed;
+  inset: 0 auto auto 0;
+  font-size: 1px;
+  color: transparent;
+  pointer-events: none;
 }
 html {
   -webkit-text-size-adjust: 100%;

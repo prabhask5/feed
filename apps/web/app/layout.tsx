@@ -14,7 +14,7 @@ import {
   tabMedia,
   THEMES,
 } from "@/lib/pwa/screens";
-import { LAUNCH_SCRIPT } from "@/lib/pwa/launch";
+import { FIRST, LAUNCH_SCRIPT } from "@/lib/pwa/launch";
 import { THEME_SCRIPT } from "@/lib/client/theme";
 
 export const metadata: Metadata = {
@@ -70,6 +70,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="press paper-0" suppressHydrationWarning>
+        <i className="first" aria-hidden="true">
+          {FIRST}
+        </i>
         {/* Before anything is painted: the owner's theme, if it is not the system's. */}
         <script dangerouslySetInnerHTML={{ __html: `${LAUNCH_SCRIPT};${THEME_SCRIPT}` }} />
         {children}
