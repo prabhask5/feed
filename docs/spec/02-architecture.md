@@ -2,7 +2,7 @@
 
 ## Runtime
 
-One Next.js (App Router) server in one container, on Node 24. Pages are **static shells**: no thought is ever server-rendered, so every page can be precached by the service worker and opened offline. All data reaches the screen from the local store (spec 06).
+One Next.js (App Router) server in one container, on the Node release that the `Dockerfile` names. Pages are **static shells**: no thought is ever server-rendered, so every page can be precached by the service worker and opened offline. All data reaches the screen from the local store (spec 06).
 
 ```
 iPhone Home Screen app / browser
@@ -52,7 +52,7 @@ One loop started from `instrumentation.ts`, each job idempotent and resumable:
 
 ## Configuration
 
-Stellar's model: the setup wizard writes `config.json` (AES-256-GCM, key from `APP_SECRET`, generated into `/data/secret` when not set). Environment variables override the wizard: `APP_SECRET`, `PUBLIC_APP_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `RESET_PASSCODE`, `FEED_DEMO_ONLY` (spec 18), and `FEED_DATA_DIR` for running outside the container. A saved configuration that cannot be decrypted (another `APP_SECRET`) is reported by the health check as `config: failing` and explained by the setup page.
+The setup wizard writes `config.json` (AES-256-GCM, key from `APP_SECRET`, generated into `/data/secret` when not set). Environment variables override the wizard: `APP_SECRET`, `PUBLIC_APP_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `RESET_PASSCODE`, `FEED_DEMO_ONLY` (spec 18), and `FEED_DATA_DIR` for running outside the container. A saved configuration that cannot be decrypted (another `APP_SECRET`) is reported by the health check as `config: failing` and explained by the setup page.
 
 Setting up goes by three things (spec 18 has the sheets). **Connect**: the Supabase URL and its two keys are checked one by one (the address answers, each key is the key it should be and is accepted) and saved only when every check passes. **Database**: migrations run over the Postgres connection string when there is one, otherwise through the pg-meta endpoint a self-hosted Supabase offers the service role; with neither, it offers the SQL to paste and checks that it was run. The same happens at every start, beside the server starting, so an update needs no step from the owner. **Passcode** (spec 05). The full table is generated into `docs/configuration.md` from one source.
 

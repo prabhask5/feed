@@ -1,7 +1,15 @@
 {
   "name": "feed",
   "private": true,
-  "version": "2.9.0",
+  "version": "2.9.1",
+  "description": "A private, self-hosted journal for passing thoughts, laid out as a daily newspaper",
+  "license": "MIT",
+  "homepage": "https://github.com/prabhask5/feed#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prabhask5/feed.git"
+  },
+  "bugs": "https://github.com/prabhask5/feed/issues",
   "type": "module",
   "packageManager": "pnpm@12.21.0",
   "engines": {

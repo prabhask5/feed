@@ -2,8 +2,6 @@
 
 ## Sign-in
 
-Stellar's model, renamed:
-
 - The setup wizard (`/setup`) connects a Supabase, prepares its database and asks for a **passcode**: six to twelve digits, and nothing else. It creates one hidden Supabase user (`owner@feed.local`) whose random password is kept only in the encrypted configuration. Setup's routes are open until setup is finished and are the owner's after that.
 - **A passcode from before** could be a phrase. One of those lets its owner in once more, wherever a passcode is asked for, and a passcode is chosen then, before anything else. A device that is signed in stays signed in.
 - `POST /api/v1/auth/passcode` checks the passcode (argon2id, 19 MiB, 2 passes) and signs the hidden user in; `POST /api/v1/auth/passkey` does the same after a passkey. The page gets a short-lived access token from `GET /api/v1/auth/session` and keeps it in memory (and hands it to the sync worker).

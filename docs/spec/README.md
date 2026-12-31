@@ -22,9 +22,8 @@ What Feed must do, and the tests that prove it. Each section ends with **accepta
 | 18  | [Deployment](18-deployment.md)                    | Image, setup, hosting, demo mode, monitoring, backups                         |
 | 19  | [Testing and CI](19-testing-ci.md)                | Test layers, the app beside its design, the seed archive, the `required` gate |
 | 20  | [Dependencies](20-dependencies.md)                | Every dependency and why                                                      |
-| 21  | [Public readiness](21-public-readiness.md)        | The state of the repository                                                   |
 | 22  | [The API, whole](22-client-api.md)                | Everything the app does, for any client given only the server's address       |
 | 23  | [The Edition](23-the-edition.md)                  | The look: papers, type, pictures, motion, and how it is held to its design    |
 | 24  | [The connection](24-the-connection.md)            | The page that watches what goes between a device and Supabase                 |
 
-Conventions: "must" is a requirement with a test; "should" is a default that may change with a reason written here. "The owner" is the one person who uses an instance. Times are shown in the time zone the thought was written in unless a section says otherwise.
+Conventions: "must" is a requirement with a test; "should" is a default that may change with a reason written here. "The owner" is the one person who uses an instance. "The Edition" is the look that Feed has had since its second version, and "before The Edition" is the sketchbook that it was, whose thoughts and drawings it still keeps. Times are shown in the time zone the thought was written in unless a section says otherwise.

@@ -46,6 +46,6 @@ The answer is `201` with the thought. Other fields the route takes: `written_at`
 
 `tz` is written into the Shortcut because Shortcuts has no action that gives the time zone's name; if you travel, the thought's day is the day it was in that zone. The whole API is described at `/api/v1/openapi.json` on your instance.
 
-## Checked, and not
+## If it does not work
 
-The request above is what `tests/e2e/shortcut.spec.ts` sends, with a token made in Settings as in step 1, and the thought is then seen in the app. The Shortcut itself (its actions as named here, Siri's dictation, the location permission) has not been run on an iPhone by the test suite: that is the owner's to do, and what is found belongs in `ARCHITECTURE.md` § Outside programs.
+The request above is what Feed's own tests send (`tests/e2e/shortcut.spec.ts`). The actions in the Shortcuts app are not tested, and Apple renames them now and then. If one is called something else on your iPhone, please [say so in an issue](https://github.com/prabhask5/feed/issues/new/choose).

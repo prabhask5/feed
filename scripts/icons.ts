@@ -1,6 +1,6 @@
 // Makes the app's icons and its launch images (spec 16): `pnpm icons`. The icon is the edition itself, two
 // sheets of paper with the F of the name, and nothing behind it: `icon/icon-day.svg` and
-// `icon-night.svg`, which the owner chose and every file is made from. A launch image is the name on the
+// `icon-night.svg`, which every file is made from. A launch image is the name on the
 // plain paper of a Sunday, by day and by night.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";

@@ -229,20 +229,32 @@ const SCREENS: Record<string, Screen> = {
     ready: async ({ app, board }) => {
       await app.route("**/api/v1/setup/check", (route) => {
         const isWrong = route.request().postDataJSON().field === "service_role_key";
-        const message = "That is the anon key again. The service role key is the other one.";
+        const message = "That is the publishable key again. The secret key is the other one.";
         return route.fulfill({ json: { ok: !isWrong, message: isWrong ? message : "" } });
       });
       const secret = "123456789012";
       await app.getByLabel("Supabase address").fill("https://database.example.com");
-      await app.getByLabel("Anon key").fill("eyJhbGciOi…");
-      await app.getByLabel("Service role key").fill(secret);
-      await app.getByLabel("Service role key").blur();
+      await app.getByLabel("Publishable key").fill("eyJhbGciOi…");
+      await app.getByLabel("Secret key").fill(secret);
+      await app.getByLabel("Secret key").blur();
       await expect(app.locator('[data-found="right"]')).toHaveCount(2);
       await expect(app.locator('[data-found="wrong"]')).toHaveCount(1);
       await board.locator("#f2").evaluate((at: HTMLInputElement, typed) => {
         at.type = "password";
         at.value = typed;
       }, secret);
+      // The two keys have the names that Supabase gives them now, which the design does not know.
+      await board.evaluate(() => {
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) {
+          const text = walk.currentNode as Text;
+          text.data = text.data
+            .replace(/^Anon key$/, "Publishable key (anon)")
+            .replace(/^Service role key$/, "Secret key (service role)")
+            .replace("the anon key", "the publishable key")
+            .replace("The service role key", "The secret key");
+        }
+      });
     },
   },
   "an address of nothing": {

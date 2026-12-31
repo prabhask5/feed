@@ -29,12 +29,14 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
   },
   {
     name: "SUPABASE_ANON_KEY",
-    description: "The Supabase anon key.",
+    description:
+      "The Supabase publishable key (`sb_publishable_…`), or the anon key of an older or self-hosted one.",
     whenUnset: "The setup wizard asks for it.",
   },
   {
     name: "SUPABASE_SERVICE_ROLE_KEY",
-    description: "The Supabase service role key. It is used only on the server.",
+    description:
+      "The Supabase secret key (`sb_secret_…`), or the service role key of an older or self-hosted one. It is used only on the server.",
     whenUnset: "The setup wizard asks for it.",
   },
   {

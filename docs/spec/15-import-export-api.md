@@ -27,7 +27,7 @@ On the same page. A file is read on the device, and what is in it is shown (how 
 
 ## API (`/api/v1`)
 
-Thin REST over the same tables and RPCs, with the caller's bearer token (the owner's session or an API token), Stellar's envelope (`{ error: { code, message } }`), rate limits, and an OpenAPI document at `/api/v1/openapi.json` built from the zod schemas.
+Thin REST over the same tables and RPCs, with the caller's bearer token (the owner's session or an API token), one envelope for errors (`{ error: { code, message } }`), rate limits, and an OpenAPI document at `/api/v1/openapi.json` built from the zod schemas.
 
 Every route is built. The routes, their request, query and response schemas and who may call each are one list in `packages/shared/src/api.ts`; the OpenAPI document is made from it. A failure of any route is `{ error: { code, message, retry_after_seconds? } }` with the matching status; what the database refuses about a thought itself (an unknown time zone, no text) is a 400 in the caller's words.
 

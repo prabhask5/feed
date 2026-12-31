@@ -324,13 +324,13 @@ export function Setup() {
               />
               <Field
                 name="anon_key"
-                label="Anon key"
+                label="Publishable key (anon)"
                 onLook={look}
                 fixed={state?.from_env.anon_key}
               />
               <Field
                 name="service_role_key"
-                label="Service role key"
+                label="Secret key (service role)"
                 onLook={look}
                 fixed={state?.from_env.service_role_key}
                 secret

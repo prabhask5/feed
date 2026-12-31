@@ -9,8 +9,8 @@ Feed needs no environment variables: open it and the setup wizard asks for every
 | `APP_SECRET` | Key that encrypts the saved configuration in `/data/config.json`. Use 32 or more random characters. Changing it later makes the saved configuration unreadable, and setup must be run again. | One is generated on first run and kept in `/data/secret`. |
 | `PUBLIC_APP_URL` | The public address of the app, for example `https://feed.example.com`. | Detected from the request and the proxy's forwarding headers. |
 | `SUPABASE_URL` | Base URL of your Supabase, without `/rest/v1` or `/auth/v1`. | The setup wizard asks for it. |
-| `SUPABASE_ANON_KEY` | The Supabase anon key. | The setup wizard asks for it. |
-| `SUPABASE_SERVICE_ROLE_KEY` | The Supabase service role key. It is used only on the server. | The setup wizard asks for it. |
+| `SUPABASE_ANON_KEY` | The Supabase publishable key (`sb_publishable_…`), or the anon key of an older or self-hosted one. | The setup wizard asks for it. |
+| `SUPABASE_SERVICE_ROLE_KEY` | The Supabase secret key (`sb_secret_…`), or the service role key of an older or self-hosted one. It is used only on the server. | The setup wizard asks for it. |
 | `DATABASE_URL` | Direct Postgres connection string, reachable from the container. Lets the app apply its own migrations. | The setup wizard asks for it; it is optional there too. |
 | `FEED_DATA_DIR` | Where the encrypted configuration, the generated secret and the lockout are kept. Only for running Feed outside its container. | `/data`, the container's volume; when that cannot be written, `.data` beside the app. |
 | `RESET_PASSCODE` | Set to `1` (or `true`) and restart to choose a new passcode in the app, then remove it and restart again. Thoughts are not touched. | The passcode stays as it is. |

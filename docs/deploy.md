@@ -4,31 +4,34 @@ Feed is one container. It needs a volume at `/data`, HTTPS in front of port 3000
 
 Serverless platforms (Vercel and the like) are not supported. Feed keeps its configuration on disk and runs background jobs in the server, and neither survives a platform that starts a fresh process for each request.
 
-## The image
-
-One image is built from the `Dockerfile`, for amd64 and arm64. It runs as the user `node`, listens on 3000, and answers its own health check at `/api/v1/health`.
-
-```bash
-docker build -t feed .
-docker run -d --name feed -p 3000:3000 -v feed-data:/data feed
-```
-
-or `docker compose up --build`, which does the same with the compose file in the repository.
-
-## Any container host
-
-Whatever builds a `Dockerfile` or runs a compose file will do: give it the volume, put HTTPS in front of it, and point a name at it. On a platform that builds from the repository, choose the Dockerfile build (or `docker-compose.yml`), port 3000, a volume at `/data`, and automatic deploys on `main` if you want updates on every push.
-
-On a plain server, `docker-compose.yml` builds the image, keeps `/data` on a named volume, and publishes port 3000:
+## On a server of your own
 
 ```bash
 git clone https://github.com/prabhask5/feed.git && cd feed
-PORT=127.0.0.1:3000 docker compose up -d --build
+echo "PORT=127.0.0.1:3000" > .env
+docker compose up -d --build
 ```
 
-Then put a reverse proxy with HTTPS in front of port 3000. HTTPS is not optional: the installed app, and its offline mode only exist on a secure origin.
+This builds the image, keeps `/data` on a named volume, starts Feed again after a reboot, and listens on port 3000 of the machine itself, not of the network it is on. (`.env` can hold everything in [`.env.example`](../.env.example); nothing in it is required.) Building takes a few minutes the first time. There is no published image: Feed is always built from the repository, for amd64 or arm64. It runs as the user `node`, takes about 100 MB of memory at rest, and answers its own health check at `/api/v1/health`.
 
-If your Supabase is self-hosted on the same machine, Feed must share a Docker network with its database to reach it by name (`supabase-db`): attach the `feed` service to that network, or give setup an address the container can reach.
+Then put a reverse proxy with HTTPS in front of it. HTTPS is not optional: a browser installs an app, and lets it work offline, only on a secure address. With [Caddy](https://caddyserver.com), which gets the certificate itself, this is all of it:
+
+```
+feed.example.com {
+	reverse_proxy 127.0.0.1:3000
+}
+```
+
+Without Compose:
+
+```bash
+docker build -t feed .
+docker run -d --name feed --restart unless-stopped -p 127.0.0.1:3000:3000 -v feed-data:/data feed
+```
+
+## On a container platform
+
+Whatever builds a `Dockerfile` or runs a compose file will do. Choose the Dockerfile build (or `docker-compose.yml`), port 3000 and a volume at `/data`, give it a name with HTTPS, and switch on automatic deploys from `main` if you want every update by itself.
 
 ### A gate in front of it
 
@@ -53,14 +56,42 @@ A pull request preview, on a host that offers them, can run with `FEED_DEMO_ONLY
 
 ## Supabase
 
-Feed keeps the journal in a Supabase of yours, cloud or self-hosted. The first visit asks for:
+Feed keeps the journal in a Supabase of yours. Everything it makes there is prefixed `fd_` and guarded by row level security, so the project can be shared with other apps.
 
-- its address, the anon key and the service role key;
-- the Postgres connection string, if you have it (under "The tables can’t be made with the keys alone?"). With it, Feed applies its own schema changes at every start, and can sign a single device out. Without it, it uses the pg-meta endpoint a self-hosted Supabase offers the service role; with neither, setup gives you the SQL to paste, and checks that it was run.
+The first visit asks for these:
 
-Everything Feed makes is prefixed `fd_` and guarded by row level security, so the project can be shared with other apps.
+| Setup asks for             | On supabase.com                                                                                | Self-hosted                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Supabase address           | The project's URL, `https://<project>.supabase.co`, under _Connect_                            | The address of your API gateway                          |
+| Publishable key (anon)     | _Settings → API Keys_: the publishable key, `sb_publishable_…`                                 | `ANON_KEY`                                               |
+| Secret key (service role)  | _Settings → API Keys_: the secret key, `sb_secret_…`                                           | `SERVICE_ROLE_KEY`                                       |
+| Postgres connection string | Optional. _Connect_ → the **session pooler** string, or the direct one if your server has IPv6 | Optional. `postgresql://postgres:…@<host>:5432/postgres` |
 
-Then you choose a passcode, which is the way in on every device. Forgot it? Start once with `RESET_PASSCODE=true` and choose another; the journal is not touched.
+Supabase used to call its two keys `anon` and `service_role`. Keys of that kind work too. The secret key stays on your server, encrypted in `/data`; no browser is ever given it.
+
+**The connection string is worth giving.** With it Feed makes its own tables, applies its own changes to them at every update, and can sign out a single device. Without it, Feed tries the pg-meta endpoint of a self-hosted Supabase; where there is none (as on supabase.com), setup gives you the SQL to paste into the SQL editor and checks that it was run. After an update that changes the tables, Settings → Connection does the same. To add the string later, set `DATABASE_URL` in `.env`.
+
+**Set Feed up as soon as it can be reached.** Until that is done, whoever opens the address can do it. After that, setup is closed to everybody but you.
+
+Then you choose a passcode, which is the way in on every device. Setup ends with two things to do yourself: switch off sign-ups in Supabase, since nobody else has any business there, and back up `/data`.
+
+Forgot the passcode? Start Feed once with `RESET_PASSCODE=true` and choose another; the journal is not touched.
+
+### A Supabase on the same machine
+
+Feed has to reach it from inside its container, where `localhost` is Feed itself. Put Feed on Supabase's Docker network, and its services can be reached by their names (`supabase-db` for Postgres). A `docker-compose.override.yml` beside the compose file does it; `docker network ls` shows what the network is called:
+
+```yaml
+services:
+  feed:
+    networks: [default, supabase]
+networks:
+  supabase:
+    external: true
+    name: supabase_default
+```
+
+The Supabase address itself must be one that your phone reaches too, since devices keep in step with it directly.
 
 ## Configuration
 
@@ -68,9 +99,11 @@ None is required. Everything optional is in [`configuration.md`](configuration.m
 
 ## Updating
 
-Pull or rebuild the image and start it again. Schema changes are applied at start, beside the server coming up, and each can be run any number of times. In the browser a new version waits: Feed says that a new edition is ready, and it comes in when you press "Open it", or the next time the app is opened. Nothing changes under a thought being written.
+```bash
+git pull && docker compose up -d --build
+```
 
-**From a version with the sketchbook** (before The Edition): migration 0012 runs at the first start and drops the tables of what is gone (meaning, nudges). Every thought stays, with its drawing. There is no `lite` image any more, and the `Dockerfile`'s last stage is still named `full`: a platform told to build the target `lite` must be told to build the default one.
+[`CHANGELOG.md`](../CHANGELOG.md) says what is new. Changes to the tables are applied at start, beside the server coming up, and each can be run any number of times. In the browser a new version waits: Feed says that a new edition is ready, and it comes in when you press "Open it", or the next time the app is opened. Nothing changes under a thought being written.
 
 ## Backups
 
@@ -78,6 +111,8 @@ Two things hold everything:
 
 - **The Supabase database.** Every thought, drawing, place and setting is in Postgres. Back the database up as you back up any Postgres.
 - **`/data`.** The saved configuration (encrypted) and the secrets Feed generated: the key that encrypts the configuration unless `APP_SECRET` is set, the passcode's hash.
+
+To move to another server, bring both back and start Feed there.
 
 A phone or a browser holds a full copy of the journal for working with no network, but it is a mirror, not a backup: signing out removes it. The one thing that exists only on a device is a thought written there and not yet sent, and the app says how many there are.
 

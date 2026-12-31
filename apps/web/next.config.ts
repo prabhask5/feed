@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   // made of. A gate in front of the app (Cloudflare Access and the like) leaves out `/demo` and `/api`.
   assetPrefix: "/demo",
   devIndicators: false,
-  // Agent context for this repository is the root CLAUDE.md; `next dev` must not write its own file.
+  // `next dev` writes no files of its own into the repository.
   agentRules: false,
   // Loaded from node_modules, not bundled: it looks for an optional native companion.
   serverExternalPackages: ["pg"],
@@ -53,7 +53,7 @@ const nextConfig: NextConfig = {
   },
   // A file that is brought in through the API is up to twenty megabytes; behind the proxy a request is
   // cut at ten, without a word.
-  experimental: { proxyClientMaxBodySize: "21mb" },
+  experimental: { proxyClientMaxBodySize: "21mb", agentUpgrade: false },
   // On every answer, files included. The Content-Security-Policy names the owner's Supabase,
   // which is only known when the server runs, so the proxy adds it (proxy.ts).
   async headers() {
