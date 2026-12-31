@@ -28,7 +28,7 @@ export function Switch({
   onSwitch: (on: boolean) => void;
 }) {
   return (
-    <label className="row">
+    <label className="row" data-waits={waiting ? "" : undefined}>
       <span>
         {name}
         <small>{about}</small>

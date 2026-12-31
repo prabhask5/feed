@@ -5,6 +5,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Correction } from "@feed/local";
+import { shake } from "@feed/press";
 import { headlineSize, splitThought } from "@feed/shared/edition/headline";
 import { clock, longDate, number, skyLine, weekday } from "@feed/shared/edition/words";
 import { wallTime } from "@feed/shared/time";
@@ -13,43 +14,106 @@ import { Drawing } from "./drawing";
 import { Icon, Key, Rule, Sheet, TextKey } from "./parts";
 import { journal } from "@/lib/client/journal";
 import { settle } from "@/lib/edition/settle";
+import { isWaiting, waits } from "@/lib/edition/waits";
 import { byline } from "./paper";
 
 /** Keeps what is written, or lets go of it: the app may be closed on it, or locked. */
 const keep = (id: string, correction?: Correction) =>
   void journal().then((store) => store.keepCorrection(id, correction));
 
-/**
- * Gives a field the cursor where it can be seen, and leaves the page where it is: at the end of its
- * words, or where those are longer than the page, before a word that is on it.
- */
-const begin = (field: HTMLTextAreaElement) => {
-  const scroll = field.closest("[data-scroll]") as Element;
-  const [was, box, page] = [
-    scroll.scrollTop,
-    field.getBoundingClientRect(),
-    scroll.getBoundingClientRect(),
-  ];
-  const foot = scroll.nextElementSibling?.getBoundingClientRect().top ?? page.bottom;
-  let at = field.value.length;
-  if (box.bottom > foot) {
-    const above = was > 0 ? (page.top + (foot - page.top) * 0.3 - box.top) / box.height : 0;
-    at = above > 0 ? field.value.indexOf(" ", Math.floor(at * above)) + 1 : 0;
-  }
-  field.focus({ preventScroll: true });
-  field.setSelectionRange(at, at);
-  scroll.scrollTop = was;
-};
-
-/** How far down the story is, and how much of its words is above the page. */
-const whereRead = () => {
+/** A letter of the story, and how far down the page it stands. After the last, it is their foot. */
+interface Spot {
+  at: number;
+  y: number;
+  /** The page is at its head, and stays there. */
+  isTop?: boolean;
+}
+const laid = () => {
   const scroll = document.querySelector('.stage > [data-view="story"] [data-scroll]') as Element;
-  const parts = [...scroll.querySelectorAll(".whole, .whole + .story-text")].map((each) =>
+  const field = scroll.querySelector<HTMLTextAreaElement>(".correction");
+  const parts = field ? [field] : [...scroll.querySelectorAll(".whole, .whole + .story-text")];
+  const [page, head, foot] = [scroll, parts[0] ?? scroll, parts.at(-1) ?? scroll].map((each) =>
     each.getBoundingClientRect(),
-  );
-  const [head, foot] = [parts[0]?.top ?? 0, parts.at(-1)?.bottom ?? 0];
-  const through = (scroll.getBoundingClientRect().top - head) / (foot - head || 1);
-  return { top: scroll.scrollTop, through: Math.min(1, through) };
+  ) as [DOMRect, DOMRect, DOMRect];
+  const bar = scroll.nextElementSibling?.getBoundingClientRect().top ?? page.bottom;
+  return { scroll, field, parts, page, head, foot, seen: bar - page.top };
+};
+/** What is being read: a third of the way down the page, or the end of the words if that is in sight. */
+const whereRead = (): Spot => {
+  const { scroll, field, parts, page, head, foot, seen } = laid();
+  const isTop = scroll.scrollTop <= 0;
+  if (foot.bottom - page.top < seen) return { at: Infinity, y: foot.bottom - page.top, isTop };
+  if (isTop) return { at: 0, y: head.top - page.top, isTop };
+  const y = seen / 3;
+  // (In the field all letters are of one size, and nothing can say which one is where.)
+  if (field) {
+    const through = (page.top + y - head.top) / head.height;
+    return { at: Math.max(0, through) * field.value.length, y };
+  }
+  const [node, offset] = letterAt(head.left + 40, page.top + y);
+  let before = 0;
+  for (const part of parts) {
+    if (node && part.contains(node)) return { at: before + offset, y };
+    before += (part.textContent ?? "").length + 1;
+  }
+  return { at: 0, y: head.top - page.top };
+};
+function letterAt(x: number, y: number): [Node | null, number] {
+  if ("caretPositionFromPoint" in document) {
+    const found = document.caretPositionFromPoint(x, y);
+    return [found?.offsetNode ?? null, found?.offset ?? 0];
+  }
+  const found = (document as Document).caretRangeFromPoint(x, y);
+  return [found?.startContainer ?? null, found?.startOffset ?? 0];
+}
+/** Has that letter stand there again, however large the words have become. */
+const goThere = ({ at, y, isTop }: Spot) => {
+  const { scroll, field, parts, page, head, foot } = laid();
+  if (isTop) return void (scroll.scrollTop = 0);
+  let top = at === 0 ? head.top : foot.bottom;
+  if (field && at > 0) top = head.top + Math.min(1, at / (field.value.length || 1)) * head.height;
+  else if (at > 0 && at < Infinity) {
+    let before = 0;
+    for (const part of parts) {
+      const words = part.firstChild;
+      const { length } = part.textContent ?? "";
+      if (words && at <= before + length) {
+        const letter = document.createRange();
+        letter.setStart(words, Math.max(0, Math.floor(at - before)));
+        ({ top } = letter.getBoundingClientRect());
+        break;
+      }
+      before += length + 1;
+    }
+  }
+  scroll.scrollTop += top - page.top - y;
+  return undefined;
+};
+/**
+ * A new line has Chrome throw the page as far as a page is tall, with the cursor at its head or out of
+ * it. Where the cursor was in sight the page moves by that line and no more. Told before the line is there.
+ */
+const holdStill = (field: HTMLTextAreaElement) => {
+  const { scroll, page, head, seen } = laid();
+  const was = scroll.scrollTop;
+  const y = head.top - page.top + (field.selectionEnd / (field.value.length || 1)) * head.height;
+  if (y < -LINE || y > seen + LINE) return;
+  requestAnimationFrame(() => {
+    if (Math.abs(scroll.scrollTop - was) > 4 * LINE)
+      scroll.scrollTop = was + (y > seen - 5 * LINE ? LINE : 0);
+  });
+};
+const LINE = 46;
+/** Gives the field the cursor, where the words are that are read. The page stays where it is. */
+const begin = (field: HTMLTextAreaElement, { at }: Spot) => {
+  const { scroll } = laid();
+  const was = scroll.scrollTop;
+  const { value } = field;
+  // (Before a word, and not in one.)
+  const to = at === 0 ? 0 : at < value.length ? value.indexOf(" ", at) + 1 : value.length;
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(to, to);
+  scroll.scrollTop = was;
 };
 
 interface StoryProps {
@@ -95,16 +159,24 @@ export const StorySheet = memo(function StorySheet({
   const [copied, setCopied] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const printing = useRef(false);
-  /** How far down the page was, and through its words, when their correction was begun. */
-  const read = useRef<{ top: number; through: number }>(undefined);
+  /** What was read when the correction was begun. */
+  const read = useRef<ReturnType<typeof whereRead>>(undefined);
   /** The words as they were when their correction was begun: others may come from another device. */
   const begun = useRef({ body: row.body, revision: kept?.revision ?? row.revision });
   const { id } = row;
+  /** Where the cursor was in a correction that Feed was closed on. */
+  const from = useRef(kept?.at);
   /** What the field begins with. */
   const first = useRef(kept?.body ?? row.body);
+  /** The field goes, and the page stays where it was among the words. */
+  const close = () => {
+    const was = whereRead();
+    flushSync(() => setEditing(false));
+    goThere(was);
+  };
   const leaveIt = () => {
     keep(row.id);
-    setEditing(false);
+    close();
   };
   const { headline, story } = splitThought(entry.body);
   const size = headline ? headlineSize(headline.length) + 2 : 22;
@@ -131,7 +203,15 @@ export const StorySheet = memo(function StorySheet({
       });
     };
     // (A field that is not on show yet cannot have the cursor.)
-    const come = () => field.current && begin(field.current);
+    // (Nor on a page that has just been loaded, until it is seen.)
+    const come = () =>
+      requestAnimationFrame(() => {
+        if (!field.current) return;
+        const spot = { at: from.current ?? Infinity, y: laid().seen / 3 };
+        from.current = undefined;
+        goThere(spot);
+        begin(field.current, spot);
+      });
     at?.addEventListener("left", leave);
     at?.addEventListener("came", come);
     return () => {
@@ -160,13 +240,11 @@ export const StorySheet = memo(function StorySheet({
     fit();
     const at = field.current as HTMLTextAreaElement;
     const scroll = at.closest("[data-scroll]") as Element;
-    // The words may be larger in the field than they were: what was at the head of the page is there.
     if (read.current) {
-      const { top, through } = read.current;
-      scroll.scrollTop = through > 0 ? at.offsetTop + through * at.offsetHeight : top;
-      read.current = undefined;
+      goThere(read.current);
+      begin(at, read.current);
     }
-    begin(at);
+    read.current = undefined;
     // (One that is not on show has no height: it gets it in the frame in which it is first seen.)
     const seen = new ResizeObserver(fit);
     seen.observe(scroll);
@@ -181,10 +259,12 @@ export const StorySheet = memo(function StorySheet({
 
   const print = async () => {
     const body = field.current?.value.trim() ?? "";
-    if (!body && !entry.sketch) return field.current?.focus();
+    if (!body && !entry.sketch) {
+      field.current?.focus({ preventScroll: true });
+      return void shake(field.current as Element);
+    }
     // (What is being printed is not printed twice.)
     if (printing.current) return;
-    const close = () => flushSync(() => setEditing(false));
     if (body === begun.current.body && !refused) {
       keep(row.id);
       return close();
@@ -282,10 +362,13 @@ export const StorySheet = memo(function StorySheet({
           defaultValue={first.current}
           onChange={(event) => {
             fit();
-            keep(row.id, { body: event.target.value, revision: begun.current.revision });
+            const { value: body, selectionEnd: at } = event.target;
+            keep(row.id, { body, revision: begun.current.revision, at });
           }}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void print();
+            if (event.key !== "Enter") return;
+            if (event.metaKey || event.ctrlKey) void print();
+            else holdStill(event.currentTarget);
           }}
         />
       ) : (
@@ -320,9 +403,10 @@ export const StorySheet = memo(function StorySheet({
             type="button"
             className="link"
             aria-expanded={versions === "open"}
-            onClick={() => {
+            onClick={({ currentTarget: key }) => {
               if (versions !== "closed") return settle("story", () => setVersions("closed"));
-              void onVersions().then((there) =>
+              if (isWaiting(key)) return;
+              void waits(key, onVersions).then((there) =>
                 settle("story", () => setVersions(there ? "open" : "away")),
               );
             }}

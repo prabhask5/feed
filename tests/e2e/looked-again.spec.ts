@@ -1010,13 +1010,27 @@ test("a word is corrected where it is read, in the middle of a long story and at
       const field = each as HTMLTextAreaElement;
       return [field.value, field.selectionStart] as const;
     });
-    const typed = value.indexOf("umbrella ");
+    const typed = value.lastIndexOf("umbrella ");
     expect(start).toBe(typed + "umbrella ".length);
     // (At the foot it is at the end of the words, if that is in sight.)
     const there = Number(/.*Sentence (\d+)/s.exec(value.slice(0, typed))?.[1]);
     expect(Math.abs(there - read)).toBeLessThan(far < 1 ? 12 : 40);
-    await key(page, "Leave it as it was").evaluate((each) => (each as HTMLElement).click());
+    // And so it is when the field has gone: the words are where they were.
+    if (far < 1) await key(page, "Print the correction").click();
+    else await key(page, "Leave it as it was").evaluate((each) => (each as HTMLElement).click());
+    await expect(words(page)).toHaveCount(0);
     await still(page);
+    if (far < 1) {
+      const y = await story(page)
+        .locator(".story-text")
+        .evaluate((each) => {
+          const letters = document.createRange();
+          letters.setStart(each.firstChild as Node, each.textContent.indexOf("umbrella "));
+          return letters.getBoundingClientRect().top;
+        });
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(page.viewportSize()!.height - 90);
+    }
     await aBreath(page);
   }
 });
@@ -1055,4 +1069,112 @@ test("a letter typed beside the field of a correction is no shortcut out of it",
   await key(page, "Leave it as it was").click();
   await page.keyboard.press("Escape");
   await expect(paper(page)).toBeVisible();
+});
+
+test("no wait is silent: what asks the server shows it until it is answered, and asks once", async ({
+  page,
+}) => {
+  await insert(db, "A thought.", new Date());
+  await open(page);
+  // A server that takes its time, for whatever is changed on it.
+  const asked: string[] = [];
+  let answer = () => {};
+  await page.route("**/api/v1/{tokens,tokens/*,devices/*,connection/test}", async (route) => {
+    if (route.request().method() === "GET") return route.continue();
+    asked.push(route.request().method());
+    await new Promise<void>((done) => (answer = done));
+    return route.continue();
+  });
+  const waits = page.locator("[data-waits]");
+  await toSettings(page, "API tokens");
+  const make = settingsPage(page).getByRole("button", { name: "Make a token" });
+  await make.click();
+  await expect(make).toHaveAttribute("data-waits", "");
+  await expect(make).toHaveAttribute("aria-busy", "true");
+  await aBreath(page);
+  await make.click();
+  expect(asked).toEqual(["POST"]);
+  answer();
+  await expect(waits).toHaveCount(0);
+  const line = settingsPage(page).getByRole("listitem").filter({ hasText: "iPhone app" });
+  await expect(line).toHaveCount(1);
+
+  const stop = line.getByRole("button", { name: /^Stop it/ });
+  await stop.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stop it" }).click();
+  await expect(stop).toHaveAttribute("data-waits", "");
+  // The line is struck through, and is there until it is really gone.
+  await expect
+    .poll(() =>
+      line.locator(".called").evaluate((each) => getComputedStyle(each, "::after").content),
+    )
+    .toBe('""');
+  await expect.poll(() => asked).toEqual(["POST", "DELETE"]);
+  answer();
+  await expect(line).toHaveCount(0);
+  await expect(waits).toHaveCount(0);
+
+  await settingsPage(page).getByRole("button", { name: "Settings" }).click();
+  await settings(page).getByRole("button", { name: "Connection" }).click();
+  const test_ = settingsPage(page).getByRole("button", { name: "Test it" });
+  await test_.click();
+  await expect(test_).toHaveAttribute("data-waits", "");
+  await expect.poll(() => asked.length).toBe(3);
+  answer();
+  await expect(settingsPage(page)).toContainText("All of it works.", { timeout: 20_000 });
+  await expect(waits).toHaveCount(0);
+});
+
+test("a token that cannot be stopped is not struck through any longer", async ({ page }) => {
+  await open(page, "/settings/api-tokens");
+  await settingsPage(page).getByRole("button", { name: "Make a token" }).click();
+  const line = settingsPage(page).getByRole("listitem").filter({ hasText: "iPhone app" }).first();
+  await expect(line).toBeVisible();
+  await page.route("**/api/v1/tokens/*", (route) =>
+    route.fulfill({ status: 400, json: { error: { code: "bad_request", message: "No." } } }),
+  );
+  await line.getByRole("button", { name: /^Stop it/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stop it" }).click();
+  await expect(settingsPage(page)).toContainText("The token could not be stopped.");
+  await expect(page.locator("[data-waits]")).toHaveCount(0);
+  await expect(line).toBeVisible();
+  await db.query("delete from fd_api_tokens");
+});
+
+test("a paper says so when another device throws away what was printed here", async ({ page }) => {
+  await insert(db, "It was here before.", new Date(Date.now() - 60_000));
+  await open(page);
+  const mark = marker();
+  await field(page).fill(`Printed here. ${mark}`);
+  await write(page).getByRole("button", { name: "Print it" }).click();
+  await still(page);
+  await toPaper(page);
+  await inStep(page);
+  await expect(item(page, mark)).toBeVisible();
+  await db.query("update fd_thoughts set deleted_at = now() where body like $1", [`%${mark}`]);
+  await expect(slip(page)).toContainText("Changed on another device.", { timeout: 20_000 });
+  await expect(item(page, mark)).toBeVisible();
+  await slip(page).getByRole("button", { name: "Show" }).click();
+  await expect(item(page, mark)).toHaveCount(0);
+});
+
+test("out of sight Feed keeps the phone's day or night: iOS shows it both, for its pictures of it", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page);
+  const stage = page.locator(".stage");
+  await expect(stage).toHaveAttribute("data-theme", "night");
+  const seen = (state: string) =>
+    page.evaluate((is) => {
+      Object.defineProperty(document, "visibilityState", { value: is, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await seen("hidden");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForTimeout(700);
+  await expect(stage).toHaveAttribute("data-theme", "night");
+  // It is day when it is looked at again: then it is a day edition, from the first moment.
+  await seen("visible");
+  await expect(stage).toHaveAttribute("data-theme", "day");
 });

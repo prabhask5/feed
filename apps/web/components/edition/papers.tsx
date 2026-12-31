@@ -221,6 +221,13 @@ function Found({
   const [found, setFound] = useState<{ asked: string; total: number; entries: Entry[] }>();
   const [most, setMost] = useState(HITS);
   const [change, setChange] = useState(0);
+  // (Only the first search of a long journal takes long enough to be seen.)
+  const isAsking = found?.asked !== asked;
+  useLayoutEffect(() => {
+    const field = document.querySelector(".find");
+    field?.toggleAttribute("data-waits", isAsking);
+    return () => void field?.removeAttribute("data-waits");
+  }, [isAsking]);
   const list = useRef<HTMLDivElement>(null);
   const risen = useRef("");
   useEffect(() => onSearchChanged(() => setChange((n) => n + 1)), []);

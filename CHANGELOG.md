@@ -2,9 +2,22 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
-## 2.8.4, 30 December 2026
+## 2.9.0, 30 December 2026
+
+### Added
+
+- No wait is silent. Whatever asks the server has ink running along its foot until the answer is there: signing out a device, making or stopping a token, passkeys, the passcode's squares, setting up, _Test it_, _Try now_, _Open it_, the first version of a story, bringing in and taking out. A line that is being taken away is struck through meanwhile.
 
 ### Fixed
+
+- _Try now_ stays, with what it says, for as long as the server does not answer. The message went, and the sign said that there was no signal.
+- After a correction the page is where the corrected words are. Below the head of a long story it was at its foot.
+- A correction that Feed was closed on, or locked, goes on at the word that was being written.
+- A paper does not lay itself out anew without a word when another device throws away what was printed here.
+- A correction with no words in it shakes its head, as an empty page does.
+- Opened again at night from the Home Screen, Feed is dark from the first moment. For a moment it could be seen in its day colours.
+- What is behind a question is dimmed up to the clock, too.
+- _Nothing printed mentions_ is seen whole with the keyboard up.
 
 - A correction goes from its field to the new words. The old ones were seen for a moment in between.
 - A word in the middle of a longer story is corrected where it is read: _Edit_ leaves the page where it is (it went to the last line), and what is written stays in sight, above the key.

@@ -207,8 +207,14 @@ test("a server that does not answer is said to be away when there is signal, and
   }
   // (It says how things are: it cannot be put away, and it is not in the way of anything else.)
   await expect(slip(page).getByRole("button")).toHaveCount(1);
+  // Tried while it is still away, it stays, to be tried again.
+  const tryNow = slip(page).getByRole("button", { name: "Try now" });
+  await tryNow.click();
+  await expect(tryNow).not.toHaveAttribute("data-waits", { timeout: 15_000 });
+  await still(page);
+  await expect(slip(page)).toContainText("Your server isn’t answering.");
   await page.context().unroute(asked);
-  await slip(page).getByRole("button", { name: "Try now" }).click();
+  await tryNow.click();
   await expect(slip(page)).toHaveText("Back online.1 sent.", { timeout: 10_000 });
   expect(await onServer(db, mark)).toHaveLength(1);
   // It goes by itself.

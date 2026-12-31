@@ -68,6 +68,7 @@ The times are in one place, `TIMES` in `packages/press/src/motion.ts`.
 - **Writing never waits.** The next blank page is there the moment a thought is printed; the last sheet flies off over it.
 - **No spinner anywhere.** What takes time to read shows its own shape, pressed into the paper, so nothing jumps when the words come.
 - **Under 120 ms, nothing shows.** Most reads are from the device.
+- **No wait is silent.** What asks the server has ink running along its foot until it is answered, as the rule has for a thought that is sent: a key, the squares of a passcode, a field that is looked at, a list that is opened (`lib/edition/waits.ts`). A line that is being taken away is struck through meanwhile. A second press is not a second question. What comes to nothing says so, and can be pressed again. Without movement the line stands still.
 - **The answer is not held back.** When it is there the roller is at the top within 170 ms, and a line can be read as soon as the roller has left it.
 - **A second press wins.** What is pressed during a movement finishes that movement at once and starts the next.
 - **Only `transform`, `opacity` and `clip-path` move.** The picture and the crossword are the two exceptions: each is drawn on its own canvas, for under 0.6 s.

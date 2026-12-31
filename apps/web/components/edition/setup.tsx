@@ -22,6 +22,7 @@ import { asOwner } from "@/lib/client/owner";
 import { makeVerifier } from "@/lib/client/verifier";
 import { leaveFrom } from "@/lib/edition/arrive";
 import { settle } from "@/lib/edition/settle";
+import { waits } from "@/lib/edition/waits";
 import { minds } from "@/lib/edition/keyboard";
 import { todayHere } from "@/lib/edition/today";
 import { Choosing, type Refusal } from "./choosing";
@@ -126,10 +127,13 @@ export function Setup() {
     for (const line of on("one").querySelectorAll<HTMLElement>(".checks li"))
       delete line.dataset.done;
   };
-  const connect = async (event: FormEvent<HTMLFormElement>) => {
+  const connect = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy) return;
-    const empty = [...event.currentTarget.querySelectorAll("input")].find(
+    const form = event.currentTarget;
+    if (!busy) void waits(form.querySelector("[data-go]") as Element, () => connected(form));
+  };
+  const connected = async (form: HTMLFormElement) => {
+    const empty = [...form.querySelectorAll("input")].find(
       (each) => each.required && !each.value.trim(),
     );
     if (empty) {
@@ -137,7 +141,7 @@ export function Setup() {
       return fail("All three are needed.");
     }
     const typed = Object.fromEntries(
-      [...new FormData(event.currentTarget)].filter(([, value]) => String(value).trim() !== ""),
+      [...new FormData(form)].filter(([, value]) => String(value).trim() !== ""),
     );
     setBusy(true);
     setSaid("");
@@ -237,7 +241,11 @@ export function Setup() {
                 <p>Setting up Feed</p>
                 <p>{at + 1} of 3</p>
               </div>
-              <div className="steps" aria-hidden="true">
+              <div
+                className="steps"
+                aria-hidden="true"
+                data-waits={at === 0 && state === undefined && !said ? "" : undefined}
+              >
                 {STEPS.map((name, i) => (
                   <i key={name} data-done={i <= Math.max(at, done) || undefined} />
                 ))}
@@ -286,7 +294,7 @@ export function Setup() {
         "Feed keeps everything in your own Supabase.",
         <form
           noValidate
-          onSubmit={(event) => void connect(event)}
+          onSubmit={connect}
           onChange={() => {
             setSaid("");
             untick();
@@ -449,7 +457,10 @@ function Field({
     if (!onLook || value === looked.current) return;
     looked.current = value;
     if (value === "" || !at.form) return say(at.form, undefined);
-    const answer = await onLook(name as CheckFieldRequest["field"], at.form);
+    const { form } = at;
+    const answer = await waits(at.parentElement as Element, () =>
+      onLook(name as CheckFieldRequest["field"], form),
+    );
     // (What is in it by now may be something else.)
     if (looked.current !== value) return;
     say(at.form, answer);

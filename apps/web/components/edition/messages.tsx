@@ -3,8 +3,10 @@
 // What the app says by itself (spec 23): a box at the foot of the page, one at a time, which moves
 // nothing on it. And while there is no signal, a small sign that says so.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { isStill, move, moveAway, signIn, slipIn, slipOut } from "@feed/press";
+import { isStill, move, moveAway, shake, signIn, slipIn, slipOut, wait } from "@feed/press";
+import { onReach } from "@/lib/client/journal";
 import type { SlipOf } from "@/lib/edition/messages";
+import { isWaiting, waits } from "@/lib/edition/waits";
 
 export function Messages({
   slip,
@@ -48,6 +50,26 @@ function Sign({ text }: { text: string }) {
     </p>
   );
 }
+
+/** Longer than this nothing is waited for. */
+const LATE_MS = 12_000;
+/** Whether the server is there, once it has been asked again. */
+const tried = (again: () => void) =>
+  new Promise<boolean>((done) => {
+    const over = (is: boolean) => {
+      stop();
+      clearTimeout(late);
+      done(is);
+    };
+    const stop = onReach(over);
+    const late = setTimeout(() => over(false), LATE_MS);
+    again();
+  });
+/** The page is another in a moment. If it is not, that came to nothing. */
+const leaves = (go: () => void) => {
+  go();
+  return wait(LATE_MS).then(() => false);
+};
 
 function Slip({
   slip,
@@ -96,9 +118,16 @@ function Slip({
       {slip.action && (
         <button
           type="button"
-          onClick={() => {
+          onClick={async ({ currentTarget: key }) => {
+            if (isWaiting(key)) return;
+            const { run, until } = slip.action as NonNullable<SlipOf["action"]>;
+            // What comes to nothing leaves it as it was, to be tried again.
+            if (until && !(await waits(key, () => (until === "gone" ? leaves(run) : tried(run))))) {
+              if (paper.current) await shake(paper.current);
+              return;
+            }
+            if (!until) run();
             void leave();
-            slip.action?.run();
           }}
         >
           {slip.action.name}

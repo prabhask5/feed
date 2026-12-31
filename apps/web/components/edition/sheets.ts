@@ -13,3 +13,4 @@ export { Broke, Keeps, Lost } from "./trouble";
 export { howManyAcross, pressedOnce, shortcut, tileOf, backWords } from "@/lib/edition/later";
 export { MESSAGES, queued } from "@/lib/edition/messages";
 export { solveAll, takesHands } from "@feed/press";
+export { travel } from "@/lib/edition/travel";
