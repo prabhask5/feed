@@ -117,4 +117,4 @@ Who may come in is not for a token alone: a program that found one must get no f
 
 ## 7. The rest
 
-A token reads and writes the whole journal, its places, settings, export and import. What it can't do, with the passcode neither: make a passkey, and have a browser's session.
+A token reads and writes the whole journal, its places, settings, export and import. What it can't do, with the passcode neither: make a passkey, have a browser's session, and connect another Supabase (`POST /setup/connect`, `/setup/check`). Those answer `403 forbidden`. It may bring the tables up to date: `POST /setup/migrate`.

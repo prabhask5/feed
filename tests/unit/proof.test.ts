@@ -61,7 +61,7 @@ const { api, json } = await import("@web/lib/server/http.ts");
 const { proven } = await import("@web/lib/server/auth.ts");
 const { hashPasscode } = await import("@web/lib/server/passcode.ts");
 const { resetRateLimits } = await import("@web/lib/server/rate-limit.ts");
-const { clearLockout, readLockout } = await import("@web/lib/server/lockout.ts");
+const { clearLockout, readLockout, recordFailure } = await import("@web/lib/server/lockout.ts");
 const { createTokenRequestSchema } = await import("@feed/shared/api");
 
 /** Takes whatever is left of the body. */
@@ -221,10 +221,17 @@ describe("the passcode beside an API token", () => {
   });
 
   it("is a wait, and no other word, when one address asks too often", async () => {
+    // (While all wait nothing is hashed, which would take seconds.)
+    for (let n = 0; n < 5; n++) recordFailure();
     const answers = [];
     for (let n = 0; n < 32; n++) answers.push(await sent(RIGHT));
-    expect(answers.map((a) => a.status)).toEqual([...Array(30).fill(200), 429, 429]);
-    expect(JSON.parse(answers[31]!.text).error).toMatchObject({ code: "wait", wrong: false });
-    expect(Number(answers[31]!.after)).toBeGreaterThan(0);
+    const errors = answers.map((a) => JSON.parse(a.text).error);
+    expect(errors.map((e) => `${e.code} ${e.wrong}`)).toEqual(Array(32).fill("wait false"));
+    expect(errors.map((e) => /requests/.test(e.message))).toEqual([
+      ...Array<boolean>(30).fill(false),
+      true,
+      true,
+    ]);
+    for (const a of answers) expect([a.status, Number(a.after) > 0]).toEqual([429, true]);
   });
 });

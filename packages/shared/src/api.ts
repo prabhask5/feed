@@ -667,11 +667,12 @@ export interface Route {
   path: string;
   summary: string;
   /**
-   * `none`: anyone. `setup`: anyone until setup is finished, then the owner. `cookie`: the
+   * `none`: anyone. `setup`: anyone until setup is finished, then the owner. `wizard`: the same, and
+   * then the owner's session alone, and no API token. `cookie`: the
    * browser's session cookie. `owner`: a bearer token, the owner's session or an API token.
    * `person`: the owner's session alone, and no API token.
    */
-  auth: "none" | "setup" | "cookie" | "owner" | "person";
+  auth: "none" | "setup" | "wizard" | "cookie" | "owner" | "person";
   request?: z.ZodType;
   /** What the document says is asked for, where that is more than the server looks at itself. */
   described?: z.ZodType;
@@ -740,7 +741,7 @@ export const ROUTES: readonly Route[] = [
     method: "POST",
     path: "/setup/connect",
     summary: "Check a Supabase connection and save it.",
-    auth: "setup",
+    auth: "wizard",
     request: connectRequestSchema,
     response: connectResponseSchema,
   },
@@ -748,7 +749,7 @@ export const ROUTES: readonly Route[] = [
     method: "POST",
     path: "/setup/check",
     summary: "Look at one field of a connection, and say what is wrong with it. Saves nothing.",
-    auth: "setup",
+    auth: "wizard",
     request: checkFieldRequestSchema,
     response: fieldCheckSchema,
   },

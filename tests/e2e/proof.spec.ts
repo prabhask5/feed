@@ -194,6 +194,35 @@ test.describe("an API token with the passcode", () => {
     expect((await app.send("GET", "/auth/session")).status).toBe(401);
   });
 
+  test("after the setup no token says where the journal is, nor has the server look at an address", async ({
+    request,
+  }) => {
+    const app = program(request, mine.token);
+    // A connection that is good: whoever is let in here moves the journal.
+    const { url, anonKey, serviceRoleKey, databaseUrl } = stack();
+    const connection = {
+      supabase_url: url,
+      anon_key: anonKey,
+      service_role_key: serviceRoleKey,
+      database_url: databaseUrl,
+    };
+    const config = () => readFileSync(path.join(DATA_DIR, "config.json"), "utf8");
+    const before = config();
+    for (const [at, body] of [
+      ["/setup/connect", connection],
+      ["/setup/check", { ...connection, field: "supabase_url" }],
+    ] as const) {
+      expect(refused(await app.send("POST", at, body)), at).toEqual([403, "forbidden"]);
+      expect(refused(await app.with(PASSCODE, "POST", at, body)), at).toEqual([403, "forbidden"]);
+    }
+    expect(config()).toBe(before);
+    // The owner's own session goes on, and a token still brings the tables up to date.
+    const look = { ...connection, field: "supabase_url" };
+    expect((await program(request, owner).send("POST", "/setup/check", look)).status).toBe(200);
+    expect((await app.send("POST", "/setup/migrate", {})).data).toMatchObject({ ok: true });
+    expect((await app.send("GET", "/setup/sql")).text).toContain("create table");
+  });
+
   test("with it, a token sees, makes and stops tokens", async ({ request }) => {
     const app = program(request, mine.token);
     expect((await (await request.get(`${V1}/instance`)).json()).proof).toEqual(["passcode"]);

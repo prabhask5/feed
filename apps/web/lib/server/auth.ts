@@ -536,7 +536,7 @@ export async function removePasskeyOf(req: NextRequest, id: string): Promise<boo
   if (done) await logEvent("passkey_removed", req);
   return done;
 }
-/** What only a browser does: it makes a passkey for the address of its page. */
+/** The owner's own session, and no API token, whatever comes with it: for making a passkey, and for saying where Supabase is. */
 export async function authenticateOwner(req: NextRequest): Promise<Caller> {
   const caller = await authenticate(req);
   if (caller.via === "session") return caller;
@@ -783,8 +783,12 @@ export async function proven(req: NextRequest): Promise<Proven> {
   };
 }
 
-/** Setup's routes are open until setup is finished; after that they are the owner's. */
-export async function guardSetup(req: NextRequest): Promise<void> {
+/**
+ * Setup's routes are open until setup is finished; after that they are the owner's own session's.
+ * `tokens`: an API token's too, for what brings the tables up to date. Never for what says where the
+ * journal is, or has the server look at an address: a found token would move the journal with it.
+ */
+export async function guardSetup(req: NextRequest, { tokens = false } = {}): Promise<void> {
   limit(req, "setup", 40);
   let finished: boolean;
   try {
@@ -793,5 +797,5 @@ export async function guardSetup(req: NextRequest): Promise<void> {
     // A configuration that cannot be read has nothing in it to protect.
     return;
   }
-  if (finished) await authenticate(req);
+  if (finished) await (tokens ? authenticate(req) : authenticateOwner(req));
 }

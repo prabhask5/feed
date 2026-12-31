@@ -2,7 +2,7 @@
 
 ## Sign-in
 
-- The setup wizard (`/setup`) connects a Supabase, prepares its database and asks for a **passcode**: six to twelve digits, and nothing else. It creates one hidden Supabase user (`owner@feed.local`) whose random password is kept only in the encrypted configuration. Setup's routes are open until setup is finished and are the owner's after that.
+- The setup wizard (`/setup`) connects a Supabase, prepares its database and asks for a **passcode**: six to twelve digits, and nothing else. It creates one hidden Supabase user (`owner@feed.local`) whose random password is kept only in the encrypted configuration. Setup's routes are open until setup is finished and are the owner's after that. Saying where Supabase is, and having the server look at an address, then needs the owner's own session: no API token does it, with the passcode neither, or whoever found one could move the journal.
 - **A passcode from before** could be a phrase. One of those lets its owner in once more, wherever a passcode is asked for, and a passcode is chosen then, before anything else. A device that is signed in stays signed in.
 - `POST /api/v1/auth/passcode` checks the passcode (argon2id, 19 MiB, 2 passes) and signs the hidden user in; `POST /api/v1/auth/passkey` does the same after a passkey. The page gets a short-lived access token from `GET /api/v1/auth/session` and keeps it in memory (and hands it to the sync worker).
 - **The server keeps the browsers' sessions.** A browser has a random key in an httpOnly, `SameSite=Lax` cookie (`fd-auth`), which stays the same for as long as it is signed in. The newest refresh token that goes with it is on the server, in `/data/sessions.json`, encrypted like the configuration and found by the SHA-256 of the key. So a browser that misses an answer, or that comes back with an older cookie jar, is still signed in, and so it is after the server was started again. The access tokens are held in memory and renewed when less than five minutes are left, one at a time.
@@ -16,7 +16,7 @@
 - `RESET_PASSCODE=true` (or `1`) clears the passcode on boot. Every page then leads to the passcode step of setup; choosing a new one re-keys the hidden user and ends every session (signs out every device). Thoughts are not touched, and passkeys stay.
 - **What an API token alone may not do**: sign anybody out, change the passcode, see or change the passkeys, make or stop tokens. The answer is 403 (`needs_proof`).
 - **A token with the passcode may.** An app sends it in the body of the very request, `proof: { passcode }`; never in an address or a header, which a proxy writes down. It is taken out of the body before the route reads it, is in no log, answer or row, and holds for that request alone. The token is looked at first, so a stopped one learns nothing about a passcode. Its wrong tries are everybody's: they count towards the same wait as those of the sign-in screen. The answers are words of their own (`wrong_passcode` 403, `wait` 429), because a 401 tells an app that its token was stopped. Signing out stops the token that asks. Changing the passcode changes its hash in the configuration and nothing at Supabase: no session ends.
-- Making a passkey, and the session behind a browser's cookie, stay a browser's.
+- Making a passkey, connecting another Supabase, and the session behind a browser's cookie stay a browser's.
 
 ## The device lock
 
@@ -67,4 +67,5 @@ Thought text never leaves the owner's server and Supabase, in any configuration;
 - [x] A passkey is added, signs in while passcodes have to wait, opens the lock with no signal, and is removed; no token alone comes near them. (`tests/e2e/passkeys.spec.ts`)
 - [x] API tokens: create (shown once), use, revoke (e2e). (`tests/e2e/auth.spec.ts` "an API token is shown once")
 - [x] An API token with the passcode does what one alone may not; without it, with a wrong one, with many at once, or stopped, it does nothing. (`tests/e2e/proof.spec.ts`; the logs: `tests/unit/proof.test.ts`)
+- [x] After the setup an API token says nowhere where Supabase is. (`tests/e2e/proof.spec.ts` "after the setup")
 - [x] CSP and headers present on every response (e2e). (`tests/e2e/auth.spec.ts` "the policy and the other headers")
