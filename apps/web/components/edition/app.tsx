@@ -632,6 +632,13 @@ export function App() {
     else change();
   };
 
+  /** The small sign of no signal: at the same moment as the message about it, and not before that. */
+  const sign = () =>
+    void rest().then(() => {
+      const { told, kept } = now.current;
+      setKept(told ? kept : undefined);
+    });
+
   /** What the sending of thoughts has to say: ink along the rule for each that went, and slips. */
   const news = async (status: SyncStatus) => {
     const it = now.current;
@@ -656,7 +663,7 @@ export function App() {
       if (!it.away && it.kept > 0 && ![...it.owed].some((id) => waiting.has(id))) isBack();
     }
     const kept = (it.kept = waiting.size);
-    setKept(it.told ? kept : undefined);
+    sign();
     if (status.signedOut)
       give(({ signedOut }) => signedOut(kept, () => toSignIn(location.pathname)));
     else take("signed out");
@@ -703,7 +710,7 @@ export function App() {
     if (!how) return void (it.kept === 0 && isBack());
     const tell = () => {
       it.told = how;
-      setKept(it.kept);
+      sign();
       give(({ lost, server }) => (how === "lost" ? lost() : server(() => kick("online"))));
       again();
     };

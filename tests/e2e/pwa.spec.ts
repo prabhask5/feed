@@ -5,6 +5,7 @@ import { ensureSetup, signIn } from "../support/journal.ts";
 import {
   field,
   inStep,
+  offline,
   open,
   sheet,
   slip,
@@ -363,6 +364,28 @@ test("the page is where the phone looks when it moves its view for a keyboard", 
     await looks(left, down);
     await expect.poll(top).toBe(down);
   }
+});
+
+test("opened with no signal it says so, and the small sign for it comes only when that has gone", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const it = window as unknown as { early: number };
+    it.early = 0;
+    new MutationObserver(() => {
+      if (document.querySelector(".no-signal") && !document.querySelector(".slip")) it.early++;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await open(page);
+  await workerReady(page);
+  await inStep(page);
+  await offline(page, true);
+  await page.reload();
+  await expect(slip(page)).toContainText("Your thoughts are kept here.");
+  expect(await page.evaluate(() => (window as unknown as { early: number }).early)).toBe(0);
+  await expect(page.locator(".no-signal")).toBeVisible();
+  await expect(slip(page).locator(".slip")).toHaveCount(0);
+  await still(page);
 });
 
 test("what is at the foot rides on the keyboard, and stands over it as it does without one", async ({

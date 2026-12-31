@@ -2,6 +2,12 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.9.3, 31 December 2026
+
+### Fixed
+
+- Opened with no signal, the small sign for it no longer flashes up before the message.
+
 ## 2.9.2, 31 December 2026
 
 ### Added
