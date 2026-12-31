@@ -1,5 +1,7 @@
 // What the app does that is not needed to write (spec 23): it comes with the sheets.
 
+import type { Place } from "@/lib/edition/address";
+
 interface Goes {
   write: () => void;
   paper: () => void;
@@ -20,6 +22,8 @@ export function shortcut(event: KeyboardEvent, goes: Goes): void {
     if (event.key === "Escape") (target as HTMLElement).blur();
     return;
   }
+  // (Not out of a correction, whose words would be let go of: that has a key of its own.)
+  if (document.querySelector('[data-view="story"]:not([hidden]) textarea')) return;
   const acts: Record<string, () => void> = {
     n: goes.write,
     t: goes.paper,
@@ -46,6 +50,16 @@ export function howManyAcross(sheet: HTMLElement, isWide: boolean): number {
   sheet.hidden = was;
   return Math.max(1, Math.floor((room + 12) / ((isWide ? 112 : 98) + 12)));
 }
+
+/** What the way back from a story is called. */
+export const backWords = (from: Place, today: string, isWide: boolean): string =>
+  from.view === "papers"
+    ? "Papers"
+    : from.view === "write" && !isWide
+      ? "Write"
+      : from.view === "paper" && from.day && from.day !== today
+        ? "The paper"
+        : "Today";
 
 /** Where a day lies among the papers, brought into sight if it is not. */
 export function tileOf(sheet: HTMLElement, day: string): HTMLElement | null {

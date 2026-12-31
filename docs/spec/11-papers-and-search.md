@@ -15,7 +15,7 @@ Typing in "Find a story" answers at each letter: how many stories, then the stor
 What can be typed (`packages/shared/src/search/query.ts`); nothing is an error, and a piece that is not a filter is read as words:
 
 - A **word** is found at the beginning of a word of the thought or of its place's name. A word of five letters or more is also found one letter away. Capitals and accents do not matter.
-- `"a phrase"` is those words side by side. `#tag` is a tag, exactly. `-` before anything leaves it out.
+- `"a phrase"` is those words side by side, in whichever quotation marks a keyboard writes. `#tag` is a tag, exactly. `-` before anything leaves it out.
 - `in:2027`, `in:march`, `in:2026-12`, `in:2026-12-29`, `before:2030-05`, `after:2029`, `at:brook` or `at:"new york"`, `hour:3` or `hour:22-4`, `has:sketch`, `has:place`, `is:pinned`, `is:reply`, `is:night` (written after dark; of a thought that does not say where it was written, from nine in the evening to five in the morning), `weather:rain`.
 
 ## How it is quick

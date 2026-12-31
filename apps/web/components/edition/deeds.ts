@@ -35,13 +35,15 @@ export function deeds({
   bring,
   again,
 }: Tools) {
-  /** `version`: the one the words were written over. */
-  const correct = async (body: string, version?: number) => {
+  /** `version`: the one the words were written over. `close` puts their field away. */
+  const correct = async (body: string, version: number, close: () => void) => {
     const told = onShow();
     if (!told) return;
     const { row, refused } = told;
     const store = await journal();
     now.mine.add(row.id);
+    // (Before it is sent: the server may refuse this one too, and that is said.)
+    take("refused");
     if (refused?.op.kind === "thought.create")
       // The server never had it: it is sent again as it now reads, and is no correction.
       await store.rewrite(refused, body);
@@ -54,8 +56,12 @@ export function deeds({
     await store.keepCorrection(row.id);
     kick();
     const apply = await prepare({ view: "story", id: row.id });
-    await on().next(() => printOver(on().view("story"), apply));
-    take("refused");
+    await on().next(() =>
+      printOver(on().view("story"), () => {
+        apply();
+        close();
+      }),
+    );
   };
 
   const lead = async () => {

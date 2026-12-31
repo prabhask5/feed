@@ -64,7 +64,7 @@ test("after one launch with signal, Feed opens, reads, writes and locks with non
   await press(page, "paper", "Papers", "papers");
   await page.getByRole("searchbox", { name: "Find a story" }).fill(`"with none" ${mark}`);
   await expect(papers(page).locator(".hit")).toHaveCount(1);
-  await expect(papers(page).locator("mark")).toHaveText(["with none", mark]);
+  await expect(papers(page).locator("mark")).toHaveText(["with ", "none", mark]);
   // The back page is counted on the device, and every page of the settings opens.
   await press(page, "papers", "Back page", "back");
   await expect(back(page)).toContainText("Too early for a crossword.");

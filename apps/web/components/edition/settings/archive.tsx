@@ -130,7 +130,11 @@ export function Archive() {
           Save {link.name}
         </a>
       ) : (
-        <Key disabled={busy !== undefined} onClick={() => ask({ type: "export" })}>
+        <Key
+          disabled={busy !== undefined}
+          data-waits={busy === "export" ? "" : undefined}
+          onClick={() => ask({ type: "export" })}
+        >
           Export everything
         </Key>
       )}
@@ -140,7 +144,7 @@ export function Archive() {
         An export of Feed, Markdown, plain text, CSV or Day One. You see what is in it first, and
         the same file twice adds nothing.
       </p>
-      <label className="key file-key">
+      <label className="key file-key" data-waits={busy === "read" ? "" : undefined}>
         Choose a file
         <input
           type="file"
@@ -234,7 +238,12 @@ export function Archive() {
           )}
           <div className="two-keys">
             {preview.count > 0 && (
-              <Key main disabled={busy !== undefined} onClick={() => ask({ type: "bring" })}>
+              <Key
+                main
+                disabled={busy !== undefined}
+                data-waits={busy === "bring" ? "" : undefined}
+                onClick={() => ask({ type: "bring" })}
+              >
                 Bring them in
               </Key>
             )}

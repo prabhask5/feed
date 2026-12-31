@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { ApiToken } from "@feed/shared/api";
 import { asOwner } from "@/lib/client/owner";
 import { settle } from "@/lib/edition/settle";
+import { isWaiting, waits } from "@/lib/edition/waits";
 import { Arriving, dayInWords, recall, remember, useServer } from "../arriving";
 import { useAsk } from "../ask";
 import { Key } from "../parts";
@@ -27,7 +28,6 @@ export function Tokens() {
   const [tokens, setTokens] = useState(() => recall<ApiToken>("tokens"));
   const [name, setName] = useState("");
   const [made, setMade] = useState<{ name: string; token: string }>();
-  const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
   const [asking, ask] = useAsk();
   const read = async () => {
@@ -37,12 +37,12 @@ export function Tokens() {
     return !!found;
   };
   useServer(read);
-  const make = async () => {
-    if (busy) return;
-    setBusy(true);
+  const make = async (key: Element) => {
+    if (isWaiting(key)) return;
     const called = name.trim() || APP;
-    const answer = await asOwner("/tokens", { method: "POST", body: { name: called } });
-    setBusy(false);
+    const answer = await waits(key, () =>
+      asOwner("/tokens", { method: "POST", body: { name: called } }),
+    );
     if (!answer?.ok) return setSaid("The token could not be made.");
     const { token } = (await answer.json()) as { token: string };
     settle("page", () => {
@@ -53,19 +53,29 @@ export function Tokens() {
     document.querySelector('[data-view="page"] [data-scroll]')?.scrollTo({ top: 0 });
     await read();
   };
-  const stop = async (token: ApiToken) => {
+  const stop = async (token: ApiToken, key: Element) => {
+    if (isWaiting(key)) return;
     const isSure = await ask({
       question: `Stop “${token.name}”?`,
       about: "Whatever uses it is shut out at once.",
       verb: "Stop it",
     });
     if (!isSure) return;
-    const answer = await asOwner(`/tokens/${token.id}`, { method: "DELETE" });
-    if (!answer?.ok) return setSaid("The token could not be stopped.");
+    setSaid("");
+    const isStopped = await waits(
+      key,
+      async () => {
+        const answer = await asOwner(`/tokens/${token.id}`, { method: "DELETE" });
+        if (!answer?.ok) return false;
+        await read();
+        return true;
+      },
+      Boolean,
+    );
+    if (!isStopped) return setSaid("The token could not be stopped.");
     // One that was stopped is of no use to anybody.
     if (made && token.hint && made.token.startsWith(token.hint))
       settle("page", () => setMade(undefined));
-    await read();
   };
   return (
     <>
@@ -91,7 +101,7 @@ export function Tokens() {
         line={(token) => (
           <>
             <span>
-              {token.name}
+              <span className="called">{token.name}</span>
               <small>
                 {token.hint}…,{" "}
                 {token.last_used_at ? `used ${dayInWords(token.last_used_at)}` : "never used"}
@@ -101,7 +111,7 @@ export function Tokens() {
               type="button"
               className="small-key"
               aria-label={`Stop it: ${token.name}`}
-              onClick={() => void stop(token)}
+              onClick={(event) => void stop(token, event.currentTarget)}
             >
               Stop it
             </button>
@@ -122,7 +132,7 @@ export function Tokens() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void make();
+          void make(event.currentTarget.querySelector("[type=submit]") as Element);
         }}
       >
         <label className="field">
@@ -136,7 +146,7 @@ export function Tokens() {
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <Key main type="submit" aria-disabled={busy || undefined}>
+        <Key main type="submit">
           Make a token
         </Key>
       </form>

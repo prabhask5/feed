@@ -6,6 +6,7 @@ import type { Device } from "@feed/shared/api";
 import { journal } from "@/lib/client/journal";
 import { signOutDevice } from "@/lib/client/sign-out";
 import { asOwner } from "@/lib/client/owner";
+import { isWaiting, waits } from "@/lib/edition/waits";
 import { Arriving, recall, remember, useServer, whenInWords } from "../arriving";
 import { useAsk } from "../ask";
 import { Key } from "../parts";
@@ -33,24 +34,32 @@ export function Devices() {
     return !!found;
   };
   useServer(read);
-  const signOut = async (device: Device) => {
+  const signOut = async (device: Device, key: Element) => {
+    if (isWaiting(key)) return;
     const isSure = await ask({
       question: `Sign out ${device.name}?`,
       about: "It has to sign in again to come back.",
       verb: "Sign out",
     });
     if (!isSure) return;
-    const answer = await asOwner(`/devices/${device.id}`, { method: "DELETE" });
-    if (!answer) return setSaid("Your server cannot be reached. Nothing was signed out.");
-    // (Without a way in to the database the server cannot, and says what it needs.)
-    if (!answer.ok) {
-      const { error } = (await answer.json()) as { error: { message: string } };
-      return setSaid(error.message);
-    }
-    setSaid(`${device.name} is signed out.`);
-    await read();
+    const wrong = await waits(
+      key,
+      async () => {
+        const answer = await asOwner(`/devices/${device.id}`, { method: "DELETE" });
+        if (!answer) return "Your server cannot be reached. Nothing was signed out.";
+        // (Without a way in to the database the server cannot, and says what it needs.)
+        if (!answer.ok) {
+          const { error } = (await answer.json()) as { error: { message: string } };
+          return error.message;
+        }
+        await read();
+        return "";
+      },
+      (said) => said === "",
+    );
+    setSaid(wrong || `${device.name} is signed out.`);
   };
-  const leave = async (everywhere: boolean) => {
+  const leave = async (everywhere: boolean, key: Element) => {
     if (busy) return;
     // What would be lost is counted as it is asked, and not when the page was opened.
     const { unsent } = await (await journal()).status();
@@ -73,14 +82,22 @@ export function Devices() {
     );
     if (!isSure) return;
     setBusy(true);
-    if (everywhere) {
-      const answer = await asOwner("/auth/signout-everywhere", { method: "POST" });
-      if (!answer?.ok) {
-        setBusy(false);
-        return setSaid("Your server cannot be reached. Nothing was signed out.");
-      }
-    }
-    await signOutDevice();
+    await waits(
+      key,
+      async () => {
+        if (everywhere) {
+          const answer = await asOwner("/auth/signout-everywhere", { method: "POST" });
+          if (!answer?.ok) {
+            setBusy(false);
+            setSaid("Your server cannot be reached. Nothing was signed out.");
+            return false;
+          }
+        }
+        await signOutDevice();
+        return true;
+      },
+      Boolean,
+    );
   };
   return (
     <>
@@ -92,7 +109,7 @@ export function Devices() {
         line={(device) => (
           <>
             <span>
-              {device.name}
+              <span className="called">{device.name}</span>
               <small>
                 {device.current ? "Here now" : `Last seen ${whenInWords(device.last_seen_at)}`}
               </small>
@@ -104,7 +121,7 @@ export function Devices() {
                 type="button"
                 className="small-key"
                 aria-label={`Sign out: ${device.name}`}
-                onClick={() => void signOut(device)}
+                onClick={(event) => void signOut(device, event.currentTarget)}
               >
                 Sign out
               </button>
@@ -126,10 +143,10 @@ export function Devices() {
         )}
       />
       <div className="two-keys">
-        <Key disabled={busy} onClick={() => void leave(false)}>
+        <Key disabled={busy} onClick={(event) => void leave(false, event.currentTarget)}>
           Sign out here
         </Key>
-        <Key disabled={busy} onClick={() => void leave(true)}>
+        <Key disabled={busy} onClick={(event) => void leave(true, event.currentTarget)}>
           Sign out everywhere
         </Key>
       </div>

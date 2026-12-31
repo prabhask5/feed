@@ -228,6 +228,25 @@ test("a correction that is being written is off the page while it is locked, and
   await expect(story.getByRole("heading")).toContainText("As it was.");
 });
 
+test("going back under the lock leads there when it is opened", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/papers");
+  await expect(sheet(page, "papers")).toBeVisible();
+  await still(page);
+  await sheet(page, "papers").getByRole("button", { name: "Settings" }).click();
+  await expect(sheet(page, "settings")).toBeVisible();
+  await still(page);
+  await visibility(page, "hidden");
+  await lastSeen(page, 6);
+  await visibility(page, "visible");
+  await expect(pad(page)).toBeVisible();
+  await page.goBack();
+  await expect(pad(page)).toBeVisible();
+  await page.keyboard.type(PASSCODE);
+  await expect(sheet(page, "papers")).toBeVisible();
+  await still(page);
+});
+
 test("the timeout is the owner's: at once, or never", async ({ page, context }) => {
   await signIn(page);
   await asksAfter(page, 0);

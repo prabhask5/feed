@@ -6,6 +6,7 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { shake, turnIn, turnOver, typeset, wait } from "@feed/press";
+import { waits } from "@/lib/edition/waits";
 import { FULL_MS, Keys, keysTyped, waitWords } from "./pad";
 
 export type Ask = "now" | "fresh" | "again";
@@ -119,12 +120,13 @@ export function Choosing({
     setIsClosed(false);
     say("");
   };
+  const asks = <T,>(work: () => Promise<T>) => waits(box.current as Element, work);
   const answer = async (given: string) => {
     const state = it.current;
     state.busy = true;
     try {
       if (state.ask === "now") {
-        const not = await onNow?.(given);
+        const not = await asks(async () => onNow?.(given));
         if (not && "until" in not) return await closed(not.until);
         if (not) return await wrong(not.said);
         state.now = given;
@@ -139,7 +141,7 @@ export function Choosing({
         await wrong(another);
         return await turnTo("fresh", another);
       }
-      const refused = await onChosen(given, state.now);
+      const refused = await asks(() => onChosen(given, state.now));
       if (!refused) return;
       await wrong(refused.said);
       await turnTo(refused.ask, refused.said);

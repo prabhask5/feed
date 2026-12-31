@@ -163,6 +163,8 @@ export function Pad({
           <div
             className="slots"
             ref={slots}
+            // (Its answer, or, on the page to sign in on, the server's first word.)
+            data-waits={isBusy ? "" : undefined}
             role="status"
             aria-label={`${typed.length} of ${length} digits`}
             data-many={length > 10 ? "most" : length > 8 ? "more" : undefined}
@@ -178,7 +180,7 @@ export function Pad({
               if (!resting && !isClosed && phrase.current?.value) onDone(phrase.current.value);
             }}
           >
-            <div className="slots phrase" ref={slots}>
+            <div className="slots phrase" ref={slots} data-waits={isBusy ? "" : undefined}>
               <input
                 ref={phrase}
                 type="password"

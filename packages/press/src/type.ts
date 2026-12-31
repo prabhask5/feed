@@ -34,7 +34,8 @@ export async function typeset(line: HTMLElement, text: string): Promise<void> {
 
 /** Rolls a number over to the next. */
 export async function roll(wheel: HTMLElement, to: string): Promise<void> {
-  const from = wheel.textContent;
+  // (While it rolls it has two on it, and the first is the one that is coming.)
+  const from = (wheel.firstElementChild ?? wheel).textContent;
   if (from === to) return;
   const faces = [to, from].map(letterOf);
   for (const face of faces) face.className = "face-of-wheel";

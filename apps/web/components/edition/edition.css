@@ -665,6 +665,10 @@ html {
   font-size: 22px;
   line-height: 1.42;
 }
+/* What is written is not under the key that prints it. */
+.story-sheet > .scroll {
+  scroll-padding-bottom: calc(100px + var(--foot-room));
+}
 .correction {
   display: block;
   width: 100%;
@@ -900,6 +904,16 @@ mark::before {
   transform-origin: 0 50%;
   animation: swipe calc(260ms * var(--pace)) calc(var(--k, 0) * 40ms * var(--pace))
     cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+mark[data-on]::before {
+  left: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+mark:has(+ [data-on])::before {
+  right: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 @keyframes swipe {
   from {
@@ -1244,6 +1258,7 @@ a.row small {
 }
 .list .story-text {
   font-weight: 400;
+  overflow-wrap: anywhere;
 }
 /* A line that has gone from a page is seen going (see `resettle`). */
 .press .going {
@@ -1351,6 +1366,10 @@ a.row small {
   position: absolute;
   inset: 0;
   z-index: 9;
+}
+/* (iOS paints behind the clock with the colour of the body, over whatever lies there.) */
+body.press:has(.asking) {
+  background: color-mix(in srgb, var(--paper) 50%, #0b0a1a);
 }
 .asking-shade {
   position: absolute;
@@ -3102,7 +3121,100 @@ a.row small {
   }
 }
 
+/* ── A wait ──────────────────────────────────────────────────────────────── */
+/* What asks the server has ink running along its foot until it is answered (lib/edition/waits.ts), as
+   the rule has for a thought that is sent. Under 120 ms there is nothing to see. */
+.press [data-waits] {
+  position: relative;
+  overflow: clip;
+}
+.press .slots[data-waits] {
+  overflow: visible;
+}
+.press .key[data-waits]:disabled {
+  opacity: 1;
+}
+.press .stage[data-waits] {
+  position: absolute;
+}
+[data-waits]:not(.stage)::before,
+.stage[data-waits] .double-rule::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--spot) 45%);
+  pointer-events: none;
+  animation:
+    is-said calc(200ms * var(--pace)) 120ms backwards,
+    wire-runs calc(1000ms * var(--pace)) 120ms linear infinite;
+}
+.stage[data-waits] .double-rule::before {
+  top: 0;
+  bottom: auto;
+  height: 4px;
+}
+/* (Nothing of the squares may be cut off: the ink stays between their ends by itself.) */
+.press .slots[data-waits]::before {
+  bottom: -9px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--spot) 30% 70%, transparent);
+  animation-name: is-said, wire-passes;
+}
+.press :is(.main, .slip button)[data-waits]::before {
+  background: linear-gradient(90deg, transparent, currentColor 45%);
+}
+@keyframes wire-runs {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(225%);
+  }
+}
+@keyframes wire-passes {
+  from {
+    transform: translateX(-50%) scaleX(0);
+  }
+  50% {
+    transform: translateX(0) scaleX(0.6);
+  }
+  to {
+    transform: translateX(50%) scaleX(0);
+  }
+}
+/* A line that is being taken away is struck through meanwhile. */
+.called {
+  position: relative;
+}
+li:has([data-waits]) .called::after {
+  content: "";
+  position: absolute;
+  top: 0.68em;
+  left: -2px;
+  right: -2px;
+  height: 2px;
+  background: currentColor;
+  transform-origin: 0 50%;
+  animation: struck calc(360ms * var(--pace)) 120ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@keyframes struck {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* With the keyboard up there is room for what a search that found nothing says, and not for its picture. */
+[data-keyboard] .found .nothing .empty {
+  height: 96px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-waits]::before {
+    width: 100% !important;
+  }
   .press *,
   .press *::before,
   .press *::after {

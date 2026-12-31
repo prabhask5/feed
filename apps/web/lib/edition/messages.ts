@@ -11,7 +11,8 @@ export interface SlipOf {
   more?: string;
   /** The dot before it: something is away, is well again, or went wrong. */
   dot?: "lost" | "good" | "bad";
-  action?: { name: string; run: () => void };
+  /** What its key does. It may take a while: until the server has answered, or the page is another. */
+  action?: { name: string; run: () => void; until?: "answered" | "gone" };
   /** How long it stays, in milliseconds. Left out: until it is answered or put away. */
   stays?: number;
   /** It says how things are, and not what has happened: it gives way to whatever else there is to say. */
@@ -41,7 +42,7 @@ export const MESSAGES = {
     more: "Nothing is lost. It keeps trying.",
     dot: "lost",
     state: true,
-    action: { name: "Try now", run: again },
+    action: { name: "Try now", run: again, until: "answered" },
   }),
   back: (sent: number): SlipOf => ({
     about: "signal",
@@ -55,7 +56,7 @@ export const MESSAGES = {
     text: "You are signed out.",
     more: waiting > 0 ? `Sign in to send ${things(waiting)}.` : "Sign in to go on.",
     state: true,
-    action: { name: "Sign in", run: signIn },
+    action: { name: "Sign in", run: signIn, until: "gone" },
   }),
   refused: (look: () => void): SlipOf => ({
     about: "refused",
@@ -88,7 +89,7 @@ export const MESSAGES = {
   edition: (open: () => void): SlipOf => ({
     about: "new edition",
     text: "A new edition is ready.",
-    action: { name: "Open it", run: open },
+    action: { name: "Open it", run: open, until: "gone" },
   }),
   home: (): SlipOf => ({
     about: "home screen",

@@ -152,6 +152,8 @@ function fromServer(row: ThoughtRow, stamped: boolean): ThoughtRow {
 export interface Correction {
   body: string;
   revision: number;
+  /** Where in them the cursor was. */
+  at?: number;
 }
 
 export interface NewThought {

@@ -16,7 +16,11 @@ export function Drawing({ id, className }: { id: string; className: string }) {
     };
   }, [id]);
   return (
-    <div className={`drawing ${className}`} data-solid>
+    <div
+      className={`drawing ${className}`}
+      data-solid
+      data-waits={drawing === undefined ? "" : undefined}
+    >
       {drawing ? (
         <svg
           viewBox={`0 0 ${drawing.width} ${drawing.height}`}

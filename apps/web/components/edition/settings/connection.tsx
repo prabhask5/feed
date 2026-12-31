@@ -11,6 +11,7 @@ import { journal } from "@/lib/client/journal";
 import { asOwner } from "@/lib/client/owner";
 import { watchWire } from "@/lib/client/wire";
 import { settle } from "@/lib/edition/settle";
+import { waits } from "@/lib/edition/waits";
 import { VERSION } from "@/lib/version";
 import { Key, Rule } from "../parts";
 import { readDevices } from "./devices";
@@ -492,8 +493,9 @@ function ServerSide({
       delete dataset.wrong;
     }
   };
-  const test = async (event: { currentTarget: Element }) => {
-    const key = event.currentTarget;
+  const test = ({ currentTarget: key }: { currentTarget: Element }) =>
+    waits(key, () => tested(key));
+  const tested = async (key: Element) => {
     setBusy("test");
     setSaid("");
     clean();
@@ -519,8 +521,9 @@ function ServerSide({
     setBusy(undefined);
     void read();
   };
-  const update = async (event: { currentTarget: Element }) => {
-    const key = event.currentTarget;
+  const update = ({ currentTarget: key }: { currentTarget: Element }) =>
+    waits(key, () => updated(key));
+  const updated = async (key: Element) => {
     setBusy("tables");
     setSaid("");
     clean();
@@ -559,7 +562,7 @@ function ServerSide({
   return (
     <>
       <h3>Your Supabase</h3>
-      <dl className="facts">
+      <dl className="facts" data-waits={told === undefined ? "" : undefined}>
         <Fact name="Where it is">
           <Line>{known ? new URL(known.supabase_url).host : nothing}</Line>
         </Fact>

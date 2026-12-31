@@ -19,7 +19,7 @@ What is gone to by a key or a press begins at its beginning, a paper as much as 
 
 Pressed, a story lifts out of the page and becomes a page of its own: all of its words, when it was printed, the moon and the sky, its length. From there:
 
-- **Edit**: the words can be corrected where they stand. "Print the correction" keeps the version before (spec 04), and the story says that and when it was corrected, with a way to see the versions before. Nothing changed is no correction. One that Feed was closed on, or locked, goes on where it was when the story is opened again; one that was left is let go of.
+- **Edit**: the words can be corrected where they stand: the page stays where it is, with the cursor at their end, or if that is out of sight at a word that is on the page, and what is written stays above the key. "Print the correction" keeps the version before (spec 04), and the story says that and when it was corrected, with a way to see the versions before. Nothing changed is no correction. One that Feed was closed on, or locked, goes on where it was when the story is opened again; one that was left is let go of.
 - **Make it the lead**: a day has one lead. The one that leads is not asked.
 - **Throw away**: the page tears, the paper closes over the gap, and a slip offers to undo it for six seconds, each time anew. It is kept for thirty days under Settings, "Thrown away", where it is brought back, or deleted for good by pressing twice.
 - **A thought the server would not take** says so here, with the reason (over the words of a long one, or it would not be seen): it can be corrected and sent again, or copied. It is never dropped. Thrown away, it is not spoken of again.

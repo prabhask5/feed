@@ -1082,8 +1082,10 @@ const TRAIN: Journey = {
         await there(".lock-sheet .keys:not([data-resting])");
         await settled();
         await rest(1200);
+        server.slow = 900;
         await code("123465", ".lock-sheet");
         await says("Not that one.");
+        server.slow = 140;
       },
       hold: 1800,
     },
@@ -1568,11 +1570,15 @@ const MINE: Journey = {
       hold: 2000,
     },
     {
-      says: "One is stopped. What cannot be undone asks first.",
+      says: "One is stopped. It asks first, and ink runs until that is done.",
       does: async () => {
         await key("Stop it: Kitchen button", PAGE);
         await rest(2400);
+        server.slow = 1100;
         await key("Stop it", ASKS);
+        await there(`${PAGE} [data-waits]`);
+        await gone(`${PAGE} [data-waits]`);
+        server.slow = 140;
       },
       hold: 1800,
     },

@@ -4,18 +4,17 @@
 import { useState } from "react";
 import { thisDevice } from "@/lib/client/api";
 import { addPasskey } from "@/lib/client/passkey";
+import { isWaiting, waits } from "@/lib/edition/waits";
 import { Key } from "./parts";
 import { Sign } from "./signs";
 
 export function Offer({ onDone }: { onDone: () => void }) {
-  const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
-  const add = async () => {
-    setBusy(true);
+  const add = async (key: Element) => {
+    if (isWaiting(key)) return;
     setSaid("");
-    const outcome = await addPasskey(thisDevice().name);
+    const outcome = await waits(key, () => addPasskey(thisDevice().name));
     if (outcome === "added" || outcome === "known") return onDone();
-    setBusy(false);
     if (outcome === "failed") setSaid("It could not be added. Try again, or do it later.");
   };
   return (
@@ -27,7 +26,7 @@ export function Offer({ onDone }: { onDone: () => void }) {
           Then Face ID or Touch ID opens Feed here. Your passcode goes on working, on every device.
         </p>
       </div>
-      <Key main data-go aria-disabled={busy || undefined} onClick={() => !busy && void add()}>
+      <Key main data-go onClick={(event) => void add(event.currentTarget)}>
         <Sign name="passkey" />
         Add a passkey
       </Key>

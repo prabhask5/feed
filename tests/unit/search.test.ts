@@ -88,6 +88,9 @@ describe("the query language", () => {
       { kind: "word", word: "cafe" },
       { kind: "phrase", words: ["don", "t"] },
     ]);
+    // The marks that an iPhone writes, and those of other languages.
+    for (const typed of ["“long way”", "„long way“", "«long way»", '“long way"'])
+      expect(terms(typed)).toEqual([{ kind: "phrase", words: ["long", "way"] }]);
     // A quotation left open is a phrase as far as it goes; the bare word "night" is a word.
     expect(terms('"long wa')).toEqual([{ kind: "phrase", words: ["long", "wa"] }]);
     expect(terms("night")).toEqual([{ kind: "word", word: "night" }]);

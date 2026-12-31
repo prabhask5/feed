@@ -919,3 +919,278 @@ test("on a phone on its side every key of the passcode is in reach", async ({ pa
     await expect(page.locator(".lock-sheet .slots")).toBeInViewport({ ratio: 1 });
   }
 });
+
+test("a correction goes from its field to the new words", async ({ page }) => {
+  await insert(db, "The old words.", new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, "The old words.");
+  await key(page, "Edit").click();
+  await words(page).fill("The new words.");
+  const seen = await watch(
+    page,
+    () => document.querySelector('[data-view="story"] h2[data-headline]')?.textContent ?? "field",
+  );
+  await key(page, "Print the correction").click();
+  await expect(story(page).getByRole("heading")).toContainText("The new words.");
+  await still(page);
+  expect(await seen()).toEqual(["field", "The new words."]);
+});
+
+test("Edit leaves a long story where it is", async ({ page }) => {
+  const mark = marker();
+  await insert(db, `${mark}. ${"The kettle and the bus. ".repeat(160)}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await expect(words(page)).toBeFocused();
+  await aBreath(page);
+  expect(await scrolled(story(page))).toBe(0);
+  await expect(key(page, "Leave it as it was")).toBeInViewport();
+});
+
+test("a phrase that is found over two lines is marked on each of them", async ({ page }) => {
+  await insert(
+    db,
+    "The shop on the corner where we were has started to sell umbrellas.",
+    new Date(),
+  );
+  await open(page, "/papers");
+  await papers(page)
+    .getByRole("searchbox")
+    .fill('"on the corner where we were has started to sell"');
+  const marks = papers(page).locator("mark");
+  await expect(marks).toHaveCount(10);
+  expect((await marks.allTextContents()).join("")).toBe(
+    "on the corner where we were has started to sell",
+  );
+  for (const each of await marks.all())
+    expect(await each.evaluate((at) => at.getClientRects().length)).toBe(1);
+  await expect(papers(page).getByRole("status")).toContainText('One story with "on the corner');
+});
+
+test("a word is corrected where it is read, in the middle of a long story and at its foot", async ({
+  page,
+}) => {
+  const mark = marker();
+  const sentences = Array.from({ length: 160 }, (_, i) => `Sentence ${i} of the kettle.`).join(" ");
+  await insert(db, `${mark} ${sentences}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  const scroll = story(page).locator("[data-scroll]");
+  for (const far of [0.5, 1]) {
+    await scroll.evaluate((each, by) => {
+      each.scrollTop = (each.scrollHeight - each.clientHeight) * by;
+    }, far);
+    /** Which sentence is read a third of the way down the page. */
+    const read = await scroll.evaluate((each) => {
+      const box = each.getBoundingClientRect();
+      const [x, y] = [box.left + 60, box.top + box.height * 0.3];
+      const at =
+        "caretPositionFromPoint" in document
+          ? document.caretPositionFromPoint(x, y)
+          : (document as Document).caretRangeFromPoint(x, y);
+      const [node, offset] =
+        at && "offsetNode" in at
+          ? [at.offsetNode, at.offset]
+          : [at?.startContainer, at?.startOffset];
+      const before = (node?.textContent ?? "").slice(0, offset);
+      return Number(/.*Sentence (\d+)/s.exec(before)?.[1]);
+    });
+    await key(page, "Edit").click();
+    await expect(words(page)).toBeFocused();
+    await aBreath(page);
+    // What is typed is where it can be seen, and the page does not go from under it.
+    const before = await scrolled(story(page));
+    await page.keyboard.type("umbrella ", { delay: 60 });
+    expect(Math.abs((await scrolled(story(page))) - before)).toBeLessThan(60);
+    const [value, start] = await words(page).evaluate((each) => {
+      const field = each as HTMLTextAreaElement;
+      return [field.value, field.selectionStart] as const;
+    });
+    const typed = value.lastIndexOf("umbrella ");
+    expect(start).toBe(typed + "umbrella ".length);
+    // (At the foot it is at the end of the words, if that is in sight.)
+    const there = Number(/.*Sentence (\d+)/s.exec(value.slice(0, typed))?.[1]);
+    if (far < 1) expect(Math.abs(there - read)).toBeLessThan(12);
+    else expect(there).toBe(159);
+    // And so it is when the field has gone: the words are where they were.
+    if (far < 1) await key(page, "Print the correction").click();
+    else await key(page, "Leave it as it was").evaluate((each) => (each as HTMLElement).click());
+    await expect(words(page)).toHaveCount(0);
+    await still(page);
+    if (far < 1) {
+      const y = await story(page)
+        .locator(".story-text")
+        .evaluate((each) => {
+          const letters = document.createRange();
+          letters.setStart(each.firstChild as Node, each.textContent.indexOf("umbrella "));
+          return letters.getBoundingClientRect().top;
+        });
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(page.viewportSize()!.height - 90);
+    }
+    await aBreath(page);
+  }
+});
+
+test("a correction that the server refuses is spoken of while its story is open", async ({
+  page,
+}) => {
+  const mark = marker();
+  await insert(db, `Short. ${mark}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await words(page).fill(`${mark} ${"long ".repeat(4100)}`);
+  await key(page, "Print the correction").click();
+  await expect(slip(page)).toContainText("A thought was not taken.");
+  await still(page);
+  await expect(slip(page)).toContainText("A thought was not taken.");
+});
+
+test("a letter typed beside the field of a correction is no shortcut out of it", async ({
+  page,
+}) => {
+  const mark = marker();
+  await insert(db, `As it was. ${mark}`, new Date());
+  await open(page);
+  await toPaper(page);
+  await openStory(page, mark);
+  await key(page, "Edit").click();
+  await words(page).fill(`Begun. ${mark}`);
+  await words(page).blur();
+  for (const pressed of ["t", "p", "b", "/", "Escape", "ArrowLeft"])
+    await page.keyboard.press(pressed);
+  await still(page);
+  await expect(words(page)).toHaveValue(`Begun. ${mark}`);
+  await key(page, "Leave it as it was").click();
+  await page.keyboard.press("Escape");
+  await expect(paper(page)).toBeVisible();
+});
+
+type Held = { asked: string[]; answer: () => void };
+test("no wait is silent: what asks the server shows it until it is answered, and asks once", async ({
+  page,
+}) => {
+  await insert(db, "A thought.", new Date());
+  await open(page);
+  // A server that takes its time, for whatever is changed on it. (In the page: WebKit asks past a
+  // route once a service worker has the page.)
+  await page.evaluate(() => {
+    const [at, fetches] = [window as unknown as Held, window.fetch];
+    at.asked = [];
+    window.fetch = async (what, how) => {
+      const { method, url } = new Request(what, how);
+      if (method !== "GET" && /\/api\/v1\/(tokens|devices|connection)/.test(url)) {
+        at.asked.push(method);
+        await new Promise<void>((done) => (at.answer = done));
+      }
+      return fetches(what, how);
+    };
+  });
+  const asked = () => page.evaluate(() => (window as unknown as Held).asked);
+  const answer = () => page.evaluate(() => (window as unknown as Held).answer());
+  const waits = page.locator("[data-waits]");
+  await toSettings(page, "API tokens");
+  const make = settingsPage(page).getByRole("button", { name: "Make a token" });
+  await make.click();
+  await expect(make).toHaveAttribute("data-waits", "");
+  await expect(make).toHaveAttribute("aria-busy", "true");
+  await aBreath(page);
+  await make.click();
+  expect(await asked()).toEqual(["POST"]);
+  await answer();
+  await expect(waits).toHaveCount(0);
+  const line = settingsPage(page).getByRole("listitem").filter({ hasText: "iPhone app" });
+  await expect(line).toHaveCount(1);
+
+  const stop = line.getByRole("button", { name: /^Stop it/ });
+  await stop.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stop it" }).click();
+  await expect(stop).toHaveAttribute("data-waits", "");
+  // The line is struck through, and is there until it is really gone.
+  await expect
+    .poll(() =>
+      line.locator(".called").evaluate((each) => getComputedStyle(each, "::after").content),
+    )
+    .toBe('""');
+  await expect.poll(asked).toEqual(["POST", "DELETE"]);
+  await answer();
+  await expect(line).toHaveCount(0);
+  await expect(waits).toHaveCount(0);
+
+  await settingsPage(page).getByRole("button", { name: "Settings" }).click();
+  await settings(page).getByRole("button", { name: "Connection" }).click();
+  const test_ = settingsPage(page).getByRole("button", { name: "Test it" });
+  await test_.click();
+  await expect(test_).toHaveAttribute("data-waits", "");
+  await expect.poll(async () => (await asked()).length).toBe(3);
+  await answer();
+  await expect(settingsPage(page)).toContainText("All of it works.", { timeout: 20_000 });
+  await expect(waits).toHaveCount(0);
+});
+
+test("a token that cannot be stopped is not struck through any longer", async ({ page }) => {
+  await open(page, "/settings/api-tokens");
+  await settingsPage(page).getByRole("button", { name: "Make a token" }).click();
+  const line = settingsPage(page).getByRole("listitem").filter({ hasText: "iPhone app" }).first();
+  await expect(line).toBeVisible();
+  await page.evaluate(() => {
+    const fetches = window.fetch;
+    window.fetch = async (what, how) => {
+      const { method, url } = new Request(what, how);
+      return method === "DELETE" && url.includes("/api/v1/tokens/")
+        ? Response.json({ error: { code: "bad_request", message: "No." } }, { status: 400 })
+        : fetches(what, how);
+    };
+  });
+  await line.getByRole("button", { name: /^Stop it/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stop it" }).click();
+  await expect(settingsPage(page)).toContainText("The token could not be stopped.");
+  await expect(page.locator("[data-waits]")).toHaveCount(0);
+  await expect(line).toBeVisible();
+  await db.query("delete from fd_api_tokens");
+});
+
+test("a paper says so when another device throws away what was printed here", async ({ page }) => {
+  await insert(db, "It was here before.", new Date(Date.now() - 60_000));
+  await open(page);
+  const mark = marker();
+  await field(page).fill(`Printed here. ${mark}`);
+  await write(page).getByRole("button", { name: "Print it" }).click();
+  await still(page);
+  await toPaper(page);
+  await inStep(page);
+  await expect(item(page, mark)).toBeVisible();
+  await db.query("update fd_thoughts set deleted_at = now() where body like $1", [`%${mark}`]);
+  await expect(slip(page)).toContainText("Changed on another device.", { timeout: 20_000 });
+  await expect(item(page, mark)).toBeVisible();
+  await slip(page).getByRole("button", { name: "Show" }).click();
+  await expect(item(page, mark)).toHaveCount(0);
+  await still(page);
+});
+
+test("out of sight Feed keeps the phone's day or night: iOS shows it both, for its pictures of it", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page);
+  const stage = page.locator(".stage");
+  await expect(stage).toHaveAttribute("data-theme", "night");
+  const seen = (state: string) =>
+    page.evaluate((is) => {
+      Object.defineProperty(document, "visibilityState", { value: is, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await seen("hidden");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForTimeout(700);
+  await expect(stage).toHaveAttribute("data-theme", "night");
+  // It is day when it is looked at again: then it is a day edition, from the first moment.
+  await seen("visible");
+  await expect(stage).toHaveAttribute("data-theme", "day");
+});
