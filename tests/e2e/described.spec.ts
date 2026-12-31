@@ -75,6 +75,7 @@ test("every route answers as it is described", async ({ playwright, baseURL }) =
   await ask("GET /tokens");
   await ask("POST /auth/passkey/options");
   await ask("GET /auth/passkeys");
+  await ask("POST /auth/passkeys/read");
   await ask("POST /auth/passkeys/options");
 
   // A place, thoughts there and elsewhere, a drawing, and what is done with them.

@@ -82,15 +82,39 @@ A thought that comes back with `edit_conflict: true` was changed on two devices.
 
 Every failure is `{"error": {"code": "…", "message": "…"}}`: a word to act on, and a sentence that can be shown as it is. `429` and `503` come with `Retry-After`, in seconds: ask again no sooner.
 
-| Code             | Status | What to do                                                       |
-| ---------------- | ------ | ---------------------------------------------------------------- |
-| `unauthorized`   | 401    | The token is not known or was stopped: ask for another           |
-| `forbidden`      | 403    | A token may not do this                                          |
-| `not_found`      | 404    | It is not there (any longer)                                     |
-| `rate_limited`   | 429    | Wait as long as `Retry-After` says                               |
-| `upstream_error` | 502    | Supabase did not answer: try again later, as with no answer      |
-| `not_configured` | 503    | Feed has not been set up yet: `GET /instance` says how far it is |
+| Code                            | Status | What to do                                                       |
+| ------------------------------- | ------ | ---------------------------------------------------------------- |
+| `unauthorized`                  | 401    | The token is not known or was stopped: ask for another           |
+| `forbidden`                     | 403    | That is a browser's alone                                        |
+| `needs_proof`, `wrong_passcode` | 403    | Part 6                                                           |
+| `wait`                          | 429    | Part 6                                                           |
+| `not_found`                     | 404    | It is not there (any longer)                                     |
+| `rate_limited`                  | 429    | Wait as long as `Retry-After` says                               |
+| `upstream_error`                | 502    | Supabase did not answer: try again later, as with no answer      |
+| `not_configured`                | 503    | Feed has not been set up yet: `GET /instance` says how far it is |
 
-## 6. The rest
+## 6. What needs the passcode
 
-A token reads and writes the whole journal, its places, settings, export and import. It cannot sign in or out, change the passcode, or make and stop tokens: those are done in the app.
+Who may come in is not for a token alone: a program that found one must get no further with it. An app does these too, with the web app's passcode in the body of the very request:
+
+```json
+{ "name": "Watch", "proof": { "passcode": "123456" } }
+```
+
+| Request                                                  |                                                                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `POST /tokens`, `DELETE /tokens/{id}`                    | Makes a token, stops one. `GET /tokens` needs no passcode, and marks the app's own with `current: true` |
+| `DELETE /devices/{id}`                                   | Signs a device out                                                                                      |
+| `POST /auth/passkeys/read`, `DELETE /auth/passkeys/{id}` | The passkeys. A new one is made in the web app, because it belongs to its address                       |
+| `POST /auth/passcode/change`                             | `passcode` and `confirm`. Nobody is signed out by it, and every token goes on working                   |
+| `POST /auth/signout`                                     | Signs the app out: its token is stopped                                                                 |
+| `POST /auth/signout-everywhere`                          | Ends every session. Tokens go on working                                                                |
+
+- **Ask for it each time, and keep it nowhere.** `passcode.length` of `/instance` says how many digits to draw; the last one sends it. `kind: "phrase"` is a passcode from before there were digits only: a field and a button.
+- `403 needs_proof`: none was sent. `403 wrong_passcode`: _Not that one._ `429 wait`: too many wrong ones, everybody's together; `Retry-After` counts down, and `error.wrong` says whether this one was looked at. **None of them is a `401`**: that still means that the token was stopped.
+- Send it once. After no answer look what is there before you ask again, or there are two tokens.
+- A server from before this has no `proof` in `/instance` and refuses all of it.
+
+## 7. The rest
+
+A token reads and writes the whole journal, its places, settings, export and import. What it can't do, with the passcode neither: make a passkey, and have a browser's session.

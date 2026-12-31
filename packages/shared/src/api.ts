@@ -15,6 +15,10 @@ export const ERROR_STATUS = {
   internal_error: 500,
   upstream_error: 502,
   not_configured: 503,
+  // An API token that asks for what the passcode has to come with.
+  needs_proof: 403,
+  wrong_passcode: 403,
+  wait: 429,
 } as const;
 export type ErrorCode = keyof typeof ERROR_STATUS;
 
@@ -26,6 +30,8 @@ export const errorSchema = z.object({
     code: z.enum([...errorCodes, "demo_only"]),
     message: z.string(),
     retry_after_seconds: z.number().int().optional(),
+    /** With `wait`: whether this passcode was looked at and was wrong. */
+    wrong: z.boolean().optional(),
   }),
 });
 export type ApiErrorBody = z.infer<typeof errorSchema>;
@@ -194,6 +200,8 @@ export const instanceSchema = z.object({
   /** The owner's Supabase and its public key, for a client that listens for changes. Null before setup. */
   supabase_url: z.string().nullable(),
   anon_key: z.string().nullable(),
+  /** What an API token may send as a `proof`, for what a token alone may not. */
+  proof: z.array(z.string()),
   limits: z.object({
     thought_characters: z.number().int(),
     ops_per_push: z.number().int(),
@@ -233,6 +241,19 @@ export const changePasscodeRequestSchema = z.object({
   current: z.string().min(1).max(200),
   passcode: newPasscode,
   confirm: z.string().min(1).max(200),
+});
+/** The same with an API token: the passcode there is comes as the proof. */
+export const newPasscodeRequestSchema = changePasscodeRequestSchema.omit({ current: true });
+
+/**
+ * The passcode beside an API token, in the body of the request that needs it, each time. The server
+ * takes it out before anything else reads the body (`proven`).
+ */
+const proofSchema = z.object({
+  proof: z
+    .object({ passcode: z.string().describe("The passcode of the web app, as it was typed") })
+    .optional()
+    .describe("Needed with an API token, and with nothing else"),
 });
 
 // ── the connection to Supabase (spec 24) ───────────────────────────────────
@@ -275,6 +296,8 @@ const tokenSchema = z.object({
   hint: z.string(),
   last_used_at: moment.nullable(),
   created_at: moment,
+  /** The token that asks. */
+  current: z.literal(true).optional(),
 });
 export const tokensSchema = z.object({ tokens: z.array(tokenSchema) });
 export const createTokenRequestSchema = z.object({ name: z.string().trim().min(1).max(120) });
@@ -659,6 +682,9 @@ export interface Route {
   /** It answers with a stream of events, each with this as its data. */
   events?: z.ZodType;
   status?: 200 | 201;
+
+  /** Or an API token with the passcode beside it. A token alone is refused. */
+  proof?: true;
 }
 
 export const ROUTES: readonly Route[] = [
@@ -779,6 +805,14 @@ export const ROUTES: readonly Route[] = [
   },
   {
     method: "POST",
+    path: "/auth/passkeys/read",
+    summary: "The passkeys, for an app: a GET has no body for its proof.",
+    auth: "person",
+    proof: true,
+    response: passkeysSchema,
+  },
+  {
+    method: "POST",
     path: "/auth/passkeys/options",
     summary: "What to ask a browser for, to make a passkey for this address.",
     auth: "person",
@@ -798,6 +832,7 @@ export const ROUTES: readonly Route[] = [
     path: "/auth/passkeys/{id}",
     summary: "Remove a passkey.",
     auth: "person",
+    proof: true,
     response: okSchema,
   },
   {
@@ -821,6 +856,7 @@ export const ROUTES: readonly Route[] = [
     path: "/auth/signout",
     summary: "Sign this browser out.",
     auth: "cookie",
+    proof: true,
     response: okSchema,
   },
   {
@@ -828,6 +864,7 @@ export const ROUTES: readonly Route[] = [
     path: "/auth/signout-everywhere",
     summary: "Sign every device out and re-key the owner.",
     auth: "person",
+    proof: true,
     response: okSchema,
   },
   {
@@ -835,6 +872,7 @@ export const ROUTES: readonly Route[] = [
     path: "/auth/passcode/change",
     summary: "Change the passcode.",
     auth: "person",
+    proof: true,
     request: changePasscodeRequestSchema,
     response: okSchema,
   },
@@ -864,6 +902,7 @@ export const ROUTES: readonly Route[] = [
     path: "/devices/{id}",
     summary: "Sign one device out.",
     auth: "person",
+    proof: true,
     response: okSchema,
   },
   {
@@ -878,6 +917,7 @@ export const ROUTES: readonly Route[] = [
     path: "/tokens",
     summary: "Make an API token. It is shown this once.",
     auth: "person",
+    proof: true,
     request: createTokenRequestSchema,
     response: createdTokenSchema,
     status: 201,
@@ -887,6 +927,7 @@ export const ROUTES: readonly Route[] = [
     path: "/tokens/{id}",
     summary: "Revoke an API token.",
     auth: "person",
+    proof: true,
     response: okSchema,
   },
   {
@@ -1063,6 +1104,19 @@ export function openApiDocument(version: string): Record<string, unknown> {
     description: "A failure, in the envelope every route uses.",
     content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
   };
+  // What an API token is told.
+  const PROOF_FAILURES = {
+    403: {
+      ...failure,
+      description:
+        "`needs_proof`: send the passcode with it. `wrong_passcode`: it was not that one.",
+    },
+    429: {
+      ...failure,
+      description:
+        "`wait`: too many wrong passcodes, everybody's together. `Retry-After` says how long.",
+    },
+  };
   for (const route of ROUTES) {
     const asked = route.query
       ? (z.toJSONSchema(route.query, { io: "input" }) as {
@@ -1087,14 +1141,21 @@ export function openApiDocument(version: string): Record<string, unknown> {
         schema,
       })),
     ];
+    const takes = [route.described ?? route.request, route.proof && proofSchema]
+      .filter((schema) => schema instanceof z.ZodType)
+      .map((schema) => z.toJSONSchema(schema, { io: "input" }));
+    const sent = takes.length
+      ? { "application/json": { schema: takes.length > 1 ? { allOf: takes } : takes[0] } }
+      : undefined;
     (paths[route.path] ??= {})[route.method.toLowerCase()] = {
       summary: route.summary,
       ...(parameters.length ? { parameters } : {}),
       ...(route.auth === "owner" || route.auth === "person" ? { security: [{ bearer: [] }] } : {}),
-      ...(route.auth === "cookie" ? { security: [{ cookie: [] }] } : {}),
-      ...(route.request
-        ? { requestBody: { required: true, content: json(route.described ?? route.request) } }
+      ...(route.auth === "cookie"
+        ? { security: [{ cookie: [] }, ...(route.proof ? [{ bearer: [] }] : [])] }
         : {}),
+      ...(route.proof ? { "x-proof": "passcode" } : {}),
+      ...(sent ? { requestBody: { required: Boolean(route.request), content: sent } } : {}),
       responses: {
         [route.status ?? 200]: route.response
           ? { description: "Done.", content: json(route.response) }
@@ -1106,6 +1167,7 @@ export function openApiDocument(version: string): Record<string, unknown> {
                 },
               }
             : { description: "Done." },
+        ...(route.proof ? PROOF_FAILURES : {}),
         default: failure,
       },
     };
@@ -1116,7 +1178,7 @@ export function openApiDocument(version: string): Record<string, unknown> {
       title: "Feed",
       version,
       description:
-        "The API of one Feed instance. Send `Authorization: Bearer <token>` with an API token made in Settings. A request over a limit is answered 429 with `Retry-After`.",
+        "The API of one Feed instance. Send `Authorization: Bearer <token>` with an API token made in Settings. What has `x-proof` refuses a token alone, and takes one with the passcode in the body of that very request: `{ proof: { passcode } }`. A request over a limit is answered 429 with `Retry-After`.",
     },
     servers: [{ url: "/api/v1" }],
     paths,

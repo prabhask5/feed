@@ -14,7 +14,9 @@
 - A session that has ended stops working at once: every call with a session is asked about at the auth server. Signing one device out deletes its row in `auth.sessions`, which needs a way in to the database (the Postgres connection string, or the pg-meta endpoint of a self-hosted Supabase); without one the answer says so, and "Sign out everywhere" remains.
 - A write that relies on the cookie and comes from another site's page is refused (its `Origin` is not this app's).
 - `RESET_PASSCODE=true` (or `1`) clears the passcode on boot. Every page then leads to the passcode step of setup; choosing a new one re-keys the hidden user and ends every session (signs out every device). Thoughts are not touched, and passkeys stay.
-- **What an API token may not do**: sign anybody in or out, change the passcode, see or change the passkeys, make or stop tokens. The answer is 403.
+- **What an API token alone may not do**: sign anybody out, change the passcode, see or change the passkeys, make or stop tokens. The answer is 403 (`needs_proof`).
+- **A token with the passcode may.** An app sends it in the body of the very request, `proof: { passcode }`; never in an address or a header, which a proxy writes down. It is taken out of the body before the route reads it, is in no log, answer or row, and holds for that request alone. The token is looked at first, so a stopped one learns nothing about a passcode. Its wrong tries are everybody's: they count towards the same wait as those of the sign-in screen. The answers are words of their own (`wrong_passcode` 403, `wait` 429), because a 401 tells an app that its token was stopped. Signing out stops the token that asks. Changing the passcode changes its hash in the configuration and nothing at Supabase: no session ends.
+- Making a passkey, and the session behind a browser's cookie, stay a browser's.
 
 ## The device lock
 
@@ -62,6 +64,7 @@ Thought text never leaves the owner's server and Supabase, in any configuration;
 - [x] With all optional features off, a full e2e session makes no request to any origin but the app and Supabase (network log assertion). (the third-party invariant after every e2e test, `tests/e2e/support/invariants.ts`)
 - [x] With no signal the device is cleared at once, stays shut, and tells the server when there is signal. (`tests/e2e/settings.spec.ts` "signing out with no signal")
 - [x] Six to twelve digits; a phrase from before lets its owner in once more. (`tests/e2e/auth.spec.ts`, `tests/e2e/settings.spec.ts`; `tests/unit/server.test.ts`)
-- [x] A passkey is added, signs in while passcodes have to wait, opens the lock with no signal, and is removed; no token comes near them. (`tests/e2e/passkeys.spec.ts`)
+- [x] A passkey is added, signs in while passcodes have to wait, opens the lock with no signal, and is removed; no token alone comes near them. (`tests/e2e/passkeys.spec.ts`)
 - [x] API tokens: create (shown once), use, revoke (e2e). (`tests/e2e/auth.spec.ts` "an API token is shown once")
+- [x] An API token with the passcode does what one alone may not; without it, with a wrong one, with many at once, or stopped, it does nothing. (`tests/e2e/proof.spec.ts`; the logs: `tests/unit/proof.test.ts`)
 - [x] CSP and headers present on every response (e2e). (`tests/e2e/auth.spec.ts` "the policy and the other headers")
