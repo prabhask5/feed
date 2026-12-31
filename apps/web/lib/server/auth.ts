@@ -69,20 +69,30 @@ const PASSCODE_PER_MINUTE = 30;
 
 type Tried = { kind: "ok" } | { kind: "locked" | "failed"; ms: number };
 
+/**
+ * `stands`: throws when whoever tries may not any more. Then nothing is looked at, or nothing of it counts.
+ */
+type Stands = () => Promise<void>;
+
 /** Looks at a passcode under the lockout, which counts everybody's tries together. */
 async function tryPasscode(
   req: NextRequest,
   passcode: string,
   deviceKind: string | null,
+  stands: Stands = async () => {},
 ): Promise<Tried> {
   limit(req, "passcode", PASSCODE_PER_MINUTE);
-  const config = requireConfig();
   // The lock is read before the slow hash and written after it, so guesses sent together
   // would all be checked before any of them counted. In a queue, five attempts are five.
   const turn = passcodeQueue.then(async (): Promise<Tried> => {
+    await stands();
+    // Read here and not before the wait: it may have been changed, or taken away, meanwhile.
+    const config = requireConfig();
     const locked = remainingLockMs(readLockout(), Date.now());
     if (locked > 0) return { kind: "locked", ms: locked };
-    if (passcode.length <= LONGEST && (await verifyPasscode(config.passcodeHash, passcode))) {
+    const ok = passcode.length <= LONGEST && (await verifyPasscode(config.passcodeHash, passcode));
+    await stands();
+    if (ok) {
       clearLockout();
       return { kind: "ok" };
     }
@@ -114,11 +124,11 @@ export async function checkPasscode(
  * The passcode beside an API token. Its answers are words of their own and never a 401, which tells an
  * app that its token is no good any more.
  */
-async function checkProof(req: NextRequest, proof: unknown): Promise<void> {
+async function checkProof(req: NextRequest, proof: unknown, stands: Stands): Promise<void> {
   const passcode = (proof as { passcode?: unknown } | null | undefined)?.passcode;
   if (typeof passcode !== "string" || !passcode)
     throw new ApiError("needs_proof", "This needs your passcode.");
-  const outcome = await tryPasscode(req, passcode, null).catch((error: unknown) => {
+  const outcome = await tryPasscode(req, passcode, null, stands).catch((error: unknown) => {
     // Too many from one address, right or wrong: to an app that is the same wait.
     if (error instanceof ApiError && error.code === "rate_limited")
       throw new ApiError("wait", error.message, error.retryAfterSeconds, false);
@@ -640,6 +650,21 @@ export interface Caller {
   tokenId?: string;
 }
 
+const tokensAway = () =>
+  new ApiError("upstream_error", "Could not reach Supabase. Try again in a moment.");
+
+/** Throws for a token that was stopped since its request began. */
+async function tokenStands(id: string): Promise<void> {
+  const { data, error } = await adminClient()
+    .from("fd_api_tokens")
+    .select("id")
+    .eq("id", id)
+    .is("revoked_at", null)
+    .maybeSingle();
+  if (error) throw tokensAway();
+  if (!data) throw new ApiError("unauthorized", "That API token was revoked.");
+}
+
 /** How many requests a minute one address may make with a token that is not accepted. */
 const BAD_TOKEN_PER_MINUTE = 30;
 
@@ -650,7 +675,10 @@ const BAD_TOKEN_PER_MINUTE = 30;
  *
  * `proof` is asked of a token once it is known, and before anything is done with it.
  */
-export async function authenticate(req: NextRequest, proof?: () => Promise<void>): Promise<Caller> {
+export async function authenticate(
+  req: NextRequest,
+  proof?: (token: string) => Promise<void>,
+): Promise<Caller> {
   const config = requireConfig();
   const header = req.headers.get("authorization");
   const bearer = header?.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : null;
@@ -666,21 +694,23 @@ export async function authenticate(req: NextRequest, proof?: () => Promise<void>
 
   if (bearer.startsWith(TOKEN_PREFIX)) {
     const admin = adminClient(config);
-    const { data } = await admin
+    const { data, error } = await admin
       .from("fd_api_tokens")
       .select("id, last_used_at")
       .eq("token_hash", sha256(bearer))
       .eq("user_id", config.ownerUserId)
       .is("revoked_at", null)
       .maybeSingle();
+    // Not a 401: that tells an app that its token is dead, and only the database can say so.
+    if (error) throw tokensAway();
     if (!data) return refuse("That API token is not known, or was revoked.");
-    await proof?.();
     const last = data.last_used_at ? Date.parse(data.last_used_at as string) : 0;
     if (Date.now() - last > 60_000)
       await admin
         .from("fd_api_tokens")
         .update({ last_used_at: new Date().toISOString() })
         .eq("id", data.id);
+    await proof?.(data.id as string);
     const session = await serverSession(config);
     return {
       supabase: tokenClient(session.accessToken, config),
@@ -705,6 +735,23 @@ export async function authenticate(req: NextRequest, proof?: () => Promise<void>
   };
 }
 
+/**
+ * How long the body of such a request may take. It is a name and a passcode. (Next has all of it before a
+ * route begins, for as long as the proxy looks at `/api`; until then nothing was looked up.)
+ */
+const BODY_MS = 10_000;
+
+async function inTime<T>(work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, refuse) => {
+    timer = setTimeout(
+      () => refuse(new ApiError("bad_request", "The request was not sent whole.")),
+      BODY_MS,
+    );
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 export interface Proven {
   caller: Caller;
   /** What was sent, without the proof. */
@@ -715,14 +762,21 @@ export interface Proven {
  * Who asks for what an API token alone may not do: the owner's session, or a token that has the passcode
  * in the body of this very request. Nothing is kept of it, so the next request needs it again; and it is
  * out of the body before anything else reads that, so no error can say it.
+ *
+ * A token can be stopped while its request is on the way, and a body can be sent as slowly as somebody
+ * likes. So it is looked up again when all of that has come, right before the passcode is tried, once more
+ * before the try is counted, and last of all before the route begins.
  */
 export async function proven(req: NextRequest): Promise<Proven> {
   let rest: unknown;
-  const caller = await authenticate(req, async () => {
-    const { proof, ...others } = ((await unchecked(req)) ?? {}) as Record<string, unknown>;
+  const caller = await authenticate(req, async (token) => {
+    const sent = await inTime(unchecked(req));
+    await tokenStands(token);
+    const { proof, ...others } = (sent ?? {}) as Record<string, unknown>;
     rest = others;
-    await checkProof(req, proof);
+    await checkProof(req, proof, () => tokenStands(token));
   });
+  if (caller.tokenId) await tokenStands(caller.tokenId);
   return {
     caller,
     body: async (schema) => (caller.via === "api-token" ? schema.parse(rest) : body(req, schema)),
