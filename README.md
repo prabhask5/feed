@@ -70,11 +70,12 @@ With Node 24 or newer, [pnpm](https://pnpm.io/installation) 12 and Docker:
 
 ```bash
 pnpm install
-pnpm stack:up            # a small local Supabase; its keys are in dev/supabase/dev.env
+pnpm stack:up            # a small local Supabase
 pnpm dev                 # the app on http://localhost:3000, the demo at /demo
+pnpm dev:seed --into http://localhost:3000    # sets it up and fills it with invented thoughts
 ```
 
-[`docs/development.md`](docs/development.md) goes on from there, and [`CONTRIBUTING.md`](CONTRIBUTING.md) says how a change goes. It is TypeScript throughout: Next.js and React, IndexedDB on the device, Postgres functions on the server.
+[`docs/development.md`](docs/development.md) goes on from there, [`ARCHITECTURE.md`](ARCHITECTURE.md) explains how it works, and [`CONTRIBUTING.md`](CONTRIBUTING.md) says how a change goes. It is TypeScript throughout: Next.js and React, IndexedDB on the device, Postgres functions on the server.
 
 ## Security
 
@@ -82,6 +83,6 @@ Please report a vulnerability privately: [`SECURITY.md`](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 Prabhas Kurapati
+[MIT](LICENSE) © 2026 Claude Code
 
 Place names come from [GeoNames](https://www.geonames.org/) (`cities500`), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The faces are Gloock, STIX Two Text, Libre Franklin and Grenze Gotisch ([SIL Open Font License](apps/web/public/fonts/LICENSES.md)).
