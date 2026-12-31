@@ -9,8 +9,11 @@ const MOST_MS = 400;
  * Safari holds back what it paints until a page counts as having something in it, which takes 200
  * letters, and only then takes the picture away. `FIRST` is those letters, in no colour, there with the
  * page's first bytes: the ground is on the screen before the picture goes, and not a white one for a moment.
+ *
+ * Only the first page of a start has a picture before it. On one that follows, the letters did harm: painted
+ * that early, soon after another page, WebKit (Playwright 1.66.1's) never says that the page has loaded.
  */
-export const LAUNCH_SCRIPT = `(function(){try{var d=document,h=d.documentElement,n=0;if(navigator.standalone!==true||d.visibilityState!=="visible")return;h.dataset.comes="";var comes=function(){if(h.dataset.comes!=="")return;h.dataset.comes="on";d.body.animate([{opacity:0},{opacity:1}],{duration:160,easing:"ease-out"}).onfinish=function(){delete h.dataset.comes}},next=function(){if(++n===1)setTimeout(comes,${MOST_MS});if(n<4)requestAnimationFrame(next);else comes()};requestAnimationFrame(next)}catch(e){}})()`;
+export const LAUNCH_SCRIPT = `(function(){try{var d=document,h=d.documentElement,n=0;if(navigator.standalone!==true||d.visibilityState!=="visible"||sessionStorage.getItem("fd-launched"))return;sessionStorage.setItem("fd-launched","1");h.dataset.comes="";var comes=function(){if(h.dataset.comes!=="")return;h.dataset.comes="on";d.body.animate([{opacity:0},{opacity:1}],{duration:160,easing:"ease-out"}).onfinish=function(){delete h.dataset.comes}},next=function(){if(++n===1)setTimeout(comes,${MOST_MS});if(n<4)requestAnimationFrame(next);else comes()};requestAnimationFrame(next)}catch(e){}})()`;
 
 /** What makes a page of nothing but its ground a page to Safari (`LAUNCH_SCRIPT`). */
 export const FIRST = ".".repeat(260);
