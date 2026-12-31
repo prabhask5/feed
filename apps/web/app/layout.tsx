@@ -14,6 +14,7 @@ import {
   tabMedia,
   THEMES,
 } from "@/lib/pwa/screens";
+import { LAUNCH_SCRIPT } from "@/lib/pwa/launch";
 import { THEME_SCRIPT } from "@/lib/client/theme";
 
 export const metadata: Metadata = {
@@ -46,6 +47,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   // Until the page says what paper it is on.
   themeColor: [
@@ -68,7 +71,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <body className="press paper-0" suppressHydrationWarning>
         {/* Before anything is painted: the owner's theme, if it is not the system's. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${LAUNCH_SCRIPT};${THEME_SCRIPT}` }} />
         {children}
       </body>
     </html>

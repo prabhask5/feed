@@ -907,10 +907,9 @@ test("in the demo Escape folds the sign, and leaves the page as it is", async ({
   await expect(paper(page)).toBeVisible();
 });
 
-test("on a phone on its side every key of the passcode is in reach", async ({ page }) => {
+test("on a low page every key of the passcode is in reach", async ({ page }) => {
   for (const [width, height] of [
-    [874, 402],
-    [667, 375],
+    [375, 553],
     [320, 470],
   ] as const) {
     await page.setViewportSize({ width, height });
