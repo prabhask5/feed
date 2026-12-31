@@ -174,6 +174,8 @@ test("with no signal the first version of what was never sent is here, and so is
 
 test("a full device says so also where the sign of no signal is", async ({ page }) => {
   await open(page);
+  // (An answer to the first sync that comes after the network has gone says that the server is there.)
+  await inStep(page);
   await offline(page, true);
   await expect(slip(page)).toContainText("No signal");
   await page.evaluate(() => {
