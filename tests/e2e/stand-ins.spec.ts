@@ -28,7 +28,9 @@ test.beforeEach(() => outside.well());
 
 const UNWELL = "Something answers there, and it is not well just now. Try again in a minute.";
 const NOTHING = "Nothing answers there. Is it written right, and can this server reach it?";
-const SAID: Record<Way, string> = {
+/** (One that is denied is told so, and is a matter of its keys: the tests of signing in have that.) */
+const FAILING = WAYS.filter((way) => way !== "denied");
+const SAID: Record<Exclude<Way, "denied">, string> = {
   slow: NOTHING,
   refused: NOTHING,
   half: UNWELL,
@@ -49,7 +51,7 @@ test("setting up says what is the matter with a Supabase that is there and unwel
   };
   const field = async (name: string) =>
     (await post(request, "/setup/check", { ...keys, field: name })).json();
-  for (const way of WAYS) {
+  for (const way of FAILING) {
     // (Longer than the eight seconds that setting up waits.)
     outside.fail("supabase", way, { ms: 9_000, times: 1 });
     expect(await field("supabase_url"), way).toEqual({ ok: false, message: SAID[way] });
@@ -89,7 +91,7 @@ test.describe("a journal on it", () => {
   test.afterAll(() => db.end());
   test.beforeEach(() => empty(db));
 
-  for (const way of WAYS)
+  for (const way of FAILING)
     test(`a thought that is printed while it is ${way} is kept, and reaches it once`, async ({
       page,
     }) => {

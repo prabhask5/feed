@@ -197,7 +197,7 @@ const NEW: Journey = {
   about: "Setting it up, and the first thing you ever write in it.",
   journal: "empty",
   ready: async ({ over }) => {
-    Object.assign(server, { stage: "connect", troubles: ["key", "tables", "quiet"] });
+    Object.assign(server, { stage: "connect", troubles: ["starting", "key", "tables", "quiet"] });
     await over("setup");
   },
   moments: [
@@ -214,7 +214,21 @@ const NEW: Journey = {
       hold: 2600,
     },
     {
-      says: "That was no address. This is one. Then the first of its keys.",
+      says: "That was no address. This is one, and what is there is still starting.",
+      does: async () => {
+        await write(`${SETUP} [name="supabase_url"]`, "https://supabase.example", {
+          ms: 34,
+          instead: true,
+        });
+        boardDown();
+        (document.activeElement as HTMLElement | null)?.blur();
+        await says("it is not well just now");
+        await settled();
+      },
+      hold: 2600,
+    },
+    {
+      says: "A minute later it answers. Then the first of its keys.",
       does: async () => {
         await write(`${SETUP} [name="supabase_url"]`, "https://supabase.example", {
           ms: 34,

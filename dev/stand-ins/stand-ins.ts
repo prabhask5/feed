@@ -3,7 +3,8 @@
 // fails on request, so that every failure somebody can meet can be seen without the real service.
 //
 //   pnpm stand-ins                      starts them; the README beside this file has the addresses
-//   pnpm stand-ins fail weather busy    from now on; slow, refused, half, busy, down, wrong
+//   pnpm stand-ins fail weather busy    from now on; slow, refused, half, busy,
+//                                       denied, down, wrong
 //   pnpm stand-ins well                 all of them answer again
 //
 // The Supabase is the local stack's (`pnpm stack:up`) behind a door that can be shut: what answers is
@@ -14,10 +15,11 @@ import { fileURLToPath } from "node:url";
 
 const SERVICES = ["geocoder", "weather", "supabase"] as const;
 export type Service = (typeof SERVICES)[number];
-export const WAYS = ["slow", "refused", "half", "busy", "down", "wrong"] as const;
+export const WAYS = ["slow", "refused", "half", "busy", "denied", "down", "wrong"] as const;
 /**
  * `slow`: the right answer, late. `refused`: the connection is ended with no answer. `half`: the answer
- * is cut off in the middle. `busy`: 429, in the service's own words. `down`: 5xx, likewise. `wrong`: a
+ * is cut off in the middle. `busy`: 429, in the service's own words. `denied`: 403, for whoever asks.
+ * `down`: 5xx, in its own words. `wrong`: a
  * page of something in between, with a 200, where data was asked for.
  */
 export type Way = (typeof WAYS)[number];
@@ -137,14 +139,15 @@ const html = (status: number): Answer => ({
   body: PAGE,
   headers: { "Content-Type": "text/html; charset=utf-8" },
 });
-const FAILS: Record<Service, { busy: Answer; down: Answer }> = {
-  geocoder: { busy: html(429), down: html(503) },
+const FAILS: Record<Service, Record<"busy" | "denied" | "down", Answer>> = {
+  geocoder: { busy: html(429), denied: html(403), down: html(503) },
   weather: {
     busy: json(
       429,
       { reason: "Daily API request limit exceeded. Please try again tomorrow.", error: true },
       { "Retry-After": "57676" },
     ),
+    denied: html(403),
     down: json(500, { error: true, reason: "Something went wrong." }),
   },
   // (Written from the documents of GoTrue and Kong: neither was seen to.)
@@ -154,6 +157,7 @@ const FAILS: Record<Service, { busy: Answer; down: Answer }> = {
       error_code: "over_request_rate_limit",
       msg: "Request rate limit reached",
     }),
+    denied: html(403),
     down: json(503, { message: "name resolution failed" }),
   },
 };
@@ -218,7 +222,7 @@ export async function startStandIns({
     const played =
       failure?.way === "wrong"
         ? html(200)
-        : failure?.way === "busy" || failure?.way === "down"
+        : failure?.way === "busy" || failure?.way === "denied" || failure?.way === "down"
           ? FAILS[service][failure.way]
           : undefined;
     const { status, body, headers } = played ?? (await answer());

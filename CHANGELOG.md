@@ -10,12 +10,13 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 
 ### Changed
 
-- A Supabase that is still starting, or busy, is said to be that while setting up. It was said to be no Supabase, or to have refused the key.
+- A Supabase that is still starting, or busy, is said to be that while setting up, in the demo too. It was said to be no Supabase, or to have refused the key.
 
 ### Fixed
 
 - One bad answer from the geocoder no longer keeps the other places from getting their closer names, or the thoughts of that hour from getting their weather.
 - A weather service that refuses to answer for an old day no longer settles that the day had none.
+- `pnpm dev` hands on the settings in the environment to the app. Turborepo kept them back.
 
 ## 2.9.1, 31 December 2026
 

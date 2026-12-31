@@ -82,10 +82,22 @@ describe("closer names", () => {
     },
   );
 
-  it("a geocoder that is busy is left alone at once", async () => {
-    outside.fail("geocoder", "busy");
+  it.each(["busy", "denied"] as const)(
+    "a geocoder that is %s is left alone at once",
+    async (way) => {
+      outside.fail("geocoder", way);
+      await database().run();
+      expect(outside.asked.geocoder).toHaveLength(1);
+    },
+  );
+
+  it("a geocoder that is down is asked three times, and not about every place there is", async () => {
+    const more = Array.from({ length: 5 }, (_, i) => ({ id: `${i}`, lat: 40 + i, lng: 10 }));
+    places.push(...more);
+    outside.fail("geocoder", "down");
     await database().run();
-    expect(outside.asked.geocoder).toHaveLength(1);
+    places.splice(-more.length);
+    expect(outside.asked.geocoder).toHaveLength(3);
   });
 
   it("a place at sea has no closer name, and is not asked about again", async () => {
@@ -146,11 +158,14 @@ describe("the weather", () => {
     },
   );
 
-  it("a service that is busy is left alone at once", async () => {
-    outside.fail("weather", "busy");
-    await database().run();
-    expect(outside.asked.weather).toHaveLength(1);
-  });
+  it.each(["busy", "denied"] as const)(
+    "a service that is %s is left alone at once",
+    async (way) => {
+      outside.fail("weather", way);
+      await database().run();
+      expect(outside.asked.weather).toHaveLength(1);
+    },
+  );
 
   it("a day before there was any record has none, and is not asked about again", async () => {
     const { known, run } = database([

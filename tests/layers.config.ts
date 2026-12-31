@@ -1,6 +1,6 @@
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { JOURNAL_URL } from "./playwright.config.ts";
+import { JOURNAL_URL, NOWHERE } from "./playwright.config.ts";
 
 const here = import.meta.dirname;
 /** These layers have a server of their own, which nobody sets up. */
@@ -78,7 +78,7 @@ export default defineConfig({
       timeout: 120_000,
       // An instance nobody has set up: the measures look at the demo, and the design's comparison
       // at the first step of setup.
-      env: { FEED_DATA_DIR: path.join(here, ".tmp/layers") },
+      env: { ...NOWHERE, FEED_DATA_DIR: path.join(here, ".tmp/layers") },
     },
     {
       // The journal the e2e suite uses, for the layers that need thoughts on a server: the
@@ -88,7 +88,7 @@ export default defineConfig({
       url: `${JOURNAL_URL}/api/v1/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      env: { FEED_DATA_DIR: path.join(here, ".tmp/journal") },
+      env: { ...NOWHERE, FEED_DATA_DIR: path.join(here, ".tmp/journal") },
     },
   ],
 });

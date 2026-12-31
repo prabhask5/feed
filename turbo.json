@@ -13,7 +13,16 @@
     "lint": {},
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "PORT",
+        "FEED_*",
+        "SUPABASE_*",
+        "DATABASE_URL",
+        "APP_SECRET",
+        "PUBLIC_APP_URL",
+        "RESET_PASSCODE"
+      ]
     }
   }
 }

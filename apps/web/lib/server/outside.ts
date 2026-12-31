@@ -193,10 +193,12 @@ export async function fillWeather(
     } catch {
       break;
     }
-    // Told to slow down: stop. Unwell about this day: the other days are still asked, unless
-    // it is unwell about everything. (400 is an answer: there is no weather of that day.)
-    if (answer.status === 429) break;
-    const told = answer.status === 400 ? {} : await said<Hourly>(answer);
+    // 400 is an answer: there is no weather of that day. Any other refusal, and being told to slow
+    // down, is meant for all of them: stop. Unwell about this day: the other days are still asked,
+    // unless it is unwell about everything.
+    const isNone = answer.status === 400;
+    if (answer.status > 400 && answer.status < 500) break;
+    const told = isNone ? {} : await said<Hourly>(answer);
     if (!told) {
       if (++failures >= ENOUGH) break;
       // Nothing is settled by a failure: these thoughts are asked about again next time.

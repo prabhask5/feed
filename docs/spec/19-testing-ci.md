@@ -35,7 +35,7 @@ Each test calls from an address of its own (`X-Forwarded-For`), because the API'
 
 ## Services that are not Feed's
 
-No test asks a real one: the servers under test are given addresses where nobody answers for the geocoder and the weather. `dev/stand-ins` stands in for those and for the owner's Supabase, and fails on request (ARCHITECTURE.md § Testing and CI). What each answers was taken from the real service, and says when.
+No test asks a real one: the servers under test are given addresses where nobody answers for the geocoder and the weather. `dev/stand-ins` stands in for those and for the owner's Supabase, and fails on request (ARCHITECTURE.md § Testing and CI).
 
 ## Invented journals
 

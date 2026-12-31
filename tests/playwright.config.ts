@@ -7,6 +7,13 @@ const PORT = Number(process.env.E2E_PORT ?? 3100);
 export const JOURNAL_URL = `http://127.0.0.1:${PORT}`;
 export const DEMO_ONLY_URL = `http://127.0.0.1:${PORT + 1}`;
 
+/** Nobody's real service is ever asked by a test: what a server would ask of the world is nowhere. */
+export const NOWHERE = {
+  FEED_GEOCODER_URL: "http://127.0.0.1:9",
+  FEED_WEATHER_URL: "http://127.0.0.1:9",
+  FEED_WEATHER_ARCHIVE_URL: "http://127.0.0.1:9",
+};
+
 const serve = `node ${path.join(here, "e2e/support/serve-standalone.mjs")}`;
 const server = (url: string, env: Record<string, string>) => ({
   command: `${serve} ${new URL(url).port}`,
@@ -14,13 +21,7 @@ const server = (url: string, env: Record<string, string>) => ({
   url: `${url}/api/v1/health`,
   reuseExistingServer: !process.env.CI,
   timeout: 120_000,
-  // Nobody's real service is ever asked by a test: what the server would ask of the world is nowhere.
-  env: {
-    FEED_GEOCODER_URL: "http://127.0.0.1:9",
-    FEED_WEATHER_URL: "http://127.0.0.1:9",
-    FEED_WEATHER_ARCHIVE_URL: "http://127.0.0.1:9",
-    ...env,
-  },
+  env: { ...NOWHERE, ...env },
 });
 
 /**

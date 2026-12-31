@@ -55,7 +55,7 @@ export const server = {
    * What goes wrong, each of them once: a key is refused, the tables have to be made by hand, and
    * there are no live updates (which stays so), a passkey is not kept.
    */
-  troubles: [] as ("key" | "tables" | "quiet" | "passkey")[],
+  troubles: [] as ("starting" | "key" | "tables" | "quiet" | "passkey")[],
   /** The Feed it has, when it has another one than the page. */
   version: undefined as string | undefined,
   /** `APP_SECRET` is another one now, and the keys are in its environment. */
@@ -127,7 +127,7 @@ alter table public.fd_thoughts enable row level security;
 const check = (id: string, ok: boolean, message = "") => ({ id, label: id, ok, message });
 
 /** Whether that goes wrong now. It does so once. */
-const isTrouble = (what: "key" | "tables" | "passkey"): boolean => {
+const isTrouble = (what: "starting" | "key" | "tables" | "passkey"): boolean => {
   const at = server.troubles.indexOf(what);
   if (at >= 0) server.troubles.splice(at, 1);
   return at >= 0;
@@ -193,6 +193,11 @@ const ROUTES: Record<string, (typed: Said, id: string) => Response> = {
       return said({
         ok: false,
         message: "That is not an address. It looks like https://database.example.com.",
+      });
+    if (typed.field === "supabase_url" && isTrouble("starting"))
+      return said({
+        ok: false,
+        message: "Something answers there, and it is not well just now. Try again in a minute.",
       });
     // (The keys of the demo say what they are.)
     if (typed.field === "service_role_key" && value.endsWith(".anon"))
