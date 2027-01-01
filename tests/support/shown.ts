@@ -103,6 +103,13 @@ export function texts(): Text[] {
     };
     look(source);
   }
+  // What a style sheet says.
+  const sheet = "apps/web/components/edition/edition.css";
+  for (const [, words = ""] of readFileSync(fromRoot(sheet), "utf8").matchAll(
+    /content: "([^"]*)"/g,
+  ))
+    if (letters(words))
+      found.set(words, { words, file: sheet, isIn: (text) => text.includes(words) });
   return [...found.values()];
 }
 

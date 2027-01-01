@@ -877,7 +877,10 @@ export function App() {
       // (Also while its page is still coming in: that has its end first.)
       if (on().current === "first" || now.current.pressing)
         // (With nothing brought in there is no paper to read yet: a new owner is here to write.)
-        void go({ view: count > 0 ? "paper" : "write" }, { from });
+        void go(
+          { view: count > 0 ? "paper" : "write" },
+          { from, ...(count > 0 ? {} : { history: "replace" }) },
+        );
       else setShown((was) => ({ ...was, first: false }));
     },
   });

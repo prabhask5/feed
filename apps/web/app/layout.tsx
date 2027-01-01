@@ -15,6 +15,7 @@ import {
   THEMES,
 } from "@/lib/pwa/screens";
 import { FIRST, FIRST_STYLE, LAUNCH_SCRIPT } from "@/lib/pwa/launch";
+import { UPRIGHT_SCRIPT } from "@/lib/pwa/upright";
 import { THEME_SCRIPT } from "@/lib/client/theme";
 
 export const metadata: Metadata = {
@@ -78,7 +79,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {FIRST}
         </i>
         {/* Before anything is painted: the owner's theme, if it is not the system's. */}
-        <script dangerouslySetInnerHTML={{ __html: `${LAUNCH_SCRIPT};${THEME_SCRIPT}` }} />
+        <script
+          dangerouslySetInnerHTML={{ __html: `${THEME_SCRIPT};${LAUNCH_SCRIPT};${UPRIGHT_SCRIPT}` }}
+        />
         {children}
       </body>
     </html>

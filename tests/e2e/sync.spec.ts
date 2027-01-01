@@ -261,6 +261,37 @@ test("the first time on a device its papers are brought in, with a page to write
   await empty(db);
 });
 
+test("with no papers to bring in, the first time ends on the page to write on", async ({
+  page,
+}) => {
+  await empty(db);
+  await page.route(/fd_pull_initial/, async (route) => {
+    await new Promise((done) => setTimeout(done, 5000));
+    await route.continue();
+  });
+  await page.addInitScript(() => localStorage.setItem("fd-install-hint", "1"));
+  const { signIn } = await import("../support/journal.ts");
+  await signIn(page);
+  await page.goto("/");
+  const first = page.locator('.stage > [data-view="first"]');
+  // (The sheet comes as something changes on the device meanwhile: after setting up, what was chosen there.)
+  await expect
+    .poll(
+      () =>
+        page
+          .evaluate(() => new BroadcastChannel("feed-store").postMessage(null))
+          .then(() => first.count()),
+      { intervals: [200] },
+    )
+    .toBe(1);
+  await expect(first).toBeVisible();
+  const steps = await page.evaluate(() => history.length);
+  await expect(first).toHaveCount(0, { timeout: 20_000 });
+  await print(page, "The first of all.");
+  expect(await page.evaluate(() => history.length)).toBe(steps);
+  await empty(db);
+});
+
 test("papers that have all come while their page is still sliding in leave it for the paper", async ({
   page,
 }) => {

@@ -908,9 +908,17 @@ test("in the demo Escape folds the sign, and leaves the page as it is", async ({
 });
 
 test("on a low page every key of the passcode is in reach", async ({ page }) => {
+  const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
   for (const [width, height] of [
     [375, 553],
     [320, 470],
+    // (A phone that wide and low is on its side, and is asked to be turned.)
+    ...(touch
+      ? []
+      : ([
+          [874, 402],
+          [667, 375],
+        ] as const)),
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/signin");
