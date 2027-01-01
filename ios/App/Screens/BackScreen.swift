@@ -243,7 +243,7 @@ private struct ClueView: View {
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
         : AnyLayout(HStackLayout(spacing: 14))
       set {
-        ClueAnswer(letters: clue.answer, solved: solved, nth: number - 1)
+        ClueAnswer(letters: clue.answer, solved: solved, nth: number)
         Text(clue.note).font(Face.ui(15, .medium)).foregroundStyle(paper.soft.color)
           .opacity(solved ? 1 : 0)
           .animation(.easeOut(duration: 0.3).delay(0.19 * Double(number)), value: solved)

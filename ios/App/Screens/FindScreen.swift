@@ -183,11 +183,12 @@ private struct HitRow: View {
   let place: Int
   let places: StoryPlaces
   let open: () -> Void
+  @Environment(Desk.self) private var desk
   @Environment(\.paper) private var paper
   @State private var isThere = Press.isStill
 
   private var when: String {
-    "\(Words.dateUnlessNow(hit.thought.day)), \(Byline.words(hit.thought))"
+    "\(Words.dateUnlessNow(hit.thought.day, desk.today)), \(Byline.words(hit.thought))"
   }
   var body: some View {
     Button(action: open) {
@@ -222,8 +223,8 @@ private struct HitRow: View {
 
 extension Words {
   /// "Thursday, 31 December", with its year when it is another one.
-  static func dateUnlessNow(_ day: Day) -> String {
-    day.year == Day.today().year ? date(day) : dateWithYear(day)
+  static func dateUnlessNow(_ day: Day, _ today: Day) -> String {
+    day.year == today.year ? date(day) : dateWithYear(day)
   }
 }
 

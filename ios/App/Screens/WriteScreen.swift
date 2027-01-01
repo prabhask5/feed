@@ -122,6 +122,8 @@ struct WriteScreen: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: width - 180, minHeight: 46, alignment: .leading)
         .padding(.leading, Measure.margin).padding(.top, Measure.keys)
+        // (It stands beside a key, over the rule: there is no more room than this.)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .allowsHitTesting(false)
       InkRule(off: !desk.journal.isReached, sent: desk.journal.sent)
         .padding(.horizontal, Measure.margin).padding(.top, 118)
@@ -196,7 +198,9 @@ struct WriteKeys: View {
         } action: {
           way = $0
         }
-        .accessibilityLabel("Today’s paper, \(Words.thoughts(count))")
+        .accessibilityLabel("Paper, \(Words.figures(count))")
+        .accessibilityHint("Opens today’s paper")
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         // (The head of the page is one line high: larger, its two halves would lie on each other.)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
       }

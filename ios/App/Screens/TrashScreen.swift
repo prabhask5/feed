@@ -29,7 +29,7 @@ struct TrashScreen: View {
   private func row(_ thought: Thought) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       StoryText(thought.body.isEmpty ? "A drawing" : thought.body, 18, leading: 1.34).lineLimit(4)
-      Small("\(Words.dateUnlessNow(thought.day)). \(left(thought))")
+      Small("\(Words.dateUnlessNow(thought.day, desk.today)). \(left(thought))")
       Flow(gap: 8) {
         Key("Bring back", .small) { take(thought, "Brought back.") { desk.journal.bringBack($0) } }
         Key("Delete for good", .small) {
