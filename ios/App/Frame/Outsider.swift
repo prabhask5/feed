@@ -9,8 +9,8 @@ import WidgetKit
   private let desk: Desk
   private var writing: Task<Void, Never>?
   private var written: Outside?
-  private var papers: Activity<PapersActivity>?
-  private var kept: Activity<KeptActivity>?
+  private var papers: String?
+  private var kept: String?
 
   init(desk: Desk) { self.desk = desk }
 
@@ -43,10 +43,7 @@ import WidgetKit
       self.papers = nil
       let all = desk.journal.book.count
       let end = PapersActivity.ContentState(here: all, of: all, isDone: true)
-      Task {
-        await papers.end(
-          .init(state: end, staleDate: nil), dismissalPolicy: .after(.now.addingTimeInterval(4)))
-      }
+      Task { await Self.end(papers, with: end) }
       return
     }
     let state = PapersActivity.ContentState(
@@ -54,10 +51,11 @@ import WidgetKit
       month: bringing.month.map { "\(Words.months[$0.month - 1]) \($0.year)" })
     let content = ActivityContent(state: state, staleDate: .now.addingTimeInterval(900))
     if let papers {
-      Task { await papers.update(content) }
+      Task { await Self.update(papers, content) }
     } else if mayShow, bringing.here > 0 {
       papers = try? Activity.request(
-        attributes: PapersActivity(weekday: desk.today.weekday), content: content)
+        attributes: PapersActivity(weekday: desk.today.weekday), content: content
+      ).id
     }
   }
 
@@ -68,25 +66,45 @@ import WidgetKit
     else { return }
     kept = try? Activity.request(
       attributes: KeptActivity(weekday: desk.today.weekday),
-      content: ActivityContent(state: keptState, staleDate: .now.addingTimeInterval(8 * 3600)))
+      content: ActivityContent(state: keptState, staleDate: .now.addingTimeInterval(8 * 3600))
+    ).id
   }
   /// In the background: fewer wait, or none.
   func sends() {
     guard let kept else { return }
     if desk.journal.waiting == 0 { return end() }
     let content = ActivityContent(state: keptState, staleDate: nil)
-    Task { await kept.update(content) }
+    Task { await Self.update(kept, content) }
   }
   /// It was opened: what waits is seen inside now.
   func seen() { end() }
 
   private func end() {
     kept = nil
-    Task {
-      for one in Activity<KeptActivity>.activities {
-        await one.end(nil, dismissalPolicy: .immediate)
-      }
+    Task { await Self.endKept() }
+  }
+  // (iOS keeps them, and they are not to be passed from one thread to another: each is asked for by its id)
+  @concurrent nonisolated private static func update(
+    _ id: String, _ content: ActivityContent<PapersActivity.ContentState>
+  ) async {
+    for one in Activity<PapersActivity>.activities where one.id == id { await one.update(content) }
+  }
+  @concurrent nonisolated private static func update(
+    _ id: String, _ content: ActivityContent<KeptActivity.ContentState>
+  ) async {
+    for one in Activity<KeptActivity>.activities where one.id == id { await one.update(content) }
+  }
+  @concurrent nonisolated private static func end(
+    _ id: String, with state: PapersActivity.ContentState
+  ) async {
+    for one in Activity<PapersActivity>.activities where one.id == id {
+      await one.end(
+        ActivityContent(state: state, staleDate: nil),
+        dismissalPolicy: .after(.now.addingTimeInterval(4)))
     }
+  }
+  @concurrent nonisolated private static func endKept() async {
+    for one in Activity<KeptActivity>.activities { await one.end(nil, dismissalPolicy: .immediate) }
   }
   private var keptState: KeptActivity.ContentState {
     let words =

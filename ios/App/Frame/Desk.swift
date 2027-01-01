@@ -150,17 +150,14 @@ import Wire
   private func turn(_ to: Place, _ way: Way, undo: (@MainActor () -> Void)?) {
     came = JustCame()
     let paper = paper(of: to)
-    Task {
-      await press.go(
-        way, paper: paper,
-        undo: undo.map { undo in
-          {
-            undo()
-            self.reads()
-          }
-        }
-      ) { show(to) }
+    var back: (@MainActor () -> Void)?
+    if let undo {
+      back = { [self] in
+        undo()
+        reads()
+      }
     }
+    Task { await press.go(way, paper: paper, undo: back) { self.show(to) } }
   }
 
   private func way(_ to: Place, from: CGRect?) -> Way {

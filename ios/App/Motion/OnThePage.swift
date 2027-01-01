@@ -266,8 +266,10 @@ struct InkRule: View {
   var off: Bool
   /// How many have been sent: ink runs along it for each more.
   var sent: Int
-  @State private var runs = 0
+  /// How many runs are to come, and how far the one that runs is.
   @State private var goes = 0
+  @State private var along = 0.0
+  @State private var run: Task<Void, Never>?
   @Environment(\.paper) private var paper
 
   var body: some View {
@@ -285,25 +287,24 @@ struct InkRule: View {
     .overlay(alignment: .topLeading) {
       GeometryReader { room in
         // (There all the time, out of sight: one that is only now made would not run.)
-        stroke
-          .keyframeAnimator(initialValue: -120.0, trigger: runs) { view, x in
-            view.offset(x: x)
-          } keyframes: { _ in
-            KeyframeTrack {
-              for _ in 0..<max(1, goes) {
-                MoveKeyframe(-120)
-                CubicKeyframe(room.size.width + 10, duration: 0.52)
-              }
-            }
-          }
+        stroke.offset(x: along * (room.size.width + 120) - 110)
       }
       .frame(height: 4)
       .clipped()
     }
     .onChange(of: sent) { was, now in
       guard now > was, !Press.isStill else { return }
-      goes = min(5, now - was)
-      runs += 1
+      goes = min(5, goes + now - was)
+      guard run == nil else { return }
+      run = Task {
+        while goes > 0 {
+          along = 0
+          withAnimation(.timingCurve(0.65, 0, 0.35, 1, duration: 0.52)) { along = 1 }
+          try? await Task.sleep(for: .milliseconds(530))
+          goes -= 1
+        }
+        run = nil
+      }
     }
     .accessibilityHidden(true)
   }

@@ -130,13 +130,22 @@ struct LockPicture: View {
   @State private var heard: Date?
   @State private var isSeen = true
 
+  private func drawing(_ now: Date) -> LockDrawing {
+    let still = Press.isStill
+    var gone = cat == .gone ? 1.0 : 0
+    if let left, !still { gone = now.timeIntervalSince(left) }
+    var stretched = 1.0
+    if let heard { stretched = now.timeIntervalSince(heard) / 0.36 }
+    return LockDrawing(
+      open: open, cat: cat, paper: paper, t: still ? 0 : now.timeIntervalSince(since), gone: gone,
+      stretched: stretched)
+  }
+
   var body: some View {
-    TimelineView(.animation(minimumInterval: left != nil || heard != nil ? 1 / 60 : 1 / 30, paused: !isSeen || Press.isStill)) { now in
-      LockDrawing(
-        open: open, cat: cat, paper: paper, t: Press.isStill ? 0 : now.date.timeIntervalSince(since),
-        gone: left.map { Press.isStill ? 1 : now.date.timeIntervalSince($0) } ?? (cat == .gone ? 1 : 0),
-        stretched: heard.map { now.date.timeIntervalSince($0) / 0.36 } ?? 1)
-    }
+    let isQuick = left != nil || heard != nil
+    let step: Double = isQuick ? 1.0 / 60 : 1.0 / 30
+    let rests: Bool = !isSeen || Press.isStill
+    TimelineView(.animation(minimumInterval: step, paused: rests)) { now in drawing(now.date) }
     .aspectRatio(402 / 286, contentMode: .fit)
     .onChange(of: cat) { _, now in left = now == .gone ? Date() : nil }
     .onChange(of: open) { was, now in if now > was, now < 1 { heard = Date() } }
