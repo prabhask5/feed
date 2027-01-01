@@ -49,7 +49,7 @@ Only want to look at it? `FEED_DEMO_ONLY=true docker compose up --build` serves 
 
 **To use it for real**, read [`docs/deploy.md`](docs/deploy.md): where to find the Supabase keys, HTTPS, updating, and the two things to back up (the Supabase database, and the `/data` volume). Serverless platforms such as Vercel will not do, because Feed keeps its configuration on disk and runs jobs in the server.
 
-**On an iPhone**, open your address in Safari and choose Share, then Add to Home Screen.
+**On an iPhone**, open your address in Safari and choose Share, then Add to Home Screen. There is also an app of its own in [`ios/`](ios), with widgets, controls, a share sheet and Siri: it needs your address and a token from Settings, API tokens. It is not in the App Store; [standards](https://github.com/prabhask5/standards/blob/main/docs/iphone.md) builds and signs it for your own iPhone.
 
 ## Documentation
 

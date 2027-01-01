@@ -2,6 +2,13 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.9.4, 31 December 2026
+
+### Fixed
+
+- Two taps or two fingers no longer zoom Feed, and a phone shows it upright only.
+- Started from the Home Screen, there is no black or white moment before the page. iOS shows Feed's launch picture for the first time; an app that is there already shows it once it was removed and added again.
+
 ## 2.9.3, 31 December 2026
 
 ### Fixed

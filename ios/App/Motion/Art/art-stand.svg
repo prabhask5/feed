@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="empty" viewBox="0 0 342 206">
+<defs>
+<pattern id="today1" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="0.75"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="0.75"/>
+</pattern>
+<pattern id="today2" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="1.25"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="1.25"/>
+</pattern>
+<pattern id="today3" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="1.75"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="1.75"/>
+</pattern>
+</defs>
+<rect class="paper-shape" x="-900" width="2142" height="206"/>
+<rect x="-900" width="2142" y="30" height="122" fill="url(#today2)"/>
+<g transform="translate(-636 0)">
+<path class="ink-line" d="M12 44V206M330 44V206" stroke-width="7"/>
+<path class="ink-line" d="M14 66Q171 88 328 66" stroke-width="2"/>
+<rect class="inked-shape" x="43.5" y="65.027" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="89.5" y="69.214" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="137.5" y="71.571" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="168.5" y="72" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="211.5" y="71.174" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="259.5" y="68.304" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="297.5" y="64.573" width="5" height="13" rx="1.5"/>
+</g>
+<g transform="translate(-318 0)">
+<path class="ink-line" d="M12 44V206M330 44V206" stroke-width="7"/>
+<path class="ink-line" d="M14 66Q171 88 328 66" stroke-width="2"/>
+<rect class="inked-shape" x="43.5" y="65.027" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="89.5" y="69.214" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="137.5" y="71.571" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="168.5" y="72" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="211.5" y="71.174" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="259.5" y="68.304" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="297.5" y="64.573" width="5" height="13" rx="1.5"/>
+</g>
+<g transform="translate(0 0)">
+<path class="ink-line" d="M12 44V206M330 44V206" stroke-width="7"/>
+<path class="ink-line" d="M14 66Q171 88 328 66" stroke-width="2"/>
+<rect class="inked-shape" x="49.5" y="65.680" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="85.5" y="68.925" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="203.5" y="71.453" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="243.5" y="69.489" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="287.5" y="65.680" width="5" height="13" rx="1.5"/>
+</g>
+<g transform="translate(318 0)">
+<path class="ink-line" d="M12 44V206M330 44V206" stroke-width="7"/>
+<path class="ink-line" d="M14 66Q171 88 328 66" stroke-width="2"/>
+<rect class="inked-shape" x="43.5" y="65.027" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="89.5" y="69.214" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="137.5" y="71.571" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="168.5" y="72" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="211.5" y="71.174" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="259.5" y="68.304" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="297.5" y="64.573" width="5" height="13" rx="1.5"/>
+</g>
+<g transform="translate(636 0)">
+<path class="ink-line" d="M12 44V206M330 44V206" stroke-width="7"/>
+<path class="ink-line" d="M14 66Q171 88 328 66" stroke-width="2"/>
+<rect class="inked-shape" x="43.5" y="65.027" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="89.5" y="69.214" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="137.5" y="71.571" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="168.5" y="72" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="211.5" y="71.174" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="259.5" y="68.304" width="5" height="13" rx="1.5"/>
+<rect class="inked-shape" x="297.5" y="64.573" width="5" height="13" rx="1.5"/>
+</g>
+<g transform="translate(140 77)">
+<g class="flap">
+<rect class="paper-shape edged" x="-23" width="46" height="58" stroke-width="2"/>
+<path class="ink-line" d="M-17 9H17" stroke-width="4"/>
+<path class="ink-line" d="M-17 14H17" stroke-width="1"/>
+<rect class="inked-shape" x="-16" y="-5" width="5" height="12" rx="1.5"/>
+<rect class="inked-shape" x="11" y="-5" width="5" height="12" rx="1.5"/>
+</g>
+</g>
+<rect class="paper-shape" x="-900" width="2142" y="158" height="48"/>
+<rect x="-900" width="2142" y="158" height="48" fill="url(#today1)"/>
+<path class="ink-line" d="M-764 160V206M-679 160V206M-594 160V206M-509 160V206M-424 160V206M-339 160V206M-254 160V206M-169 160V206M-84 160V206M1 160V206M86 160V206M171 160V206M256 160V206M341 160V206M426 160V206M511 160V206M596 160V206M681 160V206M766 160V206M851 160V206M936 160V206" stroke-width="1.5"/>
+<rect class="inked-shape" x="-900" width="2142" y="150" height="9"/>
+<g transform="translate(246 151) scale(1)">
+<g class="breathe">
+<path class="inked-shape" d="M-42 0C-47-24-26-39 3-39C32-39 48-21 45 0Z"/>
+<path class="paper-line" d="M12-4C10-19 24-28 36-21" stroke-width="2"/>
+</g>
+<g class="inked-shape outlined" stroke-width="2">
+<path d="M-52-20L-50-37L-39-28L-31-29L-21-38L-18-20Z"/>
+<ellipse cx="-35" cy="-14" rx="18.5" ry="15"/>
+</g>
+<path class="inked-shape" d="M-50-20L-49-34L-39-26L-31-27L-22-35L-19-20Z"/>
+<path class="paper-line" d="M-46-13q4 3.5 8 0M-32-13q4 3.5 8 0M-37-7.5l2 1.5 2-1.5" stroke-width="1.8"/>
+</g>
+<g transform="translate(286 149)">
+<path class="ink-line sway" d="M0 0C13 3 15 19 8 31C5 37-1 39-4 35" stroke-width="8"/>
+</g>
+<path class="inked-shape edged" d="M-684 0H-646V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M-646 0H-608V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M-608 0H-570V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M-570 0H-532V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M-532 0H-494V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M-494 0H-456V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M-456 0H-418V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M-418 0H-380V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M-380 0H-342V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M-342 0H-304V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M-304 0H-266V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M-266 0H-228V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M-228 0H-190V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M-190 0H-152V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M-152 0H-114V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M-114 0H-76V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M-76 0H-38V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M-38 0H0V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M0 0H38V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M38 0H76V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M76 0H114V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M114 0H152V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M152 0H190V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M190 0H228V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M228 0H266V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M266 0H304V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M304 0H342V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M342 0H380V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M380 0H418V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M418 0H456V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M456 0H494V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M494 0H532V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M532 0H570V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M570 0H608V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M608 0H646V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M646 0H684V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M684 0H722V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M722 0H760V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M760 0H798V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M798 0H836V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M836 0H874V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M874 0H912V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M912 0H950V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M950 0H988V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="inked-shape edged" d="M988 0H1026V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M1026 0H1064V34a19 15 0 0 1-38 0Z" stroke-width="2"/>
+</svg>

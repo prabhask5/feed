@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="empty" viewBox="0 0 342 206">
+<defs>
+<pattern id="search1" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="0.75"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="0.75"/>
+</pattern>
+<pattern id="search2" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="1.25"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="1.25"/>
+</pattern>
+<pattern id="search3" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="1.75"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="1.75"/>
+</pattern>
+</defs>
+<rect class="paper-shape" x="-900" width="2142" height="206"/>
+<rect x="-900" width="2142" height="164" fill="url(#search1)"/>
+<rect x="-900" width="2142" y="164" height="42" fill="url(#search3)"/>
+<path class="ink-line" d="M-900 164H1242" stroke-width="2"/>
+<path class="inked-shape" d="M206 180C204 150 226 132 250 138C274 144 280 166 276 180Z"/>
+<g transform="translate(268 152)">
+<path class="ink-line sway" d="M0 0C22-6 34-26 26-46C22-57 11-58 9-50" stroke-width="8"/>
+</g>
+<path class="inked-shape outlined" d="M246 180q14-9 28 0Z" stroke-width="2"/>
+<path class="paper-shape edged" d="M44 182L150 52L166 58L230 182Z" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="inked-shape" d="M150 52L230 182L236 176L166 48Z"/>
+<path class="ink-line" d="M139 80L152 86M129 92L168 109M120 103L145 114" stroke-width="4"/>
+<path class="ink-line" d="M112 114L176 142M104 124L182 158M95 134L150 158M86 145L166 180M77 156L128 178M68 166L100 180" stroke-width="1.8" opacity="0.75"/>
+<path class="inked-shape" d="M156 116L176 125L186 146L164 137Z"/>
+</svg>

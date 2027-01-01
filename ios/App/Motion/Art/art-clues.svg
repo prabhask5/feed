@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="empty" viewBox="0 0 342 206">
+<defs>
+<pattern id="clues1" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="0.75"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="0.75"/>
+</pattern>
+<pattern id="clues2" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="1.25"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="1.25"/>
+</pattern>
+<pattern id="clues3" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="1.75"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="1.75"/>
+</pattern>
+</defs>
+<rect class="paper-shape" x="-900" width="2142" height="206"/>
+<path class="ink-line" d="M-655 19V187M-627 19V187M-599 19V187M-571 19V187M-543 19V187M-515 19V187M-487 19V187M-459 19V187M-431 19V187M-403 19V187M-375 19V187M-347 19V187M-319 19V187M-291 19V187M-263 19V187M-235 19V187M-207 19V187M-179 19V187M-151 19V187M-123 19V187M-95 19V187M-67 19V187M-39 19V187M-11 19V187M17 19V187M45 19V187M73 19V187M101 19V187M129 19V187M157 19V187M185 19V187M213 19V187M241 19V187M269 19V187M297 19V187M325 19V187M353 19V187M381 19V187M409 19V187M437 19V187M465 19V187M493 19V187M521 19V187M549 19V187M577 19V187M605 19V187M633 19V187M661 19V187M689 19V187M717 19V187M745 19V187M773 19V187M801 19V187M829 19V187M857 19V187M885 19V187M913 19V187M941 19V187M969 19V187M997 19V187M1025 19V187M-655 19H1025M-655 47H1025M-655 75H1025M-655 103H1025M-655 131H1025M-655 159H1025M-655 187H1025" stroke-width="1.5"/>
+<rect class="inked-shape" x="17" y="159" width="28" height="28"/>
+<rect class="inked-shape" x="45" y="159" width="28" height="28"/>
+<rect class="inked-shape" x="185" y="19" width="28" height="28"/>
+<rect class="inked-shape" x="213" y="19" width="28" height="28"/>
+<rect class="inked-shape" x="73" y="19" width="28" height="28"/>
+<rect class="inked-shape" x="157" y="47" width="28" height="28"/>
+<rect class="inked-shape" x="73" y="131" width="28" height="28"/>
+<rect class="inked-shape" x="-39" y="47" width="28" height="28"/>
+<rect class="inked-shape" x="-67" y="47" width="28" height="28"/>
+<rect class="inked-shape" x="-95" y="131" width="28" height="28"/>
+<rect class="inked-shape" x="-123" y="19" width="28" height="28"/>
+<rect class="inked-shape" x="-151" y="103" width="28" height="28"/>
+<rect class="inked-shape" x="-179" y="103" width="28" height="28"/>
+<rect class="inked-shape" x="-207" y="159" width="28" height="28"/>
+<rect class="inked-shape" x="-235" y="47" width="28" height="28"/>
+<rect class="inked-shape" x="-291" y="131" width="28" height="28"/>
+<rect class="inked-shape" x="353" y="47" width="28" height="28"/>
+<rect class="inked-shape" x="381" y="47" width="28" height="28"/>
+<rect class="inked-shape" x="409" y="131" width="28" height="28"/>
+<rect class="inked-shape" x="437" y="19" width="28" height="28"/>
+<rect class="inked-shape" x="465" y="103" width="28" height="28"/>
+<rect class="inked-shape" x="493" y="103" width="28" height="28"/>
+<rect class="inked-shape" x="549" y="159" width="28" height="28"/>
+<rect class="inked-shape" x="577" y="47" width="28" height="28"/>
+<rect class="inked-shape" x="605" y="19" width="28" height="28"/>
+<g transform="translate(34 66) rotate(118)">
+<g class="inked-shape paw" style="animation-delay:300ms">
+<ellipse cy="3" rx="6.5" ry="5.5"/>
+<circle cx="-7.5" cy="-3.5" r="2.6"/>
+<circle cx="-2.7" cy="-7.2" r="2.7"/>
+<circle cx="2.7" cy="-7.2" r="2.7"/>
+<circle cx="7.5" cy="-3.5" r="2.6"/>
+</g>
+</g>
+<g transform="translate(60 92) rotate(124)">
+<g class="inked-shape paw" style="animation-delay:470ms">
+<ellipse cy="3" rx="6.5" ry="5.5"/>
+<circle cx="-7.5" cy="-3.5" r="2.6"/>
+<circle cx="-2.7" cy="-7.2" r="2.7"/>
+<circle cx="2.7" cy="-7.2" r="2.7"/>
+<circle cx="7.5" cy="-3.5" r="2.6"/>
+</g>
+</g>
+<g transform="translate(92 88) rotate(112)">
+<g class="inked-shape paw" style="animation-delay:640ms">
+<ellipse cy="3" rx="6.5" ry="5.5"/>
+<circle cx="-7.5" cy="-3.5" r="2.6"/>
+<circle cx="-2.7" cy="-7.2" r="2.7"/>
+<circle cx="2.7" cy="-7.2" r="2.7"/>
+<circle cx="7.5" cy="-3.5" r="2.6"/>
+</g>
+</g>
+<g transform="translate(116 114) rotate(124)">
+<g class="inked-shape paw" style="animation-delay:810ms">
+<ellipse cy="3" rx="6.5" ry="5.5"/>
+<circle cx="-7.5" cy="-3.5" r="2.6"/>
+<circle cx="-2.7" cy="-7.2" r="2.7"/>
+<circle cx="2.7" cy="-7.2" r="2.7"/>
+<circle cx="7.5" cy="-3.5" r="2.6"/>
+</g>
+</g>
+<g transform="translate(148 108) rotate(112)">
+<g class="inked-shape paw" style="animation-delay:980ms">
+<ellipse cy="3" rx="6.5" ry="5.5"/>
+<circle cx="-7.5" cy="-3.5" r="2.6"/>
+<circle cx="-2.7" cy="-7.2" r="2.7"/>
+<circle cx="2.7" cy="-7.2" r="2.7"/>
+<circle cx="7.5" cy="-3.5" r="2.6"/>
+</g>
+</g>
+<g transform="translate(172 136) rotate(122)">
+<g class="inked-shape paw" style="animation-delay:1150ms">
+<ellipse cy="3" rx="6.5" ry="5.5"/>
+<circle cx="-7.5" cy="-3.5" r="2.6"/>
+<circle cx="-2.7" cy="-7.2" r="2.7"/>
+<circle cx="2.7" cy="-7.2" r="2.7"/>
+<circle cx="7.5" cy="-3.5" r="2.6"/>
+</g>
+</g>
+<g transform="translate(204 130) rotate(108)">
+<g class="inked-shape paw" style="animation-delay:1320ms">
+<ellipse cy="3" rx="6.5" ry="5.5"/>
+<circle cx="-7.5" cy="-3.5" r="2.6"/>
+<circle cx="-2.7" cy="-7.2" r="2.7"/>
+<circle cx="2.7" cy="-7.2" r="2.7"/>
+<circle cx="7.5" cy="-3.5" r="2.6"/>
+</g>
+</g>
+<g transform="translate(228 158) rotate(118)">
+<g class="inked-shape paw" style="animation-delay:1490ms">
+<ellipse cy="3" rx="6.5" ry="5.5"/>
+<circle cx="-7.5" cy="-3.5" r="2.6"/>
+<circle cx="-2.7" cy="-7.2" r="2.7"/>
+<circle cx="2.7" cy="-7.2" r="2.7"/>
+<circle cx="7.5" cy="-3.5" r="2.6"/>
+</g>
+</g>
+<g transform="translate(290 192)">
+<path class="inked-shape outlined breathe" d="M-27 0C-36-28-22-58 0-60C22-58 36-28 27 0Z" stroke-width="3"/>
+<path class="inked-shape outlined" d="M-19-62L-21-88L-8-79Q0-82 8-79L21-88L19-62C16-46-16-46-19-62Z" stroke-width="3" stroke-linejoin="round"/>
+<path class="paper-line" d="M-14-49Q0-41 14-49" stroke-width="2"/>
+</g>
+<g transform="translate(272 188)">
+<path class="ink-line sway" d="M0 0C-14 5-30 2-35-9C-38-17-33-23-28-20" stroke-width="8"/>
+</g>
+</svg>
