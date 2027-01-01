@@ -74,3 +74,15 @@ in = "docs/spec/*"
 match = 'console\.(log|debug|trace)\('
 why = "debug output"
 in = ["*.ts", "*.tsx", "*.mjs"]
+
+[iphone]
+name = "Feed"
+id = "feed"
+opens = ["feed"]
+
+[iphone.asks]
+location = "To give each thought the name of the place where you wrote it. It is worked out on your phone."
+face-id = "To open your papers with a look."
+microphone = "To write down what you say."
+speech = "To write down what you say."
+local-network = "To reach your Feed when it is at home."
