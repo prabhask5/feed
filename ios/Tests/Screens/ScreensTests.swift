@@ -26,8 +26,8 @@ final class ScreensTests: XCTestCase {
     sees(field)
     field.typeText("The moon is a coin somebody dropped")
     app.buttons["Print it"].tap()
-    sees(app.buttons["Today’s paper, Five thoughts"])
-    app.buttons["Today’s paper, Five thoughts"].tap()
+    sees(app.buttons["Paper, 5"])
+    app.buttons["Paper, 5"].tap()
     sees(text(app, "The moon is a coin"))
   }
 
