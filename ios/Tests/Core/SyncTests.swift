@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+  import FoundationNetworking
+#endif
 import Testing
 import Wire
 
@@ -27,6 +30,17 @@ private struct Phone {
     return journal
   }
   func away() { try? FileManager.default.removeItem(at: folder) }
+}
+
+/// Two servers, each at its address.
+private struct Both: Transport {
+  let old: WorldServer
+  let new: WorldServer
+  private func at(_ request: URLRequest) -> WorldServer {
+    request.url?.host() == "other.example.com" ? new : old
+  }
+  func answer(_ request: URLRequest) async throws -> Reply { try await at(request).answer(request) }
+  func pour(_ request: URLRequest) async throws -> Pouring { try await at(request).pour(request) }
 }
 
 private func eventually(
@@ -412,6 +426,108 @@ private func eventually(
     try await journal.connect(try #require(World.account))
     #expect(await eventually { journal.isWhole && journal.book.count == World.board.count })
     await journal.stop()
+  }
+
+  private func another(_ journal: String? = "https://other.example.com") -> WorldServer {
+    let server = WorldServer([])
+    server.fails { $0.journal = journal }
+    return server
+  }
+  /// A phone with a thought that was not sent, and the app closed.
+  private func unsent() async throws -> Phone {
+    let phone = Phone(server: WorldServer(World.board))
+    let journal = try await phone.connected()
+    #expect(await eventually { journal.isWhole })
+    phone.server.fails { $0.hasNoSignal = true }
+    _ = try await journal.print("For the old one only.")
+    await journal.stop()
+    return phone
+  }
+
+  /// A phone that came from a backup: the shelf is there, and its keychain is not.
+  @Test func anotherFeedGetsNothingOfTheOldOne() async throws {
+    let phone = try await unsent()
+    defer { phone.away() }
+    for server in [another(), another(nil)] {
+      let vault = Memory()
+      let journal = Journal(in: phone.folder, vault: vault, transport: server)
+      await #expect(throws: Journal.NotConnected.another(waiting: 1)) {
+        try await journal.connect(try #require(World.account))
+      }
+      #expect(journal.account == nil && Account.kept(in: vault) == nil)
+      #expect(!(await eventually(0.5) { server.bodies.contains("For the old one only.") }))
+      #expect(journal.waiting == 1)
+      await journal.stop()
+    }
+    // The old one, by another name or the same, gets it.
+    phone.server.fails { $0.hasNoSignal = false }
+    let back = Journal(in: phone.folder, vault: Memory(), transport: phone.server)
+    try await back.connect(try #require(World.account))
+    #expect(await eventually { phone.server.bodies.contains("For the old one only.") })
+    await back.stop()
+  }
+
+  @Test func leavingTheOldOne() async throws {
+    let phone = try await unsent()
+    defer { phone.away() }
+    let server = another()
+    let journal = Journal(in: phone.folder, vault: Memory(), transport: server)
+    journal.draft = Draft(text: "Not printed yet")
+    try await journal.connect(try #require(World.account), leaving: true)
+    #expect(await eventually { journal.isWhole })
+    #expect(journal.book.count == 0 && journal.waiting == 0 && server.bodies.isEmpty)
+    #expect(journal.draft?.text == "Not printed yet")
+    await journal.stop()
+  }
+
+  /// The disk refuses: it stays with the old one, now and after the app was opened again.
+  @Test func aPhoneThatCannotBeEmptied() async throws {
+    let phone = try await unsent()
+    defer { phone.away() }
+    let server = another()
+    let journal = Journal(
+      in: phone.folder, vault: phone.vault, transport: Both(old: phone.server, new: server))
+    await journal.opened()
+    let old = try #require(journal.account)
+    // (where the emptied shelf would be written there is a folder)
+    try FileManager.default.createDirectory(
+      at: phone.folder.appendingPathComponent("thoughts.shelf.new"),
+      withIntermediateDirectories: true)
+    let new = Account(address: try Address(typed: "other.example.com"), token: World.token)
+    await #expect(throws: Journal.NotConnected.notKept) {
+      try await journal.connect(new, leaving: true)
+    }
+    #expect(journal.account == old && Account.kept(in: phone.vault) == old)
+    #expect(journal.waiting == 1 && server.bodies.isEmpty)
+    await journal.stop()
+    phone.server.fails { $0.hasNoSignal = false }
+    let again = phone.app()
+    await again.opened()
+    #expect(await eventually { phone.server.bodies.contains("For the old one only.") })
+    await again.stop()
+  }
+
+  /// A server that does not say which journal it is makes the phone forget nothing.
+  @Test func aServerThatDoesNotSayWhichItIs() async throws {
+    let phone = Phone(server: WorldServer(World.board))
+    defer { phone.away() }
+    let journal = try await phone.connected()
+    #expect(await eventually { journal.isWhole })
+    phone.server.fails { $0.journal = nil }
+    await journal.readServer()
+    #expect(journal.server.journal == "https://db.example.com")
+    await journal.stop()
+  }
+
+  @Test func anExportDoesNotStay() async throws {
+    let phone = Phone(server: WorldServer(World.board))
+    defer { phone.away() }
+    let journal = try await phone.connected()
+    #expect(await eventually { journal.isWhole })
+    let made = try await journal.export()
+    #expect(FileManager.default.fileExists(atPath: made.file.path))
+    try await journal.disconnect(passcode: nil)
+    #expect(!FileManager.default.fileExists(atPath: made.file.path))
   }
 
   /// What is printed before the store is read, or while the app ends, is there once.

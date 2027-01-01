@@ -185,12 +185,18 @@ struct Outgoing: Sendable {
 }
 
 extension Journal {
+  private static var exports: URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("export")
+  }
+  /// The files are plain text: none stays once it was given on, or after the phone was emptied.
+  public static func forgetExports() { try? FileManager.default.removeItem(at: exports) }
+
   /// Everything as one zip, `feed-2026-12-31.zip`, from what is on the phone; from the server while the first sync is not
   /// over. The file is in the temporary folder: it is whoever asks that gives it on.
   public func export(
     progress: @escaping @MainActor @Sendable (_ done: Int, _ of: Int) -> Void = { _, _ in }
   ) async throws -> Exported {
-    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("export")
+    let folder = Self.exports
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let file = folder.appendingPathComponent("feed-\(Day.today().text).zip")
     if !isWhole, let asks {

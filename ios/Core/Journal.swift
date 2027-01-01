@@ -144,6 +144,12 @@ public final class Journal {
     opening = Task { await open() }
   }
 
+  /// The same without an account: then nobody is asked.
+  private func read() async {
+    if opening == nil { opening = Task { await open() } }
+    await opening?.value
+  }
+
   /// For whoever has to wait for it: an intent, a test.
   public func opened() async {
     start()
@@ -153,7 +159,9 @@ public final class Journal {
   private var store: URL { folder.appendingPathComponent("thoughts.shelf") }
 
   private func open() async {
+    Self.forgetExports()
     do {
+      try Files.makeFolder(folder)
       let shelf = try await Self.shelf(at: store)
       let keeper = Keeper(shelf, counted) { [weak self] told in await self?.took(told) }
       await keeper.open()
@@ -592,7 +600,8 @@ public final class Journal {
     case notKept
   }
   /// Takes this account: the first page of its thoughts is the answer. What is on the phone stays when it is the same
-  /// journal, as after a token was stopped.
+  /// journal, as after a token was stopped. What was written for one journal never goes to another: which one it is, is
+  /// known before anything is sent, and a phone that cannot be emptied keeps the account it had.
   public func connect(_ new: Account, leaving: Bool = false) async throws(NotConnected) {
     if isShown {
       account = new
@@ -603,18 +612,37 @@ public final class Journal {
       _ = try await connection(new).read("sync/pull", ["limit": "1"], etag: nil)
       facts = try await Server(connection(new)).facts()
     } catch { throw .trouble(error) }
-    if account == nil, opening == nil { account = new }
-    await opened()
-    if let old = server.journal, old != facts.journal, book.count + waiting > 0 || account != new {
-      if waiting > 0, !leaving { throw .another(waiting: waiting) }
-      if book.count + waiting > 0 { try? await empty() }
+    // (Without an account the shelf may still have thoughts: a phone that came from a backup has no keychain. It is only
+    // read here, and goes on with no server.)
+    await read()
+    await settled()
+    guard keeper != nil else { throw .notKept }
+    if server.journal == nil || server.journal != facts.journal {
+      let unsent = waiting + refused
+      if unsent > 0, !leaving { throw .another(waiting: unsent) }
+      // (what is on the blank page was given to no journal yet)
+      let page = drafts.page
+      do { try await empty() } catch {
+        await goBack()
+        throw .notKept
+      }
+      drafts.page = page
     }
-    guard new.keep(in: vault) else { throw .notKept }
+    guard new.keep(in: vault) else {
+      await goBack()
+      throw .notKept
+    }
     account = new
     server = facts
     Files.write(facts, to: folder.appendingPathComponent("server.json"))
     if let keeper { await keeper.goOn(connection(new)) } else { await opened() }
     if keeper == nil { throw .notKept }
+  }
+  /// The shelf as it is, with the account there was.
+  private func goBack() async {
+    await letGo()
+    if account != nil { Files.write(server, to: folder.appendingPathComponent("server.json")) }
+    await read()
   }
 
   private static func facts(in folder: URL) -> ServerFacts? {
@@ -624,7 +652,9 @@ public final class Journal {
   }
   /// What the server says of itself now: it may be newer than it was.
   public func readServer() async {
-    guard let asks, let facts = try? await asks.facts() else { return }
+    guard let asks, var facts = try? await asks.facts() else { return }
+    // (one that does not say which journal it is, is no other for that)
+    if facts.journal == nil { facts.journal = server.journal }
     if facts != server { server = facts }
     if !isShown { Files.write(facts, to: folder.appendingPathComponent("server.json")) }
   }
@@ -643,7 +673,10 @@ public final class Journal {
       account = nil
       return
     }
-    do { try await empty() } catch { throw .notKept }
+    do { try await empty() } catch {
+      await goBack()
+      throw .notKept
+    }
     Account.forget(in: vault)
     account = nil
     server = ServerFacts()
@@ -651,6 +684,7 @@ public final class Journal {
 
   private func empty() async throws {
     try await keeper?.leave()
+    Self.forgetExports()
     keeper = nil
     opening = nil
     (book, held, heldIDs) = (Book(), [:], [])
@@ -695,6 +729,9 @@ public final class Journal {
   /// For a test: the app ends. Whatever still runs of it lets go of the store first, as when a process ends.
   func stop() async {
     drafts.write()
+    await letGo()
+  }
+  private func letGo() async {
     await keeper?.stop()
     weak let store = keeper?.shelf
     (keeper, opening) = (nil, nil)

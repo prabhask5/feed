@@ -239,6 +239,8 @@ final class WorldServer: Transport {
     var tablesAreBehind = false
     var secretIsWrong = false
     var isNotSetUp = false
+    /// Which journal it says it is.
+    var journal: String? = "https://db.example.com"
   }
   fileprivate struct State {
     var thoughts: [String: [String: JSON]] = [:]
@@ -484,7 +486,7 @@ extension WorldServer.State {
         "configured": .bool(!faults.isNotSetUp),
         "stage": faults.isNotSetUp ? "connect" : "complete",
         "passcode": ["kind": "digits", "length": .int(Int64(passcode.count))],
-        "supabase_url": "https://db.example.com", "anon_key": "FAKE",
+        "supabase_url": faults.journal.map { .text($0) } ?? .null, "anon_key": "FAKE",
         "limits": [
           "thought_characters": 20000, "ops_per_push": 100, "rows_per_pull": 2000,
           "import_bytes": 20_000_000,

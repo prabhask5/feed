@@ -3,13 +3,22 @@ import Observation
 
 /// Small files beside the shelf.
 enum Files {
+  /// Nothing in it goes into a backup of iCloud's or a computer's: thoughts are on the owner's server and on his phone.
+  static func makeFolder(_ folder: URL) throws {
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    #if canImport(Darwin)
+      var here = folder
+      var about = URLResourceValues()
+      about.isExcludedFromBackup = true
+      try here.setResourceValues(about)
+    #endif
+  }
   /// Whole or not at all, and on the disk when it comes back.
   static func keep(_ value: some Encodable, to file: URL) throws {
     try keep(JSONEncoder().encode(value), to: file)
   }
   static func keep(_ data: Data, to file: URL) throws {
-    try FileManager.default.createDirectory(
-      at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try makeFolder(file.deletingLastPathComponent())
     #if os(iOS)
       try data.write(
         to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
