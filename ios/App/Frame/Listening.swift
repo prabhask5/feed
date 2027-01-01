@@ -35,7 +35,7 @@ import SwiftUI
       let session = AVAudioSession.sharedInstance()
       try session.setCategory(.playAndRecord, mode: .measurement, options: .duckOthers)
       try session.setActive(true, options: .notifyOthersOnDeactivation)
-      Self.tap(engine, into: request)
+      try Self.tap(engine, into: request)
       engine.prepare()
       try engine.start()
     } catch {
@@ -88,12 +88,12 @@ import SwiftUI
   // (iOS calls these from threads of its own)
   nonisolated private static func tap(
     _ engine: AVAudioEngine, into request: SFSpeechAudioBufferRecognitionRequest
-  ) {
+  ) throws {
     let input = engine.inputNode
     nonisolated(unsafe) let request = request
-    input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) {
-      buffer, _ in request.append(buffer)
-    }
+    try input.installAudioTap(
+      onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)
+    ) { heard, _ in request.append(AVAudioPCMBuffer(copying: heard)) }
   }
   nonisolated private static func hear(
     _ recogniser: SFSpeechRecognizer, _ request: SFSpeechAudioBufferRecognitionRequest,

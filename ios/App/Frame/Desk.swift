@@ -118,14 +118,12 @@ import Wire
     }
     // (the trail is what one sees of a pile: what lay over `to` is gone with this page)
     if let at = trail.lastIndex(of: to) { trail.removeSubrange(at...) }
-    let way: Way =
-      if case .story(let id) = here {
-        .storyBack { [self] in
-          storyOf(id) ?? StoryPlace(.init(x: 24, y: 300, width: 354, height: 120))
-        }
-      } else {
-        self.way(to, from: nil)
+    var way = way(to, from: nil)
+    if case .story(let id) = here {
+      way = .storyBack { [self] in
+        storyOf(id) ?? StoryPlace(CGRect(x: 24, y: 300, width: 354, height: 120))
       }
+    }
     turn(to, way, undo: nil)
   }
 
@@ -209,7 +207,13 @@ import Wire
   /// A capsule over the bar: 4 seconds, or as many as it is told.
   func say(_ text: String, _ about: String? = nil, seconds: Double = 4) {
     Haptics.shared.play(.tap)
-    done.say(.init(key: "did", text: text, about: about, button: nil, stay: .seconds(seconds)))
+    done.say(.says(text, about: about, key: "did"))
+    guard seconds > 4 else { return }
+    done.hold()
+    Task {
+      try? await Task.sleep(for: .seconds(seconds - 4))
+      done.letGo()
+    }
   }
   /// What can be undone: 6 seconds.
   func undo(_ text: String, _ run: @escaping @MainActor @Sendable () async -> Void) {

@@ -8,7 +8,7 @@ final class Delegate: NSObject, UIApplicationDelegate {
   static func askForRefresh() {
     let ask = BGAppRefreshTaskRequest(identifier: refresh)
     ask.earliestBeginDate = Date().addingTimeInterval(20 * 60)
-    try? BGTaskScheduler.shared.submit(ask)
+    Task { try? await BGTaskScheduler.shared.submitTaskRequest(ask) }
   }
 
   func application(

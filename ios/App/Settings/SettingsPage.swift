@@ -398,7 +398,7 @@ struct FaceOffer: View {
 
 struct SoundPage: View {
   @Environment(Desk.self) private var desk
-  private static let all: [(String, String, Sounds.Sound)] = [
+  private static let all: [(String, String, Sound)] = [
     ("The roller", "felt on lead", .roller), ("The slot", "paper going in", .slot),
     ("Printed", "a thud and a small bell", .printed), ("A paper", "newsprint, opening", .paper),
     ("The back page", "type in its box", .letters), ("Thrown away", "paper tearing", .tear),

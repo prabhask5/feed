@@ -269,7 +269,7 @@ struct CheckLine: View {
     ]
   }
 
-  private struct Setup: Decodable {
+  private nonisolated struct Setup: Decodable {
     let stage: String
     let unreadable: Bool?
     let from_env: [String: JSON]?
@@ -299,7 +299,7 @@ struct CheckLine: View {
     passed = 0
   }
 
-  private struct FieldCheck: Decodable {
+  private nonisolated struct FieldCheck: Decodable {
     let ok: Bool
     let message: String?
   }
@@ -329,7 +329,7 @@ struct CheckLine: View {
       })
   }
 
-  private struct Checked: Decodable {
+  private nonisolated struct Checked: Decodable {
     struct One: Decodable {
       let id: String
       let ok: Bool
@@ -338,7 +338,7 @@ struct CheckLine: View {
     let ok: Bool
     let checks: [One]
   }
-  private struct Made: Decodable {
+  private nonisolated struct Made: Decodable {
     let ok: Bool
     let method: String?
     let message: String?
@@ -412,9 +412,9 @@ struct CheckLine: View {
     }
   }
 
-  private struct Session: Decodable { let access_token: String }
-  private struct NewToken: Decodable { let token: String }
-  private struct Passcode: Encodable {
+  private nonisolated struct Session: Decodable { let access_token: String }
+  private nonisolated struct NewToken: Decodable { let token: String }
+  private nonisolated struct Passcode: Encodable {
     let passcode: String
     var confirm: String?
     var device: [String: String]?
