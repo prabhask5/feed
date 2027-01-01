@@ -2,7 +2,6 @@ import Core
 import Standards
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 import Wire
 
 /// "Print in Feed": what was shared is on the page under an empty line, with the cursor in that. Print it, and one is
@@ -33,17 +32,24 @@ final class Share: UIViewController {
     for item in (extensionContext?.inputItems ?? []).compactMap({ $0 as? NSExtensionItem }) {
       if let text = item.attributedContentText?.string, !text.isEmpty { words.append(text) }
       for one in item.attachments ?? [] {
-        if one.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-          let found = try? await one.loadItem(forTypeIdentifier: UTType.url.identifier) as? URL
-          if let found, !found.isFileURL { link = found.absoluteString }
-        } else if one.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-          let found =
-            try? await one.loadItem(forTypeIdentifier: UTType.plainText.identifier) as? String
-          if let found, !words.contains(found) { words.append(found) }
+        if one.canLoadObject(ofClass: URL.self) {
+          if let found = await load(URL.self, one), !found.isFileURL { link = found.absoluteString }
+        } else if one.canLoadObject(ofClass: String.self) {
+          if let found = await load(String.self, one), !words.contains(found) {
+            words.append(found)
+          }
         }
       }
     }
     model.came(words.joined(separator: "\n"), link: link)
+  }
+}
+
+private func load<It: _ObjectiveCBridgeable & Sendable>(
+  _ kind: It.Type, _ from: NSItemProvider
+) async -> It? where It._ObjectiveCType: NSItemProviderReading {
+  await withCheckedContinuation { goesOn in
+    _ = from.loadObject(ofClass: kind) { it, _ in goesOn.resume(returning: it) }
   }
 }
 
