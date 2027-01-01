@@ -4,7 +4,7 @@ import UIKit
 /// What the shaders are told of a sheet: see Paper.metal.
 nonisolated struct Sheet {
   enum Course: Float {
-    case lies, unfolds, leaf, turnsOver, feeds, tears, rises, comesUp, covers, story, drops
+    case lies, unfolds, leaf, turnsOver, feeds, tears, rises, comesUp, covers, story, drops, lands
   }
   var stage: SIMD4<Float>
   var rect = SIMD4<Float>(0, 0, 1, 1)
@@ -26,6 +26,12 @@ nonisolated struct Sheet {
   mutating func from(_ place: CGRect) {
     from = [Float(place.minX), Float(place.minY), Float(place.width), Float(place.height)]
   }
+}
+
+/// How the eye looks at the sheets. Only the opening goes near.
+nonisolated struct Eye {
+  var near = SIMD4<Float>(1, 0, 0, 0)
+  var shake = SIMD4<Float>(repeating: 0)
 }
 
 nonisolated struct RollerLook {
@@ -54,6 +60,7 @@ struct Moment {
   var roller: RollerLook?
   /// What is under the sheets. Nil: the page that is there.
   var ground: Hue?
+  var eye = Eye()
 }
 
 /// Draws a moment. There is one for the app.
@@ -133,6 +140,8 @@ final class PaperScene {
 
   func draw(_ moment: Moment, with encoder: any MTLRenderCommandEncoder) {
     encoder.setRenderPipelineState(sheets)
+    var eye = moment.eye
+    encoder.setVertexBytes(&eye, length: MemoryLayout<Eye>.stride, index: 2)
     for flying in moment.sheets {
       var sheet = flying.sheet
       if flying.behind != nil { sheet.back.w = 1 }
@@ -152,7 +161,8 @@ final class PaperScene {
       var off: Float = 0
       encoder.setVertexBytes(&off, length: 4, index: 1)
       // (What lies there is under everything, also under a fold that swings behind its own sheet.)
-      encoder.setDepthStencilState(sheet.a.x == Sheet.Course.lies.rawValue ? over : solid)
+      let isFlat = sheet.a.x == Sheet.Course.lies.rawValue || sheet.a.x == Sheet.Course.lands.rawValue
+      encoder.setDepthStencilState(isFlat ? over : solid)
       encoder.drawIndexedPrimitives(
         type: .triangle, indexCount: count, indexType: .uint16, indexBuffer: indices,
         indexBufferOffset: 0)

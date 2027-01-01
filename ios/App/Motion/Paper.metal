@@ -13,6 +13,9 @@ struct Sheet {
   float4 c;      // a torn edge: -1 or 1, how far down it is torn; 3: a correction. A story: where its words were, how large, 1 for the lead
 };
 
+// How the eye looks at all of it: how near, how it is turned, and at what; and how it is shaken. Of the opening alone.
+struct Eye { float4 near; float4 shake; };
+
 struct SheetPoint {
   float4 position [[position]];
   float3 normal;
@@ -170,6 +173,21 @@ static float4 place(constant Sheet& s, float2 uv) {
       float2 p = risingStrip(v, H, g, 1.4);
       return float4(x, H / 2 - p.x - g * H * 1.065, p.y + 1, u);
     }
+    case 11: {  // it sails in and lies down, leaning. `from`: how far up its middle is, how much it leans
+      float q = outward(t), dir = way, rest = 1 - q;
+      const int steps = 22;
+      float2 p = float2(0), middle = float2(0);
+      for (int i = 0; i < steps; i++) {
+        float angle = rest * 1.5 * ((float(i) + 0.5) / steps - 0.5) * 2 * dir;
+        float2 step = float2(cos(angle), sin(angle)) * (W / steps);
+        p += step * saturate(u * steps - i);
+        middle += step * saturate(0.5 * steps - i);
+      }
+      p -= middle;
+      float X = p.x, Y = y - s.from.x, a = s.from.y + rest * dir * 0.9;
+      float z = p.y * 1.2 + rest * 620 + sin(t * 9) * (1 - t) * 40 * (v - 0.5) + 2;
+      return float4(X * cos(a) - Y * sin(a) + rest * dir * 170, X * sin(a) + Y * cos(a) + s.from.x - rest * 250, z, u);
+    }
     default: {  // lying there. `from`: how large, and how far down
       const float z = -8;
       return float4(float2(x * s.from.x, y * s.from.x - s.from.y) * (1 - (z - 1) / kEye), z, u);
@@ -178,7 +196,8 @@ static float4 place(constant Sheet& s, float2 uv) {
 }
 
 vertex SheetPoint sheetPoint(uint id [[vertex_id]], uint layer [[instance_id]],
-                             constant Sheet& s [[buffer(0)]], constant float& shadowed [[buffer(1)]]) {
+                             constant Sheet& s [[buffer(0)]], constant float& shadowed [[buffer(1)]],
+                             constant Eye& eye [[buffer(2)]]) {
   float2 uv = float2(id % uint(kAcross + 1), id / uint(kAcross + 1)) / float2(kAcross, kDown);
   float2 e = float2(0.5 / kAcross, 0.5 / kDown);
   float4 p = place(s, uv);
@@ -198,6 +217,9 @@ vertex SheetPoint sheetPoint(uint id [[vertex_id]], uint layer [[instance_id]],
   }
   o.at = at;
   o.shadow = shadowed;
+  float2 q = (at.xy - eye.near.zw) * eye.near.x;
+  float turned = cos(eye.near.y), tilted = sin(eye.near.y);
+  at = float3(q.x * turned - q.y * tilted + eye.shake.x, q.x * tilted + q.y * turned + eye.shake.y, at.z * eye.near.x);
   // (A sheet at rest is at 1: there it is as large as the page, to the pixel.)
   float w = max(0.05, 1 - (at.z - 1) / kEye);
   o.position = float4(at.x * 2 / s.stage.x, at.y * 2 / s.stage.y, clamp(0.5 - at.z / 4000, 0.01, 0.99) * w, w);
@@ -238,7 +260,7 @@ fragment float4 sheetInk(SheetPoint p [[stage_in]], constant Sheet& s [[buffer(0
                          texture2d<float> front [[texture(0)]], texture2d<float> behind [[texture(1)]]) {
   constexpr sampler look(filter::linear, mip_filter::linear, address::clamp_to_edge, max_anisotropy(4));
   if (p.at.y > s.b.y) discard_fragment();
-  if (p.shadow > 0) return float4(0, 0, 0, 0.1 * s.b.w);
+  if (p.shadow > 0) return float4(0, 0, 0, 0.1 * s.b.w * front.sample(look, mix(s.rect.xy, s.rect.zw, p.page)).a);
   if (int(s.a.x) == 9) return storyInk(p.uv, s, front, behind, look);
   if (int(s.a.x) == 0 && s.from.w > 0) {  // what is new spreads from a point, with a soft edge
     float far = distance(float2(p.uv.x * s.stage.x, p.uv.y * s.stage.y), s.c.yz);
@@ -263,13 +285,14 @@ fragment float4 sheetInk(SheetPoint p [[stage_in]], constant Sheet& s [[buffer(0
   float2 px = min(p.uv, 1 - p.uv) * float2(s.stage.x, s.stage.z);
   if (abs(s.c.x) != 1)
     c.rgb = mix(c.rgb, mix(c.rgb, float3(1, 0.965, 0.92), 0.62),
-                (1 - smoothstep(0.6, 2.2, min(px.x, px.y))) * smoothstep(3.0, 40.0, p.at.z));
+                (1 - smoothstep(0.6, 2.2, min(px.x, px.y))) * smoothstep(3.0, 40.0, p.at.z) * c.a);
   else {
     float q = (s.c.x < 0 ? 1 - p.uv.x : p.uv.x) * s.stage.x / 2;
     float fibre = noise1(p.uv.y * 300) * 4.2 + sin(p.uv.y * 37) * 0.9;
     if (q < max(1.0, fibre) + 2 && p.uv.y < s.c.y) c.rgb = float3(1, 0.97, 0.93);
   }
-  return float4(c.rgb * light * (1 - s.paper.w), 1) * s.b.z;
+  // (Pictures keep their colours multiplied by how solid they are.)
+  return float4(c.rgb * light * (1 - s.paper.w), c.a) * s.b.z;
 }
 
 // The roller: a cylinder that is seen from above.
