@@ -253,7 +253,8 @@ struct CrosswordLens: View {
       let rows = (squares.count + Crossword.across - 1) / Crossword.across
       let first = (x: max(0, Int((at.x - reach) / c)), y: max(0, Int((at.y - reach) / c)))
       let last = (
-        x: min(Crossword.across - 1, Int((at.x + reach) / c)), y: min(rows - 1, Int((at.y + reach) / c))
+        x: min(Crossword.across - 1, Int((at.x + reach) / c)),
+        y: min(rows - 1, Int((at.y + reach) / c))
       )
       guard first.x <= last.x, first.y <= last.y else { return }
       for y in first.y...last.y {
@@ -336,31 +337,31 @@ private struct LoupeGlass<Lens: View>: ViewModifier {
   private func glass(_ size: CGSize) -> some View {
     let p = at ?? last
     return lens(p, size)
-    .frame(width: wide, height: wide)
-    .clipShape(Circle())
-    .overlay {
-      Circle().fill(
-        RadialGradient(
-          colors: [.white.opacity(0.34), .clear], center: UnitPoint(x: 0.32, y: 0.2),
-          startRadius: 0, endRadius: 62))
-    }
-    .glassEffect(.clear, in: .circle)
-    .overlay { Circle().strokeBorder(.white.opacity(0.5), lineWidth: 2) }
-    .shadow(color: .black.opacity(0.4), radius: 16, y: 14)
-    .overlay(alignment: .top) {
-      if !name.isEmpty {
-        Text(name)
-          .font(Face.ui(14.5))
-          .foregroundStyle(paper.ink.color)
-          .fixedSize()
-          .padding(.horizontal, 15)
-          .frame(minHeight: 38)
-          .glassEffect(.regular, in: .capsule)
-          .offset(y: -46)
+      .frame(width: wide, height: wide)
+      .clipShape(Circle())
+      .overlay {
+        Circle().fill(
+          RadialGradient(
+            colors: [.white.opacity(0.34), .clear], center: UnitPoint(x: 0.32, y: 0.2),
+            startRadius: 0, endRadius: 62))
       }
-    }
-    .allowsHitTesting(false)
-    .accessibilityHidden(true)
+      .glassEffect(.clear, in: .circle)
+      .overlay { Circle().strokeBorder(.white.opacity(0.5), lineWidth: 2) }
+      .shadow(color: .black.opacity(0.4), radius: 16, y: 14)
+      .overlay(alignment: .top) {
+        if !name.isEmpty {
+          Text(name)
+            .font(Face.ui(14.5))
+            .foregroundStyle(paper.ink.color)
+            .fixedSize()
+            .padding(.horizontal, 15)
+            .frame(minHeight: 38)
+            .glassEffect(.regular, in: .capsule)
+            .offset(y: -46)
+        }
+      }
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 }
 

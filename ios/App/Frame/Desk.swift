@@ -40,6 +40,9 @@ import Wire
   private(set) var opened = 0
   /// How high the keyboard stands, 0 when it is away.
   private(set) var keyboard: CGFloat = 0
+  /// The opening plays. It is a film of the whole screen: the keyboard waits for its end, and the page is laid out for
+  /// it already.
+  private(set) var isFilming = false
   private(set) var question: Question?
   private(set) var proof: Proof?
   /// The day on this iPhone's clock. It turns at midnight, while one looks.
@@ -350,7 +353,33 @@ import Wire
     if place == .paper(was) { show(.paper(day)) }
   }
 
-  func keyboard(stands height: CGFloat) { if height != keyboard { keyboard = height } }
+  func keyboard(stands height: CGFloat) {
+    if height > 200 { UserDefaults.standard.set(Double(height), forKey: Self.lastKeyboard) }
+    guard !isFilming else { return }
+    if height != keyboard { keyboard = height }
+  }
+  private static let lastKeyboard = "keyboard.height"
+
+  /// Once, before the first frame.
+  func filmBegins() {
+    guard !hasFilmed else { return }
+    hasFilmed = true
+    isFilming = true
+    let last = UserDefaults.standard.double(forKey: Self.lastKeyboard)
+    keyboard = last > 0 ? last : 335
+  }
+  func filmEnds() {
+    guard isFilming else { return }
+    isFilming = false
+    // (with a keyboard of its own on a cable none comes up)
+    Task {
+      try? await Task.sleep(for: .milliseconds(700))
+      if !hasKeyboard { keyboard = 0 }
+    }
+  }
+  @ObservationIgnored private var hasFilmed = false
+  /// Whether iOS has shown one since the film.
+  @ObservationIgnored var hasKeyboard = false
 
   /// The bar is away while one writes or finds, and where there is nowhere to go.
   var barIsDown: Bool { keyboard > 0 || before != nil }

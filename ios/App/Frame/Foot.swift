@@ -22,7 +22,7 @@ struct FootBar: View {
         .padding(4)
         .frame(height: 62)
         .frame(maxWidth: small ? 62 : 302)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .readable(paper, in: .capsule)
         .glassEffectID("bar", in: glass)
         Spacer(minLength: 6)
         RoundKey(.pen, "Write", size: 62, tinted: true) { desk.go(.write) }
@@ -144,7 +144,7 @@ struct DoneCapsule: View {
     .overlay(alignment: .bottom) {
       if message.button != nil, let end = messages.goesAt { RunsOut(until: end) }
     }
-    .glassEffect(.regular, in: .rect(cornerRadius: 27))
+    .readable(paper, in: .rect(cornerRadius: 27))
   }
 }
 

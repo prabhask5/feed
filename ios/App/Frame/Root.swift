@@ -15,6 +15,7 @@ struct Root: View {
     self.desk = desk
     self.opens = opens
     _filming = State(initialValue: opens && !Press.isStill)
+    if opens, !Press.isStill { desk.filmBegins() }
   }
 
   var body: some View {
@@ -67,12 +68,14 @@ struct Root: View {
         .first
       else { return }
       let stands = max(0, window.bounds.maxY - frame.minY)
+      desk.hasKeyboard = stands > 0
       withAnimation(Press.isStill ? nil : .smooth(duration: max(0.2, time))) {
         desk.keyboard(stands: stands)
       }
     }
     .onChange(of: desk.place) { filming = false }
     .onChange(of: desk.opened) { filming = false }
+    .onChange(of: filming) { if !filming { desk.filmEnds() } }
     .task { await Sounds.shared.prepare() }
   }
 

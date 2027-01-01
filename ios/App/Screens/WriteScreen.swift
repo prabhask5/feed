@@ -162,7 +162,7 @@ struct WriteScreen: View {
   }
 
   /// The keyboard waits behind the lock and behind Connect.
-  private var writes: Bool { !desk.lock.isLocked && desk.before == nil }
+  private var writes: Bool { !desk.lock.isLocked && desk.before == nil && !desk.isFilming }
 }
 
 /// What is glass on the blank page: the way to today's paper, and the key that prints.
