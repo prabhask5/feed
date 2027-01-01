@@ -99,7 +99,7 @@ struct Pages: View {
     } else {
       switch desk.place {
       case .write: WriteScreen()
-      case .paper(let day): PaperScreen(day: day).id(day)
+      case .paper(let day): PaperScreen(day: day)
       case .story(let id): StoryScreen(id: id).id(id)
       case .papers: PapersScreen()
       case .find: FindScreen()
@@ -125,7 +125,11 @@ struct PageKeys: View {
       case .paper, .settings, .gone: EmptyView()
       }
       if hasBack {
-        RoundKey(.back, "Back") { desk.back() }
+        RoundKey(.back, "Back") {
+          // (out of a correction first: it leaves the words as they were)
+          if case .story = desk.place, desk.pages.story.leavesWords() { return }
+          desk.back()
+        }
           .padding(.leading, Measure.glass).padding(.top, Measure.keys)
           .accessibilityIdentifier("back")
           .keyboardShortcut(.cancelAction)
