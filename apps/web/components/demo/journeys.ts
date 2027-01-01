@@ -821,9 +821,10 @@ const LOOKING: Journey = {
         await toPaper();
         await key("Papers", PAPER);
         await settled();
-        const day = all(`${PAPERS} [data-day]`)[2] as HTMLElement;
-        await spoil(await journal(), day.dataset.day as string, true);
-        await press(day);
+        const day = all(`${PAPERS} [data-day]`)[2]?.dataset.day as string;
+        await spoil(await journal(), day, true);
+        // (By its date: early in a month it is one of the last month's, which are drawn anew meanwhile.)
+        await press(`${PAPERS} [data-day="${day}"]`);
         await says("Somebody spilled the ink.");
       },
       hold: 5200,
