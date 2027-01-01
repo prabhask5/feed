@@ -69,6 +69,8 @@
     }
 
     static func make(_ step: String) async -> Desk {
+      // (two years of papers: not on the thread that draws)
+      await Task.detached { _ = Invented.older }.value
       let today = Invented.today
       let settings = Place.settings
       switch step {

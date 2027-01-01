@@ -4,7 +4,7 @@
   import Wire
 
   /// An invented owner's papers, the same each time.
-  enum Invented {
+  nonisolated enum Invented {
     static let zone = "Europe/London"
     static let today = Day(year: 2026, month: 12, day: 31)
     /// 9:41 pm.
