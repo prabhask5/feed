@@ -4,7 +4,7 @@ import UIKit
 // How thoughts are set.
 
 extension EnvironmentValues {
-  /// How wide the screen is. A page has its words within `Measure.margin` of it.
+  /// How wide the screen is: the root says so. A page has its words within `Measure.margin` of it.
   @Entry var pageWidth: CGFloat = 402
 }
 
@@ -14,17 +14,6 @@ extension View {
     lineHeight(.multiple(factor: leading))
       .writingDirection(strategy: .contentBased)
       .multilineTextAlignment(strategy: .writingDirectionBased)
-  }
-
-  /// The page knows how wide it is, and nothing of it is measured twice.
-  func knowsItsWidth() -> some View { modifier(KnowsWidth()) }
-}
-
-private struct KnowsWidth: ViewModifier {
-  @State private var width: CGFloat = 402
-  func body(content: Content) -> some View {
-    content.environment(\.pageWidth, width)
-      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
   }
 }
 

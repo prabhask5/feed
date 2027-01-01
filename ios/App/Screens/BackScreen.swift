@@ -42,7 +42,6 @@ struct BackScreen: View {
       .padding(.top, 62)
       .padding(.bottom, Measure.foot)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .knowsItsWidth()
     }
     .scrollPosition($at)
     .scrollIndicators(.hidden)

@@ -6,6 +6,10 @@ import UIKit
 @MainActor @Observable final class PaperModel {
   @ObservationIgnored var read: [Day: CGFloat] = [:]
   @ObservationIgnored var places: [Day: StoryPlaces] = [:]
+  /// A finger pulls the page, or has just let go of it: what lies under it is not pressed.
+  @ObservationIgnored fileprivate var pulls = false
+  @ObservationIgnored fileprivate var letGo = ContinuousClock.now - .seconds(1)
+  var isPulled: Bool { pulls || letGo.duration(to: .now) < .milliseconds(250) }
 
   func places(of day: Day) -> StoryPlaces {
     if let it = places[day] { return it }
@@ -43,6 +47,7 @@ struct PaperScreen: View {
   }
 
   private func take(_ side: Leaf.Side) {
+    desk.pages.paper.pulls = true
     let from = day
     let to = other(side)
     isEnd = to == nil
@@ -54,6 +59,8 @@ struct PaperScreen: View {
   }
 
   private func letGo(_ way: CGFloat, speed: CGFloat) {
+    desk.pages.paper.pulls = false
+    desk.pages.paper.letGo = .now
     if let leaf {
       let end = isEnd
       self.leaf = nil
@@ -83,7 +90,7 @@ private struct OnePaper: View {
         let front = journal.front(day)
         FrontPage(
           front: front, before: before, today: desk.today, inked: inked,
-          open: { desk.go(.story($0.id)) }, bringUp: bringUp, places: places,
+          open: { if !desk.pages.paper.isPulled { desk.go(.story($0.id)) } }, bringUp: bringUp, places: places,
           glow: { journal.glow($0) }
         )
         .coordinateSpace(.named(StoryPlaces.space))
@@ -91,7 +98,6 @@ private struct OnePaper: View {
       } shape: {
         FrontShape()
       }
-      .knowsItsWidth()
     }
     .scrollPosition($at)
     .scrollIndicators(.hidden)

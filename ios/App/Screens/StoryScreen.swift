@@ -1,5 +1,6 @@
 import Core
 import SwiftUI
+import UIKit
 
 /// The story that is open, and its correction.
 @MainActor @Observable final class StoryModel {
@@ -168,7 +169,6 @@ private struct OneStory: View {
       .padding(.horizontal, Measure.margin)
       .padding(.top, Measure.top)
       .padding(.bottom, edits ? max(desk.keyboard + 90, 160) : 130)
-      .knowsItsWidth()
     }
     .scrollPosition($at)
     .scrollIndicators(.hidden)

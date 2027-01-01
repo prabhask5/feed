@@ -1,5 +1,6 @@
 import Core
 import SwiftUI
+import UIKit
 
 /// The blank page: what is on it, and how it is printed.
 @MainActor @Observable final class WriteModel {
@@ -135,7 +136,6 @@ struct WriteScreen: View {
       .padding(.bottom, max(desk.keyboard + 72, 172))
     }
     .foregroundStyle(paper.ink.color)
-    .knowsItsWidth()
     .ignoresSafeArea()
     .onAppear {
       desk.pages.papers.open = nil

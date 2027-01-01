@@ -55,7 +55,10 @@ struct ThoughtField: UIViewRepresentable {
     hand.changed = { text = $0 }
     view.onPrint = onPrint
     hand.look = .init(use: use, paper: paper, width: width, grown: grown)
-    if view.isEditable != isEditable { view.isEditable = isEditable }
+    if view.isEditable != isEditable {
+      view.isEditable = isEditable
+      view.ask()
+    }
     view.isSelectable = true
     view.tintColor = UIColor(paper.spot.color)
     view.accessibilityLabel = use == .write ? "Your thought" : nil
@@ -81,7 +84,8 @@ final class WordsView: UITextView {
     super.didMoveToWindow()
     ask()
   }
-  private func ask() {
+  /// Takes the keyboard, if it was asked for and can be had by now.
+  func ask() {
     guard wants, window != nil, isEditable else { return }
     wants = false
     becomeFirstResponder()
