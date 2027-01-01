@@ -7,7 +7,7 @@ import Wire
 /// What the web app makes of the same things (`golden.mjs`).
 private let golden: JSON = {
   let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    .appendingPathComponent("golden.json")
+    .appendingPathComponent("golden.jsonl")
   return (try? Data(contentsOf: file)).flatMap { JSON(parsing: $0) } ?? .null
 }()
 private func all(_ key: String) -> [JSON] { golden[key]?.list ?? [] }
