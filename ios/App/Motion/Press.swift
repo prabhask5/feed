@@ -136,6 +136,7 @@ extension StoryPlace {
     {
       Aloft.Flying(sheet: Sheet(course, at: t, on: size, paper: paper, side: side), page: page)
     }
+    let desk = paper.desk
     func story(_ k: Double, _ from: StoryPlace, paper: any MTLTexture, page: any MTLTexture)
       -> Aloft
     {
@@ -145,7 +146,7 @@ extension StoryPlace {
       one.behind = page
       let done = Curve.clamp(k)
       return Aloft(
-        sheets: [lying(paper, scale: 1 - 0.05 * done, dim: 0.55 * done), one], ground: Hue(0x120D13)
+        sheets: [lying(paper, scale: 1 - 0.05 * done, dim: 0.55 * done), one], ground: desk
       )
     }
     switch way {
