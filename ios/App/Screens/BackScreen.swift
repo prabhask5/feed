@@ -117,7 +117,9 @@ private struct Year: View {
                 })
           }
         }
-        .loupe(at: glass?.at, name: glass.map { name($0.square) } ?? "")
+        .loupe(at: glass?.at, name: glass.map { name($0.square) } ?? "") { at, size in
+          CrosswordLens(squares: squares, paper: paper, at: at, width: size.width)
+        }
         .zIndex(2)
         .accessibilityElement()
         .accessibilityLabel("The days of \(String(year))")
@@ -204,8 +206,6 @@ private struct Year: View {
     let column = min(max(Int(at.x / side), 0), Crossword.across - 1)
     let row = max(Int(at.y / side), 0)
     let square = min(row * Crossword.across + column, count - 1)
-    if glass == nil { Sounds.shared.play(.glass) }
-    if glass?.square != square { Haptics.shared.play(.tick) }
     glass = (at, square)
   }
 

@@ -190,6 +190,8 @@ struct FrontPage: View {
           UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14)
             .fill(under.paper.color)
             .shadow(color: .black.opacity(0.35), radius: 7, y: -2)
+            // (It goes on under the foot of the screen, however short today is and however far the page is pulled.)
+            .padding(.bottom, -900)
         }
         .contentShape(.rect)
       }

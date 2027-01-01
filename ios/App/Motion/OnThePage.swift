@@ -211,20 +211,105 @@ struct Crossword: View {
   }
 }
 
-private struct LoupeGlass: ViewModifier {
+/// The squares near a place, 2.7 times as large and bent at the rim, as they are seen through the glass.
+struct CrosswordLens: View {
+  let squares: [Crossword.Square]
+  let paper: Paper
+  /// The place under the finger, and how wide the whole year is, in the year's own measure.
+  let at: CGPoint
+  let width: CGFloat
+  private static let near: CGFloat = 2.7
+  private static let bend: CGFloat = 0.36
+  /// How far from the middle something is seen, for each 64th of the way that is under the glass: both as parts of
+  /// half the glass.
+  private static let places: [CGFloat] = (0...64).map { step in
+    let under = CGFloat(step) / 64 * edge
+    var low: CGFloat = 0
+    var high: CGFloat = 1
+    for _ in 0..<24 {
+      let r = (low + high) / 2
+      let lies = r / (near * (1 - bend * pow(r, 5)))
+      if lies < under { low = r } else { high = r }
+    }
+    return low
+  }
+  private static let edge: CGFloat = 1 / (near * (1 - bend))
+
+  var body: some View {
+    Canvas { context, size in
+      let half = size.width / 2
+      let c = width / CGFloat(Crossword.across)
+      guard c > 0 else { return }
+      context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(paper.paper.color))
+      let reach = half * Self.edge
+      func bent(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        let dx = (x - at.x) / half
+        let dy = (y - at.y) / half
+        let way = max(0.000_001, hypot(dx, dy))
+        let out = Self.seen(way) * half / way
+        return CGPoint(x: half + dx * out, y: half + dy * out)
+      }
+      let ink = paper.night ? paper.line : paper.ink
+      let rows = (squares.count + Crossword.across - 1) / Crossword.across
+      let first = (x: max(0, Int((at.x - reach) / c)), y: max(0, Int((at.y - reach) / c)))
+      let last = (
+        x: min(Crossword.across - 1, Int((at.x + reach) / c)), y: min(rows - 1, Int((at.y + reach) / c))
+      )
+      guard first.x <= last.x, first.y <= last.y else { return }
+      for y in first.y...last.y {
+        for x in first.x...last.x {
+          let left = CGFloat(x) * c
+          let top = CGFloat(y) * c
+          // (Each side in five pieces: at the rim they are round.)
+          let piece = c / 5
+          var corners: [CGPoint] = []
+          for i in 0..<5 { corners.append(bent(left + CGFloat(i) * piece, top)) }
+          for i in 0..<5 { corners.append(bent(left + c, top + CGFloat(i) * piece)) }
+          for i in 0..<5 { corners.append(bent(left + c - CGFloat(i) * piece, top + c)) }
+          for i in 0..<5 { corners.append(bent(left, top + c - CGFloat(i) * piece)) }
+          var box = Path()
+          box.addLines(corners)
+          box.closeSubpath()
+          let square = y * Crossword.across + x
+          if square < squares.count {
+            context.fill(box, with: .color(colour(squares[square])))
+          }
+          context.stroke(box, with: .color(ink.color), lineWidth: 1.6)
+        }
+      }
+    }
+  }
+  private func colour(_ square: Crossword.Square) -> Color {
+    switch square {
+    case .written: paper.square.color
+    case .quiet: paper.quiet.color
+    case .today: paper.spot.color
+    }
+  }
+  /// What lies beyond the rim goes straight on: it is cut off there.
+  private static func seen(_ under: CGFloat) -> CGFloat {
+    let part = under / edge * 64
+    guard part < 64 else { return under / edge }
+    let step = Int(part)
+    return places[step] + (places[step + 1] - places[step]) * (part - CGFloat(step))
+  }
+}
+
+private struct LoupeGlass<Lens: View>: ViewModifier {
   let at: CGPoint?
   let name: String
+  /// What is seen in it, for a place and the size of the whole.
+  let lens: (CGPoint, CGSize) -> Lens
   @State private var last = CGPoint.zero
   @Environment(\.paper) private var paper
-  private static let wide: CGFloat = 172
-  private static let near: CGFloat = 2.7
+  private var wide: CGFloat { 172 }
 
   func body(content: Content) -> some View {
     content
       .overlay {
         GeometryReader { room in
           if at != nil {
-            glass(over: content, room.size)
+            glass(room.size)
               .position(place(room.size, room.frame(in: .global)))
               .transition(
                 Press.isStill
@@ -245,21 +330,13 @@ private struct LoupeGlass: ViewModifier {
     let p = at ?? last
     let isLow = frame.minY + p.y - 196 < 100
     return CGPoint(
-      x: min(max(p.x, Self.wide / 2 - 20), size.width - Self.wide / 2 + 20),
+      x: min(max(p.x, wide / 2 - 20), size.width - wide / 2 + 20),
       y: p.y + (isLow ? 120 : -104))
   }
-  private func glass(over content: Content, _ size: CGSize) -> some View {
+  private func glass(_ size: CGSize) -> some View {
     let p = at ?? last
-    return ZStack {
-      paper.paper.color
-      content
-        .frame(width: size.width, height: size.height)
-        .scaleEffect(
-          Self.near, anchor: UnitPoint(x: p.x / max(1, size.width), y: p.y / max(1, size.height))
-        )
-        .offset(x: size.width / 2 - p.x, y: size.height / 2 - p.y)
-    }
-    .frame(width: Self.wide, height: Self.wide)
+    return lens(p, size)
+    .frame(width: wide, height: wide)
     .clipShape(Circle())
     .overlay {
       Circle().fill(
@@ -673,5 +750,8 @@ extension View {
   /// A light around what changed, each time the number changes.
   func glows(_ times: Int) -> some View { modifier(Glows(times: times)) }
   /// The glass over what is under the finger. `at` is in the view's own coordinates; nil takes it away.
-  func loupe(at: CGPoint?, name: String) -> some View { modifier(LoupeGlass(at: at, name: name)) }
+  /// `lens` draws what is seen in it, for that place and the size of the whole view.
+  func loupe<Lens: View>(
+    at: CGPoint?, name: String, @ViewBuilder lens: @escaping (CGPoint, CGSize) -> Lens
+  ) -> some View { modifier(LoupeGlass(at: at, name: name, lens: lens)) }
 }
