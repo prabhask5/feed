@@ -448,6 +448,7 @@ struct GlassField<Before: View, After: View>: View {
       before()
       TextField(hint, text: $text, prompt: Text(hint).foregroundStyle(paper.soft.color))
         .font(Face.ui(17, .medium)).tint(paper.spot.color)
+        .accessibilityLabel(hint)
       after()
     }
     .padding(.horizontal, 16)

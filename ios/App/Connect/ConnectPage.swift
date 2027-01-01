@@ -333,6 +333,8 @@ struct EntryField: View {
         .font(Face.ui(16.5, .medium)).tint(paper.spot.color)
         .autocorrectionDisabled().textInputAutocapitalization(.never)
         .focused($writes)
+        .accessibilityLabel(label)
+        .accessibilityHint(said)
         if state == .right || fixed {
           Glyph(.check).foregroundStyle(paper.spot.color).padding(.trailing, 12)
             .transition(.scale(scale: 0.3).combined(with: .opacity))
