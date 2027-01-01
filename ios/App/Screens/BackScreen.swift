@@ -76,6 +76,7 @@ private struct Year: View {
   let year: Int
   @Environment(Desk.self) private var desk
   @Environment(\.paper) private var paper
+  @Environment(\.dynamicTypeSize) private var size
   @State private var inked = 0.0
   @State private var solved = false
   @State private var grid = CGRect.zero
@@ -113,6 +114,7 @@ private struct Year: View {
         .accessibilityAction { open(square: min(spoken, count - 1), from: nil) }
       Text("Hold the glass over a square. Let go to open its day.")
         .font(Face.ui(15, .medium)).foregroundStyle(paper.soft.color)
+        .lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.85)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 9).padding(.bottom, 8)
         .accessibilityHidden(true)

@@ -235,7 +235,7 @@ private struct Filters: View {
   }
   private var all: [Filter] {
     var all: [Filter] = []
-    if let month = desk.pages.papers.month {
+    if let month = desk.pages.papers.month ?? desk.journal.book.months.first {
       let name = Words.months[month.month - 1]
       all.append(Filter(name: "in \(name)", writes: "in:\(name.lowercased())"))
     }

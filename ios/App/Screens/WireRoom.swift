@@ -83,8 +83,8 @@ struct Dial: View, Identifiable {
         .monospacedDigit()
         .fixedSize(horizontal: false, vertical: true)
     }
-    .frame(maxWidth: .infinity, minHeight: 81, alignment: .topLeading)
-    .padding(.top, 11)
+    .frame(maxWidth: .infinity, minHeight: 70, alignment: .topLeading)
+    .padding(.vertical, 11)
     .accessibilityElement(children: .combine)
   }
 }
