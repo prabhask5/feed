@@ -10,7 +10,7 @@ struct Sheet {
   float4 paper;  // the colour of the paper; how dark it lies there
   float4 a;      // which way, when (0 to 1), to which side, and one more
   float4 b;      // how far down it is inked, above which height it is out of sight, how solid, how strong its shadow
-  float4 c;      // a torn edge: -1 or 1, how far down it is torn. A story: where its words were, how large, 1 for the lead
+  float4 c;      // a torn edge: -1 or 1, how far down it is torn; 3: a correction. A story: where its words were, how large, 1 for the lead
 };
 
 struct SheetPoint {
@@ -249,7 +249,7 @@ fragment float4 sheetInk(SheetPoint p [[stage_in]], constant Sheet& s [[buffer(0
   if (!isFront) n = -n;
   float2 on = mix(s.rect.xy, s.rect.zw, p.page);
   float4 c = front.sample(look, on);
-  if (p.uv.y > s.b.x) c.rgb = mix(s.paper.rgb, c.rgb, 0.42);
+  if (p.uv.y > s.b.x) c.rgb = s.c.x > 2 ? behind.sample(look, on).rgb : mix(s.paper.rgb, c.rgb, 0.42);
   if (!isFront) {
     if (s.back.w > 0) c = behind.sample(look, float2(1 - on.x, on.y));
     else c.rgb = mix(s.back.rgb, c.rgb, 0.1);
@@ -261,7 +261,7 @@ fragment float4 sheetInk(SheetPoint p [[stage_in]], constant Sheet& s [[buffer(0
   float light = l < 1 ? mix(0.42, 1.0, l) : 1 + (l - 1) * 0.5;
   light *= 1 - 0.35 * smoothstep(0.0, 60.0, 60 - min(60.0, s.b.y - p.at.y));
   float2 px = min(p.uv, 1 - p.uv) * float2(s.stage.x, s.stage.z);
-  if (abs(s.c.x) < 0.5)
+  if (abs(s.c.x) != 1)
     c.rgb = mix(c.rgb, mix(c.rgb, float3(1, 0.965, 0.92), 0.62),
                 (1 - smoothstep(0.6, 2.2, min(px.x, px.y))) * smoothstep(3.0, 40.0, p.at.z));
   else {

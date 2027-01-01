@@ -15,6 +15,8 @@ enum Way {
   case tear
   /// Night falls, or day breaks: it spreads from a point, such as the switch that was pressed.
   case spread(from: CGPoint)
+  /// The roller prints the new words over the old ones, which stand there until it has passed.
+  case corrected(CGRect)
   case story(StoryPlace)
   case storyBack(@MainActor () -> StoryPlace)
 
@@ -37,6 +39,7 @@ enum Way {
     case .putAway: 0.42
     case .tear: 0.86
     case .spread: 0.72
+    case .corrected: 0.43
     case .story: 0.48
     case .storyBack: 0.4
     }
@@ -44,7 +47,7 @@ enum Way {
   /// Whether what comes flies, and not only what goes: then it needs a picture too.
   var bringsPicture: Bool {
     switch self {
-    case .unfold, .turnOver, .cover, .bringUp, .freshSheet, .story, .storyBack: true
+    case .unfold, .turnOver, .cover, .bringUp, .freshSheet, .story, .storyBack, .corrected: true
     case .foldOnto, .leaf, .putAway, .spread, .tear: false
     }
   }
@@ -204,6 +207,18 @@ extension StoryPlace {
         one.sheet.c = [0, Float(from.x), Float(from.y), Float(Curve.inOut(t) * 1.24 * size.height)]
         return Moment(sheets: [one])
       }
+    case .corrected(let words):
+      return { t in
+        let k = Curve.soft(Curve.part(t, 0.04, 0.94))
+        let y = words.minY + k * (words.height + 20) - 10
+        var one = lying(new)
+        one.behind = old
+        one.sheet.c.x = 3
+        one.sheet.b.x = Float((y - 4) / size.height)
+        let solid = Curve.part(t, 0, 0.06) * (1 - Curve.part(t, 0.92, 1))
+        return Moment(
+          sheets: [one], roller: RollerLook(y: y, on: size, ink: paper.spot, grain: paper.on, solid: solid))
+      }
     case .tear:
       return { t in
         Moment(
@@ -231,6 +246,7 @@ extension StoryPlace {
     case .foldOnto: [Cue(0, .paper, .tap), Cue(0.93, .thud, .thud)]
     case .turnOver, .cover, .leaf, .freshSheet, .putAway, .story, .storyBack: [Cue(0, .leaf, .tap)]
     case .bringUp: [Cue(0, .paper, .tap), Cue(0.85, nil, .thud)]
+    case .corrected: [Cue(0, .roller, nil), Cue(0.21, nil, .tick), Cue(0.47, nil, .tick), Cue(0.72, nil, .tick)]
     case .spread: [Cue(0, nil, .rise), Cue(0.9, nil, .thud)]
     case .tear: [Cue(0, .tear, .warning)]
     }

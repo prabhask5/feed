@@ -27,6 +27,7 @@ The closure changes what is shown; the press takes the picture before and after 
 | `.freshSheet` | A blank page comes from below |
 | `.putAway` | The blank page drops off the foot |
 | `.story(StoryPlace)`, `.storyBack { StoryPlace }` | A story is lifted out, and settles back. With the top of its first line and the size of its letters (1 for the lead) the words do not jump. `.lift(from: rect)` and `.settle(onto: { rect })` are the same with a guess. Give `undo`, and `turnBack()` turns it round |
+| `.corrected(rect)` | The correction is printed over the old words, which stand in `rect` |
 | `.spread(from: point)` | Night falls, or day breaks, from the switch |
 | `.tear` | Thrown away. `undo` closes it again while it still tears |
 
