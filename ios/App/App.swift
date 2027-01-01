@@ -195,16 +195,26 @@ private struct Live: View {
       desk.journal.sight(false)
       // (what was printed as the app closed has a moment to be sent)
       let app = UIApplication.shared
-      var task = UIBackgroundTaskIdentifier.invalid
-      task = app.beginBackgroundTask { app.endBackgroundTask(task) }
+      let held = Held()
+      held.task = app.beginBackgroundTask { held.end() }
       Task {
         await desk.journal.settled()
         feed.outside.write()
         for _ in 0..<25 where desk.journal.waiting > 0 { try? await Task.sleep(for: .seconds(1)) }
-        app.endBackgroundTask(task)
+        held.end()
       }
     @unknown default: break
     }
   }
   private func takeLeft() { if let to = Doorway.take() { feed.open(to) } }
+}
+
+/// A moment that iOS gives after the app has gone. It is given back once.
+@MainActor private final class Held {
+  var task = UIBackgroundTaskIdentifier.invalid
+  func end() {
+    guard task != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(task)
+    task = .invalid
+  }
 }

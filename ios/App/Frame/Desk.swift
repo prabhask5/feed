@@ -96,7 +96,7 @@ import Wire
     guard to != place else { return bar.toTop() }
     guard came.takes() else { return }
     let here = place
-    let way = by ?? way(to, from: from)
+    let way = by ?? self.way(to, from: from)
     trail.append(here)
     if trail.count > 24 { trail.removeFirst() }
     turn(to, way) { [self] in
@@ -118,7 +118,7 @@ import Wire
     }
     // (the trail is what one sees of a pile: what lay over `to` is gone with this page)
     if let at = trail.lastIndex(of: to) { trail.removeSubrange(at...) }
-    var way = way(to, from: nil)
+    var way = self.way(to, from: nil)
     if case .story(let id) = here {
       way = .storyBack { [self] in
         storyOf(id) ?? StoryPlace(CGRect(x: 24, y: 300, width: 354, height: 120))
