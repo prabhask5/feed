@@ -5,7 +5,13 @@ import { defineConfig } from "vitest/config";
 // or tests/db runs with no further configuration. Run one with `--project` (root package.json).
 export default defineConfig({
   root: import.meta.dirname,
-  resolve: { alias: { "@web": path.resolve(import.meta.dirname, "../apps/web") } },
+  resolve: {
+    alias: {
+      "@web": path.resolve(import.meta.dirname, "../apps/web"),
+      // As the app's own files say it.
+      "@/": `${path.resolve(import.meta.dirname, "../apps/web")}/`,
+    },
+  },
   test: {
     // A stray `.only` must fail the run instead of silently skipping every other test.
     allowOnly: false,
