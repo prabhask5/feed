@@ -38,7 +38,7 @@ enum Told: Sendable {
 actor Keeper {
   typealias Tell = @Sendable (Told) async -> Void
 
-  private let shelf: Shelf
+  let shelf: Shelf
   private let counted: Counted
   private let tell: Tell
   private var connection: Connection?

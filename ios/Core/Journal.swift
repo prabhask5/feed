@@ -692,11 +692,14 @@ public final class Journal {
     let folder = folder
     return await Task.detached { Files.size(of: folder) }.value
   }
-  /// For a test, and before an update: hangs up and keeps everything.
+  /// For a test: the app ends. Whatever still runs of it lets go of the store first, as when a process ends.
   func stop() async {
-    await keeper?.stop()
-    (keeper, opening) = (nil, nil)
     drafts.write()
+    await keeper?.stop()
+    weak let store = keeper?.shelf
+    (keeper, opening) = (nil, nil)
+    for _ in 0..<1000 where store != nil { try? await Task.sleep(for: .milliseconds(5)) }
+    assert(store == nil, "the store is still held")
   }
 }
 

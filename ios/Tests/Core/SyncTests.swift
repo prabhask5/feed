@@ -528,6 +528,78 @@ private func eventually(
     await journal.stop()
   }
 
+  /// Two phones, each doing what comes to its owner's mind, while the way to the server breaks in every way it can. In
+  /// the end all three have the same, and nothing that was printed is missing or there twice.
+  @Test(arguments: Array(1...6)) func nothingIsLost(_ seed: UInt32) async throws {
+    var state = seed &* 7919
+    func next(_ below: Int) -> Int {
+      state = state &* 1_103_515_245 &+ 12345
+      return Int(state >> 16 & 0x7FFF) % below
+    }
+    let server = WorldServer(World.board)
+    let phones = [Phone(server: server), Phone(server: server)]
+    defer { for phone in phones { phone.away() } }
+    var apps = [try await phones[0].connected(), try await phones[1].connected()]
+    #expect(await eventually { apps.allSatisfy(\.isWhole) })
+    var printed: Set<String> = []
+    var purged: Set<String> = []
+    for step in 0..<120 {
+      let at = next(2)
+      let app = apps[at]
+      let some = app.book.all
+      let trash = app.book.trash
+      switch next(12) {
+      case 0...3: printed.insert(try await app.print("Thought \(seed) \(step).").id)
+      case 4, 5: try? await app.correct(some[next(some.count)].id, "Corrected \(step).")
+      case 6: app.throwAway(some[next(some.count)].id)
+      case 7: if !trash.isEmpty { app.bringBack(trash[next(trash.count)].id) }
+      case 8: app.lead(some[next(some.count)].id, next(3) > 0)
+      case 9:
+        if !trash.isEmpty {
+          purged.insert(trash[0].id)
+          app.purge(trash[0].id)
+        }
+      case 10:
+        let how = next(6)
+        server.fails {
+          $0 = .init()
+          switch how {
+          case 0: $0.isAway = true
+          case 1: $0.losesAnswers = true
+          case 2: $0.status = 502
+          case 3: $0.takes = .milliseconds(60)
+          case 4: $0.hasNoLive = true
+          default: break
+          }
+        }
+      default:
+        // It is closed and opened again.
+        await app.settled()
+        await app.stop()
+        apps[at] = phones[at].app()
+        await apps[at].opened()
+      }
+      if next(4) == 0 { try await Task.sleep(for: .milliseconds(next(40))) }
+    }
+    server.fails { $0 = .init() }
+    for app in apps { await app.settled() }
+    for app in apps { _ = await app.tryNow() }
+    #expect(await eventually(40) { apps.allSatisfy { $0.waiting == 0 } })
+    func words(_ app: Journal) -> [String] { app.book.all.map(\.body).sorted() }
+    #expect(
+      await eventually { apps.allSatisfy { words($0) == server.bodies } },
+      "\(server.bodies.count), \(apps.map { $0.book.count })")
+    for app in apps {
+      #expect(app.book.trash.count == apps[0].book.trash.count)
+      for day in app.book.days {
+        #expect(app.front(day).lead?.id == apps[0].front(day).lead?.id)
+        #expect(app.book.thoughts(on: day).count(where: \.pinned) <= 1)
+      }
+    }
+    for id in printed.subtracting(purged) { #expect(server.row(id) != nil) }
+    for app in apps { await app.stop() }
+  }
+
   @Test func outside() async throws {
     let journal = World.journal()
     let open = journal.outside(isLocked: false, today: World.today)
