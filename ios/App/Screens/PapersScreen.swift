@@ -228,7 +228,7 @@ private struct Tile: View {
   let landed: Int
   let open: () -> Void
   @Environment(\.paper) private var page
-  @State private var glows = 0
+  @Environment(Desk.self) private var desk
 
   var body: some View {
     let paper = Paper(weekday: folded.day.weekday, night: page.night)
@@ -273,9 +273,7 @@ private struct Tile: View {
       CubicKeyframe(1.06, duration: 0.06)
       SpringKeyframe(1, duration: 0.3, spring: .init(response: 0.32, dampingRatio: 0.62))
     }
-    .glows(glows)
-    // (Nobody writes here while looking at the rack: what changes comes from another device.)
-    .onChange(of: folded.count) { glows += 1 }
+    .glows(desk.journal.glow(on: folded.day))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(Words.dateWithYear(folded.day)). \(Words.thoughts(folded.count))")
     .accessibilityAddTraits(.isButton)

@@ -10,13 +10,11 @@ import SwiftUI
   @ObservationIgnored let hand = FieldHand()
   private(set) var begun: Moment?
   private(set) var shakes = 0
-  /// Goes up when it changed by itself.
-  fileprivate(set) var glows = 0
   /// To be changed as soon as it is open.
   @ObservationIgnored var editsNext: String?
   @ObservationIgnored private var from = 1
   @ObservationIgnored private var old = ""
-  @ObservationIgnored private var keeps: Task<Void, Never>?
+  @ObservationIgnored private var prints = false
 
   /// The page of a story opens. A correction that Feed was closed on goes on where it was.
   fileprivate func open(_ thought: Thought, _ desk: Desk) {
@@ -35,7 +33,6 @@ import SwiftUI
   fileprivate func changed(to body: String) {
     guard edits == nil, body != text else { return }
     text = body
-    glows += 1
   }
 
   /// The keyboard comes, and the cursor stands at the end of the last line that was in sight.
@@ -57,18 +54,8 @@ import SwiftUI
     }
   }
 
+  /// A letter was written: the journal keeps the correction until it is printed or left.
   fileprivate func typed(_ desk: Desk) {
-    guard let edits else { return }
-    keeps?.cancel()
-    keeps = Task { [weak self] in
-      try? await Task.sleep(for: .milliseconds(250))
-      guard !Task.isCancelled, self?.edits == edits else { return }
-      self?.keep(desk)
-    }
-  }
-  /// At once, when the app leaves the screen.
-  fileprivate func keep(_ desk: Desk) {
-    keeps?.cancel()
     guard let edits else { return }
     desk.journal.keep(
       text == old
@@ -87,7 +74,6 @@ import SwiftUI
   fileprivate(set) var forgets = false
 
   private func ends() {
-    keeps?.cancel()
     edits = nil
     begun = nil
     hand.end()
@@ -110,17 +96,20 @@ import SwiftUI
       desk.journal.keep(nil, for: thought.id)
       return
     }
-    do {
-      try desk.journal.correct(thought.id, words, from: from)
-    } catch {
-      Haptics.shared.play(.error)
-      desk.say("No room left.", "It is still on the page.", seconds: 8)
-      return
-    }
-    let box = hand.box
-    desk.turn(.corrected(box)) { [self] in
-      old = words
-      ends()
+    guard !prints else { return }
+    prints = true
+    Task {
+      defer { prints = false }
+      do {
+        try await desk.journal.correct(thought.id, words, from: from)
+      } catch {
+        Haptics.shared.play(.error)
+        return desk.say("No room left.", "It is still on the page.", seconds: 8)
+      }
+      desk.turn(.corrected(hand.box)) { [self] in
+        old = words
+        ends()
+      }
     }
   }
 }
@@ -128,13 +117,10 @@ import SwiftUI
 struct StoryScreen: View {
   let id: String
   @Environment(Desk.self) private var desk
-  @Environment(\.scenePhase) private var phase
-
   var body: some View {
     if let thought = desk.journal.thought(id) {
       OneStory(thought: thought)
         .onAppear { desk.pages.story.open(thought, desk) }
-        .onDisappear { desk.pages.story.keep(desk) }
         .onChange(of: thought.body) { desk.pages.story.changed(to: thought.body) }
         .onChange(of: desk.pages.story.text) { desk.pages.story.typed(desk) }
         .onChange(of: desk.pages.story.forgets) {
@@ -142,7 +128,6 @@ struct StoryScreen: View {
           desk.pages.story.forgets = false
           desk.journal.keep(nil, for: id)
         }
-        .onChange(of: phase) { if phase != .active { desk.pages.story.keep(desk) } }
     } else {
       GoneScreen()
     }
@@ -173,7 +158,7 @@ private struct OneStory: View {
           ) { model.print(thought, desk) }
           .accessibilityLabel(edits ? "The words" : "")
           .shakes(model.shakes)
-          .glows(model.glows)
+          .glows(desk.journal.glow(thought.id))
         }
         Group {
           Byline(thought: thought).byline(15).padding(.top, 10)

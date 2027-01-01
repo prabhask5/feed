@@ -83,7 +83,8 @@ private struct OnePaper: View {
         let front = journal.front(day)
         FrontPage(
           front: front, before: before, today: desk.today, inked: inked,
-          open: { desk.go(.story($0.id)) }, bringUp: bringUp, places: places
+          open: { desk.go(.story($0.id)) }, bringUp: bringUp, places: places,
+          glow: { journal.glow($0) }
         )
         .coordinateSpace(.named(StoryPlaces.space))
         .onChange(of: front.count == 0) { was, _ in if was { ink() } }
@@ -133,7 +134,7 @@ private struct OnePaper: View {
   }
 
   private var before: (day: Day, count: Int)? {
-    desk.journal.book.older(than: day).map { ($0, desk.journal.book.thoughts(on: $0).count) }
+    desk.journal.book.older(than: day).map { ($0, desk.journal.count(on: $0)) }
   }
   private func bringUp() {
     guard let before else { return }

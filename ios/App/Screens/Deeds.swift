@@ -51,3 +51,15 @@ struct StoryActions: ViewModifier {
     }
   }
 }
+
+extension Journal {
+  /// The light around what came from elsewhere: a number that goes up each time, for `glows`.
+  func glow(_ id: String) -> Int {
+    guard let lit, lit.ids.contains(id) else { return 0 }
+    return lit.count
+  }
+  func glow(on day: Day) -> Int {
+    guard let lit, lit.ids.contains(where: { thought($0)?.day == day }) else { return 0 }
+    return lit.count
+  }
+}

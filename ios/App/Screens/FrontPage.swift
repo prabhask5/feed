@@ -12,6 +12,8 @@ struct FrontPage: View {
   let open: (Thought) -> Void
   let bringUp: () -> Void
   let places: StoryPlaces
+  /// A light around what came from elsewhere.
+  var glow: (String) -> Int = { _ in 0 }
 
   @Environment(\.paper) private var paper
   @Environment(\.dynamicTypeSize) private var size
@@ -30,6 +32,7 @@ struct FrontPage: View {
           .onTapGesture { open(lead) }
           .accessibilityHidden(true)
         LeadStory(thought: lead) { open(lead) }
+          .glows(glow(lead.id))
           .background { places.reader(of: lead, isLead: true) }
           .id(lead.id)
           .padding(.horizontal, Measure.margin)
@@ -114,6 +117,7 @@ struct FrontPage: View {
       StoryColumns(count: count) {
         ForEach(Array(columns.enumerated()), id: \.element.id) { at, thought in
           ColumnStory(thought: thought, isFirst: at < count, places: places) { open(thought) }
+            .glows(glow(thought.id))
             .matchedGeometryEffect(
               id: thought.id, in: page, properties: .position, anchor: .topLeading
             )
@@ -135,6 +139,7 @@ struct FrontPage: View {
       LazyVStack(spacing: 0) {
         ForEach(front.brief) { thought in
           BriefStory(thought: thought) { open(thought) }
+            .glows(glow(thought.id))
             .background { places.reader(of: thought, isLead: false) }
             .transition(.opacity)
         }

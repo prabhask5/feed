@@ -11,44 +11,35 @@ import SwiftUI
   private(set) var said: String?
   private(set) var shakes = 0
 
-  @ObservationIgnored private var draft: Draft?
   @ObservationIgnored private var isRead = false
-  @ObservationIgnored private var keeps: Task<Void, Never>?
+  /// It is being put down on the iPhone: a few thousandths of a second, in which nothing is printed twice.
+  @ObservationIgnored private var prints = false
   @ObservationIgnored private var says: Task<Void, Never>?
 
   /// What was begun and not printed is on the page again.
   func read(_ journal: Journal) {
-    guard !isRead, journal.isRead else { return }
+    guard !isRead else { return }
     isRead = true
     guard text.isEmpty, let kept = journal.draft, !kept.text.isEmpty else { return }
-    draft = kept
     text = kept.text
     begun = kept.begun
     hand.show(kept.text)
-    hand.begin(at: kept.cursor)
+    hand.cursor(at: kept.cursor)
   }
 
-  /// A letter was written: kept a quarter of a second after the last one.
+  /// A letter was written. The journal keeps it, and has it on the disk a moment after the last one.
   func typed(_ desk: Desk) {
+    guard isRead, desk.journal.draft?.text ?? "" != text else { return }
     begun = nil
-    if text.isEmpty {
-      draft = nil
-    } else if draft == nil {
-      draft = Draft(text: text)
-    }
-    keeps?.cancel()
-    keeps = Task { [weak self] in
-      try? await Task.sleep(for: .milliseconds(250))
-      if !Task.isCancelled { self?.keep(desk.journal) }
-    }
+    guard !text.isEmpty else { return desk.journal.draft = nil }
+    var draft = desk.journal.draft ?? Draft(text: text)
+    draft.text = text
+    draft.cursor = hand.cursor
+    desk.journal.draft = draft
   }
+  /// Where the cursor is, as the page is left.
   func keep(_ journal: Journal) {
-    keeps?.cancel()
-    keeps = nil
-    guard isRead else { return }
-    draft?.text = text
-    draft?.cursor = hand.cursor
-    journal.draft = text.isEmpty ? nil : draft
+    if journal.draft != nil { journal.draft?.cursor = hand.cursor }
   }
 
   /// Words from a link, a widget or the share sheet: under what is there already.
@@ -68,25 +59,27 @@ import SwiftUI
       Sounds.shared.play(.no)
       return
     }
-    let box = hand.box
-    var printed = draft ?? Draft(text: words)
-    printed.text = words
-    do {
-      // It is on this iPhone for good before its sheet moves.
-      try desk.journal.print(printed)
-    } catch {
-      Haptics.shared.play(.error)
-      desk.say("No room left.", "It is still on the page.", seconds: 8)
-      return
+    guard !prints else { return }
+    prints = true
+    let whole = text
+    Task {
+      defer { prints = false }
+      do {
+        // It is on this iPhone for good before its sheet moves.
+        try await desk.journal.print(words)
+      } catch {
+        Haptics.shared.play(.error)
+        return desk.say("No room left.", "It is still on the page.", seconds: 8)
+      }
+      begun = nil
+      desk.press.print(hand.box, paper: desk.paper) {
+        // (What was typed in the meantime is the next one's.)
+        text = text.hasPrefix(whole) ? String(text.dropFirst(whole.count)) : ""
+        hand.empty()
+        if !text.isEmpty { hand.show(text) }
+      }
+      say(desk.journal.isReached ? "Printed. Page one." : "Printed, and kept here.")
     }
-    keeps?.cancel()
-    draft = nil
-    begun = nil
-    desk.press.print(box, paper: desk.paper) {
-      text = ""
-      hand.empty()
-    }
-    say(desk.journal.isReached ? "Printed. Page one." : "Printed, and kept here.")
   }
 
   private func say(_ line: String) {
@@ -150,7 +143,6 @@ struct WriteScreen: View {
       if writes { model.hand.begin() }
     }
     .onDisappear { model.keep(desk.journal) }
-    .onChange(of: desk.journal.isRead) { model.read(desk.journal) }
     .onChange(of: model.text) { model.typed(desk) }
     .onChange(of: phase) { if phase != .active { model.keep(desk.journal) } }
     .onChange(of: writes) { if writes { model.hand.begin() } else { model.hand.end() } }
@@ -169,7 +161,7 @@ struct WriteKeys: View {
   @State private var way = CGRect.zero
 
   var body: some View {
-    let count = desk.journal.front(desk.today).count
+    let count = desk.journal.count(on: desk.today)
     VStack(spacing: 0) {
       HStack {
         Spacer()
@@ -272,10 +264,13 @@ private struct QuietLine: View {
     .font(Face.ui(15, .medium)).foregroundStyle(paper.soft.color)
     .lineLimit(1)
   }
+  private var place: String? {
+    desk.journal.preferences.place ? desk.journal.whereabouts : nil
+  }
   private func line(_ now: Date) -> String {
     let minutes = Moment(now).wall(in: TimeZone.current.identifier).minutes
     return [
-      Words.clock(minutes), desk.journal.here.map(Words.at), Words.moon(desk.today).lowercased(),
+      Words.clock(minutes), place.map(Words.at), Words.moon(desk.today).lowercased(),
     ].compactMap { $0 }.joined(separator: ", ")
   }
 }
