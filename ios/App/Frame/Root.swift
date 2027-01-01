@@ -42,7 +42,8 @@ struct Root: View {
           }
         }
         if filming {
-          Opening(paper: desk.paper) { filming = false }.ignoresSafeArea()
+          Opening(paper: desk.paper, nearly: { desk.filmEnds() }, done: { filming = false })
+            .ignoresSafeArea()
         }
         IslandView(island: desk.island, slot: desk.press.slot, top: room.safeAreaInsets.top)
         if covered { Cover() }

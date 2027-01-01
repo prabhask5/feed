@@ -5,18 +5,21 @@ import SwiftUI
 struct Opening: View {
   static let length = Film.length
   let paper: Paper
+  /// A moment before the end: the keyboard sets out, so that it is there as the film is over.
+  var nearly: () -> Void = {}
   let done: () -> Void
   @State private var isOver = false
   @State private var begun = false
 
-  init(paper: Paper, done: @escaping () -> Void) {
+  init(paper: Paper, nearly: @escaping () -> Void = {}, done: @escaping () -> Void) {
     self.paper = paper
+    self.nearly = nearly
     self.done = done
   }
 
   var body: some View {
     if !isOver {
-      OpeningWindow(paper: paper, begins: { begun = true }, end: end)
+      OpeningWindow(paper: paper, begins: { begun = true }, nearly: nearly, end: end)
         // (until its first frame is on the screen the launch picture goes on: plain paper, and not the page)
         .background { if !begun { paper.paper.color } }
         .ignoresSafeArea()
@@ -36,9 +39,12 @@ struct Opening: View {
 private struct OpeningWindow: UIViewRepresentable {
   let paper: Paper
   let begins: () -> Void
+  let nearly: () -> Void
   let end: () -> Void
 
-  func makeCoordinator() -> Projector { Projector(paper: paper, begins: begins, end: end) }
+  func makeCoordinator() -> Projector {
+    Projector(paper: paper, begins: begins, nearly: nearly, end: end)
+  }
   func makeUIView(context: Context) -> MTKView {
     let view = MTKView(frame: .zero, device: PaperScene.shared?.device)
     view.colorPixelFormat = PaperScene.colour
@@ -64,6 +70,7 @@ private struct OpeningWindow: UIViewRepresentable {
 private final class Projector: NSObject, MTKViewDelegate {
   private let paper: Paper
   private let begins: () -> Void
+  private let nearly: () -> Void
   private let end: () -> Void
   private var isReady = false
   private var isSeen = false
@@ -71,9 +78,13 @@ private final class Projector: NSObject, MTKViewDelegate {
   private var last: CFTimeInterval?
   private var isOver = false
 
-  init(paper: Paper, begins: @escaping () -> Void, end: @escaping () -> Void) {
+  init(
+    paper: Paper, begins: @escaping () -> Void, nearly: @escaping () -> Void,
+    end: @escaping () -> Void
+  ) {
     self.paper = paper
     self.begins = begins
+    self.nearly = nearly
     self.end = end
   }
 
@@ -97,6 +108,7 @@ private final class Projector: NSObject, MTKViewDelegate {
     let was = time
     time += min(1.0 / 20, now - (last ?? now))
     last = now
+    if was < 2.3, time >= 2.3 { Task { nearly() } }
     for cue in Film.cues where cue.at >= was && cue.at < time { cue.play() }
     guard time < Film.length else { return stop(view) }
     guard let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,

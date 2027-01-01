@@ -373,7 +373,7 @@ import Wire
     isFilming = false
     // (with a keyboard of its own on a cable none comes up)
     Task {
-      try? await Task.sleep(for: .milliseconds(700))
+      try? await Task.sleep(for: .milliseconds(1200))
       if !hasKeyboard { keyboard = 0 }
     }
   }
