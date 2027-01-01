@@ -38,7 +38,7 @@ import SwiftUI
         if !Task.isCancelled { self?.looks = true }
       }
       let found = await journal.find(asked)
-      let first = await journal.hits(found, from: 0, count: Self.page)
+      let first = journal.hits(found, from: 0, count: Self.page)
       sign.cancel()
       guard !Task.isCancelled, let self else { return }
       looks = false
@@ -52,12 +52,14 @@ import SwiftUI
     guard let found, !reads, hits.count < found.total, place >= hits.count - 8 else { return }
     reads = true
     Task {
-      let next = await journal.hits(found, from: hits.count, count: Self.page)
-      if self.found?.question == found.question {
-        let known = Set(hits.map(\.id))
-        hits += next.filter { !known.contains($0.id) }
+      // (Not in the middle of the frame that asked for it.)
+      await Task.yield()
+      defer { reads = false }
+      guard self.found?.question == found.question else { return }
+      let known = Set(hits.map(\.id))
+      hits += journal.hits(found, from: hits.count, count: Self.page).filter {
+        !known.contains($0.id)
       }
-      reads = false
     }
   }
 
@@ -133,7 +135,7 @@ struct FindScreen: View {
       model.places.scrolled = $1
     }
     .onAppear {
-      desk.storyOf = { [weak model] in model?.places.place(of: $0) }
+      desk.storyOf = { model.places.place(of: $0) }
       if model.found == nil {
         isUsed = true
       } else if model.scrolled > 0 {

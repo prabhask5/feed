@@ -253,9 +253,9 @@ struct ArchiveScreen: View {
         leave()
       } catch {
         saidIn =
-          switch error {
-          case .refused(let no): no.message
-          case .noSignal: "No signal. Nothing more was brought in. Try it again when there is."
+          switch error as? Trouble {
+          case .refused(let no)?: no.message
+          case .noSignal?: "No signal. Nothing more was brought in. Try it again when there is."
           default: "Your server cannot be reached. What came through is there, and the same file again adds only the rest."
           }
         shakes += 1

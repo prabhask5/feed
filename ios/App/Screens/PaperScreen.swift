@@ -119,7 +119,7 @@ private struct OnePaper: View {
     }
     .onAppear {
       desk.pages.papers.open = day
-      desk.storyOf = { [weak places] in places?.place(of: $0) }
+      desk.storyOf = { places.place(of: $0) }
       if let y = desk.pages.paper.read[day], y > 0 { at.scrollTo(y: y) }
     }
     .onChange(of: desk.bar.tops) {

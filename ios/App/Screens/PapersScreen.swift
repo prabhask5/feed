@@ -125,7 +125,7 @@ struct PapersScreen: View {
     }
     .onAppear {
       fill()
-      desk.tileOf = { [weak model] in model?.tile(of: $0) }
+      desk.tileOf = { model.tile(of: $0) }
       comeBack()
     }
     .onChange(of: months) { fill() }
