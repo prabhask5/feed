@@ -25,9 +25,16 @@ The closure changes what is shown; the press takes the picture before and after 
 | `.leaf(.older)`, `.leaf(.newer)` | To the day before or after, without a finger |
 | `.bringUp(from:)` | The paper that lies under this one comes up. `from`: how far down it showed |
 | `.freshSheet` | A blank page comes from below |
+| `.putAway` | The blank page drops off the foot |
+| `.story(StoryPlace)`, `.storyBack { StoryPlace }` | A story is lifted out, and settles back. With the top of its first line and the size of its letters (1 for the lead) the words do not jump. `.lift(from: rect)` and `.settle(onto: { rect })` are the same with a guess. Give `undo`, and `turnBack()` turns it round |
+| `.spread(from: point)` | Night falls, or day breaks, from the switch |
 | `.tear` | Thrown away. `undo` closes it again while it still tears |
 
 With a finger: `press.leaf(.older, paper:, change:, undo:)` gives a `Leaf`, with `move(to:)` (points the finger has gone) and `release(speed:)`; ask for it again while it flies and it is caught where it is.
+
+`press.isMoving` is true while a sheet is in the air, `press.slot` while a printed one passes into the Island: the Island follows it. The sheet is cut off 46 under the top of the screen.
+
+The lock: `.unfold(from: the squares)`.
 
 `press.turnBack()` turns what moves round, if it has an `undo`, and says whether it did. `press.finish()` has everything arrive at once.
 

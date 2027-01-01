@@ -13,8 +13,17 @@ enum Way {
   case freshSheet
   case putAway
   case tear
+  /// Night falls, or day breaks: it spreads from a point, such as the switch that was pressed.
+  case spread(from: CGPoint)
   case story(StoryPlace)
-  case storyBack(StoryPlace)
+  case storyBack(@MainActor () -> StoryPlace)
+
+  /// A story is lifted out of its paper. Where its first line stands is not known: near the top.
+  static func lift(from place: CGRect) -> Way { .story(StoryPlace(place)) }
+  /// It settles back into its place, which is asked for when the paper is there.
+  static func settle(onto place: @escaping @MainActor () -> CGRect) -> Way {
+    .storyBack { StoryPlace(place()) }
+  }
 
   var length: Double {
     switch self {
@@ -27,6 +36,7 @@ enum Way {
     case .freshSheet: 0.52
     case .putAway: 0.42
     case .tear: 0.86
+    case .spread: 0.72
     case .story: 0.48
     case .storyBack: 0.4
     }
@@ -35,7 +45,7 @@ enum Way {
   var bringsPicture: Bool {
     switch self {
     case .unfold, .turnOver, .cover, .bringUp, .freshSheet, .story, .storyBack: true
-    case .foldOnto, .leaf, .putAway, .tear: false
+    case .foldOnto, .leaf, .putAway, .spread, .tear: false
     }
   }
 }
@@ -49,6 +59,9 @@ struct StoryPlace {
   var size: CGFloat = 1
   var isLead = true
 }
+extension StoryPlace {
+  init(_ place: CGRect) { self.init(place: place, words: place.minY + 4) }
+}
 
 /// The one thing that moves paper. A movement is drawn from its time alone, so it can be turned round where it is.
 @Observable final class Press {
@@ -56,12 +69,15 @@ struct StoryPlace {
   static let space = "press"
   static var isStill: Bool { Standards.still || UIAccessibility.isReduceMotionEnabled }
 
+  /// Whether a sheet is in the air: the day's picture and everything else that lives waits for it.
+  private(set) var isMoving = false
+  /// Whether the slot of the press is open: a printed thought passes, and the Dynamic Island makes room for it.
+  private(set) var slot = false
+
   @ObservationIgnored fileprivate weak var stage: StageController?
   @ObservationIgnored private var flights: [Flight] = []
   @ObservationIgnored private var last: CFTimeInterval?
   @ObservationIgnored private var held: Leaf?
-
-  var isMoving: Bool { !flights.isEmpty }
 
   // MARK: - From page to page
 
@@ -181,6 +197,13 @@ struct StoryPlace {
       }
     case .putAway:
       return { t in Moment(sheets: [flying(.drops, t, old)]) }
+    case .spread(let from):
+      return { t in
+        var one = lying(old)
+        one.sheet.from.w = 1
+        one.sheet.c = [0, Float(from.x), Float(from.y), Float(Curve.inOut(t) * 1.24 * size.height)]
+        return Moment(sheets: [one])
+      }
     case .tear:
       return { t in
         Moment(
@@ -193,7 +216,12 @@ struct StoryPlace {
     case .story(let from):
       return { t in story(Curve.past(t), from, paper: old, page: new) }
     case .storyBack(let from):
-      return { t in story(1 - Curve.inOut(t), from, paper: new, page: old) }
+      var place: StoryPlace?
+      return { t in
+        let onto = place ?? from()
+        place = onto
+        return story(1 - Curve.inOut(t), onto, paper: new, page: old)
+      }
     }
   }
 
@@ -203,6 +231,7 @@ struct StoryPlace {
     case .foldOnto: [Cue(0, .paper, .tap), Cue(0.93, .thud, .thud)]
     case .turnOver, .cover, .leaf, .freshSheet, .putAway, .story, .storyBack: [Cue(0, .leaf, .tap)]
     case .bringUp: [Cue(0, .paper, .tap), Cue(0.85, nil, .thud)]
+    case .spread: [Cue(0, nil, .rise), Cue(0.9, nil, .thud)]
     case .tear: [Cue(0, .tear, .warning)]
     }
   }
@@ -298,6 +327,7 @@ struct StoryPlace {
   private func begin(_ flight: Flight) {
     if flights.isEmpty { last = nil }
     flights.append(flight)
+    isMoving = true
     stage?.show(moment())
   }
 
@@ -324,7 +354,11 @@ struct StoryPlace {
     flights.remove(at: at)
     for picture in flight.pictures { PaperScene.shared?.give(picture) }
     if held?.flight === flight { held = nil }
-    if flights.isEmpty { stage?.rest() }
+    if flights.isEmpty {
+      isMoving = false
+      slot = false
+      stage?.rest()
+    }
   }
 
   /// One frame on: called by the stage for each frame it shows.
@@ -346,19 +380,17 @@ struct StoryPlace {
   private func moment() -> Moment {
     var all = Moment()
     var scale = 1.0
-    var slot = 0.0
+    var passes = false
     for flight in flights {
       let now = flight.moment(flight.at)
       all.sheets += now.sheets
       all.roller = now.roller ?? all.roller
       all.ground = now.ground ?? all.ground
       scale = flight.behind?(flight.at) ?? scale
-      if flight.isPrint {
-        let open = Curve.part(flight.at, 0.28, 0.38) * (1 - Curve.part(flight.at, 0.9, 1))
-        slot = max(slot, open)
-      }
+      if flight.isPrint, flight.at > 0.3, flight.at < 0.92 { passes = true }
     }
-    stage?.set(slot: slot, scale: scale)
+    if slot != passes { slot = passes }
+    stage?.set(scale: scale)
     return all
   }
 
@@ -483,8 +515,6 @@ final class StageController: UIViewController, MTKViewDelegate {
   let page = UIHostingController(rootView: AnyView(EmptyView()))
   private let press: Press
   private var air: MTKView?
-  /// The slot of the press: it opens out of the Dynamic Island while a thought goes in.
-  private let slotView = UIView()
 
   init(press: Press) {
     self.press = press
@@ -502,13 +532,6 @@ final class StageController: UIViewController, MTKViewDelegate {
     page.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     view.addSubview(page.view)
     page.didMove(toParent: self)
-    slotView.backgroundColor = .black
-    slotView.isHidden = true
-    slotView.isUserInteractionEnabled = false
-    slotView.layer.shadowOpacity = 0.35
-    slotView.layer.shadowRadius = 9
-    slotView.layer.shadowOffset = CGSize(width: 0, height: 8)
-    view.addSubview(slotView)
     let centre = NotificationCenter.default
     centre.addObserver(
       self, selector: #selector(leaves), name: UIApplication.willResignActiveNotification, object: nil)
@@ -518,18 +541,11 @@ final class StageController: UIViewController, MTKViewDelegate {
   @objc private func leaves() { press.finish() }
   @objc private func isGone() { PaperScene.shared?.letGo() }
 
-  private var hasIsland: Bool { view.safeAreaInsets.top >= 59 }
-  /// The lower edge of the slot: of the Dynamic Island, or of the top of the screen where there is none.
-  var slotFoot: CGFloat { hasIsland ? 51 : 12 }
+  /// Where a printed sheet is out of sight: under the Dynamic Island, or over the edge where there is none.
+  var slotFoot: CGFloat { view.safeAreaInsets.top >= 59 ? 46 : 0 }
 
-  func set(slot: Double, scale: Double) {
+  func set(scale: Double) {
     page.view.transform = scale == 1 ? .identity : CGAffineTransform(scaleX: scale, y: scale)
-    slotView.isHidden = slot <= 0
-    guard slot > 0 else { return }
-    let wide = Curve.mix(126, 262, Curve.past(slot))
-    let top: CGFloat = hasIsland ? 13 : -28 - (1 - slot) * 14
-    slotView.frame = CGRect(x: (view.bounds.width - wide) / 2, y: top, width: wide, height: 40)
-    slotView.layer.cornerRadius = 20
   }
 
   /// Made for the first movement, and kept: it costs nothing while it rests.
@@ -550,7 +566,7 @@ final class StageController: UIViewController, MTKViewDelegate {
     made.isHidden = true
     (made.layer as? CAMetalLayer)?.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
     made.delegate = self
-    view.insertSubview(made, belowSubview: slotView)
+    view.addSubview(made)
     air = made
     return made
   }
@@ -565,7 +581,7 @@ final class StageController: UIViewController, MTKViewDelegate {
   func rest() {
     air?.isPaused = true
     air?.isHidden = true
-    set(slot: 0, scale: 1)
+    set(scale: 1)
   }
 
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}

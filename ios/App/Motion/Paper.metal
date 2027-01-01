@@ -240,6 +240,10 @@ fragment float4 sheetInk(SheetPoint p [[stage_in]], constant Sheet& s [[buffer(0
   if (p.at.y > s.b.y) discard_fragment();
   if (p.shadow > 0) return float4(0, 0, 0, 0.1 * s.b.w);
   if (int(s.a.x) == 9) return storyInk(p.uv, s, front, behind, look);
+  if (int(s.a.x) == 0 && s.from.w > 0) {  // what is new spreads from a point, with a soft edge
+    float far = distance(float2(p.uv.x * s.stage.x, p.uv.y * s.stage.y), s.c.yz);
+    return float4(front.sample(look, p.uv).rgb, 1) * smoothstep(s.c.w - 70, s.c.w, far);
+  }
   float3 n = normalize(p.normal);
   bool isFront = dot(n, float3(0, 0, kEye) - p.at) > 0;
   if (!isFront) n = -n;
