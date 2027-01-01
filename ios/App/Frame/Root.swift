@@ -54,7 +54,8 @@ struct Root: View {
     .environment(\.paper, desk.paper)
     .background(.black)
     .preferredColorScheme(chosen)
-    .onChange(of: scheme, initial: true) { desk.systemIsDark = scheme == .dark }
+    .onChange(of: scheme, initial: true) { light() }
+    .onChange(of: phase) { light() }
     .onReceive(
       NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)
     ) {
@@ -71,9 +72,14 @@ struct Root: View {
       }
     }
     .onChange(of: desk.place) { filming = false }
+    .onChange(of: desk.opened) { filming = false }
     .task { await Sounds.shared.prepare() }
   }
 
+  /// (An app that is left is made dark and light again for the switcher's pictures: that is not believed.)
+  private func light() {
+    if phase != .background { desk.systemIsDark = scheme == .dark }
+  }
   private var recedes: Bool { desk.question != nil || desk.proof != nil }
   private var chosen: ColorScheme? {
     switch desk.journal.preferences.theme {

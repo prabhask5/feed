@@ -36,6 +36,8 @@ import Wire
     case bringing
   }
 
+  /// How often something from outside led here: no film then.
+  private(set) var opened = 0
   /// How high the keyboard stands, 0 when it is away.
   private(set) var keyboard: CGFloat = 0
   private(set) var question: Question?
@@ -137,6 +139,7 @@ import Wire
   }
   /// From outside: what moved is over, and the way back leads to today's paper.
   func open(_ to: Place) {
+    opened += 1
     press.finish()
     question = nil
     trail = to == .write ? [] : [.paper(today)]

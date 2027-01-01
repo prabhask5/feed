@@ -426,6 +426,6 @@ struct FirstPapers: View {
     .foregroundStyle(paper.ink.color)
     .background(paper.paper.color)
     .ignoresSafeArea()
-    .onChange(of: bringing == nil, initial: true) { _, done in if done { desk.cameIn() } }
+    .onChange(of: desk.journal.isWhole, initial: true) { _, done in if done { desk.cameIn() } }
   }
 }
