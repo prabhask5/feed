@@ -22,6 +22,10 @@ test.afterAll(async ({ playwright, baseURL }) => {
 });
 
 test("a new server leads to setting up, which ends with a page to write on", async ({ page }) => {
+  // (With thoughts in it already, left by another test, it may open on its paper once they are fetched.)
+  const db = new pg.Client({ connectionString: stack().databaseUrl });
+  await db.connect();
+  await empty(db);
   resetInstance();
   await page.goto("/");
   await expect(page).toHaveURL(/\/setup$/);
@@ -148,8 +152,6 @@ test("a new server leads to setting up, which ends with a page to write on", asy
   await print(page, "The first thought of all.");
   await expect(page.locator(".wheel")).toHaveText(/\d/);
   await inStep(page);
-  const db = new pg.Client({ connectionString: databaseUrl });
-  await db.connect();
   expect((await db.query("select weather from fd_settings")).rows).toEqual([{ weather: true }]);
   await empty(db);
   await db.end();

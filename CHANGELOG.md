@@ -2,7 +2,7 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
-## 2.9.4, 1 January 2027
+## 2.9.5, 1 January 2027
 
 ### Fixed
 
@@ -10,6 +10,14 @@ Notable changes to Feed. The format follows [Keep a Changelog](https://keepachan
 - Signing out, here or everywhere, signing a device out, and choosing a new passcode after `RESET_PASSCODE` say that they are done only when Supabase has said so. Where a part of it failed, trying again does the rest.
 - An app with a session is no longer told that it has ended when the auth server could not be asked.
 - A place that could not be read for a moment is no longer said not to exist.
+
+## 2.9.4, 31 December 2026
+
+### Fixed
+
+- Two taps or two fingers no longer zoom Feed, and a phone shows it upright only.
+- Started from the Home Screen, there is no black or white moment before the page. iOS shows Feed's launch picture for the first time; an app that is there already shows it once it was removed and added again.
+- A new owner with a slow server is led to the page to write on, and not to an empty paper.
 
 ## 2.9.3, 31 December 2026
 
