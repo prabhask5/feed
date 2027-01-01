@@ -401,9 +401,9 @@ extension StoryPlace {
 /// A sound and a touch at a moment of a movement.
 struct Cue {
   let at: Double
-  let sound: Sounds.Sound?
+  let sound: Sound?
   let feel: Haptics.Feel?
-  init(_ at: Double, _ sound: Sounds.Sound?, _ feel: Haptics.Feel?) {
+  init(_ at: Double, _ sound: Sound?, _ feel: Haptics.Feel?) {
     self.at = at
     self.sound = sound
     self.feel = feel

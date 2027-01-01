@@ -48,7 +48,7 @@ static float2 crease(float d, float angle, float r) {
 // A sheet as a strip whose angle changes along it.
 static float2 risingStrip(float v, float high, float most, float power) {
   const int steps = 24;
-  float2 p = 0;
+  float2 p = float2(0);
   for (int i = 0; i < steps; i++) {
     float q = (float(i) + 0.5) / steps;
     float share = saturate(v * steps - i);
@@ -60,7 +60,7 @@ static float2 risingStrip(float v, float high, float most, float power) {
 }
 static float2 turningStrip(float u, float wide, float t, float way) {
   const int steps = 30;
-  float2 p = 0;
+  float2 p = float2(0);
   for (int i = 0; i < steps; i++) {
     float share = saturate(u * steps - i);
     if (share <= 0) break;
@@ -230,8 +230,8 @@ static float4 storyInk(float2 uv, constant Sheet& s, texture2d<float> front, tex
   float2 to = (at - shift) / size;
   float4 after = behind.sample(look, to / stage);
   if (to.x < 0 || to.x > stage.x || to.y < 0 || to.y > stage.y) after = float4(s.paper.rgb, 1);
-  float new = isLead > 0 ? part(t, 0.75, 1) : part(t, 0.1, 0.5);
-  return float4(mix(before, after, new).rgb, 1) * inside(uv, box.zw, mix(14.0, 0.0, part(t, 0.85, 1)));
+  float come = isLead > 0 ? part(t, 0.75, 1) : part(t, 0.1, 0.5);
+  return float4(mix(before, after, come).rgb, 1) * inside(uv, box.zw, mix(14.0, 0.0, part(t, 0.85, 1)));
 }
 
 fragment float4 sheetInk(SheetPoint p [[stage_in]], constant Sheet& s [[buffer(0)]],

@@ -151,7 +151,8 @@ final class PaperScene {
       }
       var off: Float = 0
       encoder.setVertexBytes(&off, length: 4, index: 1)
-      encoder.setDepthStencilState(solid)
+      // (What lies there is under everything, also under a fold that swings behind its own sheet.)
+      encoder.setDepthStencilState(sheet.a.x == Sheet.Course.lies.rawValue ? over : solid)
       encoder.drawIndexedPrimitives(
         type: .triangle, indexCount: count, indexType: .uint16, indexBuffer: indices,
         indexBufferOffset: 0)
