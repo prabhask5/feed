@@ -1,0 +1,157 @@
+import Core
+import Standards
+import SwiftUI
+
+/// The whole window: the pages on the stage of the press, and over them what is glass and what speaks.
+struct Root: View {
+  let desk: Desk
+  /// The film of a cold start, over the page that is there already.
+  var opens = false
+  @State private var filming: Bool
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.scenePhase) private var phase
+
+  init(desk: Desk, opens: Bool = false) {
+    self.desk = desk
+    self.opens = opens
+    _filming = State(initialValue: opens && !Press.isStill)
+  }
+
+  var body: some View {
+    GeometryReader { room in
+      ZStack {
+        PressStage(desk.press) { Pages(desk: desk) }
+          .scaleEffect(recedes ? 0.935 : 1, anchor: .init(x: 0.5, y: 0.4))
+          .offset(y: recedes ? 6 : 0)
+          .clipShape(.rect(cornerRadius: recedes ? 44 : 0))
+          .animation(Press.isStill ? nil : .spring(response: 0.5, dampingFraction: 0.8), value: recedes)
+          .ignoresSafeArea()
+          .accessibilityHidden(recedes)
+        if !desk.lock.isLocked {
+          if desk.before == nil {
+            PageKeys(desk: desk)
+            FootBar(desk: desk)
+          }
+          DoneCapsule(messages: desk.done, keyboard: desk.keyboard)
+          FromBelow(desk: desk)
+        }
+        if filming {
+          Opening(paper: desk.paper) { filming = false }.ignoresSafeArea()
+        }
+        IslandView(island: desk.island, slot: desk.press.slot, top: room.safeAreaInsets.top)
+        if covered { Cover() }
+      }
+    }
+    .ignoresSafeArea(.keyboard)
+    .environment(desk)
+    .environment(\.paper, desk.paper)
+    .background(.black)
+    .preferredColorScheme(chosen)
+    .onChange(of: scheme, initial: true) { desk.systemIsDark = scheme == .dark }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) {
+      guard let frame = $0.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+        let time = $0.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double,
+        let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow })
+          .first
+      else { return }
+      let stands = max(0, window.bounds.maxY - frame.minY)
+      withAnimation(Press.isStill ? nil : .smooth(duration: max(0.2, time))) {
+        desk.keyboard(stands: stands)
+      }
+    }
+    .onChange(of: desk.place) { filming = false }
+  }
+
+  private var recedes: Bool { desk.question != nil || desk.proof != nil }
+  private var chosen: ColorScheme? {
+    switch desk.journal.preferences.theme {
+    case .system: nil
+    case .day: .light
+    case .night: .dark
+    }
+  }
+  /// With a lock nothing of it is seen in the switcher. While iOS asks for a face it has the front, and the lock's own
+  /// page is there.
+  private var covered: Bool {
+    phase != .active && desk.lock.isOn && !desk.lock.isLocked && desk.lock.face == .no
+  }
+}
+
+/// The page one is on. It lies on the stage: when it changes, paper moves.
+struct Pages: View {
+  let desk: Desk
+  var body: some View {
+    page
+      .environment(desk)
+      .environment(\.paper, desk.paper)
+      .ignoresSafeArea(.keyboard)
+  }
+
+  @ViewBuilder private var page: some View {
+    if let owner = Updates.shared.closed {
+      ClosedPage(by: owner)
+    } else if desk.lock.isLocked {
+      LockPage(desk: desk)
+    } else if desk.before == .connect {
+      ConnectPage(desk: desk)
+    } else if desk.before == .bringing {
+      FirstPapers(desk: desk)
+    } else {
+      switch desk.place {
+      case .write: WriteScreen()
+      case .paper(let day): PaperScreen(day: day).id(day)
+      case .story(let id): StoryScreen(id: id).id(id)
+      case .papers: PapersScreen()
+      case .find: FindScreen()
+      case .back(let year): BackScreen(year: year).id(year)
+      case .settings(let page): SettingsPage(page: page)
+      case .gone: GoneScreen()
+      }
+    }
+  }
+}
+
+/// What stands still over the page: its round keys, the way back, and what rides on the keyboard.
+struct PageKeys: View {
+  let desk: Desk
+  var body: some View {
+    ZStack(alignment: .topLeading) {
+      switch desk.place {
+      case .write: WriteKeys()
+      case .story(let id): StoryKeys(id: id)
+      case .papers: PapersKeys()
+      case .find: FindKeys()
+      case .back(let year): BackKeys(year: year)
+      case .paper, .settings, .gone: EmptyView()
+      }
+      if hasBack {
+        RoundKey(.back, "Back") { desk.back() }
+          .padding(.leading, Measure.glass).padding(.top, Measure.keys)
+          .accessibilityIdentifier("back")
+          .keyboardShortcut(.cancelAction)
+          .transition(.opacity.combined(with: .scale(scale: 0.7)))
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .ignoresSafeArea()
+    .animation(Press.isStill ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: hasBack)
+  }
+  private var hasBack: Bool {
+    switch desk.place {
+    case .story, .find, .settings: true
+    default: false
+    }
+  }
+}
+
+/// All there is once whoever owns the app shares it with somebody no longer.
+private struct ClosedPage: View {
+  let by: String
+  var body: some View {
+    Page {
+      Title("This app is closed.")
+      Says(by.isEmpty ? "It is not shared with you any more." : "\(by) does not share it any more.")
+    }
+    .accessibilityIdentifier("closed")
+  }
+}
