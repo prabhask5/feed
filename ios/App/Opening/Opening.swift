@@ -7,6 +7,7 @@ struct Opening: View {
   let paper: Paper
   let done: () -> Void
   @State private var isOver = false
+  @State private var begun = false
 
   init(paper: Paper, done: @escaping () -> Void) {
     self.paper = paper
@@ -15,7 +16,9 @@ struct Opening: View {
 
   var body: some View {
     if !isOver {
-      OpeningWindow(paper: paper, end: end)
+      OpeningWindow(paper: paper, begins: { begun = true }, end: end)
+        // (until its first frame is on the screen the launch picture goes on: plain paper, and not the page)
+        .background { if !begun { paper.paper.color } }
         .ignoresSafeArea()
         .contentShape(Rectangle())
         // (The first touch is for the opening. The keyboard is the page's own, and a key is written.)
@@ -32,9 +35,10 @@ struct Opening: View {
 
 private struct OpeningWindow: UIViewRepresentable {
   let paper: Paper
+  let begins: () -> Void
   let end: () -> Void
 
-  func makeCoordinator() -> Projector { Projector(paper: paper, end: end) }
+  func makeCoordinator() -> Projector { Projector(paper: paper, begins: begins, end: end) }
   func makeUIView(context: Context) -> MTKView {
     let view = MTKView(frame: .zero, device: PaperScene.shared?.device)
     view.colorPixelFormat = PaperScene.colour
@@ -59,13 +63,17 @@ private struct OpeningWindow: UIViewRepresentable {
 
 private final class Projector: NSObject, MTKViewDelegate {
   private let paper: Paper
+  private let begins: () -> Void
   private let end: () -> Void
+  private var isReady = false
+  private var isSeen = false
   private var time = 0.0
   private var last: CFTimeInterval?
   private var isOver = false
 
-  init(paper: Paper, end: @escaping () -> Void) {
+  init(paper: Paper, begins: @escaping () -> Void, end: @escaping () -> Void) {
     self.paper = paper
+    self.begins = begins
     self.end = end
   }
 
@@ -76,6 +84,14 @@ private final class Projector: NSObject, MTKViewDelegate {
       return stop(view)
     }
     guard view.bounds.width > 0 else { return }
+    if !isReady {
+      // (all of it before the first frame: nothing is made while it runs)
+      isReady = true
+      film.makeReady(for: view.bounds.size)
+    } else if !isSeen {
+      isSeen = true
+      Task { begins() }
+    }
     let now = CACurrentMediaTime()
     // (A phone that is busy starting drops a frame: the film waits for it, and does not leap.)
     let was = time

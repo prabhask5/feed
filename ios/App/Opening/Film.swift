@@ -191,6 +191,10 @@ final class Film {
     sheets = (size, under, upper)
     return (under, upper)
   }
+  func makeReady(for size: CGSize) {
+    _ = PressMachine.shared
+    _ = sheets(for: size)
+  }
   /// It has been seen: what it was made of goes.
   func letGo() { sheets = nil }
 
