@@ -23,17 +23,17 @@ struct FrontPage: View {
     VStack(alignment: .leading, spacing: 0) {
       if large { largeTop } else { top }
       if let lead = front.lead {
-        DayPicture(scene: PictureScene(Core.Scene(of: lead)), paper: paper, inked: inked)
+        InkedPicture(scene: PictureScene(Core.Scene(of: lead)), inked: inked)
           .frame(height: 208 * width / 402)
           .padding(.top, 11)
           .contentShape(.rect)
           .onTapGesture { open(lead) }
           .accessibilityHidden(true)
         LeadStory(thought: lead) { open(lead) }
+          .background { places.reader(of: lead, isLead: true) }
           .id(lead.id)
           .padding(.horizontal, Measure.margin)
           .padding(.top, 14)
-          .background { places.reader(of: lead.id) }
           .matchedGeometryEffect(
             id: lead.id, in: page, properties: .position, anchor: .topLeading
           )
@@ -113,8 +113,7 @@ struct FrontPage: View {
       paper.line.color.frame(height: 1).padding(.top, 12).padding(.horizontal, Measure.margin)
       StoryColumns(count: count) {
         ForEach(Array(columns.enumerated()), id: \.element.id) { at, thought in
-          ColumnStory(thought: thought, isFirst: at < count) { open(thought) }
-            .background { places.reader(of: thought.id) }
+          ColumnStory(thought: thought, isFirst: at < count, places: places) { open(thought) }
             .matchedGeometryEffect(
               id: thought.id, in: page, properties: .position, anchor: .topLeading
             )
@@ -136,7 +135,7 @@ struct FrontPage: View {
       LazyVStack(spacing: 0) {
         ForEach(front.brief) { thought in
           BriefStory(thought: thought) { open(thought) }
-            .background { places.reader(of: thought.id) }
+            .background { places.reader(of: thought, isLead: false) }
             .transition(.opacity)
         }
       }
@@ -262,6 +261,7 @@ private struct LeadStory: View {
 private struct ColumnStory: View {
   let thought: Thought
   let isFirst: Bool
+  let places: StoryPlaces
   let open: () -> Void
   @Environment(\.paper) private var paper
   var body: some View {
@@ -276,6 +276,7 @@ private struct ColumnStory: View {
         .contentShape(.rect)
       }
       .buttonStyle(PressedPaper())
+      .background { places.reader(of: thought, isLead: false) }
       .reads(thought, isLead: false)
     }
   }
@@ -402,18 +403,33 @@ extension AnyTransition {
 /// coordinates, so that scrolling asks for nothing.
 final class StoryPlaces {
   static let space = "front"
-  private var boxes: [String: CGRect] = [:]
+  private struct Stands {
+    var box: CGRect
+    /// The size of its letters there, as a part of their size on its own page.
+    let size: CGFloat
+    let isLead: Bool
+  }
+  private var stands: [String: Stands] = [:]
   private(set) var beneath: CGFloat = 0
   /// How far the page is scrolled.
   var scrolled: CGFloat = 0
 
-  func box(of id: String) -> CGRect? { boxes[id]?.offsetBy(dx: 0, dy: -scrolled) }
+  func place(of id: String) -> StoryPlace? {
+    guard let it = stands[id] else { return nil }
+    let box = it.box.offsetBy(dx: 0, dy: -scrolled)
+    return StoryPlace(
+      place: box.insetBy(dx: -10, dy: -6), words: box.minY, size: it.size, isLead: it.isLead)
+  }
   var beneathNow: CGFloat { beneath - scrolled }
 
-  func reader(of id: String) -> some View {
-    Color.clear.onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
-      [weak self] in self?.boxes[id] = $0
-    }
+  func reader(of thought: Thought, isLead: Bool) -> some View {
+    let head = Core.Headline.split(thought.body).headline
+    let own = head.isEmpty ? 22 : Headline.size(head.utf16.count)
+    let size = isLead ? 1 : 18 / own
+    return Color.clear.onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) }
+      action: { [weak self] in
+        self?.stands[thought.id] = Stands(box: $0, size: size, isLead: isLead)
+      }
   }
   var beneathReader: some View {
     Color.clear.onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY }
@@ -427,4 +443,16 @@ extension PictureScene {
       hour: scene.hour, moon: scene.moon, sky: Sky(rawValue: scene.sky.rawValue) ?? .clear,
       ground: Ground(rawValue: scene.ground.rawValue) ?? .roofs, seed: scene.seed)
   }
+}
+
+/// The day's picture, while the roller goes over it.
+private struct InkedPicture: View, Animatable {
+  let scene: PictureScene
+  var inked: Double
+  @Environment(\.paper) private var paper
+  nonisolated var animatableData: Double {
+    get { inked }
+    set { inked = newValue }
+  }
+  var body: some View { DayPicture(scene: scene, paper: paper, inked: inked) }
 }
