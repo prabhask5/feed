@@ -25,6 +25,7 @@ Out of scope: language-model features of any kind, more than one user, sharing o
 | `packages/ink`       | Reads the drawings thoughts had before The Edition                                                                            |
 | `packages/ui-tokens` | `papers.json` → the papers' CSS                                                                                               |
 | `dev/`               | The local Supabase, and stand-ins for the services that are not Feed's                                                        |
+| `ios/`               | The iPhone app: `Core` (rules, store, sync), `App`, `Shared`, `Widgets`, `Share`, `Tests` ([ARCHITECTURE.md § The iPhone app](ARCHITECTURE.md#the-iphone-app)) |
 | `tests/`             | Every test, and the approved design (`tests/board/approved`)                                                                  |
 
 ## Rules
@@ -47,6 +48,7 @@ Out of scope: language-model features of any kind, more than one user, sharing o
 - **What an outside program does is checked against that program** (Supabase, iOS Safari, WebKit, Docker, Nominatim, Open-Meteo) and written down in ARCHITECTURE.md § Outside programs with its version. "The tests pass" is a claim about the fakes.
 - **Whoever is asked can fail.** An answer from outside (Supabase, the geocoder, the weather) can be late, refused, cut off half way, "too many requests", or a page of something in between. Each of these has a stand-in that does it on request (`dev/stand-ins`), and a test. Nothing is settled by a failure, and one bad answer does not keep the rest waiting.
 - **Every screen, movement and message is in one of the demo's journeys** (`components/demo/journeys.ts`), at a moment where somebody would come by it, reached by pressing what is on the page and never by a jump. `tests/e2e/shown.spec.ts` reads every text and movement from the source and fails for what no journey shows.
+- **The iPhone app is a client like any other**: an address and a token, and nothing of an owner's is built in. What the web app and it both work out (the day of a thought, sizes, clues, what is found) is the same by test (`ios/Tests/Core/golden.json`, made by the web app's own code). A new screen or state is a step in `ios/App/Demo/steps.json`, all of it in `#if STEPS`.
 - Fixtures and demo data are invented, and examples use `example.com`. Nothing in the repository names a particular host.
 
 ## What is made from something else

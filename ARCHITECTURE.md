@@ -13,6 +13,7 @@ This document describes how it is built. What it must do is in [`docs/spec/`](do
 - [What a day looks like](#what-a-day-looks-like)
 - [The on-device store and sync](#the-on-device-store-and-sync)
 - [What is counted, and where](#what-is-counted-and-where)
+- [The iPhone app](#the-iphone-app)
 - [The app on a Home Screen](#the-app-on-a-home-screen)
 - [The database](#the-database)
 - [Setup, sign-in and the API](#setup-sign-in-and-the-api)
@@ -117,6 +118,17 @@ Nothing that grows with the journal is done on the page.
 - **The months and the back page** (`workers/back.worker.ts`): how many thoughts each day has, its lead's first words, and a year's crossword and clues. Every row written on the device carries a growing `changed` number, and the worker asks only for the days with rows after the last one it saw, so a new thought costs one day and not a lifetime.
 - **Search** (`packages/shared/src/search/`): `fold.ts` makes words of a text (the SQL function `fd_tokens` is its twin), `query.ts` reads the query language, `match.ts` says the plain way whether a thought answers and what to mark, and `index.ts` is the incremental index that must answer as `match.ts` does; property tests hold it to that. `packages/local/src/search.ts` keeps the index in the store and learns only what changed; `workers/search.worker.ts` holds it in memory and answers every letter.
 - **The papers of forty years** are a list of months, each given its height from its number of days, so that the page is as long as it will be from the start. Only the months near the window have their papers in the page.
+
+## The iPhone app
+
+`ios/` is a whole client of the same server: an address and an API token are all it is given. [standards](https://github.com/prabhask5/standards/blob/main/docs/iphone.md) makes its Xcode project, tests, signs and delivers it; `[iphone]` in `tests/ci.toml` is all there is to say of that.
+
+- **`Core`** has what has no screen, and builds on Linux: the rules carried over from `packages/shared` (held to the web app's own answers by `Tests/Core/golden.json`), the index for finding, and `Journal`, which the pages read from memory. Beneath it lie standards' `Wire`: a shelf of rows as the server has them with what was done here over them, and an outbox that sends in order. A thought is on the shelf before its sheet moves. There is one `Journal` in a process.
+- **`App/Frame`** is what every page shares. `Desk` knows where one is and how one goes on; `Pages` is the page that lies on the stage; round keys, the bar, the capsule, questions and the Island lie over it. `Lock` is the phone's own lock: it knows nothing of Feed and of no server.
+- **`App/Motion`** moves paper in Metal. A page becomes another by `press.go(way) { change }`: the page that goes is photographed, the one that comes is there at once under it, and each movement is a function of its time alone, so that it can be broken off, turned round and drawn by a test (`Tests/App/FramesTests.swift`).
+- **Outside the app**: widgets read `Outside`, a small summary that the app writes into the store its parts share after each change. The share sheet leaves what it prints there, each thought in a place of its own, and sends it; the app takes it in under the same id, and the server takes one id once. Controls and Siri's ways into the app leave an address in the same store (`Doorway`).
+- **What the server keeps from a token** is sent with the web app's passcode, typed each time and kept nowhere (`Desk.withPasscode`).
+- **The steps** (`App/Demo`) show every screen and state on invented papers, for the tests and the pictures. They are not in the app that is installed.
 
 ## The app on a Home Screen
 
