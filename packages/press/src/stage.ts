@@ -687,14 +687,16 @@ export class Stage {
     };
   }
 
-  /** The other theme spreads out from the moon in the picture. `change` sets it on the stage. */
+  /** The other theme spreads out from the switch that was pressed, or from the moon in the picture. `change` sets it on the stage. */
   async spread(theme: "day" | "night", change: () => void): Promise<void> {
     const sheet = this.view(this.current);
     const stage = this.place(this.root);
+    const pressed = sheet.querySelector<HTMLElement>('[aria-label="Night edition"]');
     const moon = sheet.querySelector("canvas");
-    const at = moon ? this.place(moon) : { x: 0, y: 0, width: stage.width, height: 120 };
-    const x = at.x + at.width * 0.73;
-    const y = at.y + at.height * 0.39;
+    const source = pressed ?? moon;
+    const at = source ? this.place(source) : { x: 0, y: 0, width: stage.width, height: 120 };
+    const x = at.x + at.width * (pressed ? 0.5 : 0.73);
+    const y = at.y + at.height * (pressed ? 0.5 : 0.39);
     const far = Math.hypot(Math.max(x, stage.width - x), Math.max(y, stage.height - y));
 
     // The desk around the sheets changes too: a paper's colours are worked out where its class is.

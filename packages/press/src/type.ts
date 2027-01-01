@@ -116,7 +116,7 @@ export const signIn = (sign: Element): Promise<void> =>
 export async function solveAll(sheet: HTMLElement): Promise<void> {
   if (sheet.dataset.unsolved === undefined) return;
   const solved = [...sheet.querySelectorAll(".clue")].map((clue, i) =>
-    solve([...clue.querySelectorAll(".boxes b")], clue.querySelector("em"), i * 160),
+    solve([...clue.querySelectorAll(".boxes b")], clue.querySelector("em"), i * 190),
   );
   delete sheet.dataset.unsolved;
   await Promise.all(solved);
@@ -132,12 +132,14 @@ async function solve(
       move(
         letter,
         [
-          { opacity: 0, transform: "rotateX(-90deg) translateY(-8px)" },
+          // Lead type: it drops, gives by a hair, and stands.
+          { opacity: 0, transform: "translateY(-26px)" },
+          { opacity: 1, transform: "translateY(1px) scaleY(.86)", offset: 0.7 },
           { opacity: 1, transform: "none" },
         ],
-        210,
-        "snap",
-        after + i * 45,
+        330,
+        "fall",
+        after + i * 48,
       ),
     ),
     note &&
@@ -149,7 +151,7 @@ async function solve(
         ],
         240,
         "out",
-        after + letters.length * 45,
+        after + letters.length * 48,
       ),
   ]);
 }

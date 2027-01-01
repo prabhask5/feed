@@ -27,6 +27,7 @@ const Drawn = memo(function Drawn({ width, height }: { width: number; height: nu
   const deep = Math.max(12, Math.min(GROUND, H - TOP - LEAST));
   const ground = H - deep;
   const middle = W / 2;
+  const slats = Math.floor((ground - 98) / 13);
   const front = `M24 30h${W - 48}v${ground - 30}H24z`;
   return (
     <svg viewBox={`0 ${TOP} ${W} ${H - TOP}`} aria-hidden="true">
@@ -63,8 +64,13 @@ const Drawn = memo(function Drawn({ width, height }: { width: number; height: nu
         >
           <path className="sheet-fill" d={front} />
           <path d={front} fill="url(#stand-0)" />
-          {times(Math.floor((ground - 98) / 13), (i) => (
-            <path key={i} className="slat" d={`M24 ${84 + i * 13}h${W - 48}`} />
+          {times(slats, (i) => (
+            <path
+              key={i}
+              className="slat"
+              style={{ "--nth": i, "--up": slats - i } as object}
+              d={`M24 ${84 + i * 13}h${W - 48}`}
+            />
           ))}
           <path className="ink-fill" d={`M24 ${ground - 9}h${W - 48}v7H24z`} />
           <rect
@@ -91,19 +97,27 @@ const Drawn = memo(function Drawn({ width, height }: { width: number; height: nu
         <path className="twine" d="M46-1V53M100-1V53" />
       </g>
       <g className="cat" transform={`translate(${middle + 4} ${ground - 44})`}>
-        <g className="breathes">
-          <path className="ink-fill" d="M-42 0C-47-24-26-39 3-39C32-39 48-21 45 0Z" />
-          <path className="edge" d="M12-4C10-19 24-28 36-21" />
+        <g className="goes">
+          <g className="breathes">
+            <path className="ink-fill" d="M-42 0C-47-24-26-39 3-39C32-39 48-21 45 0Z" />
+            <path className="edge" d="M12-4C10-19 24-28 36-21" />
+          </g>
+          <path className="edged" d="M-52-20L-50-37L-39-28L-31-29L-21-38L-18-20Z" />
+          <ellipse className="edged" cx="-35" cy="-14" rx="18.5" ry="15" />
+          <path className="ink-fill" d="M-50-20L-49-34L-39-26L-31-27L-22-35L-19-20Z" />
+          <path
+            className="edge asleep"
+            strokeWidth="1.8"
+            d="M-46-13q4 3.500 8 0M-32-13q4 3.500 8 0M-37-7.500l2 1.500 2-1.500"
+          />
+          <g className="awake">
+            <ellipse className="sheet-fill" cx="-42" cy="-14" rx="5.4" ry="5.6" />
+            <ellipse className="sheet-fill" cx="-28" cy="-14" rx="5.4" ry="5.6" />
+            <ellipse className="ink-fill" cx="-41" cy="-14" rx="2" ry="4" />
+            <ellipse className="ink-fill" cx="-27" cy="-14" rx="2" ry="4" />
+          </g>
+          <path className="tail" d="M40-3c13 3 17 17 9 27c-4 5-10 5-12 1" />
         </g>
-        <path className="edged" d="M-52-20L-50-37L-39-28L-31-29L-21-38L-18-20Z" />
-        <ellipse className="edged" cx="-35" cy="-14" rx="18.5" ry="15" />
-        <path className="ink-fill" d="M-50-20L-49-34L-39-26L-31-27L-22-35L-19-20Z" />
-        <path
-          className="edge"
-          strokeWidth="1.8"
-          d="M-46-13q4 3.500 8 0M-32-13q4 3.500 8 0M-37-7.500l2 1.500 2-1.500"
-        />
-        <path className="tail" d="M40-3c13 3 17 17 9 27c-4 5-10 5-12 1" />
       </g>
       <path className="ink" strokeWidth="4" d={`M0 50h${W}`} />
       {times(Math.ceil(W / 38) + 1, (i) => (

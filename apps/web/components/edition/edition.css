@@ -917,7 +917,8 @@ mark::before {
   position: absolute;
   inset: 8% -2px 2%;
   z-index: -1;
-  border-radius: 2px;
+  /* The ends of a marker's stroke are never alike. */
+  border-radius: 3px 6px 4px 7px;
   background: var(--spot);
   opacity: 0.28;
   transform-origin: 0 50%;
@@ -936,7 +937,7 @@ mark:has(+ [data-on])::before {
 }
 @keyframes swipe {
   from {
-    transform: scaleX(0);
+    transform: scaleX(0) skewX(-14deg);
   }
 }
 
@@ -1868,6 +1869,40 @@ body.press:has(.asking) {
   transform: translateY(-100%);
   transition: transform calc(900ms * var(--pace)) cubic-bezier(0.5, 0, 0.3, 1);
 }
+/* The slats come closer as they go up, one after another, and stack behind the awning. */
+.stand .slat {
+  transform: translateY(calc(var(--typed) * var(--up) * -0.92px));
+  transition: transform calc(500ms * var(--pace)) calc(var(--nth) * 7ms * var(--pace))
+    cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+.stand[data-open] .slat {
+  transform: translateY(calc(var(--up) * -2.2px));
+}
+/* Its stand is opened: the cat gets up, stretches, and goes. */
+.stand[data-open] .goes {
+  animation: goes calc(1000ms * var(--pace)) cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+.stand .awake,
+.stand[data-open] .asleep {
+  opacity: 0;
+}
+.stand[data-open] .awake {
+  opacity: 1;
+}
+@keyframes goes {
+  20% {
+    transform: translateY(-3px) scale(1.06, 0.9);
+  }
+  55% {
+    transform: translateY(-26px) scale(0.96, 1.1);
+  }
+  80% {
+    transform: translate(120px, -14px);
+  }
+  100% {
+    transform: translate(260px, 60px);
+  }
+}
 .stand .breathes {
   animation: breathes 3400ms ease-in-out infinite;
   transform-box: fill-box;
@@ -2737,6 +2772,13 @@ body.press:has(.asking) {
   position: absolute;
   inset: 0 0 auto;
   pointer-events: none;
+  /* The dry roller presses it in a little deeper each time. */
+  animation: presses-in calc(2550ms * var(--pace)) linear both;
+}
+@keyframes presses-in {
+  from {
+    opacity: 0.45;
+  }
 }
 .blind i {
   position: absolute;
