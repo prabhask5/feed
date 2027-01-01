@@ -22,7 +22,9 @@ struct Printed<Page: View, Shape: View>: View {
   @State private var depth = 0.45
   @Environment(\.paper) private var paper
 
-  init(ready: Bool, @ViewBuilder page: @escaping () -> Page, @ViewBuilder shape: @escaping () -> Shape) {
+  init(
+    ready: Bool, @ViewBuilder page: @escaping () -> Page, @ViewBuilder shape: @escaping () -> Shape
+  ) {
     self.ready = ready
     self.page = page
     self.shape = shape
@@ -46,7 +48,9 @@ struct Printed<Page: View, Shape: View>: View {
     }
     .task(id: ready) { await (ready ? print() : wait()) }
     // Nobody has to wait for the roller.
-    .simultaneousGesture(TapGesture().onEnded { if ready { step = .there } }, including: step == .there ? .subviews : .all)
+    .simultaneousGesture(
+      TapGesture().onEnded { if ready { step = .there } },
+      including: step == .there ? .subviews : .all)
   }
 
   private func wait() async {
@@ -69,7 +73,10 @@ struct Printed<Page: View, Shape: View>: View {
   private func print() async {
     guard step != .there else { return }
     // (It came before anybody saw that it was waited for.)
-    guard step != .unseen, !Press.isStill else { return step = .there }
+    guard step != .unseen, !Press.isStill else {
+      step = .there
+      return
+    }
     step = .inks
     Haptics.shared.play(.tick)
     withAnimation(.easeOut(duration: 0.17)) {
@@ -77,7 +84,10 @@ struct Printed<Page: View, Shape: View>: View {
       wet = 1
     }
     try? await Task.sleep(for: .milliseconds(170))
-    guard !Task.isCancelled, step != .there else { return step = .there }
+    guard !Task.isCancelled, step != .there else {
+      step = .there
+      return
+    }
     Cue(0, .roller, .tick).play()
     step = .prints
     withAnimation(.linear(duration: 0.48)) { roller = 1 }
@@ -96,7 +106,10 @@ private nonisolated struct Above: SwiftUI.Shape {
   func path(in rect: CGRect) -> Path {
     // (Whole, it cuts nothing off: what reaches out of the page is seen.)
     if share > 1 { return Path(rect.insetBy(dx: -2000, dy: -20000)) }
-    return Path(CGRect(x: rect.minX - 60, y: rect.minY - 60, width: rect.width + 120, height: 60 + RollerBar.middle(share, rect.height)))
+    return Path(
+      CGRect(
+        x: rect.minX - 60, y: rect.minY - 60, width: rect.width + 120,
+        height: 60 + RollerBar.middle(share, rect.height)))
   }
 }
 
@@ -111,7 +124,9 @@ struct RollerBar: View, @MainActor Animatable {
     get { .init(share, wet) }
     set { (share, wet) = (newValue.first, newValue.second) }
   }
-  nonisolated static func middle(_ share: Double, _ height: Double) -> Double { -high + share * (height + 2 * high) }
+  nonisolated static func middle(_ share: Double, _ height: Double) -> Double {
+    -high + share * (height + 2 * high)
+  }
 
   var body: some View {
     GeometryReader { room in
@@ -122,7 +137,8 @@ struct RollerBar: View, @MainActor Animatable {
         .colorEffect(
           ShaderLibrary.rollerLook(
             .float2(room.size.width + 28, Self.high), .color(dry.mixed(paper.spot, wet).color),
-            .color(paper.paper.mixed(paper.on, wet).color), .float(y / (Self.high / 2))))
+            .color(paper.paper.mixed(paper.on, wet).color), .float(y / (Self.high / 2)))
+        )
         .frame(width: room.size.width + 28, height: Self.high)
         .shadow(color: .black.opacity(0.3), radius: 6, y: 6)
         .offset(x: -14, y: y - Self.high / 2)
@@ -167,7 +183,9 @@ struct Crossword: View {
           let k = (inked * 1.5 - Double(x + y) / Double(Crossword.across + rows)) * 2.4
           let wide = c * Curve.out(k) + 0.2
           guard wide > 0.3 else { continue }
-          let box = CGRect(x: (CGFloat(x) + 0.5) * c - wide / 2, y: (CGFloat(y) + 0.5) * c - wide / 2, width: wide, height: wide)
+          let box = CGRect(
+            x: (CGFloat(x) + 0.5) * c - wide / 2, y: (CGFloat(y) + 0.5) * c - wide / 2, width: wide,
+            height: wide)
           switch square {
           case .written: paths.written.addRect(box)
           case .quiet: paths.quiet.addRect(box)
@@ -186,7 +204,8 @@ struct Crossword: View {
           lines.move(to: CGPoint(x: 0, y: CGFloat(i) * c))
           lines.addLine(to: CGPoint(x: size.width, y: CGFloat(i) * c))
         }
-        context.stroke(lines, with: .color((paper.night ? paper.line : paper.ink).color), lineWidth: 0.8)
+        context.stroke(
+          lines, with: .color((paper.night ? paper.line : paper.ink).color), lineWidth: 0.8)
       }
     }
   }
@@ -207,7 +226,10 @@ private struct LoupeGlass: ViewModifier {
           if at != nil {
             glass(over: content, room.size)
               .position(place(room.size, room.frame(in: .global)))
-              .transition(Press.isStill ? AnyTransition.opacity : AnyTransition.scale(scale: 0.2).combined(with: .opacity))
+              .transition(
+                Press.isStill
+                  ? AnyTransition.opacity : AnyTransition.scale(scale: 0.2).combined(with: .opacity)
+              )
           }
         }
         .animation(at == nil ? .easeIn(duration: 0.18) : Pace.snap, value: at == nil)
@@ -223,7 +245,8 @@ private struct LoupeGlass: ViewModifier {
     let p = at ?? last
     let isLow = frame.minY + p.y - 196 < 100
     return CGPoint(
-      x: min(max(p.x, Self.wide / 2 - 20), size.width - Self.wide / 2 + 20), y: p.y + (isLow ? 120 : -104))
+      x: min(max(p.x, Self.wide / 2 - 20), size.width - Self.wide / 2 + 20),
+      y: p.y + (isLow ? 120 : -104))
   }
   private func glass(over content: Content, _ size: CGSize) -> some View {
     let p = at ?? last
@@ -231,13 +254,18 @@ private struct LoupeGlass: ViewModifier {
       paper.paper.color
       content
         .frame(width: size.width, height: size.height)
-        .scaleEffect(Self.near, anchor: UnitPoint(x: p.x / max(1, size.width), y: p.y / max(1, size.height)))
+        .scaleEffect(
+          Self.near, anchor: UnitPoint(x: p.x / max(1, size.width), y: p.y / max(1, size.height))
+        )
         .offset(x: size.width / 2 - p.x, y: size.height / 2 - p.y)
     }
     .frame(width: Self.wide, height: Self.wide)
     .clipShape(Circle())
     .overlay {
-      Circle().fill(RadialGradient(colors: [.white.opacity(0.34), .clear], center: UnitPoint(x: 0.32, y: 0.2), startRadius: 0, endRadius: 62))
+      Circle().fill(
+        RadialGradient(
+          colors: [.white.opacity(0.34), .clear], center: UnitPoint(x: 0.32, y: 0.2),
+          startRadius: 0, endRadius: 62))
     }
     .glassEffect(.clear, in: .circle)
     .overlay { Circle().strokeBorder(.white.opacity(0.5), lineWidth: 2) }
@@ -276,12 +304,16 @@ struct InkRule: View {
     Canvas { context, size in
       if off {
         var dots = Path()
-        for x in stride(from: 2.0, to: size.width, by: 8) { dots.addEllipse(in: CGRect(x: x, y: 0.1, width: 3.8, height: 3.8)) }
+        for x in stride(from: 2.0, to: size.width, by: 8) {
+          dots.addEllipse(in: CGRect(x: x, y: 0.1, width: 3.8, height: 3.8))
+        }
         context.fill(dots, with: .color(paper.ink.color))
       } else {
-        context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: 4)), with: .color(paper.ink.color))
+        context.fill(
+          Path(CGRect(x: 0, y: 0, width: size.width, height: 4)), with: .color(paper.ink.color))
       }
-      context.fill(Path(CGRect(x: 0, y: 8, width: size.width, height: 1)), with: .color(paper.ink.color))
+      context.fill(
+        Path(CGRect(x: 0, y: 8, width: size.width, height: 1)), with: .color(paper.ink.color))
     }
     .frame(height: 9)
     .overlay(alignment: .topLeading) {
@@ -309,8 +341,11 @@ struct InkRule: View {
     .accessibilityHidden(true)
   }
   private var stroke: some View {
-    LinearGradient(colors: [.clear, paper.spot.color, paper.spot.color], startPoint: .leading, endPoint: .trailing)
-      .frame(width: 110, height: 4)
+    LinearGradient(
+      colors: [.clear, paper.spot.color, paper.spot.color], startPoint: .leading,
+      endPoint: .trailing
+    )
+    .frame(width: 110, height: 4)
   }
 }
 
@@ -340,7 +375,10 @@ struct SetLine: View {
   @State private var was: String?
   private func set() async {
     defer { was = text }
-    guard was != nil, was != text, !Press.isStill else { return shown = .max }
+    guard was != nil, was != text, !Press.isStill else {
+      shown = .max
+      return
+    }
     shown = 0
     while shown < text.count {
       try? await Task.sleep(for: .milliseconds(14))
@@ -372,7 +410,9 @@ struct ClueAnswer: View {
             .modifier(Drops(solved: solved, after: Double(nth) * 0.19 + Double(i) * 0.048))
             .frame(width: wide, height: 27)
             .clipped()
-            .overlay { Rectangle().strokeBorder(paper.ink.color, lineWidth: 1.5).padding(.trailing, -1.5) }
+            .overlay {
+              Rectangle().strokeBorder(paper.ink.color, lineWidth: 1.5).padding(.trailing, -1.5)
+            }
         }
       }
     }
@@ -394,7 +434,8 @@ struct ClueAnswer: View {
     func body(content: Content) -> some View {
       content
         .keyframeAnimator(initialValue: Way(), trigger: falls) { view, now in
-          view.scaleEffect(x: 1, y: now.high, anchor: .bottom).offset(y: now.y).opacity(falls > 0 ? now.opacity : 0)
+          view.scaleEffect(x: 1, y: now.high, anchor: .bottom).offset(y: now.y).opacity(
+            falls > 0 ? now.opacity : 0)
         } keyframes: { _ in
           KeyframeTrack(\.y) {
             MoveKeyframe(-26)
@@ -431,18 +472,28 @@ struct Marked: View {
 
   var body: some View {
     words
-      .textRenderer(Marker(drawn: drawn, colour: paper.spot.color.opacity(0.36), count: spans.count))
+      .textRenderer(
+        Marker(drawn: drawn, colour: paper.spot.color.opacity(0.36), count: spans.count)
+      )
       .onAppear {
-        guard !Press.isStill else { return drawn = 1 }
-        withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.34 + 0.07 * Double(max(0, spans.count - 1)))) { drawn = 1 }
+        guard !Press.isStill else {
+          drawn = 1
+          return
+        }
+        withAnimation(
+          .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.34 + 0.07 * Double(max(0, spans.count - 1)))
+        ) { drawn = 1 }
       }
       .accessibilityLabel(text)
   }
   private var words: Text {
     var all = Text("")
     var from = text.startIndex
-    for (i, span) in spans.sorted(by: { $0.lowerBound < $1.lowerBound }).enumerated() where span.lowerBound >= from {
-      all = Text("\(all)\(Text(text[from..<span.lowerBound]))\(Text(text[span]).customAttribute(Mark(nth: i)))")
+    for (i, span) in spans.sorted(by: { $0.lowerBound < $1.lowerBound }).enumerated()
+    where span.lowerBound >= from {
+      all = Text(
+        "\(all)\(Text(text[from..<span.lowerBound]))\(Text(text[span]).customAttribute(Mark(nth: i)))"
+      )
       from = span.upperBound
     }
     return Text("\(all)\(Text(text[from...]))")
@@ -479,9 +530,12 @@ struct Marked: View {
             to: CGPoint(x: room.minX + room.width * k - lean, y: room.maxY - 4),
             control: CGPoint(x: room.minX + room.width * k + lean, y: room.minY + 2))
           path.addQuadCurve(
-            to: CGPoint(x: room.minX + room.width * k - 5 - lean, y: room.maxY), control: CGPoint(x: room.minX + room.width * k - 1, y: room.maxY))
+            to: CGPoint(x: room.minX + room.width * k - 5 - lean, y: room.maxY),
+            control: CGPoint(x: room.minX + room.width * k - 1, y: room.maxY))
           path.addLine(to: CGPoint(x: room.minX + 7, y: room.maxY - 0.5))
-          path.addQuadCurve(to: CGPoint(x: room.minX + 3, y: room.minY), control: CGPoint(x: room.minX - 1, y: room.maxY - 2))
+          path.addQuadCurve(
+            to: CGPoint(x: room.minX + 3, y: room.minY),
+            control: CGPoint(x: room.minX - 1, y: room.maxY - 2))
           context.fill(path, with: .color(colour))
         }
         context.draw(line)
@@ -501,10 +555,17 @@ private struct Waits: ViewModifier {
         if shows {
           GeometryReader { room in
             TimelineView(.animation(paused: Press.isStill)) { now in
-              let t = Press.isStill ? 0.5 : now.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)
-              LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .primary, location: 0.6), .init(color: .primary, location: 1)], startPoint: .leading, endPoint: .trailing)
-                .frame(width: 110, height: 3)
-                .offset(x: -110 + (room.size.width + 110) * t)
+              let t =
+                Press.isStill
+                ? 0.5 : now.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)
+              LinearGradient(
+                stops: [
+                  .init(color: .clear, location: 0), .init(color: .primary, location: 0.6),
+                  .init(color: .primary, location: 1),
+                ], startPoint: .leading, endPoint: .trailing
+              )
+              .frame(width: 110, height: 3)
+              .offset(x: -110 + (room.size.width + 110) * t)
             }
           }
           .frame(height: 3)
@@ -517,7 +578,10 @@ private struct Waits: ViewModifier {
       }
       .allowsHitTesting(!waits)
       .task(id: waits) {
-        guard waits else { return shows = false }
+        guard waits else {
+          shows = false
+          return
+        }
         try? await Task.sleep(for: .milliseconds(120))
         if !Task.isCancelled { shows = true }
       }
@@ -572,7 +636,10 @@ private struct Glows: ViewModifier {
     content.overlay {
       RoundedRectangle(cornerRadius: 14)
         .strokeBorder(paper.spot.color, lineWidth: 2)
-        .background { RoundedRectangle(cornerRadius: 18).stroke(paper.spot.color.opacity(0.24), lineWidth: 6).padding(-3) }
+        .background {
+          RoundedRectangle(cornerRadius: 18).stroke(paper.spot.color.opacity(0.24), lineWidth: 6)
+            .padding(-3)
+        }
         .shadow(color: paper.spot.color, radius: 14)
         .padding(-6)
         .keyframeAnimator(initialValue: Light(), trigger: times) { view, light in

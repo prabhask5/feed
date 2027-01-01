@@ -32,28 +32,46 @@ struct DayPicture: View {
     .onScrollVisibilityChange(threshold: 0.02) { isSeen = $0 }
     .onAppear { isSeen = true }
     .onDisappear { isSeen = false }
-    .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
+    .onReceive(
+      NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(
+        on: DispatchQueue.main)
+    ) { _ in
       savesPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     }
     .accessibilityHidden(true)
   }
-  private var isStill: Bool { !isSeen || savesPower || reduceMotion || phase != .active || Press.isStill }
+  private var isStill: Bool {
+    !isSeen || savesPower || reduceMotion || phase != .active || Press.isStill
+  }
   private static let start = Date()
-  private static func time(_ date: Date) -> Double { date.timeIntervalSince(start).truncatingRemainder(dividingBy: 3600) }
+  private static func time(_ date: Date) -> Double {
+    date.timeIntervalSince(start).truncatingRemainder(dividingBy: 3600)
+  }
 
   /// The picture at a moment, in seconds.
   func picture(at t: Double) -> some View {
     GeometryReader { room in
       let size = room.size
-      let sky: Double = switch scene.sky { case .clear: 0 case .cloud: 1 case .rain: 2 case .snow: 3 }
+      let sky: Double =
+        switch scene.sky {
+        case .clear: 0
+        case .cloud: 1
+        case .rain: 2
+        case .snow: 3
+        }
       Rectangle()
         .fill(.white)
         .colorEffect(
           ShaderLibrary.daySky(
-            .float2(size), .float4(scene.hour, scene.moon, sky, t), .float(inked), .color(paper.picture.color),
+            .float2(size), .float4(scene.hour, scene.moon, sky, t), .float(inked),
+            .color(paper.picture.color),
             .color(paper.picturePaper.color)))
       Canvas(opaque: false) { context, size in
-        context.clip(to: Path(CGRect(x: 0, y: 0, width: size.width, height: max(0, inked * size.height * 1.35 - size.height * 0.1))))
+        context.clip(
+          to: Path(
+            CGRect(
+              x: 0, y: 0, width: size.width,
+              height: max(0, inked * size.height * 1.35 - size.height * 0.1))))
         ground(in: context, size, t)
       }
     }
@@ -64,7 +82,10 @@ struct DayPicture: View {
 
   private func ground(in context: GraphicsContext, _ size: CGSize, _ t: Double) {
     let (W, H) = (size.width, size.height)
-    let (ink, white) = (GraphicsContext.Shading.color(paper.picture.color), GraphicsContext.Shading.color(paper.picturePaper.color))
+    let (ink, white) = (
+      GraphicsContext.Shading.color(paper.picture.color),
+      GraphicsContext.Shading.color(paper.picturePaper.color)
+    )
     var chance = Chance(scene.seed)
     func shape(_ points: [(Double, Double)]) {
       var path = Path()
@@ -76,7 +97,8 @@ struct DayPicture: View {
       context.fill(Path(CGRect(x: x, y: y, width: w, height: h)), with: with)
     }
     func round(_ x: Double, _ y: Double, _ r: Double, _ with: GraphicsContext.Shading) {
-      context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: with)
+      context.fill(
+        Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: with)
     }
     switch scene.ground {
     case .train:
@@ -87,10 +109,14 @@ struct DayPicture: View {
         let h = H * 0.13 + sin(t * 9 + Double(i)) * 0.4
         box(x - 2, y - 2, w + 1, h + 4, white)
         box(x, y, w - 3, h, ink)
-        for k in 0..<4 { box(x + 6 + Double(k) * w * 0.22, y + h * 0.25, w * 0.13, h * 0.36, white) }
+        for k in 0..<4 {
+          box(x + 6 + Double(k) * w * 0.22, y + h * 0.25, w * 0.13, h * 0.36, white)
+        }
       }
     case .shop:
-      for (l, top, r) in [(0, 0.84, 1), (0.3, 0.45, 0.7), (0.05, 0.6, 0.26), (0.76, 0.54, 0.97)] as [(Double, Double, Double)] {
+      for (l, top, r) in [(0, 0.84, 1), (0.3, 0.45, 0.7), (0.05, 0.6, 0.26), (0.76, 0.54, 0.97)]
+        as [(Double, Double, Double)]
+      {
         shape([(l, top), (r, top), (r, 1), (l, 1)])
       }
       for i in 0..<5 { box(W * (0.315 + Double(i) * 0.078), H * 0.6, W * 0.039, H * 0.08, white) }
@@ -120,14 +146,21 @@ struct DayPicture: View {
           wall([(x, H), (x, top), (x + w / 2, top - 13), (r, top), (r, H)])
         } else {
           let (from, to) = (x + w * 0.6, x + w * 0.8)
-          wall([(x, H), (x, top), (from, top), (from, top - 7), (to, top - 7), (to, top), (r, top), (r, H)])
+          wall([
+            (x, H), (x, top), (from, top), (from, top - 7), (to, top - 7), (to, top), (r, top),
+            (r, H),
+          ])
           if !isTall, n % 3 == 1 {
             for k in 0..<4 {
               let q = (t * 0.35 + Double(k) / 4).truncatingRemainder(dividingBy: 1)
               var smoke = context
               smoke.opacity = 0.55 * (1 - q)
-              let (sx, sy, sr) = (x + w * 0.7 + sin(q * 5 + Double(k)) * 4 + q * 9, top - 8 - q * 30, 1.6 + q * 4)
-              smoke.fill(Path(ellipseIn: CGRect(x: sx - sr, y: sy - sr, width: sr * 2, height: sr * 2)), with: ink)
+              let (sx, sy, sr) = (
+                x + w * 0.7 + sin(q * 5 + Double(k)) * 4 + q * 9, top - 8 - q * 30, 1.6 + q * 4
+              )
+              smoke.fill(
+                Path(ellipseIn: CGRect(x: sx - sr, y: sy - sr, width: sr * 2, height: sr * 2)),
+                with: ink)
             }
           }
         }
@@ -143,7 +176,8 @@ struct DayPicture: View {
     if scene.sky == .snow {
       for i in 0..<46 {
         let x = chance.next() * W + sin(t + Double(i)) * 6
-        let y = (chance.next() * H + t * 14 * (1 + Double(i % 3) * 0.4)).truncatingRemainder(dividingBy: H)
+        let y = (chance.next() * H + t * 14 * (1 + Double(i % 3) * 0.4)).truncatingRemainder(
+          dividingBy: H)
         round(x, y, 1.6 + chance.next() * 2, white)
       }
     }

@@ -55,9 +55,10 @@ struct FrontPage: View {
   private var ears: (String, String) {
     (
       Words.sky(front.day, front.lead?.weather),
-      Words.edition(newest: front.all.map(\.writtenAt).max().flatMap { newest in
-        front.all.first { $0.writtenAt == newest }?.minutes
-      }, isOver: front.day < today) + " edition"
+      Words.edition(
+        newest: front.all.map(\.writtenAt).max().flatMap { newest in
+          front.all.first { $0.writtenAt == newest }?.minutes
+        }, isOver: front.day < today) + " edition"
     )
   }
 
@@ -66,7 +67,8 @@ struct FrontPage: View {
       HStack(alignment: .top) {
         Text(ears.0.replacing(", ", with: ",\n", maxReplacements: 1))
         Spacer(minLength: 110)
-        Text(ears.1.replacing(" ", with: "\n", maxReplacements: 1)).multilineTextAlignment(.trailing)
+        Text(ears.1.replacing(" ", with: "\n", maxReplacements: 1)).multilineTextAlignment(
+          .trailing)
       }
       .lineHeight(.multiple(factor: 1.3))
       .padding(.top, 88)
@@ -432,14 +434,18 @@ final class StoryPlaces {
     let head = Core.Headline.split(thought.body).headline
     let own = head.isEmpty ? 22 : Headline.size(head.utf16.count)
     let size = isLead ? 1 : 18 / own
-    return Color.clear.onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) }
-      action: { [weak self] in
-        self?.stands[thought.id] = Stands(box: $0, size: size, isLead: isLead)
-      }
+    return Color.clear.onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .named(Self.space))
+    } action: { [weak self] in
+      self?.stands[thought.id] = Stands(box: $0, size: size, isLead: isLead)
+    }
   }
   var beneathReader: some View {
-    Color.clear.onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY }
-      action: { [weak self] in self?.beneath = $0 }
+    Color.clear.onGeometryChange(for: CGFloat.self) {
+      $0.frame(in: .named(Self.space)).minY
+    } action: { [weak self] in
+      self?.beneath = $0
+    }
   }
 }
 

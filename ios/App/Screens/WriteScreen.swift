@@ -32,7 +32,10 @@ import UIKit
   func typed(_ desk: Desk) {
     guard isRead, desk.journal.draft?.text ?? "" != text else { return }
     begun = nil
-    guard !text.isEmpty else { return desk.journal.draft = nil }
+    guard !text.isEmpty else {
+      desk.journal.draft = nil
+      return
+    }
     var draft = desk.journal.draft ?? Draft(text: text)
     draft.text = text
     draft.cursor = hand.cursor
@@ -187,7 +190,11 @@ struct WriteKeys: View {
           .glassy(in: .capsule)
         }
         .buttonStyle(Gives())
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { way = $0 }
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .global)
+        } action: {
+          way = $0
+        }
         .accessibilityLabel("Today’s paper, \(Words.thoughts(count))")
       }
       .padding(.trailing, Measure.glass)

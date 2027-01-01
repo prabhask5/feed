@@ -28,7 +28,9 @@ struct ArchiveScreen: View {
   var body: some View {
     Page(printed: true) {
       Title("Bring in and take out")
-      Says("One zip of plain files that read without Feed: every thought, with its place and its versions.")
+      Says(
+        "One zip of plain files that read without Feed: every thought, with its place and its versions."
+      )
       takeOut
       Heading("Bring in")
       if let incoming {
@@ -58,7 +60,8 @@ struct ArchiveScreen: View {
       ShareLink(item: file.file) { SaveLabel(title: "Save \(file.file.lastPathComponent)") }
         .buttonStyle(Gives())
     } else {
-      Key("Export everything", waits: busy == .export) { export() }.disabled(busy != nil && busy != .export)
+      Key("Export everything", waits: busy == .export) { export() }.disabled(
+        busy != nil && busy != .export)
     }
     Note(
       busy == .export
@@ -97,7 +100,9 @@ struct ArchiveScreen: View {
         saidOut = "Your server cannot be reached."
         Haptics.shared.play(.error)
       } catch {
-        if !Task.isCancelled { saidOut = "The file could not be written. There may be no room left." }
+        if !Task.isCancelled {
+          saidOut = "The file could not be written. There may be no room left."
+        }
       }
       busy = nil
       progress = nil
@@ -181,8 +186,12 @@ struct ArchiveScreen: View {
     }
     Plate {
       if let header = it.header, let columns {
-        column("Which column is the date?", header, columns.date, needed: true) { $0.date = $1 ?? 0 }
-        column("Which column is the text?", header, columns.text, needed: true) { $0.text = $1 ?? 0 }
+        column("Which column is the date?", header, columns.date, needed: true) {
+          $0.date = $1 ?? 0
+        }
+        column("Which column is the text?", header, columns.text, needed: true) {
+          $0.text = $1 ?? 0
+        }
         column("Which column is the place?", header, columns.place) { $0.place = $1 }
         column("Which column is latitude?", header, columns.latitude) { $0.latitude = $1 }
         column("Which column is longitude?", header, columns.longitude) { $0.longitude = $1 }
@@ -256,7 +265,8 @@ struct ArchiveScreen: View {
           switch error as? Trouble {
           case .refused(let no)?: no.message
           case .noSignal?: "No signal. Nothing more was brought in. Try it again when there is."
-          default: "Your server cannot be reached. What came through is there, and the same file again adds only the rest."
+          default:
+            "Your server cannot be reached. What came through is there, and the same file again adds only the rest."
           }
         shakes += 1
         Haptics.shared.play(.error)
@@ -266,7 +276,8 @@ struct ArchiveScreen: View {
     }
   }
   private static func said(_ here: Journal.BroughtIn) -> String {
-    let already = "\(Words.figures(here.already)) \(here.already == 1 ? "was" : "were") here already."
+    let already =
+      "\(Words.figures(here.already)) \(here.already == 1 ? "was" : "were") here already."
     if here.added == 0, here.already > 0 { return "Nothing new: \(already)" }
     return "\(count(here.added, "thought")) brought in\(here.already > 0 ? "; \(already)" : ".")"
   }

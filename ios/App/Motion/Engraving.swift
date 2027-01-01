@@ -32,17 +32,24 @@ nonisolated final class Engraving: Sendable {
 
   static let lock = Engraving("art-lock", isLock: true)
   static let all: [String: Engraving] = Dictionary(
-    uniqueKeysWithValues: ["stand", "rack", "under", "clues", "hole", "ink", "way"].map { ($0, Engraving("art-" + $0)) })
+    uniqueKeysWithValues: ["stand", "rack", "under", "clues", "hole", "ink", "way"].map {
+      ($0, Engraving("art-" + $0))
+    })
 
   init(_ file: String, isLock: Bool = false) {
     let reader = Reader()
-    if let url = Bundle.main.url(forResource: file, withExtension: "svg"), let parser = XMLParser(contentsOf: url) {
+    if let url = Bundle.main.url(forResource: file, withExtension: "svg"),
+      let parser = XMLParser(contentsOf: url)
+    {
       parser.delegate = reader
       parser.parse()
     }
     let root = reader.svg ?? Node("svg", [:])
     let view = (root.values["viewBox"] ?? "0 0 1 1").split(separator: " ").compactMap { Double($0) }
-    box = view.count == 4 ? CGRect(x: view[0], y: view[1], width: view[2], height: view[3]) : .init(x: 0, y: 0, width: 1, height: 1)
+    box =
+      view.count == 4
+      ? CGRect(x: view[0], y: view[1], width: view[2], height: view[3])
+      : .init(x: 0, y: 0, width: 1, height: 1)
     self.isLock = isLock
     var named: [String: Node] = [:]
     func name(_ node: Node) {
@@ -70,7 +77,8 @@ nonisolated final class Engraving: Sendable {
     private(set) var svg: Node?
     private var open: [Node] = []
     func parser(
-      _ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?,
+      _ parser: XMLParser, didStartElement name: String, namespaceURI: String?,
+      qualifiedName: String?,
       attributes: [String: String]
     ) {
       let node = Node(name, attributes)
@@ -78,7 +86,9 @@ nonisolated final class Engraving: Sendable {
       if svg == nil { svg = node }
       open.append(node)
     }
-    func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
+    func parser(
+      _ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?
+    ) {
       open.removeLast()
     }
   }
@@ -93,15 +103,21 @@ nonisolated final class Engraving: Sendable {
     case "var(--ink)", "currentColor": return .ink
     default: break
     }
-    if text.hasPrefix("#"), let hex = UInt32(text.dropFirst(), radix: 16) { return .fixed(Hue(hex)) }
-    if text.hasPrefix("url(#"), let dots = named[String(text.dropFirst(5).dropLast())]?.children.first {
+    if text.hasPrefix("#"), let hex = UInt32(text.dropFirst(), radix: 16) {
+      return .fixed(Hue(hex))
+    }
+    if text.hasPrefix("url(#"),
+      let dots = named[String(text.dropFirst(5).dropLast())]?.children.first
+    {
       let r = dots.number("r")
       return .dots(r < 1 ? 0 : r < 1.5 ? 1 : 2)
     }
     return .ink
   }
 
-  private static func look(_ node: Node, _ was: Look, _ named: [String: Node], _ isLock: Bool) -> Look {
+  private static func look(_ node: Node, _ was: Look, _ named: [String: Node], _ isLock: Bool)
+    -> Look
+  {
     var look = was
     if let fill = node.values["fill"] { look.fill = ink(fill, named) }
     if let stroke = node.values["stroke"] { look.stroke = ink(stroke, named) }
@@ -115,7 +131,8 @@ nonisolated final class Engraving: Sendable {
       case (false, "inked-shape"): look.fill = .picture
       case (false, "paper-shape"): look.fill = .picturePaper
       case (false, "ink-line"): (look.fill, look.stroke, look.isRound) = (nil, .picture, true)
-      case (false, "paper-line"): (look.fill, look.stroke, look.isRound) = (nil, .picturePaper, true)
+      case (false, "paper-line"):
+        (look.fill, look.stroke, look.isRound) = (nil, .picturePaper, true)
       case (false, "flat"): look.isRound = false
       case (false, "edged"): look.stroke = .picture
       case (false, "outlined"): (look.stroke, look.outlineFirst) = (.picturePaper, true)
@@ -125,7 +142,9 @@ nonisolated final class Engraving: Sendable {
       case (true, "ink-fill"): look.fill = .ink
       case (true, "ink"): (look.fill, look.stroke) = (nil, .ink)
       case (true, "hangs"), (true, "bundle"), (true, "scallop"):
-        (look.fill, look.stroke, look.width) = (node.values["data-dark"] == nil ? .paper : .ink, .ink, 2)
+        (look.fill, look.stroke, look.width) = (
+          node.values["data-dark"] == nil ? .paper : .ink, .ink, 2
+        )
       case (true, "edged"): (look.fill, look.stroke, look.width) = (.ink, .paper, 2)
       case (true, "edge"): (look.fill, look.stroke) = (nil, .paper)
       case (true, "tail"): (look.fill, look.stroke, look.width, look.isRound) = (nil, .ink, 8, true)
@@ -135,11 +154,15 @@ nonisolated final class Engraving: Sendable {
     return look
   }
 
-  private static func part(_ node: Node, _ was: Look, _ named: [String: Node], _ isLock: Bool) -> Part? {
+  private static func part(_ node: Node, _ was: Look, _ named: [String: Node], _ isLock: Bool)
+    -> Part?
+  {
     let look = Self.look(node, was, named, isLock)
     var at = transform(node.values["transform"] ?? "")
     let style = node.values["style"] ?? ""
-    let delay = style.hasPrefix("animation-delay:") ? (Double(style.dropFirst(16).dropLast(2)) ?? 0) / 1000 : 0
+    let delay =
+      style.hasPrefix("animation-delay:")
+      ? (Double(style.dropFirst(16).dropLast(2)) ?? 0) / 1000 : 0
     var names = node.names
     // (The cat's shut eyes: they have no name of their own.)
     if isLock, names == ["edge"], node.values["stroke-width"] == "1.8" { names.append("shut") }
@@ -148,23 +171,32 @@ nonisolated final class Engraving: Sendable {
     case "path": path = Self.path(node.values["d"] ?? "")
     case "rect":
       let r = node.number("rx")
-      let box = CGRect(x: node.number("x"), y: node.number("y"), width: node.number("width"), height: node.number("height"))
+      let box = CGRect(
+        x: node.number("x"), y: node.number("y"), width: node.number("width"),
+        height: node.number("height"))
       path = r > 0 ? Path(roundedRect: box, cornerRadius: min(r, box.height / 2)) : Path(box)
     case "circle":
       let r = node.number("r")
-      path = Path(ellipseIn: CGRect(x: node.number("cx") - r, y: node.number("cy") - r, width: r * 2, height: r * 2))
+      path = Path(
+        ellipseIn: CGRect(
+          x: node.number("cx") - r, y: node.number("cy") - r, width: r * 2, height: r * 2))
     case "ellipse":
       let (x, y) = (node.number("rx"), node.number("ry"))
-      path = Path(ellipseIn: CGRect(x: node.number("cx") - x, y: node.number("cy") - y, width: x * 2, height: y * 2))
+      path = Path(
+        ellipseIn: CGRect(
+          x: node.number("cx") - x, y: node.number("cy") - y, width: x * 2, height: y * 2))
     case "g", "svg", "use":
       var children = node.children
       if node.name == "use" {
         let id = (node.values["href"] ?? node.values["xlink:href"] ?? "").dropFirst()
         children = named[String(id)]?.children ?? []
-        at = CGAffineTransform(translationX: node.number("x"), y: node.number("y")).concatenating(at)
+        at = CGAffineTransform(translationX: node.number("x"), y: node.number("y")).concatenating(
+          at)
       }
       var clip: Path?
-      if let text = node.values["clip-path"], let shape = named[String(text.dropFirst(5).dropLast())]?.children.first {
+      if let text = node.values["clip-path"],
+        let shape = named[String(text.dropFirst(5).dropLast())]?.children.first
+      {
         clip = Self.path(shape.values["d"] ?? "")
       }
       let inside = children.compactMap { part($0, look, named, isLock) }
@@ -211,7 +243,8 @@ nonisolated final class Engraving: Sendable {
       case "scale": next = .init(scaleX: first, y: n.count > 1 ? n[1] : first)
       case "rotate":
         let (x, y) = n.count > 2 ? (n[1], n[2]) : (0, 0)
-        next = CGAffineTransform(translationX: x, y: y).rotated(by: first * .pi / 180).translatedBy(x: -x, y: -y)
+        next = CGAffineTransform(translationX: x, y: y).rotated(by: first * .pi / 180).translatedBy(
+          x: -x, y: -y)
       default: continue
       }
       all = next.concatenating(all)
@@ -234,7 +267,9 @@ nonisolated final class Engraving: Sendable {
       let isNear = letter.isLowercase
       let n = numbers(rest)
       var i = 0
-      func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { isNear ? CGPoint(x: at.x + x, y: at.y + y) : CGPoint(x: x, y: y) }
+      func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        isNear ? CGPoint(x: at.x + x, y: at.y + y) : CGPoint(x: x, y: y)
+      }
       switch letter.lowercased() {
       case "m", "l":
         while i + 1 < n.count {
@@ -259,7 +294,9 @@ nonisolated final class Engraving: Sendable {
         }
       case "c":
         while i + 5 < n.count {
-          let (a, b, c) = (point(n[i], n[i + 1]), point(n[i + 2], n[i + 3]), point(n[i + 4], n[i + 5]))
+          let (a, b, c) = (
+            point(n[i], n[i + 1]), point(n[i + 2], n[i + 3]), point(n[i + 4], n[i + 5])
+          )
           path.addCurve(to: c, control1: a, control2: b)
           (at, handle) = (c, b)
           i += 6
@@ -290,7 +327,9 @@ nonisolated final class Engraving: Sendable {
       case "a":
         while i + 6 < n.count {
           let to = point(n[i + 5], n[i + 6])
-          arc(&path, from: at, to: to, rx: n[i], ry: n[i + 1], isLarge: n[i + 3] != 0, isRight: n[i + 4] != 0)
+          arc(
+            &path, from: at, to: to, rx: n[i], ry: n[i + 1], isLarge: n[i + 3] != 0,
+            isRight: n[i + 4] != 0)
           at = to
           i += 7
         }
@@ -306,7 +345,8 @@ nonisolated final class Engraving: Sendable {
 
   /// A piece of an upright ellipse between two points.
   private static func arc(
-    _ path: inout Path, from: CGPoint, to: CGPoint, rx: CGFloat, ry: CGFloat, isLarge: Bool, isRight: Bool
+    _ path: inout Path, from: CGPoint, to: CGPoint, rx: CGFloat, ry: CGFloat, isLarge: Bool,
+    isRight: Bool
   ) {
     guard rx > 0, ry > 0, from != to else { return path.addLine(to: to) }
     // (As a circle of 1: there its middle is easy to find.)
@@ -325,7 +365,9 @@ nonisolated final class Engraving: Sendable {
     let k = 4 / 3 * tan(step / 4)
     for i in 0..<steps {
       let (u, v) = (a + step * CGFloat(i), a + step * CGFloat(i + 1))
-      func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (c.x + r * x) * rx, y: (c.y + r * y) * ry) }
+      func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        CGPoint(x: (c.x + r * x) * rx, y: (c.y + r * y) * ry)
+      }
       path.addCurve(
         to: at(cos(v), sin(v)), control1: at(cos(u) - k * sin(u), sin(u) + k * cos(u)),
         control2: at(cos(v) + k * sin(v), sin(v) - k * cos(v)))
@@ -350,9 +392,12 @@ final class Dots {
     let r: CGFloat = [0.75, 1.25, 1.75][min(2, max(0, size))]
     let format = UIGraphicsImageRendererFormat()
     format.scale = 4
-    let tile = UIGraphicsImageRenderer(size: CGSize(width: 6, height: 6), format: format).image { _ in
+    let tile = UIGraphicsImageRenderer(size: CGSize(width: 6, height: 6), format: format).image {
+      _ in
       UIColor(hue.color).setFill()
-      for at in [1.5, 4.5] { UIBezierPath(ovalIn: CGRect(x: at - r, y: at - r, width: r * 2, height: r * 2)).fill() }
+      for at in [1.5, 4.5] {
+        UIBezierPath(ovalIn: CGRect(x: at - r, y: at - r, width: r * 2, height: r * 2)).fill()
+      }
     }
     let image = Image(uiImage: tile)
     made[key] = image
@@ -365,22 +410,28 @@ struct Pose {
   var at = CGAffineTransform.identity
   var opacity = 1.0
   static let hidden = Pose(opacity: 0)
-  static func turned(_ degrees: Double, about p: CGPoint = .zero, size: CGSize = CGSize(width: 1, height: 1)) -> Pose {
+  static func turned(
+    _ degrees: Double, about p: CGPoint = .zero, size: CGSize = CGSize(width: 1, height: 1)
+  ) -> Pose {
     Pose(
-      at: CGAffineTransform(translationX: p.x, y: p.y).rotated(by: degrees * .pi / 180).scaledBy(x: size.width, y: size.height)
-        .translatedBy(x: -p.x, y: -p.y))
+      at: CGAffineTransform(translationX: p.x, y: p.y).rotated(by: degrees * .pi / 180).scaledBy(
+        x: size.width, y: size.height
+      )
+      .translatedBy(x: -p.x, y: -p.y))
   }
 }
 
 extension Engraving {
   /// Draws it as wide as `size`. `pose`: where the parts with these names are now; nil, where they were drawn.
   func draw(
-    in context: GraphicsContext, size: CGSize, paper: Paper, pose: (_ names: [String], _ nth: Int, _ delay: Double) -> Pose?
+    in context: GraphicsContext, size: CGSize, paper: Paper,
+    pose: (_ names: [String], _ nth: Int, _ delay: Double) -> Pose?
   ) {
     let scale = max(size.width / box.width, size.height / box.height)
     var context = context
     context.clip(to: Path(CGRect(origin: .zero, size: size)))
-    context.translateBy(x: (size.width - box.width * scale) / 2, y: (size.height - box.height * scale) / 2)
+    context.translateBy(
+      x: (size.width - box.width * scale) / 2, y: (size.height - box.height * scale) / 2)
     context.scaleBy(x: scale, y: scale)
     context.translateBy(x: -box.minX, y: -box.minY)
     let seen = box.insetBy(dx: -8, dy: -8)
@@ -394,7 +445,8 @@ extension Engraving {
       case .ink: .color(paper.ink.color)
       case .spot: .color(paper.spot.color)
       case .fixed(let hue): .color(hue.color)
-      case .dots(let size): .tiledImage(Dots.shared.image(size, isLock ? paper.spot : paper.picture))
+      case .dots(let size):
+        .tiledImage(Dots.shared.image(size, isLock ? paper.spot : paper.picture))
       }
     }
     func draw(_ parts: [Part], _ context: GraphicsContext, _ place: CGAffineTransform) {
@@ -418,10 +470,15 @@ extension Engraving {
           guard bounds.applying(place).intersects(seen) else { continue }
           if look.opacity < 1 { context.opacity *= look.opacity }
           let line = StrokeStyle(
-            lineWidth: look.width, lineCap: look.isRound ? .round : .butt, lineJoin: look.isJoinedRound ? .round : .miter)
-          if look.outlineFirst, let stroke = look.stroke { context.stroke(path, with: shading(stroke), style: line) }
+            lineWidth: look.width, lineCap: look.isRound ? .round : .butt,
+            lineJoin: look.isJoinedRound ? .round : .miter)
+          if look.outlineFirst, let stroke = look.stroke {
+            context.stroke(path, with: shading(stroke), style: line)
+          }
           if let fill = look.fill { context.fill(path, with: shading(fill)) }
-          if !look.outlineFirst, let stroke = look.stroke { context.stroke(path, with: shading(stroke), style: line) }
+          if !look.outlineFirst, let stroke = look.stroke {
+            context.stroke(path, with: shading(stroke), style: line)
+          }
         case .group(let parts, let names, let at, let clip, let delay):
           var context = context
           var place = at.concatenating(place)

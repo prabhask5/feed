@@ -70,7 +70,8 @@ struct ThoughtField: UIViewRepresentable {
     let wide = size.width ?? width
     return CGSize(
       width: wide,
-      height: ceil(uiView.sizeThatFits(CGSize(width: wide, height: .greatestFiniteMagnitude)).height))
+      height: ceil(
+        uiView.sizeThatFits(CGSize(width: wide, height: .greatestFiniteMagnitude)).height))
   }
 }
 
@@ -144,8 +145,11 @@ final class WordsView: UITextView {
     let words = NSMutableAttributedString(string: text)
     if look?.use == .story {
       let (head, story) = Core.Headline.split(text)
-      if !head.isEmpty, !story.isEmpty, let at = text.range(of: story, range: text.index(
-        text.startIndex, offsetBy: head.count)..<text.endIndex)
+      if !head.isEmpty, !story.isEmpty,
+        let at = text.range(
+          of: story,
+          range: text.index(
+            text.startIndex, offsetBy: head.count)..<text.endIndex)
       {
         let from = text.index(text.startIndex, offsetBy: head.count)
         words.replaceCharacters(

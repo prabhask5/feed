@@ -90,7 +90,8 @@ private struct OnePaper: View {
         let front = journal.front(day)
         FrontPage(
           front: front, before: before, today: desk.today, inked: inked,
-          open: { if !desk.pages.paper.isPulled { desk.go(.story($0.id)) } }, bringUp: bringUp, places: places,
+          open: { if !desk.pages.paper.isPulled { desk.go(.story($0.id)) } }, bringUp: bringUp,
+          places: places,
           glow: { journal.glow($0) }
         )
         .coordinateSpace(.named(StoryPlaces.space))
@@ -104,7 +105,9 @@ private struct OnePaper: View {
     .scrollBounceBehavior(.always)
     .ignoresSafeArea(.container)
     .dissolves(height: 104)
-    .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: {
+    .onScrollGeometryChange(for: CGFloat.self) {
+      $0.contentOffset.y + $0.contentInsets.top
+    } action: {
       _, y in
       places.scrolled = y
       if y >= 0 { desk.pages.paper.read[day] = y }

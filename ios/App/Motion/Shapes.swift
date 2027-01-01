@@ -74,7 +74,9 @@ nonisolated struct Solid {
   mutating func box(_ w: Float, _ h: Float, _ d: Float, round: Float = 0.3) {
     let (a, b) = (w / 2, h / 2)
     let r = min(round, a, b)
-    let middles: [SIMD2<Float>] = [[a - r, b - r], [r - a, b - r], [r - a, r - b], [a - r, r - b]]
+    let middles: [SIMD2<Float>] = [
+      [a - r, b - r], [r - a, b - r], [r - a, r - b], [a - r, r - b],
+    ]
     var edge: [SIMD2<Float>] = []
     for (i, middle) in middles.enumerated() {
       for k in 0...4 {
@@ -86,7 +88,9 @@ nonisolated struct Solid {
   }
 
   /// A plate with this edge, and holes in it. Its middle is at `lift`.
-  mutating func plate(_ edge: [SIMD2<Float>], holes: [[SIMD2<Float>]] = [], depth: Float, lift: Float = 0) {
+  mutating func plate(
+    _ edge: [SIMD2<Float>], holes: [[SIMD2<Float>]] = [], depth: Float, lift: Float = 0
+  ) {
     let half = depth / 2
     let (points, faces) = Self.cut(edge, holes: holes)
     for z in [half, -half] {
@@ -122,7 +126,9 @@ nonisolated struct Solid {
       let j = (i + 1) % count
       for z in [depth / 2, -depth / 2] {
         let first = UInt32(corners.count)
-        for p in [outer[i], outer[j], inner[i], inner[j]] { add([p.x, p.y, z], [0, 0, z > 0 ? 1 : -1]) }
+        for p in [outer[i], outer[j], inner[i], inner[j]] {
+          add([p.x, p.y, z], [0, 0, z > 0 ? 1 : -1])
+        }
         quad(first)
       }
       for (p, q) in [(outer[i], outer[j]), (inner[j], inner[i])] {
@@ -209,7 +215,9 @@ nonisolated enum Turn {
   static func y(_ a: Float) -> float4x4 {
     float4x4([cos(a), 0, -sin(a), 0], [0, 1, 0, 0], [sin(a), 0, cos(a), 0], [0, 0, 0, 1])
   }
-  static func size(_ x: Float, _ y: Float, _ z: Float) -> float4x4 { float4x4(diagonal: [x, y, z, 1]) }
+  static func size(_ x: Float, _ y: Float, _ z: Float) -> float4x4 {
+    float4x4(diagonal: [x, y, z, 1])
+  }
   static func look(from eye: SIMD3<Float>, at: SIMD3<Float>, up: SIMD3<Float>) -> float4x4 {
     let back = normalize(eye - at)
     let right = normalize(cross(up, back))
@@ -226,6 +234,7 @@ nonisolated enum Turn {
   }
   static func flat(_ half: SIMD2<Float>, near: Float, far: Float) -> float4x4 {
     let d = 1 / (near - far)
-    return float4x4([1 / half.x, 0, 0, 0], [0, 1 / half.y, 0, 0], [0, 0, d, 0], [0, 0, d * near, 1])
+    return float4x4(
+      [1 / half.x, 0, 0, 0], [0, 1 / half.y, 0, 0], [0, 0, d, 0], [0, 0, d * near, 1])
   }
 }

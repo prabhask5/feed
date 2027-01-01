@@ -130,7 +130,9 @@ struct FindScreen: View {
     .dissolves()
     .foregroundStyle(paper.ink.color)
     .background(paper.paper.color, ignoresSafeAreaEdges: .all)
-    .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: {
+    .onScrollGeometryChange(for: CGFloat.self) {
+      $0.contentOffset.y + $0.contentInsets.top
+    } action: {
       model.scrolled = $1
       model.places.scrolled = $1
     }
@@ -206,7 +208,10 @@ private struct HitRow: View {
     .opacity(isThere ? 1 : 0)
     .onAppear {
       guard !isThere else { return }
-      if place >= 9 { return isThere = true }
+      if place >= 9 {
+        isThere = true
+        return
+      }
       withAnimation(.easeOut(duration: 0.22).delay(Double(place) * 0.028)) { isThere = true }
     }
     .accessibilityElement(children: .ignore)

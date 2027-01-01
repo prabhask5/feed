@@ -24,7 +24,9 @@
       }
     }
     /// One page becoming another, at `t` from 0 to 1.
-    static func sheets(_ way: Way, at t: Double, old: UIImage, new: UIImage, paper: Paper) -> UIImage? {
+    static func sheets(_ way: Way, at t: Double, old: UIImage, new: UIImage, paper: Paper)
+      -> UIImage?
+    {
       guard let scene = PaperScene.shared else { return nil }
       let size = old.size
       func page(_ image: UIImage) -> (any MTLTexture)? {
@@ -43,10 +45,13 @@
     private static func picture(
       _ size: CGSize, ground: Hue?, draw: (MTLRenderPassDescriptor, any MTLCommandBuffer) -> Bool
     ) -> UIImage? {
-      guard let scene = PaperScene.shared, let buffer = scene.queue.makeCommandBuffer() else { return nil }
+      guard let scene = PaperScene.shared, let buffer = scene.queue.makeCommandBuffer() else {
+        return nil
+      }
       let (width, height) = (Int(size.width * 2), Int(size.height * 2))
       func texture(_ format: MTLPixelFormat, samples: Int) -> (any MTLTexture)? {
-        let like = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false)
+        let like = MTLTextureDescriptor.texture2DDescriptor(
+          pixelFormat: format, width: width, height: height, mipmapped: false)
         like.usage = .renderTarget
         like.storageMode = samples > 1 ? .private : .shared
         if samples > 1 {
@@ -74,12 +79,17 @@
       buffer.commit()
       buffer.waitUntilCompleted()
       var bytes = [UInt8](repeating: 0, count: width * height * 4)
-      let layout = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+      let layout =
+        CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
       return bytes.withUnsafeMutableBytes { raw -> UIImage? in
-        guard let start = raw.baseAddress, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        whole.getBytes(start, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        guard let start = raw.baseAddress, let space = CGColorSpace(name: CGColorSpace.sRGB) else {
+          return nil
+        }
+        whole.getBytes(
+          start, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
         let pen = CGContext(
-          data: start, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space, bitmapInfo: layout)
+          data: start, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+          space: space, bitmapInfo: layout)
         return pen?.makeImage().map { UIImage(cgImage: $0, scale: 2, orientation: .up) }
       }
     }

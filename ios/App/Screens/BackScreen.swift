@@ -94,12 +94,27 @@ private struct Year: View {
     VStack(alignment: .leading, spacing: 0) {
       StoryText(says, 18, leading: 1.33).padding(.bottom, 12)
       Crossword(squares: squares, paper: paper, inked: page == nil ? 1 : inked)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { grid = $0 }
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .global)
+        } action: {
+          grid = $0
+        }
         .overlay {
           if page != nil {
             Color.clear.contentShape(.rect)
-              .gesture(HoldToLook { look($0) } letGo: { open($0) })
-              .gesture(SidewaysLook { look($0) } letGo: { open($0) })
+              .gesture(
+                HoldToLook {
+                  look($0)
+                } letGo: {
+                  open($0)
+                }
+              )
+              .gesture(
+                SidewaysLook {
+                  look($0)
+                } letGo: {
+                  open($0)
+                })
           }
         }
         .loupe(at: glass?.at, name: glass.map { name($0.square) } ?? "")
@@ -299,7 +314,8 @@ struct BackKeys: View {
     .buttonStyle(Gives())
     .disabled(other == year)
     .accessibilityLabel(
-      other == year ? "The year \(String(year))" : "The year \(String(year)). Shows \(String(other))"
+      other == year
+        ? "The year \(String(year))" : "The year \(String(year)). Shows \(String(other))"
     )
     .padding(.trailing, Measure.glass).padding(.top, Measure.keys)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)

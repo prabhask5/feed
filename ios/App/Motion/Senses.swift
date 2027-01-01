@@ -21,7 +21,9 @@ final class Sounds {
   func prepare() async {
     guard !isReady, !Standards.still else { return }
     isReady = true
-    guard let format = AVAudioFormat(standardFormatWithSampleRate: Recipe.rate, channels: 1) else { return }
+    guard let format = AVAudioFormat(standardFormatWithSampleRate: Recipe.rate, channels: 1) else {
+      return
+    }
     let all = await Self.recipes()
     for (sound, samples) in all {
       let count = AVAudioFrameCount(samples.count)
@@ -86,7 +88,8 @@ final class Haptics {
     case .tick: [(0, 0.25, 0.8)]
     case .tap: [(0, 0.55, 0.5)]
     case .thud: [(0, 1, 0.3), (45, 0.4, 0.2)]
-    case .rise: [(0, 0.15, 0.4), (45, 0.28, 0.5), (90, 0.42, 0.55), (135, 0.58, 0.6), (180, 0.78, 0.7)]
+    case .rise:
+      [(0, 0.15, 0.4), (45, 0.28, 0.5), (90, 0.42, 0.55), (135, 0.58, 0.6), (180, 0.78, 0.7)]
     case .success: [(0, 0.5, 0.5), (90, 0.9, 0.6)]
     case .warning: [(0, 0.8, 0.5), (90, 0.5, 0.4)]
     case .error: [(0, 0.8, 0.7), (63, 0.8, 0.7), (126, 0.5, 0.5)]

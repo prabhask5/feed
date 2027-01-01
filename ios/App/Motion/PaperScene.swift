@@ -127,7 +127,8 @@ final class PaperScene {
       let solid = depth(.lessEqual, writes: true), let shadow = depth(.lessEqual, writes: false),
       let over = depth(.always, writes: false),
       let indices = device.makeBuffer(
-        bytes: order, length: order.count * MemoryLayout<UInt16>.stride, options: .storageModeShared)
+        bytes: order, length: order.count * MemoryLayout<UInt16>.stride, options: .storageModeShared
+      )
     else { return nil }
     self.sheets = sheets
     self.roller = roller
@@ -161,7 +162,8 @@ final class PaperScene {
       var off: Float = 0
       encoder.setVertexBytes(&off, length: 4, index: 1)
       // (What lies there is under everything, also under a fold that swings behind its own sheet.)
-      let isFlat = sheet.a.x == Sheet.Course.lies.rawValue || sheet.a.x == Sheet.Course.lands.rawValue
+      let isFlat =
+        sheet.a.x == Sheet.Course.lies.rawValue || sheet.a.x == Sheet.Course.lands.rawValue
       encoder.setDepthStencilState(isFlat ? over : solid)
       encoder.drawIndexedPrimitives(
         type: .triangle, indexCount: count, indexType: .uint16, indexBuffer: indices,
@@ -196,7 +198,8 @@ final class PaperScene {
     memory = []
     if bytes.count < row * height { bytes = [UInt8](repeating: 0, count: row * height) }
     let isDrawn = bytes.withUnsafeMutableBytes { raw -> Bool in
-      let layout = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+      let layout =
+        CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
       guard let start = raw.baseAddress, let space = CGColorSpace(name: CGColorSpace.sRGB),
         let pen = CGContext(
           data: start, width: width, height: height, bitsPerComponent: 8, bytesPerRow: row,

@@ -72,7 +72,9 @@ private final class Projector: NSObject, MTKViewDelegate {
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
   func draw(in view: MTKView) {
     guard !isOver else { return }
-    guard !Press.isStill, let film = Film.shared, let scene = PaperScene.shared else { return stop(view) }
+    guard !Press.isStill, let film = Film.shared, let scene = PaperScene.shared else {
+      return stop(view)
+    }
     guard view.bounds.width > 0 else { return }
     let now = CACurrentMediaTime()
     // (A phone that is busy starting drops a frame: the film waits for it, and does not leap.)

@@ -104,7 +104,11 @@ struct PapersScreen: View {
             .rack, "No papers so far.", "Every day you write becomes one, and lands here.")
         } else {
           FindKey { desk.show(.find) }
-          Printed(ready: desk.journal.isRead) { rack } shape: { RackShape() }
+          Printed(ready: desk.journal.isRead) {
+            rack
+          } shape: {
+            RackShape()
+          }
         }
       }
       .padding(.horizontal, Measure.margin)
@@ -119,8 +123,14 @@ struct PapersScreen: View {
     .dissolves()
     .foregroundStyle(paper.ink.color)
     .background(paper.paper.color, ignoresSafeAreaEdges: .all)
-    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-    .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: {
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      width = $0
+    }
+    .onScrollGeometryChange(for: CGFloat.self) {
+      $0.contentOffset.y + $0.contentInsets.top
+    } action: {
       model.scrolled = $1
     }
     .onAppear {
@@ -158,7 +168,8 @@ struct PapersScreen: View {
     return LazyVStack(alignment: .leading, spacing: 0) {
       ForEach(model.shelves) { shelf in
         switch shelf {
-        case .month(let month): MonthHead(month: month, today: desk.today, high: model.measures.head)
+        case .month(let month):
+          MonthHead(month: month, today: desk.today, high: model.measures.head)
         case .row(let papers, let isLast):
           HStack(alignment: .top, spacing: PapersModel.Measures.gap.width) {
             ForEach(papers) { paper in
@@ -172,7 +183,9 @@ struct PapersScreen: View {
         }
       }
     }
-    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("rack")).minY } action: {
+    .onGeometryChange(for: CGFloat.self) {
+      $0.frame(in: .named("rack")).minY
+    } action: {
       model.origin = $0
     }
   }

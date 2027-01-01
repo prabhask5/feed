@@ -11,7 +11,8 @@ nonisolated struct Recipe {
 
   /// White noise through a filter at `pitch`, which slides to `to`. `width`: the filter's Q.
   mutating func noise(
-    _ at: Double, _ length: Double, _ pitch: Double, _ width: Double, _ loud: Double, _ filter: Filter = .band,
+    _ at: Double, _ length: Double, _ pitch: Double, _ width: Double, _ loud: Double,
+    _ filter: Filter = .band,
     to: Double? = nil
   ) {
     let (first, count) = room(at, length)
@@ -23,7 +24,9 @@ nonisolated struct Recipe {
         let share = Double(i) / Double(count)
         let now = pitch * pow((to ?? pitch) / pitch, share)
         let turn = 2 * Double.pi * min(now, Self.rate * 0.45) / Self.rate
-        let (c, alpha) = (cos(turn), sin(turn) / (2 * (filter == .band ? width : pow(10, width / 20))))
+        let (c, alpha) = (
+          cos(turn), sin(turn) / (2 * (filter == .band ? width : pow(10, width / 20)))
+        )
         let whole = 1 + alpha
         switch filter {
         case .band: (b0, b1, b2) = (alpha / whole, 0, -alpha / whole)
@@ -41,7 +44,8 @@ nonisolated struct Recipe {
 
   /// A tone that slides to `to`.
   mutating func tone(
-    _ at: Double, _ length: Double, _ pitch: Double, _ loud: Double, _ wave: Wave = .sine, to: Double? = nil
+    _ at: Double, _ length: Double, _ pitch: Double, _ loud: Double, _ wave: Wave = .sine,
+    to: Double? = nil
   ) {
     let (first, count) = room(at, length)
     var turn = 0.0
@@ -60,7 +64,9 @@ nonisolated struct Recipe {
   }
 
   /// Up to its loudness, and away: both as an ear hears it, by the same share in the same time.
-  private static func swell(_ time: Double, _ rise: Double, _ length: Double, _ loud: Double) -> Double {
+  private static func swell(_ time: Double, _ rise: Double, _ length: Double, _ loud: Double)
+    -> Double
+  {
     let least = 0.0001
     return time < rise
       ? least * pow(loud / least, time / rise)
@@ -89,7 +95,10 @@ nonisolated struct Recipe {
     case .thud:
       tone(t, 0.16, 140, 0.42, to: 52)
       noise(t, 0.07, 300, 1, 0.25, .low)
-    case .bell: for (pitch, loud) in [(2093.0, 0.05), (5274.0, 0.018), (3322.0, 0.02)] { tone(t, 0.55, pitch, loud) }
+    case .bell:
+      for (pitch, loud) in [(2093.0, 0.05), (5274.0, 0.018), (3322.0, 0.02)] {
+        tone(t, 0.55, pitch, loud)
+      }
     case .printed:
       make(.roller, at: t)
       make(.slot, at: t + 0.3)
@@ -125,7 +134,8 @@ nonisolated struct Recipe {
       tone(t, 0.09, 190, 0.16, .triangle, to: 150)
       tone(t + 0.11, 0.12, 160, 0.16, .triangle, to: 120)
     case .letters: for i in 0..<7 { make(.tick, at: t + Double(i) * 0.045) }
-    case .shutter: for i in 0..<14 { noise(t + Double(i) * 0.045, 0.03, 900 + Double(i) * 60, 2, 0.1) }
+    case .shutter:
+      for i in 0..<14 { noise(t + Double(i) * 0.045, 0.03, 900 + Double(i) * 60, 2, 0.1) }
     case .glass:
       tone(t, 0.16, 2637, 0.03)
       tone(t + 0.01, 0.1, 3951, 0.015)
@@ -140,6 +150,7 @@ nonisolated struct Recipe {
 }
 
 nonisolated enum Sound: CaseIterable, Sendable {
-  case key, tick, roller, slot, thud, bell, printed, paper, leaf, tear, strike, letters, shutter, press, whoosh,
+  case key, tick, roller, slot, thud, bell, printed, paper, leaf, tear, strike, letters, shutter,
+    press, whoosh,
     bloom, stamp, no, glass, arrive, away
 }

@@ -44,7 +44,9 @@ final class Film {
     guard let scene = PaperScene.shared else { return nil }
     self.scene = scene
     let device = scene.device
-    func pipeline(_ vertex: String, _ fragment: String, cuts: Bool = false) -> (any MTLRenderPipelineState)? {
+    func pipeline(_ vertex: String, _ fragment: String, cuts: Bool = false) -> (
+      any MTLRenderPipelineState
+    )? {
       let made = MTLRenderPipelineDescriptor()
       made.vertexFunction = scene.library.makeFunction(name: vertex)
       made.fragmentFunction = scene.library.makeFunction(name: fragment)
@@ -67,12 +69,15 @@ final class Film {
     all.depthCompareFunction = .always
     func room(_ points: [SIMD4<Float>]) -> (points: any MTLBuffer, count: Int)? {
       let length = points.count * MemoryLayout<SIMD4<Float>>.stride
-      guard let made = device.makeBuffer(bytes: points, length: length, options: .storageModeShared) else { return nil }
+      guard let made = device.makeBuffer(bytes: points, length: length, options: .storageModeShared)
+      else { return nil }
       return (made, points.count / 2)
     }
     guard let type = pipeline("typePoint", "typeInk"), let drop = pipeline("dropPoint", "dropInk"),
-      let veil = pipeline("veilPoint", "veilInk"), let dots = pipeline("veilPoint", "veilDots", cuts: true),
-      let solid = device.makeDepthStencilState(descriptor: near), let over = device.makeDepthStencilState(descriptor: all),
+      let veil = pipeline("veilPoint", "veilInk"),
+      let dots = pipeline("veilPoint", "veilDots", cuts: true),
+      let solid = device.makeDepthStencilState(descriptor: near),
+      let over = device.makeDepthStencilState(descriptor: all),
       let flat = room(Self.letterF(deep: 0)), let lead = room(Self.letterF(deep: 210))
     else { return nil }
     self.type = type
@@ -105,11 +110,23 @@ final class Film {
     }
     let stem: [SIMD2<Float>] =
       [[219, 77], [293, 57]]
-      + bend([265, 3], [244, 1, 221, -2, 198, -5, 177.5, -7.5, 157, -10, 142.5, -11, 128, -12, 124, -11, 115, -8, 106, 0.5, 97, 9, 90.5, 18.5, 84, 28, 82, 33])
+      + bend(
+        [265, 3],
+        [
+          244, 1, 221, -2, 198, -5, 177.5, -7.5, 157, -10, 142.5, -11, 128, -12, 124, -11, 115, -8,
+          106, 0.5, 97, 9, 90.5, 18.5, 84, 28, 82, 33,
+        ])
       + [[82, 530], [27, 550]]
-      + bend([27, 605], [44, 607, 67.5, 609.5, 91, 612, 114.5, 614.5, 138, 617, 155.5, 618.5, 173, 620, 178, 619, 187, 616, 195.5, 607.5, 204, 599, 211, 589, 218, 579, 219, 574])
+      + bend(
+        [27, 605],
+        [
+          44, 607, 67.5, 609.5, 91, 612, 114.5, 614.5, 138, 617, 155.5, 618.5, 173, 620, 178, 619,
+          187, 616, 195.5, 607.5, 204, 599, 211, 589, 218, 579, 219, 574,
+        ])
     let rail: [SIMD2<Float>] =
-      [[285, 607], [317, 607]] + bend([317, 114], [317, 108, 310.5, 92.5, 304, 77, 293, 57]) + [[264, 57]]
+      [[285, 607], [317, 607]] + bend([317, 114], [317, 108, 310.5, 92.5, 304, 77, 293, 57]) + [
+        [264, 57]
+      ]
       + bend([264, 536], [264, 545, 270.5, 564.5, 277, 584, 285, 607]).dropLast()
     let parts: [[SIMD2<Float>]] = [
       [[299, 607], [507, 607], [494, 418], [423, 418], [412, 522], [296, 536]], stem,
@@ -138,7 +155,8 @@ final class Film {
     func drawn(_ draw: () -> Void) -> (any MTLTexture)? {
       scene.picture(size, scale: 2) {
         let pen = UIGraphicsGetCurrentContext()
-        pen?.translateBy(x: size.width / 2 - 256 * Self.scale, y: size.height * Self.middle - 256 * Self.scale)
+        pen?.translateBy(
+          x: size.width / 2 - 256 * Self.scale, y: size.height * Self.middle - 256 * Self.scale)
         pen?.scaleBy(x: Self.scale, y: Self.scale)
         draw()
       }
@@ -149,7 +167,9 @@ final class Film {
     }
     func shape(_ points: [CGPoint], _ colour: UInt32) {
       let path = UIBezierPath()
-      for (i, p) in points.enumerated() { if i == 0 { path.move(to: p) } else { path.addLine(to: p) } }
+      for (i, p) in points.enumerated() {
+        if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
+      }
       path.close()
       UIColor(Hue(colour).color).setFill()
       path.fill()
@@ -157,7 +177,10 @@ final class Film {
     let under = drawn { fill(112, 66, 292, 384, 0x8FA3E8) }
     let upper = drawn {
       shape(
-        [CGPoint(x: 96, y: 52), CGPoint(x: 350, y: 52), CGPoint(x: 416, y: 118), CGPoint(x: 416, y: 460), CGPoint(x: 96, y: 460)],
+        [
+          CGPoint(x: 96, y: 52), CGPoint(x: 350, y: 52), CGPoint(x: 416, y: 118),
+          CGPoint(x: 416, y: 460), CGPoint(x: 96, y: 460),
+        ],
         0xF3C9BD)
       shape([CGPoint(x: 350, y: 52), CGPoint(x: 416, y: 118), CGPoint(x: 350, y: 118)], 0xD29D90)
       fill(126, 84, 196, 20, 0x2A1A22)
@@ -174,7 +197,10 @@ final class Film {
   // MARK: - A moment of it
 
   /// Draws the moment `time`, in seconds, over whatever `pass` holds. False: it could not be drawn.
-  func draw(at time: Double, size: CGSize, paper: Paper, pass: MTLRenderPassDescriptor, buffer: any MTLCommandBuffer) -> Bool {
+  func draw(
+    at time: Double, size: CGSize, paper: Paper, pass: MTLRenderPassDescriptor,
+    buffer: any MTLCommandBuffer
+  ) -> Bool {
     let ms = time * 1000
     guard ms < 1120 else { return sheetsAndType(ms, size, paper, pass, buffer) }
     guard let machine = PressMachine.shared else { return false }
@@ -187,7 +213,8 @@ final class Film {
     }
     var moment = PressMoment()
     moment.camera = .init(
-      eye: way([13.6, 0.6, 0.3], [27, 13, 33], [24.5, 1.2, 15]), at: way([9.5, -0.4, 0], [1.5, 0.8, 0], [14.6, -4.4, 0]),
+      eye: way([13.6, 0.6, 0.3], [27, 13, 33], [24.5, 1.2, 15]),
+      at: way([9.5, -0.4, 0], [1.5, 0.8, 0], [14.6, -4.4, 0]),
       lens: 62 - 12 * away, roll: Float(Curve.mix(0.16, 0, Curve.part(t, 0, 0.8))))
     moment.phase = 4 + t * 4.4 + t * t * 3
     moment.drops = true
@@ -203,8 +230,13 @@ final class Film {
     return true
   }
 
-  private func lay(_ kind: Veil.Kind, _ share: Double, _ size: CGSize, _ paper: Paper, _ encoder: any MTLRenderCommandEncoder) {
-    var look = Veil(stage: [Float(size.width), Float(size.height), kind.rawValue, Float(share)], paper: paper.paper.simd)
+  private func lay(
+    _ kind: Veil.Kind, _ share: Double, _ size: CGSize, _ paper: Paper,
+    _ encoder: any MTLRenderCommandEncoder
+  ) {
+    var look = Veil(
+      stage: [Float(size.width), Float(size.height), kind.rawValue, Float(share)],
+      paper: paper.paper.simd)
     encoder.setRenderPipelineState(veil)
     encoder.setDepthStencilState(over)
     encoder.setVertexBytes(&look, length: MemoryLayout<Veil>.stride, index: 0)
@@ -213,9 +245,12 @@ final class Film {
   }
 
   private func sheetsAndType(
-    _ ms: Double, _ size: CGSize, _ paper: Paper, _ pass: MTLRenderPassDescriptor, _ buffer: any MTLCommandBuffer
+    _ ms: Double, _ size: CGSize, _ paper: Paper, _ pass: MTLRenderPassDescriptor,
+    _ buffer: any MTLCommandBuffer
   ) -> Bool {
-    guard let pages = sheets(for: size), let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return false }
+    guard let pages = sheets(for: size),
+      let encoder = buffer.makeRenderCommandEncoder(descriptor: pass)
+    else { return false }
     lay(.fades, 1, size, paper, encoder)
     let (w, h) = (Float(size.width), Float(size.height))
     let up = h * (0.5 - Float(Self.middle))
@@ -237,11 +272,16 @@ final class Film {
     let hit = 1690.0
     let shaken = Curve.part(ms, hit, hit + 260)
     if ms >= hit, shaken < 1 {
-      eye.shake = [Float(sin(shaken * 34) * (1 - shaken) * 7), Float(-sin(shaken * 26) * (1 - shaken) * 11), 0, 0]
+      eye.shake = [
+        Float(sin(shaken * 34) * (1 - shaken) * 7), Float(-sin(shaken * 26) * (1 - shaken) * 11), 0,
+        0,
+      ]
     }
 
     var moment = Aloft(eye: eye)
-    for (page, from, lean, side) in [(pages.under, 1120.0, Self.leans.under, -1.0), (pages.upper, 1230.0, leans, 1.0)] {
+    for (page, from, lean, side) in [
+      (pages.under, 1120.0, Self.leans.under, -1.0), (pages.upper, 1230.0, leans, 1.0),
+    ] {
       let t = Curve.part(ms, from, from + (side < 0 ? 320 : 330))
       guard t > 0 else { continue }
       var sheet = Sheet(.lands, at: t, on: size, paper: paper, side: side)
@@ -255,7 +295,8 @@ final class Film {
     let place = lying(foot.x, foot.y)
     func type(_ letter: (points: any MTLBuffer, count: Int), z: Float, isLead: Bool) {
       var look = TypeLook(
-        stage: [w, h, Self.letter, leans], at: [place.x, place.y, z, isLead ? 1 : 0], ink: Hue(0x2A1A22).simd, near: eye.near,
+        stage: [w, h, Self.letter, leans], at: [place.x, place.y, z, isLead ? 1 : 0],
+        ink: Hue(0x2A1A22).simd, near: eye.near,
         shake: eye.shake)
       encoder.setRenderPipelineState(self.type)
       encoder.setDepthStencilState(isLead ? solid : over)
@@ -289,32 +330,39 @@ final class Film {
   }
 
   /// Ink flies as the F is struck.
-  private func splash(_ t: Double, _ up: Float, _ size: CGSize, _ eye: Eye, _ encoder: any MTLRenderCommandEncoder) {
+  private func splash(
+    _ t: Double, _ up: Float, _ size: CGSize, _ eye: Eye, _ encoder: any MTLRenderCommandEncoder
+  ) {
     let drops = Self.thrown.map { drop -> SIMD4<Float> in
       let out = Curve.out(t) * drop.far
       return [
-        Float(cos(drop.way) * out), Float(sin(drop.way) * out) + up + 4, Float(20 + drop.high * t * (1 - t)),
+        Float(cos(drop.way) * out), Float(sin(drop.way) * out) + up + 4,
+        Float(20 + drop.high * t * (1 - t)),
         Float(drop.size * (1 - t)),
       ]
     }
     var look = TypeLook(
-      stage: [Float(size.width), Float(size.height), 1, 0], at: .zero, ink: Hue(0x2A1A22).simd, near: eye.near, shake: eye.shake)
+      stage: [Float(size.width), Float(size.height), 1, 0], at: .zero, ink: Hue(0x2A1A22).simd,
+      near: eye.near, shake: eye.shake)
     encoder.setRenderPipelineState(drop)
     encoder.setDepthStencilState(over)
     encoder.setVertexBytes(drops, length: drops.count * MemoryLayout<SIMD4<Float>>.stride, index: 0)
     encoder.setVertexBytes(&look, length: MemoryLayout<TypeLook>.stride, index: 1)
     encoder.setFragmentBytes(&look, length: MemoryLayout<TypeLook>.stride, index: 1)
-    encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: drops.count)
+    encoder.drawPrimitives(
+      type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: drops.count)
   }
-  private static let thrown: [(way: Double, far: Double, high: Double, size: Double)] = (0..<splashes).map { i in
-    var chance = Chance("k\(i)")
-    let way = chance.next() * 2 * .pi
-    return (way, 60 + chance.next() * 190, chance.next() * 300, 1.4 + chance.next() * 5)
-  }
+  private static let thrown: [(way: Double, far: Double, high: Double, size: Double)] =
+    (0..<splashes).map { i in
+      var chance = Chance("k\(i)")
+      let way = chance.next() * 2 * .pi
+      return (way, 60 + chance.next() * 190, chance.next() * 300, 1.4 + chance.next() * 5)
+    }
 
   /// What is heard and felt, in seconds.
   static let cues: [Cue] =
     [0, 0.2, 0.42, 0.64, 0.86].map { Cue($0, .press, .tick) } + [
-      Cue(1, .whoosh, nil), Cue(1.42, .thud, .thud), Cue(1.54, .thud, .thud), Cue(1.69, .strike, .thud), Cue(2.13, .bloom, .rise),
+      Cue(1, .whoosh, nil), Cue(1.42, .thud, .thud), Cue(1.54, .thud, .thud),
+      Cue(1.69, .strike, .thud), Cue(2.13, .bloom, .rise),
     ]
 }

@@ -69,9 +69,12 @@ struct ConnectionScreen: View {
     Plate {
       Fact("Its Supabase", told.map { URL(string: $0.address)?.host() ?? $0.address } ?? unknown)
       Fact("Its tables", tables)
-      Fact("Kept up to date", told.map { $0.updates == .manual ? "By you, by hand" : "By itself" } ?? unknown)
       Fact(
-        "The key to its keys", told.map { $0.keyIsSet ? "APP_SECRET" : "A file beside them" } ?? unknown)
+        "Kept up to date",
+        told.map { $0.updates == .manual ? "By you, by hand" : "By itself" } ?? unknown)
+      Fact(
+        "The key to its keys",
+        told.map { $0.keyIsSet ? "APP_SECRET" : "A file beside them" } ?? unknown)
       Fact("This phone’s clock", clock(wire))
     }
     if told?.resetsPasscode == true {
@@ -118,7 +121,9 @@ struct ConnectionScreen: View {
   /// That all is well, or the first thing that is not.
   private func state(_ wire: Ledger) -> String {
     let journal = desk.journal
-    if !journal.hasSignal { return "No signal. What you write is kept here, and sent when there is." }
+    if !journal.hasSignal {
+      return "No signal. What you write is kept here, and sent when there is."
+    }
     if isAway || !journal.isReached { return "Your server does not answer." }
     guard let told else { return "Having a look." }
     if !told.isReachable { return "Your Supabase does not answer." }
@@ -155,7 +160,10 @@ struct ConnectionScreen: View {
   // MARK: What is asked
 
   private func read() async {
-    guard let server = desk.journal.asks else { return isAway = true }
+    guard let server = desk.journal.asks else {
+      isAway = true
+      return
+    }
     do {
       told = try await server.database()
       isAway = false

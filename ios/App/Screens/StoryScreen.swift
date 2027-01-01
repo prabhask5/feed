@@ -41,7 +41,9 @@ import UIKit
     guard edits == nil, thought.deletedAt == nil else { return }
     begun = nil
     let room = hand.view?.window?.bounds.height ?? 874
-    start(thought, text: thought.body, revision: thought.revision, at: hand.end(ofLineAbove: room - 410))
+    start(
+      thought, text: thought.body, revision: thought.revision, at: hand.end(ofLineAbove: room - 410)
+    )
   }
   private func start(_ thought: Thought, text: String, revision: Int, at cursor: Int?) {
     from = revision
@@ -61,7 +63,8 @@ import UIKit
     desk.journal.keep(
       text == old
         ? nil
-        : Draft(text: text, begun: begun ?? .now(), cursor: hand.cursor, revision: from), for: edits)
+        : Draft(text: text, begun: begun ?? .now(), cursor: hand.cursor, revision: from), for: edits
+    )
   }
 
   /// Leaves the words as they were. False when none were being changed: then one goes back from the story.
@@ -365,18 +368,30 @@ struct StoryKeys: View {
         Button {
           desk.makeLead(thought)
         } label: {
-          Label { Text("Make it the lead") } icon: { Sign.lead.image }
+          Label {
+            Text("Make it the lead")
+          } icon: {
+            Sign.lead.image
+          }
         }
       }
       Button {
         desk.copy(thought.body)
       } label: {
-        Label { Text("Copy the words") } icon: { Sign.copy.image }
+        Label {
+          Text("Copy the words")
+        } icon: {
+          Sign.copy.image
+        }
       }
       Button(role: .destructive) {
         desk.throwAway(thought)
       } label: {
-        Label { Text("Throw away") } icon: { Sign.bin.image }
+        Label {
+          Text("Throw away")
+        } icon: {
+          Sign.bin.image
+        }
       }
     } label: {
       Glyph(.more).foregroundStyle(paper.ink.color).frame(width: 44, height: 44)
@@ -392,7 +407,8 @@ extension Sign {
     let side = CGSize(width: 22, height: 22)
     let drawn = UIGraphicsImageRenderer(size: side).image { at in
       UIColor.black.setFill()
-      at.cgContext.addPath(GlyphShape(sign: self).path(in: CGRect(origin: .zero, size: side)).cgPath)
+      at.cgContext.addPath(
+        GlyphShape(sign: self).path(in: CGRect(origin: .zero, size: side)).cgPath)
       at.cgContext.fillPath()
     }
     return Image(uiImage: drawn.withRenderingMode(.alwaysTemplate))

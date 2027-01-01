@@ -136,14 +136,17 @@ extension StoryPlace {
     {
       Aloft.Flying(sheet: Sheet(course, at: t, on: size, paper: paper, side: side), page: page)
     }
-    func story(_ k: Double, _ from: StoryPlace, paper: any MTLTexture, page: any MTLTexture) -> Aloft {
+    func story(_ k: Double, _ from: StoryPlace, paper: any MTLTexture, page: any MTLTexture)
+      -> Aloft
+    {
       var one = flying(.story, k, paper)
       one.sheet.from(from.place)
       one.sheet.c = [0, Float(from.words), Float(from.size), from.isLead ? 1 : 0]
       one.behind = page
       let done = Curve.clamp(k)
       return Aloft(
-        sheets: [lying(paper, scale: 1 - 0.05 * done, dim: 0.55 * done), one], ground: Hue(0x120D13))
+        sheets: [lying(paper, scale: 1 - 0.05 * done, dim: 0.55 * done), one], ground: Hue(0x120D13)
+      )
     }
     switch way {
     case .unfold(let from):
@@ -152,7 +155,8 @@ extension StoryPlace {
         one.sheet.from(from)
         one.sheet.b.z = Float(Curve.part(t, 0, 0.07))
         let back = Curve.inOut(t)
-        return Aloft(sheets: [lying(old, scale: 1 - 0.06 * back, dim: 0.5 * back), one], ground: paper.desk)
+        return Aloft(
+          sheets: [lying(old, scale: 1 - 0.06 * back, dim: 0.5 * back), one], ground: paper.desk)
       }
     case .foldOnto(let to):
       var place: CGRect?
@@ -217,7 +221,8 @@ extension StoryPlace {
         one.sheet.b.x = Float((y - 4) / size.height)
         let solid = Curve.part(t, 0, 0.06) * (1 - Curve.part(t, 0.92, 1))
         return Aloft(
-          sheets: [one], roller: RollerLook(y: y, on: size, ink: paper.spot, grain: paper.on, solid: solid))
+          sheets: [one],
+          roller: RollerLook(y: y, on: size, ink: paper.spot, grain: paper.on, solid: solid))
       }
     case .tear:
       return { t in
@@ -246,7 +251,8 @@ extension StoryPlace {
     case .foldOnto: [Cue(0, .paper, .tap), Cue(0.93, .thud, .thud)]
     case .turnOver, .cover, .leaf, .freshSheet, .putAway, .story, .storyBack: [Cue(0, .leaf, .tap)]
     case .bringUp: [Cue(0, .paper, .tap), Cue(0.85, nil, .thud)]
-    case .corrected: [Cue(0, .roller, nil), Cue(0.21, nil, .tick), Cue(0.47, nil, .tick), Cue(0.72, nil, .tick)]
+    case .corrected:
+      [Cue(0, .roller, nil), Cue(0.21, nil, .tick), Cue(0.47, nil, .tick), Cue(0.72, nil, .tick)]
     case .spread: [Cue(0, nil, .rise), Cue(0.9, nil, .thud)]
     case .tear: [Cue(0, .tear, .warning)]
     }
@@ -552,9 +558,11 @@ final class StageController: UIViewController, MTKViewDelegate {
     page.didMove(toParent: self)
     let centre = NotificationCenter.default
     centre.addObserver(
-      self, selector: #selector(leaves), name: UIApplication.willResignActiveNotification, object: nil)
+      self, selector: #selector(leaves), name: UIApplication.willResignActiveNotification,
+      object: nil)
     centre.addObserver(
-      self, selector: #selector(isGone), name: UIApplication.didEnterBackgroundNotification, object: nil)
+      self, selector: #selector(isGone), name: UIApplication.didEnterBackgroundNotification,
+      object: nil)
   }
   @objc private func leaves() { press.finish() }
   @objc private func isGone() { PaperScene.shared?.letGo() }

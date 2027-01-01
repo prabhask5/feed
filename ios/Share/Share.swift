@@ -33,7 +33,9 @@ final class Share: UIViewController {
       if let text = item.attributedContentText?.string, !text.isEmpty { words.append(text) }
       for one in item.attachments ?? [] {
         if one.canLoadObject(ofClass: URL.self) {
-          if let found = await loaded(URL.self, one), !found.isFileURL { link = found.absoluteString }
+          if let found = await loaded(URL.self, one), !found.isFileURL {
+            link = found.absoluteString
+          }
         } else if one.canLoadObject(ofClass: String.self) {
           if let found = await loaded(String.self, one), !words.contains(found) {
             words.append(found)

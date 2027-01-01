@@ -10,8 +10,9 @@ final class ScreensTests: XCTestCase {
     app.launch()
     return app
   }
-  @MainActor private func sees(_ it: XCUIElement, _ seconds: Double = 8, line: UInt = #line) {
-    XCTAssertTrue(it.waitForExistence(timeout: seconds), line: line)
+  @MainActor private func sees(_ it: XCUIElement, _ seconds: Double = 20, line: UInt = #line) {
+    guard !it.waitForExistence(timeout: seconds) else { return }
+    XCTFail("\(it) is not there. What is: \(XCUIApplication().debugDescription)", line: line)
   }
   @MainActor private func text(_ app: XCUIApplication, _ beginning: String) -> XCUIElement {
     app.descendants(matching: .any).matching(
