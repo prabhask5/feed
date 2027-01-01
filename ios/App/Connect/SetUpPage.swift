@@ -79,8 +79,8 @@ struct SetUpPage: View {
     .padding(.vertical, 12)
     if let sql = model.sql {
       Coupon(
-        title: "Setup SQL", text: sql,
-        about: "Feed has no way to make its tables itself. Run all of it in your Supabase’s SQL editor, and check again."
+        sql: sql,
+        says: "Feed has no way to make its tables itself. Run all of it in your Supabase’s SQL editor, and check again."
       )
     }
     if !model.said.isEmpty {
@@ -202,38 +202,6 @@ struct CheckLine: View {
     .animation(Press.isStill ? nil : .spring(response: 0.26, dampingFraction: 0.6), value: done)
     .accessibilityElement(children: .combine)
     .accessibilityValue(failed ? "Failed" : done ? "Done" : "Not yet")
-  }
-}
-
-/// Something to cut out: the tables as SQL, for whoever makes them by hand.
-struct Coupon: View {
-  let title: String
-  let text: String
-  let about: String
-  @Environment(Desk.self) private var desk
-  @Environment(\.paper) private var paper
-  var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack {
-        Text(title).font(Face.ui(16, .bold))
-        Spacer()
-        Text("\(max(1, text.utf8.count / 1000)) KB").font(Face.ui(16, .medium))
-      }
-      Text(text.prefix(220) + "…").font(.system(size: 14, weight: .medium, design: .monospaced))
-        .lineLimit(4)
-      Note(about)
-      Key("Copy it", .small) {
-        UIPasteboard.general.string = text
-        desk.say("Copied.")
-      }
-    }
-    .padding(16)
-    .background(paper.paper.color)
-    .overlay {
-      Rectangle().strokeBorder(
-        paper.ink.color, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
-    }
-    .padding(.vertical, 12)
   }
 }
 

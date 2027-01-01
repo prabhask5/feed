@@ -41,6 +41,7 @@ struct Root: View {
         IslandView(island: desk.island, slot: desk.press.slot, top: room.safeAreaInsets.top)
         if covered { Cover() }
       }
+      .environment(\.pageWidth, room.size.width)
     }
     .ignoresSafeArea(.keyboard)
     .environment(desk)
@@ -60,6 +61,7 @@ struct Root: View {
       }
     }
     .onChange(of: desk.place) { filming = false }
+    .task { await Sounds.shared.prepare() }
   }
 
   private var recedes: Bool { desk.question != nil || desk.proof != nil }
@@ -142,7 +144,7 @@ struct PageKeys: View {
   }
   private var hasBack: Bool {
     switch desk.place {
-    case .story, .find, .settings: true
+    case .story, .settings: true
     default: false
     }
   }

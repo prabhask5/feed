@@ -76,7 +76,9 @@ struct FootBar: View {
   private func go(_ tab: Tab) {
     switch tab {
     case .today: desk.go(.paper(desk.today))
-    case .papers: desk.go(.papers)
+    case .papers:
+      // (the field stays where it is: no paper moves)
+      if desk.place == .find { desk.show(.papers) } else { desk.go(.papers) }
     case .back: desk.go(.back(desk.today.year))
     }
   }
