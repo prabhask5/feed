@@ -10,12 +10,15 @@ import { sentence, whatIsWrong } from "./sentence";
 export class ApiError extends Error {
   readonly code: ErrorCode;
   readonly retryAfterSeconds?: number;
-  constructor(code: ErrorCode, message: string, retryAfterSeconds?: number) {
+  /** With `wait`: whether this passcode was looked at and was wrong. */
+  readonly wrong?: boolean;
+  constructor(code: ErrorCode, message: string, retryAfterSeconds?: number, wrong?: boolean) {
     // (What stands in front of Supabase answers with a page of its own when that does not.)
     super(message.replace(/<(!doctype|html)[^]*/i, "Supabase did not answer."));
     this.name = "ApiError";
     this.code = code;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.wrong = wrong;
   }
 }
 
@@ -26,6 +29,7 @@ function errorResponse(
   code: ErrorCode,
   message: string,
   retryAfterSeconds = LATER_S[code],
+  wrong?: boolean,
 ): NextResponse {
   const headers: Record<string, string> = { "Cache-Control": "no-store" };
   if (retryAfterSeconds) headers["Retry-After"] = String(retryAfterSeconds);
@@ -35,6 +39,7 @@ function errorResponse(
         code,
         message: sentence(message),
         ...(retryAfterSeconds ? { retry_after_seconds: retryAfterSeconds } : {}),
+        ...(wrong === undefined ? {} : { wrong }),
       },
     },
     { status: ERROR_STATUS[code], headers },
@@ -49,7 +54,8 @@ export function json<T>(data: T, init?: { status?: number }): NextResponse {
 }
 
 function toErrorResponse(err: unknown): NextResponse {
-  if (err instanceof ApiError) return errorResponse(err.code, err.message, err.retryAfterSeconds);
+  if (err instanceof ApiError)
+    return errorResponse(err.code, err.message, err.retryAfterSeconds, err.wrong);
   if (err instanceof ZodError) return errorResponse("bad_request", whatIsWrong(err));
   if (err instanceof NotConfiguredError) return errorResponse("not_configured", err.message);
   if (err instanceof DecryptError) return errorResponse("internal_error", err.message);
@@ -152,7 +158,50 @@ export function api<P = Record<string, never>>(handler: Handler<P>) {
 }
 
 /** The largest JSON body a route accepts. */
-const MAX_BODY_BYTES = 1_000_000;
+export const MAX_BODY_BYTES = 1_000_000;
+
+/**
+ * The body as text, and no more of it than `largest` bytes, nor for longer than `ms`. What is still to come
+ * then is not read: the caller has its answer, and nobody keeps taking in what it sends.
+ */
+async function textOf(req: NextRequest, largest: number, ms?: number): Promise<string> {
+  // Refused before anything is read, where the length is said.
+  if (Number(req.headers.get("content-length") ?? 0) > largest)
+    throw new ApiError("bad_request", "The request is too large.");
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, refuse) => {
+    if (ms)
+      timer = setTimeout(
+        () => refuse(new ApiError("bad_request", "The request was not sent whole.")),
+        ms,
+      );
+  });
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), late]);
+      if (done) return new TextDecoder().decode(Buffer.concat(parts));
+      size += value.byteLength;
+      if (size > largest) throw new ApiError("bad_request", "The request is too large.");
+      parts.push(value);
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The request's JSON body as it was sent. */
+export async function unchecked(
+  req: NextRequest,
+  largest = MAX_BODY_BYTES,
+  ms?: number,
+): Promise<unknown> {
+  const text = await textOf(req, largest, ms);
+  return text ? JSON.parse(text) : {};
+}
 
 /** The request's JSON body, checked against a schema. */
 export async function body<S extends z.ZodType>(
@@ -160,12 +209,7 @@ export async function body<S extends z.ZodType>(
   schema: S,
   largest = MAX_BODY_BYTES,
 ): Promise<z.infer<S>> {
-  if (Number(req.headers.get("content-length") ?? 0) > largest) {
-    throw new ApiError("bad_request", "The request is too large.");
-  }
-  const text = await req.text();
-  if (text.length > largest) throw new ApiError("bad_request", "The request is too large.");
-  return schema.parse(text ? JSON.parse(text) : {});
+  return schema.parse(await unchecked(req, largest));
 }
 
 /** Cookies are `Secure` when the request came over HTTPS, directly or through a proxy. */
