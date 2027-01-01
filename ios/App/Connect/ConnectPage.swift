@@ -118,7 +118,7 @@ struct ConnectPage: View {
   enum Field: Hashable { case address, token }
   enum State: Equatable { case open, asks, right, wrong }
 
-  var addressText = "" { didSet { if addressText != oldValue { changed() } } }
+  var addressText = "" { didSet { if addressText != oldValue, !isTidying { changed() } } }
   var tokenText = "" {
     didSet {
       if tokenText != oldValue, token != .asks {
@@ -135,6 +135,8 @@ struct ConnectPage: View {
   private(set) var isNew = false
   var setsUp = false
   private(set) var found: (address: Address, facts: ServerFacts)?
+  /// What was typed is written as the address it is: nobody has to look at it again.
+  @ObservationIgnored private var isTidying = false
   @ObservationIgnored private var asking: Task<Void, Never>?
   /// What is on the phone is of another journal: so many changes wait for that one.
   private(set) var leaves: Int?
@@ -174,7 +176,9 @@ struct ConnectPage: View {
           let facts = try await journal.look(at: at)
           guard !Task.isCancelled else { return }
           found = (at, facts)
+          isTidying = true
           addressText = at.name
+          isTidying = false
           address = .right
           addressSaid = ""
           return
@@ -325,7 +329,8 @@ struct EntryField: View {
             Text("Set by the server").foregroundStyle(paper.soft.color)
               .frame(maxWidth: .infinity, alignment: .leading)
           } else if secret {
-            SecureField(label, text: $text, prompt: prompt)
+            // (Feed's letters have no dot to hide behind)
+            SecureField(label, text: $text, prompt: prompt).font(.system(size: 16.5))
           } else {
             TextField(label, text: $text, prompt: prompt)
           }

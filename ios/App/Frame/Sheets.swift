@@ -186,7 +186,7 @@ private struct ProofSheet: View {
       .textContentType(.none)
       .autocorrectionDisabled()
       .textInputAutocapitalization(.never)
-      .font(Face.ui(17, .medium)).tint(paper.spot.color)
+      .font(.system(size: 17)).tint(paper.spot.color)
       .focused($writes)
       .onAppear { writes = true }
       .onSubmit { send() }

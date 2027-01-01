@@ -71,7 +71,7 @@ import UIKit
       defer { prints = false }
       do {
         // It is on this iPhone for good before its sheet moves.
-        try await desk.journal.print(words)
+        try await desk.journal.print(words, at: desk.clock.map { Moment($0) } ?? .now())
       } catch {
         Haptics.shared.play(.error)
         return desk.say("No room left.", "It is still on the page.", seconds: 8)
@@ -119,6 +119,7 @@ struct WriteScreen: View {
       paper.paper.color.onTapGesture { model.hand.begin() }
       Text(Words.date(desk.today))
         .font(Face.ui(16)).lineLimit(2).minimumScaleFactor(0.8)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: width - 180, minHeight: 46, alignment: .leading)
         .padding(.leading, Measure.margin).padding(.top, Measure.keys)
         .allowsHitTesting(false)
@@ -196,6 +197,8 @@ struct WriteKeys: View {
           way = $0
         }
         .accessibilityLabel("Today’s paper, \(Words.thoughts(count))")
+        // (The head of the page is one line high: larger, its two halves would lie on each other.)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
       }
       .padding(.trailing, Measure.glass)
       .padding(.top, Measure.keys + 1)

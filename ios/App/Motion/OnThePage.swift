@@ -407,7 +407,9 @@ struct ClueAnswer: View {
           Text(String(letter))
             .font(.custom(Face.bold, fixedSize: 17))
             .foregroundStyle(paper.spot.color)
-            .modifier(Drops(solved: solved, after: Double(nth) * 0.19 + Double(i) * 0.048))
+            .modifier(
+              Drops(solved: solved, after: max(0.01, Double(nth) * 0.19 + Double(i) * 0.048))
+            )
             .frame(width: wide, height: 27)
             .clipped()
             .overlay {

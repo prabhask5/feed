@@ -389,7 +389,7 @@ struct NewWebPasscode: View {
           VStack(spacing: 14) {
             SecureField("", text: $code)
               .autocorrectionDisabled().textInputAutocapitalization(.never)
-              .font(Face.ui(17, .medium)).focused($writes)
+              .font(.system(size: 17)).focused($writes)
               .padding(.horizontal, 16).frame(minHeight: 50).glassy(in: .capsule)
               .shakes(shaken)
               .onAppear { writes = true }
