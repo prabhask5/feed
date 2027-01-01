@@ -272,7 +272,11 @@ struct CheckLine: View {
   private nonisolated struct Setup: Decodable {
     let stage: String
     let unreadable: Bool?
-    let from_env: [String: JSON]?
+    let fixed: [String: JSON]?
+    enum CodingKeys: String, CodingKey {
+      case stage, unreadable
+      case fixed = "from_env"
+    }
   }
   func begin() async {
     guard let server, step == 0, typed.isEmpty else { return }
@@ -280,7 +284,7 @@ struct CheckLine: View {
     unreadable = state.unreadable ?? false
     fixed = Set(
       Field.allCases.filter { field in
-        switch state.from_env?[field.rawValue] {
+        switch state.fixed?[field.rawValue] {
         case .none, .some(.null), .some(.bool(false)): false
         default: true
         }
@@ -412,7 +416,10 @@ struct CheckLine: View {
     }
   }
 
-  private nonisolated struct Session: Decodable { let access_token: String }
+  private nonisolated struct Session: Decodable {
+    let token: String
+    enum CodingKeys: String, CodingKey { case token = "access_token" }
+  }
   private nonisolated struct NewToken: Decodable { let token: String }
   private nonisolated struct Passcode: Encodable {
     let passcode: String
@@ -442,7 +449,7 @@ struct CheckLine: View {
         sending: Passcode(passcode: passcode, device: ["name": "This iPhone", "kind": "client"]),
         as: Session.self)
       let signedIn = Connection(
-        address: server.address, token: session.access_token, transport: server.transport)
+        address: server.address, token: session.token, transport: server.transport)
       let made = try await signedIn.act(
         "POST", "tokens", sending: ["name": "This iPhone"], as: NewToken.self)
       account = Account(address: server.address, token: made.token)

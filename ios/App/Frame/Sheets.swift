@@ -36,8 +36,8 @@ struct FromBelow: View {
 
 /// The plate of glass itself: 8 from three sides. Pulled down it is a no.
 struct GlassFromBelow<Content: View>: View {
-  var away: @MainActor () -> Void
   @ViewBuilder let content: () -> Content
+  let away: @MainActor () -> Void
   @Environment(\.paper) private var paper
   @State private var pulled: CGFloat = 0
 
@@ -82,7 +82,7 @@ private struct QuestionSheet: View {
   @Environment(\.dynamicTypeSize) private var size
 
   var body: some View {
-    GlassFromBelow(away: { if !runs { stay() } }) {
+    GlassFromBelow {
       VStack(alignment: .leading, spacing: 0) {
         Title(question.title, size: 28).padding(.bottom, -4)
         Says(question.line).padding(.bottom, 6)
@@ -95,6 +95,8 @@ private struct QuestionSheet: View {
         }
       }
       .padding(EdgeInsets(top: 16, leading: 24, bottom: 24, trailing: 24))
+    } away: {
+      if !runs { stay() }
     }
   }
 
@@ -127,7 +129,7 @@ private struct ProofSheet: View {
   @Environment(\.paper) private var paper
 
   var body: some View {
-    GlassFromBelow(away: { if !asks { proof.done(false) } }) {
+    GlassFromBelow {
       VStack(spacing: 0) {
         VStack(alignment: .leading, spacing: 0) {
           Title("The web app’s passcode", size: 28).padding(.bottom, -4)
@@ -137,6 +139,8 @@ private struct ProofSheet: View {
         if server.passcodeIsWords { words } else { digits }
       }
       .padding(EdgeInsets(top: 14, leading: 14, bottom: 18, trailing: 14))
+    } away: {
+      if !asks { proof.done(false) }
     }
     .task(id: rests) {
       while let rests, rests > Date() {

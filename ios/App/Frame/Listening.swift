@@ -123,7 +123,7 @@ struct ListeningSheet: View {
   @Environment(\.paper) private var paper
 
   var body: some View {
-    GlassFromBelow(away: { end() }) {
+    GlassFromBelow {
       VStack(spacing: 14) {
         Glyph(.mic, 44).foregroundStyle(paper.spot.color)
           .scaleEffect(beats ? 1.12 : 0.94)
@@ -146,6 +146,8 @@ struct ListeningSheet: View {
         }
       }
       .padding(EdgeInsets(top: 20, leading: 24, bottom: 24, trailing: 24))
+    } away: {
+      end()
     }
     .task {
       beats = true
