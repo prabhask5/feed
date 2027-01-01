@@ -39,15 +39,18 @@ enum HeadSize {
 struct HeadText: View {
   let text: String
   var leading: CGFloat
+  /// Set as if it had so many letters.
+  var letters: Int?
   @Environment(\.pageWidth) private var width
   @ScaledMetric(relativeTo: .title) private var grown: CGFloat = 1
 
-  init(_ text: String, leading: CGFloat = Headline.leading) {
+  init(_ text: String, leading: CGFloat = Headline.leading, letters: Int? = nil) {
     self.text = text
+    self.letters = letters
     self.leading = leading
   }
   var body: some View {
-    let size = HeadSize.of(text, grown: grown, width: width - 2 * Measure.margin)
+    let size = HeadSize.of(text, letters: letters, grown: grown, width: width - 2 * Measure.margin)
     Text(text)
       .font(.custom(Face.head, fixedSize: size))
       .tracking(size * Headline.tracking)

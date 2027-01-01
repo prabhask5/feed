@@ -124,7 +124,7 @@ struct WriteScreen: View {
         .allowsHitTesting(false)
       ZStack(alignment: .topLeading) {
         if model.text.isEmpty {
-          HeadText("What’s the news?", leading: 1.14)
+          HeadText("What’s the news?", leading: 1.14, letters: 50)
             .foregroundStyle(paper.paper.mixed(paper.ink, 0.42).color)
             .padding(.top, 9)
             .allowsHitTesting(false)
@@ -263,7 +263,7 @@ private struct QuietLine: View {
         Text("begun at \(clock.prefix { $0 != " " })")
       } else {
         TimelineView(.everyMinute) { now in
-          Text(line(now.date)).transaction { $0.animation = nil }
+          Text(line(desk.clock ?? now.date)).transaction { $0.animation = nil }
         }
       }
     }

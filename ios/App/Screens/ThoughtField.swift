@@ -256,7 +256,7 @@ final class WordsView: UITextView {
   func begin(at cursor: Int? = nil) {
     wanted = view == nil
     guard let view else { return }
-    self.cursor(at: cursor)
+    if let cursor { self.cursor(at: cursor) }
     view.wants = true
   }
   func end() {
@@ -265,8 +265,9 @@ final class WordsView: UITextView {
     view?.resignFirstResponder()
   }
   func cursor(at place: Int?) {
-    guard let view, let place else { return }
-    view.selectedRange = NSRange(location: min(place, view.textStorage.length), length: 0)
+    guard let view else { return }
+    let end = view.textStorage.length
+    view.selectedRange = NSRange(location: min(place ?? end, end), length: 0)
   }
   var cursor: Int { view?.selectedRange.location ?? 0 }
   /// What is still being put together from several keys is taken as it stands.
