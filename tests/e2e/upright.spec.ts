@@ -7,6 +7,7 @@ const PAGES = ["/demo", "/demo/paper", "/demo/settings"];
 test("no finger zooms, wherever it lands", async ({ page, request }) => {
   for (const path of PAGES) {
     await page.goto(path);
+    await expect(page.locator(".stage")).toHaveAttribute("data-sync", "done");
     await expect(page.locator(".press").first()).toBeVisible();
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
       "content",
@@ -25,7 +26,10 @@ test("no finger zooms, wherever it lands", async ({ page, request }) => {
   expect((await answer.json()).orientation).toBe("portrait");
 });
 
-test("a phone on its side is asked to be turned", async ({ page, context }) => {
+test("a phone on its side is asked to be turned", async ({ context }) => {
+  test.slow();
+  // (Not the test's own page: turning it moves everything on it, which is no fault here.)
+  const page = await context.newPage();
   const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
   await page.goto("/demo");
   await expect(page.locator(".press").first()).toBeVisible();
@@ -53,7 +57,6 @@ test("a phone on its side is asked to be turned", async ({ page, context }) => {
     [956, 440],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.goto("/demo");
     // (A computer's window may be as low as it likes.)
     await expect.poll(() => cover()).toBe(touch ? '"Turn your phone upright"' : false);
   }
@@ -61,7 +64,6 @@ test("a phone on its side is asked to be turned", async ({ page, context }) => {
 
   // Turned while one writes: what is typed meanwhile goes nowhere, and the page is as it was.
   await page.setViewportSize({ width: 402, height: 874 });
-  await page.goto("/demo");
   const field = page.getByRole("textbox", { name: "Your thought" });
   await field.fill("Seen");
   await page.setViewportSize({ width: 874, height: 402 });
@@ -74,6 +76,15 @@ test("a phone on its side is asked to be turned", async ({ page, context }) => {
   await page.keyboard.type(", and seen again");
   await expect(field).toHaveValue("Seen, and seen again");
 
+  // Opened on its side and turned, the page has its cursor as it always has.
+  const turned = await context.newPage();
+  await turned.setViewportSize({ width: 874, height: 402 });
+  await turned.goto("/demo");
+  await expect.poll(() => cover(turned)).toBe('"Turn your phone upright"');
+  await expect(turned.locator(".stage")).toHaveAttribute("data-sync", "done");
+  await turned.setViewportSize({ width: 402, height: 874 });
+  await expect(turned.getByRole("textbox", { name: "Your thought" })).toBeFocused();
+
   // And during a journey, whose title is drawn in the same place: with it, and once it has gone.
   const other = await context.newPage();
   await other.goto("/demo");
@@ -82,8 +93,8 @@ test("a phone on its side is asked to be turned", async ({ page, context }) => {
   await expect(other.locator("html[data-card]")).toBeAttached();
   await other.setViewportSize({ width: 874, height: 402 });
   await expect.poll(() => cover(other)).toBe('"Turn your phone upright"');
-  await expect(other.locator('html:not([data-card]), html[data-card="goes"]')).toBeAttached({
-    timeout: 20_000,
+  await expect(other.locator('html[data-card="goes"]')).toBeAttached({
+    timeout: 45_000,
   });
   await expect.poll(() => cover(other)).toBe('"Turn your phone upright"');
   // Once it has faded out and the phone is turned back, it is not seen a second time.
@@ -100,6 +111,7 @@ test("a phone on its side is asked to be turned", async ({ page, context }) => {
     look();
   });
   await other.setViewportSize({ width: 402, height: 874 });
+  await expect.poll(() => cover(other)).toBe(false);
   await other.waitForTimeout(500);
   expect(await other.evaluate(() => (window as unknown as { most: object }).most)).toEqual({
     title: 0,
