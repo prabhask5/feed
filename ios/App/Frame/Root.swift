@@ -28,7 +28,6 @@ struct Root: View {
             Press.isStill ? nil : .spring(response: 0.5, dampingFraction: 0.8), value: recedes
           )
           .ignoresSafeArea()
-          .accessibilityHidden(recedes)
         if !desk.lock.isLocked {
           if desk.before == nil {
             PageKeys(desk: desk)
@@ -103,6 +102,8 @@ struct Pages: View {
       .environment(desk)
       .environment(\.paper, desk.paper)
       .ignoresSafeArea(.keyboard)
+      // (Here, and not outside the stage: there it takes the whole page out of VoiceOver's sight, also when it is false.)
+      .accessibilityHidden(desk.question != nil || desk.proof != nil)
   }
 
   @ViewBuilder private var page: some View {
