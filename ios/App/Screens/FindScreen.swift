@@ -177,7 +177,7 @@ private struct HitRow: View {
   @State private var isThere = Press.isStill
 
   private var when: String {
-    "\(Words.dateWithYearUnlessNow(hit.thought.day)), \(Byline.words(hit.thought))"
+    "\(Words.dateUnlessNow(hit.thought.day)), \(Byline.words(hit.thought))"
   }
   var body: some View {
     Button(action: open) {
@@ -209,7 +209,7 @@ private struct HitRow: View {
 
 extension Words {
   /// "Thursday, 31 December", with its year when it is another one.
-  static func dateWithYearUnlessNow(_ day: Day) -> String {
+  static func dateUnlessNow(_ day: Day) -> String {
     day.year == Day.today().year ? date(day) : dateWithYear(day)
   }
 }
