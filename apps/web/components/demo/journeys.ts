@@ -821,9 +821,10 @@ const LOOKING: Journey = {
         await toPaper();
         await key("Papers", PAPER);
         await settled();
-        const day = all(`${PAPERS} [data-day]`)[2] as HTMLElement;
-        await spoil(await journal(), day.dataset.day as string, true);
-        await press(day);
+        const { day } = (await there(`${PAPERS} [data-day]`, 2)).dataset;
+        await spoil(await journal(), day as string, true);
+        // (By its name: the list may have been built once more since, and what was found is not in it.)
+        await press(`${PAPERS} [data-day="${day}"]`);
         await says("Somebody spilled the ink.");
       },
       hold: 5200,
