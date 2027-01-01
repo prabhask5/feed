@@ -119,7 +119,7 @@ extension StoryPlace {
     _ = await flight.isOver()
   }
 
-  private static func moments(
+  static func moments(
     of way: Way, old: any MTLTexture, new: any MTLTexture, size: CGSize, paper: Paper
   ) -> @MainActor (Double) -> Moment {
     func lying(_ page: any MTLTexture, scale: Double = 1, up: Double = 0, dim: Double = 0)

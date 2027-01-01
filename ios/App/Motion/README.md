@@ -70,3 +70,7 @@ The lock: `.unfold(from: the squares)`.
 `await Sounds.shared.prepare()` once, after the first page is there: it makes them off the main thread. Until then nothing is heard.
 
 `Sounds.shared.play(.printed)`, `Haptics.shared.play(.thud)`. Both are switched with `isOn`. The press plays its own.
+
+## Looked at frame by frame
+
+In test builds (`STEPS`) `Frames.opening(at:size:paper:)`, `Frames.press(_:size:paper:)` and `Frames.sheets(_:at:old:new:paper:)` give any moment as a picture, without a screen. A test that draws every tenth of each movement finds what flickers, jumps or comes out empty.

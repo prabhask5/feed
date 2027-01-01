@@ -284,19 +284,18 @@ struct InkRule: View {
     .frame(height: 9)
     .overlay(alignment: .topLeading) {
       GeometryReader { room in
-        if goes > 0 {
-          stroke
-            .keyframeAnimator(initialValue: -120.0, trigger: runs) { view, x in
-              view.offset(x: x)
-            } keyframes: { _ in
-              KeyframeTrack {
-                for _ in 0..<max(1, goes) {
-                  MoveKeyframe(-120)
-                  CubicKeyframe(room.size.width + 10, duration: 0.52)
-                }
+        // (There all the time, out of sight: one that is only now made would not run.)
+        stroke
+          .keyframeAnimator(initialValue: -120.0, trigger: runs) { view, x in
+            view.offset(x: x)
+          } keyframes: { _ in
+            KeyframeTrack {
+              for _ in 0..<max(1, goes) {
+                MoveKeyframe(-120)
+                CubicKeyframe(room.size.width + 10, duration: 0.52)
               }
             }
-        }
+          }
       }
       .frame(height: 4)
       .clipped()
