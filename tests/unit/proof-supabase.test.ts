@@ -26,13 +26,17 @@ const [OWNER, TOKEN, OTHER] = ["1", "2", "3"].map(
   (n) => `${n.repeat(8)}-0000-4000-8000-000000000000`,
 ) as [string, string, string];
 
-type How = "there" | "gone" | "broken" | "silent";
+type How = "there" | "gone" | "broken" | "silent" | Gateway;
+/** What answers in the place of a Supabase that is starting: none of these says anything about a row. */
+type Gateway = "empty" | "lost" | "starting" | "odd";
+const GATEWAY: Gateway[] = ["empty", "lost", "starting", "odd"];
 /** How each look at the token goes, in turn; then it is there. */
 let looks: How[] = [];
 /** How long every answer takes. */
 let slow = 0;
-/** Whether what is changed about a token is refused. */
-let stuck = false;
+/** How what is changed about a token is answered, and how a device is looked up. */
+let stuck: How = "there";
+let devices: How = "gone";
 let asked: { method: string; table: string; body: string }[] = [];
 const did = (method: string, table: string) =>
   asked.filter((one) => one.method === method && one.table === table);
@@ -61,25 +65,33 @@ const server = http.createServer(async (req, res) => {
     one && !all[0]
       ? say(406, { code: "PGRST116", details: "The result contains 0 rows", message: "None" })
       : say(200, one ? all[0] : all);
+  const as = (how: How, row: object) => {
+    if (how === "silent") return;
+    if (how === "broken") return say(500, { message: "the database is away" });
+    if (how === "empty") return say(200);
+    if (how === "lost") return say(404);
+    if (how === "starting") return say(200, { status: "starting" });
+    if (how === "odd") return say(200, [{ status: "starting" }]);
+    return how === "gone" ? rows() : rows(row);
+  };
   if (url.pathname === "/auth/v1/token") {
-    const exp = Math.floor(Date.now() / 1000) + 3600;
+    // (A session is over at once here, so that each request shows which password it signs in with.)
+    if (url.searchParams.get("grant_type") === "refresh_token")
+      return say(400, { code: "refresh_token_not_found", message: "Invalid Refresh Token" });
+    const exp = Math.floor(Date.now() / 1000) + 60;
     return say(200, {
       access_token: `${part({})}.${part({ sub: OWNER, exp, session_id: OTHER })}.x`,
       refresh_token: "r",
       token_type: "bearer",
-      expires_in: 3600,
+      expires_in: 60,
       user: { id: OWNER },
     });
   }
-  if (table !== "fd_api_tokens") return method === "GET" ? rows() : say(201, []);
+  if (table !== "fd_api_tokens")
+    return method === "GET" ? as(devices, { id: OTHER, auth_session_id: null }) : say(201, []);
   if (method === "POST")
     return rows({ ...token(), id: OTHER, hint: "fd_xxxx", created_at: token().last_used_at });
-  if (method !== "GET")
-    return stuck ? say(500, { message: "the database is away" }) : rows(token());
-  const how = looks.shift() ?? "there";
-  if (how === "silent") return;
-  if (how === "broken") return say(500, { message: "the database is away" });
-  return how === "gone" ? rows() : rows(token());
+  return as(method === "GET" ? (looks.shift() ?? "there") : stuck, token());
 });
 await new Promise<void>((up) => server.listen(0, "127.0.0.1", up));
 afterAll(() => {
@@ -95,6 +107,7 @@ const { resetRateLimits } = await import("@web/lib/server/rate-limit.ts");
 const tokens = await import("@web/app/api/v1/tokens/route.ts");
 const oneToken = await import("@web/app/api/v1/tokens/[id]/route.ts");
 const change = await import("@web/app/api/v1/auth/passcode/change/route.ts");
+const device = await import("@web/app/api/v1/devices/[id]/route.ts");
 const leave = await import("@web/app/api/v1/auth/signout/route.ts");
 
 const config = {
@@ -154,7 +167,8 @@ describe("an API token with the passcode, and Supabase", () => {
     looks = [];
     asked = [];
     slow = 0;
-    stuck = false;
+    stuck = "there";
+    devices = "gone";
     clearLockout();
     resetRateLimits();
     globalThis.__feedPasscodes!.away = 0;
@@ -230,11 +244,53 @@ describe("an API token with the passcode, and Supabase", () => {
   });
 
   it("never says that a token is stopped when it is not", async () => {
-    stuck = true;
-    expect(await ask(leave.POST, shown(RIGHT))).toEqual(AWAY);
-    expect(await ask(oneToken.DELETE, shown(RIGHT), OTHER, "DELETE")).toEqual(AWAY);
-    stuck = false;
+    for (const how of ["broken", ...GATEWAY] as const) {
+      stuck = how;
+      expect(await ask(leave.POST, shown(RIGHT)), how).toEqual(AWAY);
+      expect(await ask(oneToken.DELETE, shown(RIGHT), OTHER, "DELETE"), how).toEqual(AWAY);
+    }
+    // The database's own word for it, and then it is done.
+    stuck = "gone";
+    expect((await ask(oneToken.DELETE, shown(RIGHT), OTHER, "DELETE")).status).toBe(404);
+    stuck = "there";
     expect((await ask(leave.POST, shown(RIGHT))).status).toBe(200);
+  });
+
+  it("is not taken for the database when something else answers in its place", async () => {
+    for (const how of GATEWAY)
+      for (let good = 0; good < 5; good++) {
+        globalThis.__feedPasscodes!.away = 0;
+        looks = [...Array<How>(good).fill("there"), how];
+        expect(await ask(tokens.POST, shown(RIGHT)), `${how} ${good}`).toEqual(AWAY);
+        expect(looks, `${how} ${good}`).toEqual([]);
+      }
+    expect(did("POST", "fd_api_tokens")).toEqual([]);
+    // Nor is a device said to be gone then.
+    for (const how of ["broken", ...GATEWAY] as const) {
+      devices = how;
+      expect(await ask(device.DELETE, shown(RIGHT), OTHER, "DELETE"), how).toEqual(AWAY);
+    }
+    devices = "gone";
+    expect((await ask(device.DELETE, shown(RIGHT), OTHER, "DELETE")).status).toBe(404);
+  });
+
+  it("changes no passcode for a token that is stopped while it stands in the line", async () => {
+    const line = globalThis.__feedPasscodes!;
+    let go = () => {};
+    slow = 60;
+    const lookedAt = () => did("GET", "fd_api_tokens").length;
+    const changing = ask(change.POST, shown(RIGHT, { passcode: "975310", confirm: "975310" }));
+    // While its passcode is tried somebody else comes to stand behind it, and takes a while.
+    await vi.waitFor(() => expect(lookedAt()).toBe(4), { interval: 5 });
+    line.last = line.last.then(() => new Promise<void>((done) => (go = done)));
+    await vi.waitFor(() => expect(lookedAt()).toBe(5), { interval: 5 });
+    await new Promise((soon) => setTimeout(soon, 200));
+    const before = readStoredConfig()!.passcodeHash;
+    looks = ["gone"];
+    go();
+    expect((await changing).status).toBe(401);
+    expect(looks).toEqual([]);
+    expect(readStoredConfig()!.passcodeHash).toBe(before);
   });
 
   it("changes the passcode once, when two ask at once with the same one", async () => {
@@ -258,6 +314,8 @@ describe("an API token with the passcode, and Supabase", () => {
     await vi.waitFor(() => expect(asked.length).toBeGreaterThan(1));
     updateStoredConfig({ ownerPassword: "another", ownerUserId: OWNER.replaceAll("1", "4") });
     expect((await making).status).toBe(201);
+    const entered = asked.filter((one) => one.body.includes("password"));
+    expect(entered.map((one) => JSON.parse(one.body).password)).toEqual(["another"]);
     const [made] = did("POST", "fd_api_tokens");
     expect(made!.body).toContain(OWNER.replaceAll("1", "4"));
   });

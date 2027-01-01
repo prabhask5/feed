@@ -20,6 +20,7 @@ import { clearLockout, readLockout, recordFailure, remainingLockMs } from "./loc
 import { hashPasscode, LONGEST, sha256, shapeOf, verifyPasscode } from "./passcode";
 import { addPasskey, checkPasskey, removePasskey } from "./passkeys";
 import { forget, forgetAll, keep, KEPT_FOR_S, tokenOf } from "./sessions";
+import { rowsOf } from "./rows";
 import { OWNER_EMAIL, passcodeProblem, runSql } from "./setup";
 import { adminClient, type Db, decodeJwt, statelessClient, tokenClient } from "./supabase";
 
@@ -202,8 +203,9 @@ export async function changePasscode(
   const problem = passcodeProblem(passcode, confirm);
   if (problem) throw new ApiError("bad_request", problem);
   const passcodeHash = await hashPasscode(passcode);
-  await stands?.();
   const done = await inLine(async () => {
+    // (It may have been stopped while it stood in the line.)
+    if (stands) await askInLine(stands);
     const config = requireConfig();
     if (config.passcodeHash !== hash) return false;
     updateStoredConfig({
@@ -550,14 +552,17 @@ export async function listDevices(req: NextRequest, caller: Caller): Promise<Dev
 export async function revokeDevice(req: NextRequest, deviceId: string): Promise<boolean> {
   const config = requireConfig();
   const admin = adminClient(config);
-  const { data: device, error } = await admin
-    .from("fd_devices")
-    .select("id, auth_session_id")
-    .eq("id", deviceId)
-    .eq("user_id", config.ownerUserId)
-    .is("revoked_at", null)
-    .maybeSingle();
-  if (error) throw new ApiError("upstream_error", `Could not read the device: ${error.message}`);
+  const rows = rowsOf(
+    await admin
+      .from("fd_devices")
+      .select("id, auth_session_id")
+      .eq("id", deviceId)
+      .eq("user_id", config.ownerUserId)
+      .is("revoked_at", null),
+  );
+  if (!rows)
+    throw new ApiError("upstream_error", "Could not read the device. Try again in a moment.");
+  const [device] = rows;
   if (!device) return false;
   const sessionId = device.auth_session_id as string | null;
   if (sessionId) {
@@ -654,17 +659,19 @@ export async function createToken(
 
 export async function revokeToken(req: NextRequest, id: string): Promise<boolean> {
   const config = requireConfig();
-  const { data, error } = await adminClient(config)
-    .from("fd_api_tokens")
-    .update({ revoked_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("user_id", config.ownerUserId)
-    .is("revoked_at", null)
-    .select("id")
-    .maybeSingle();
+  const rows = rowsOf(
+    await adminClient(config)
+      .from("fd_api_tokens")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("user_id", config.ownerUserId)
+      .is("revoked_at", null)
+      .select("id"),
+  );
   // It goes on working then, and nobody may take it for stopped.
-  if (error) throw new ApiError("upstream_error", `Could not stop the token: ${error.message}`);
-  if (!data) return false;
+  if (!rows)
+    throw new ApiError("upstream_error", "Could not stop the token. Try again in a moment.");
+  if (!rows[0]) return false;
   await logEvent("token_revoked", req);
   return true;
 }
@@ -720,15 +727,16 @@ const LOOK_MS = 3_000;
 
 /** Throws for a token that was stopped since its request began. */
 async function tokenStands(id: string): Promise<void> {
-  const { data, error } = await adminClient()
-    .from("fd_api_tokens")
-    .select("id")
-    .eq("id", id)
-    .is("revoked_at", null)
-    .abortSignal(AbortSignal.timeout(LOOK_MS))
-    .maybeSingle();
-  if (error) throw tokensAway();
-  if (!data) throw new ApiError("unauthorized", "That API token was revoked.");
+  const rows = rowsOf(
+    await adminClient()
+      .from("fd_api_tokens")
+      .select("id")
+      .eq("id", id)
+      .is("revoked_at", null)
+      .abortSignal(AbortSignal.timeout(LOOK_MS)),
+  );
+  if (!rows || (rows[0] && rows[0].id !== id)) throw tokensAway();
+  if (!rows[0]) throw new ApiError("unauthorized", "That API token was revoked.");
 }
 
 /** How many requests a minute one address may make with a token that is not accepted. */
@@ -760,15 +768,17 @@ export async function authenticate(
 
   if (bearer.startsWith(TOKEN_PREFIX)) {
     const admin = adminClient(config);
-    const { data, error } = await admin
-      .from("fd_api_tokens")
-      .select("id, last_used_at")
-      .eq("token_hash", sha256(bearer))
-      .eq("user_id", config.ownerUserId)
-      .is("revoked_at", null)
-      .maybeSingle();
+    const rows = rowsOf<{ id: string; last_used_at: string | null }>(
+      await admin
+        .from("fd_api_tokens")
+        .select("id, last_used_at")
+        .eq("token_hash", sha256(bearer))
+        .eq("user_id", config.ownerUserId)
+        .is("revoked_at", null),
+    );
     // Not a 401: that tells an app that its token is dead, and only the database can say so.
-    if (error) throw tokensAway();
+    if (!rows) throw tokensAway();
+    const [data] = rows;
     if (!data) return refuse("That API token is not known, or was revoked.");
     const last = data.last_used_at ? Date.parse(data.last_used_at as string) : 0;
     if (Date.now() - last > 60_000)

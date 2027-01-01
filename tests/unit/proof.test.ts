@@ -40,9 +40,14 @@ const tokens = {
   eq: () => tokens,
   is: () => tokens,
   abortSignal: () => tokens,
-  maybeSingle: async () => ({
-    data: (await isThere()) ? { id: "token", last_used_at: new Date().toISOString() } : null,
-  }),
+  then: (answer: (rows: object) => void) =>
+    void isThere().then((there) =>
+      answer({
+        data: there ? [{ id: "token", last_used_at: new Date().toISOString() }] : [],
+        error: null,
+        status: 200,
+      }),
+    ),
 };
 vi.mock("@web/lib/server/supabase.ts", () => ({
   // A database that takes nothing down, so that the server says that it could not write.
