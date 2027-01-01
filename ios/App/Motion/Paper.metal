@@ -235,7 +235,7 @@ static float noise1(float x) {
 // How much of a point is inside the round corners of its box.
 static float inside(float2 uv, float2 size, float radius) {
   float2 q = abs(uv - 0.5) * size - size / 2 + radius;
-  return saturate(0.5 - (length(max(q, 0.0)) - radius));
+  return saturate(0.5 - (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius));
 }
 
 // A story between its place on the paper (`front`) and its own page (`behind`).
