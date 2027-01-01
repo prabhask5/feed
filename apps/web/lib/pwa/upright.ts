@@ -1,5 +1,5 @@
 /** A phone on its side: wider than any phone held upright, and lower than any tablet. (As in edition.css.) */
-export const ON_ITS_SIDE =
+const ON_ITS_SIDE =
   "(orientation: landscape) and (min-width: 540px) and (max-height: 500px) and (pointer: coarse)";
 /**
  * While the page says "Turn your phone upright", nothing under it can be written in or pressed, by a
