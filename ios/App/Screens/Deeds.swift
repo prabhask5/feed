@@ -42,6 +42,7 @@ struct StoryActions: ViewModifier {
   func body(content: Content) -> some View {
     content.accessibilityActions {
       Button("Edit") {
+        if desk.place == .story(thought.id) { return desk.pages.story.edit(thought) }
         desk.pages.story.editsNext = thought.id
         desk.go(.story(thought.id))
       }

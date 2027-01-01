@@ -61,7 +61,7 @@ struct ThoughtField: UIViewRepresentable {
     }
     view.isSelectable = true
     view.tintColor = UIColor(paper.spot.color)
-    view.accessibilityLabel = use == .write ? "Your thought" : nil
+    view.accessibilityLabel = use == .write ? "Your thought" : isEditable ? "The words" : text
     if hand.text != text { hand.show(text) } else { hand.dress() }
   }
 
@@ -90,6 +90,11 @@ final class WordsView: UITextView {
     guard wants, window != nil, isEditable else { return }
     wants = false
     becomeFirstResponder()
+  }
+  /// A story that is read is its words, and not a field with words in it.
+  override var accessibilityValue: String? {
+    get { isEditable ? super.accessibilityValue : nil }
+    set { super.accessibilityValue = newValue }
   }
   override var keyCommands: [UIKeyCommand]? {
     guard isEditable else { return nil }

@@ -146,6 +146,7 @@ private struct OneStory: View {
   @State private var at = ScrollPosition()
   @State private var versions: [Version] = []
   @State private var shown = Shown.closed
+  private var isLead: Bool { desk.journal.front(thought.day).lead?.id == thought.id }
   private enum Shown { case closed, open, away }
 
   var body: some View {
@@ -160,7 +161,7 @@ private struct OneStory: View {
             .story, text: $model.text, hand: model.hand, paper: paper, isEditable: edits,
             width: width - 2 * Measure.margin
           ) { model.print(thought, desk) }
-          .accessibilityLabel(edits ? "The words" : "")
+          .modifier(StoryActions(thought: thought, isLead: isLead))
           .shakes(model.shakes)
           .glows(desk.journal.glow(thought.id))
         }
