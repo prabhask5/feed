@@ -88,7 +88,9 @@ test("everything the app can show is in a journey", async ({ page, browserName }
   const read = [...seen.text];
   await info.attach("seen", { body: JSON.stringify({ read, moved: [...seen.movement] }) });
 
-  const elsewhere = isWide(page) ? { ...UNSEEN, ...PHONE } : UNSEEN;
+  // (In January a year has too few thoughts for its crossword, in the demo too: last year's is shown, by its number.)
+  const january = new Date().getMonth() === 0 ? { "Your year": "" } : {};
+  const elsewhere = { ...UNSEEN, ...january, ...(isWide(page) ? PHONE : {}) };
   const all = texts();
   const words = all.filter(({ words, isIn }) => !(words in elsewhere) && !read.some(isIn));
   expect(words.map(({ words, file }) => `${file}: ${words}`)).toEqual([]);
