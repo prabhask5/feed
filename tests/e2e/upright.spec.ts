@@ -29,18 +29,22 @@ test("a phone on its side is asked to be turned", async ({ page, context }) => {
   const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
   await page.goto("/demo");
   await expect(page.locator(".press").first()).toBeVisible();
-  // What it says, where nothing of the page under it can be pressed and all of it is covered.
+  // What it says, where it lies over all of the page, and the page takes nothing.
   const cover = (of = page) =>
     of.evaluate(() => {
-      const nothing = [0.02, 0.25, 0.5, 0.75, 0.98].every(
-        (n) => !document.elementFromPoint(innerWidth * n, innerHeight * n)?.closest(".stage *"),
+      // (What is inert is not found at a point, seen or not.)
+      const { inert } = document.body;
+      document.body.inert = false;
+      const isOver = [0.02, 0.25, 0.5, 0.75, 0.98].every(
+        (n) => document.elementFromPoint(innerWidth * n, innerHeight * n) === document.body,
       );
+      document.body.inert = inert;
       const { content, opacity, inset, borderTopWidth, backgroundColor } = getComputedStyle(
         document.body,
         "::after",
       );
       const is = [opacity, inset, borderTopWidth, /^rgb\(/.test(backgroundColor)].join(" ");
-      return nothing && is === "1 0px 0px true" && content;
+      return isOver && inert && is === "1 0px 0px true" && content;
     });
   expect(await cover()).toBe(false);
   for (const [width, height] of [
@@ -62,11 +66,13 @@ test("a phone on its side is asked to be turned", async ({ page, context }) => {
   await field.fill("Seen");
   await page.setViewportSize({ width: 874, height: 402 });
   await expect.poll(() => cover()).toBe('"Turn your phone upright"');
-  await expect(page.locator("body[inert]")).toBeAttached();
   await page.keyboard.type(" and unseen");
   await page.setViewportSize({ width: 402, height: 874 });
   await expect.poll(() => cover()).toBe(false);
   await expect(field).toHaveValue("Seen");
+  await expect(field).toBeFocused();
+  await page.keyboard.type(", and seen again");
+  await expect(field).toHaveValue("Seen, and seen again");
 
   // And during a journey, whose title is drawn in the same place: with it, and once it has gone.
   const other = await context.newPage();
@@ -80,6 +86,38 @@ test("a phone on its side is asked to be turned", async ({ page, context }) => {
     timeout: 20_000,
   });
   await expect.poll(() => cover(other)).toBe('"Turn your phone upright"');
+  // Once it has faded out and the phone is turned back, it is not seen a second time.
+  await other.waitForTimeout(600);
+  await other.evaluate(() => {
+    const most = { title: 0 };
+    Object.assign(window, { most });
+    const look = () => {
+      const { opacity, zIndex } = getComputedStyle(document.body, "::before");
+      // (The title's own place: the cover lies far above it.)
+      if (zIndex === "20") most.title = Math.max(most.title, Number(opacity));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await other.setViewportSize({ width: 402, height: 874 });
+  await other.waitForTimeout(500);
+  expect(await other.evaluate(() => (window as unknown as { most: object }).most)).toEqual({
+    title: 0,
+  });
+
+  // The passcode is listened for on the whole page: a keyboard does not type it unseen either.
+  const lock = await context.newPage();
+  await lock.goto("/demo/signin");
+  const squares = lock.locator(".lock-sheet .slots");
+  await expect(squares).toHaveAccessibleName("0 of 6 digits");
+  await lock.keyboard.type("1");
+  await expect(squares).toHaveAccessibleName("1 of 6 digits");
+  await lock.setViewportSize({ width: 874, height: 402 });
+  await expect.poll(() => cover(lock)).toBe('"Turn your phone upright"');
+  await lock.keyboard.type("23");
+  await lock.setViewportSize({ width: 402, height: 874 });
+  await expect.poll(() => cover(lock)).toBe(false);
+  await expect(squares).toHaveAccessibleName("1 of 6 digits");
 });
 
 test("from an iPhone's Home Screen the page comes up out of the launch picture's ground", async ({
@@ -109,11 +147,10 @@ test("from an iPhone's Home Screen the page comes up out of the launch picture's
   const seen = await page.evaluate(
     () => (window as unknown as { seen: { ground: string; page: number }[] }).seen,
   );
-  // Nothing of the page in the first frame, and from then on never less than before.
+  // Nothing of the page in the first frame, and from then on never less than before. (WebKit's clock may
+  // be a hundredth behind from one frame to the next.)
   expect(seen[0]).toEqual({ ground: "", page: 0 });
-  expect(seen.map((frame) => frame.page)).toEqual(
-    seen.map((frame) => frame.page).toSorted((a, b) => a - b),
-  );
+  expect(seen.filter(({ page }, n) => page < (seen[n - 1]?.page ?? 0) - 0.03)).toEqual([]);
   expect(seen.at(-1)).toEqual({ ground: "gone", page: 1 });
 
   // Only the first page of a start has a picture before it. (On the next, WebKit never ended loading.)

@@ -6,6 +6,7 @@ const MOST_MS = 400;
  * the picture and the app, or a white one. So the page is the picture's own ground for its first frames,
  * and comes up out of it (`data-comes`). With a theme of its own, always day or always night, it is that
  * one's ground. With reduced motion the page is simply there.
+ * (It is in no journey of the demo: a page cannot start the app from its icon. upright.spec.ts watches it.)
  *
  * Safari holds back what it paints until a page counts as having something in it, which takes 200
  * letters, and only then takes the picture away. `FIRST` is those letters, in no colour, there with the
