@@ -15,13 +15,6 @@ enum Table {
 }
 
 extension JSON {
-  var number: Double? {
-    switch self {
-    case .double(let it): it
-    case .int(let it): Double(it)
-    default: nil
-    }
-  }
   var moment: Moment? { int.map { Moment(ms: $0) } }
   static func maybe(_ text: String?) -> JSON { text.map(JSON.text) ?? .null }
   static func maybe(_ number: Double?) -> JSON { number.map(JSON.double) ?? .null }
