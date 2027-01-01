@@ -28,8 +28,8 @@ const [OWNER, TOKEN, OTHER] = ["1", "2", "3"].map(
 
 type How = "there" | "gone" | "broken" | "silent" | Gateway;
 /** What answers in the place of a Supabase that is starting: none of these says anything about a row. */
-type Gateway = "empty" | "lost" | "starting" | "odd";
-const GATEWAY: Gateway[] = ["empty", "lost", "starting", "odd"];
+type Gateway = "empty" | "lost" | "none" | "starting" | "odd";
+const GATEWAY: Gateway[] = ["empty", "lost", "none", "starting", "odd"];
 /** How each look at the token goes, in turn; then it is there. */
 let looks: How[] = [];
 /** How long every answer takes. */
@@ -37,6 +37,8 @@ let slow = 0;
 /** How what is changed about a token is answered, and how a device is looked up. */
 let stuck: How = "there";
 let devices: How = "gone";
+/** How it is answered that a device is taken off the list. */
+let takenOff: How = "there";
 let asked: { method: string; table: string; body: string }[] = [];
 const did = (method: string, table: string) =>
   asked.filter((one) => one.method === method && one.table === table);
@@ -70,6 +72,7 @@ const server = http.createServer(async (req, res) => {
     if (how === "broken") return say(500, { message: "the database is away" });
     if (how === "empty") return say(200);
     if (how === "lost") return say(404);
+    if (how === "none") return say(404, []);
     if (how === "starting") return say(200, { status: "starting" });
     if (how === "odd") return say(200, [{ status: "starting" }]);
     return how === "gone" ? rows() : rows(row);
@@ -87,8 +90,9 @@ const server = http.createServer(async (req, res) => {
       user: { id: OWNER },
     });
   }
-  if (table !== "fd_api_tokens")
-    return method === "GET" ? as(devices, { id: OTHER, auth_session_id: null }) : say(201, []);
+  const device = { id: OTHER, auth_session_id: null };
+  if (table === "fd_devices") return as(method === "GET" ? devices : takenOff, device);
+  if (table !== "fd_api_tokens") return method === "GET" ? rows() : say(201, []);
   if (method === "POST")
     return rows({ ...token(), id: OTHER, hint: "fd_xxxx", created_at: token().last_used_at });
   return as(method === "GET" ? (looks.shift() ?? "there") : stuck, token());
@@ -169,6 +173,7 @@ describe("an API token with the passcode, and Supabase", () => {
     slow = 0;
     stuck = "there";
     devices = "gone";
+    takenOff = "there";
     clearLockout();
     resetRateLimits();
     globalThis.__feedPasscodes!.away = 0;
@@ -291,6 +296,16 @@ describe("an API token with the passcode, and Supabase", () => {
     expect((await changing).status).toBe(401);
     expect(looks).toEqual([]);
     expect(readStoredConfig()!.passcodeHash).toBe(before);
+  });
+
+  it("never says that a device is off the list when it is not", async () => {
+    devices = "there";
+    for (const how of ["broken", ...GATEWAY] as const) {
+      takenOff = how;
+      expect(await ask(device.DELETE, shown(RIGHT), OTHER, "DELETE"), how).toEqual(AWAY);
+    }
+    takenOff = "there";
+    expect((await ask(device.DELETE, shown(RIGHT), OTHER, "DELETE")).status).toBe(200);
   });
 
   it("changes the passcode once, when two ask at once with the same one", async () => {

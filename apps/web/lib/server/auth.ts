@@ -581,10 +581,19 @@ export async function revokeDevice(req: NextRequest, deviceId: string): Promise<
     for (const [key, session] of held) if (session.sessionId === sessionId) held.delete(key);
     forget({ sessionId });
   }
-  await admin
-    .from("fd_devices")
-    .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
-    .eq("id", deviceId);
+  const gone = rowsOf(
+    await admin
+      .from("fd_devices")
+      .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
+      .eq("id", deviceId)
+      .select("id"),
+  );
+  // Its session is over, and it would still stand on the list: asked again, this is done once more.
+  if (!gone)
+    throw new ApiError(
+      "upstream_error",
+      "Could not take the device off the list. Try again in a moment.",
+    );
   await admin.from("fd_push_subscriptions").delete().eq("device_id", deviceId);
   await logEvent("device_revoked", req);
   return true;
