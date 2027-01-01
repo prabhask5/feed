@@ -39,7 +39,7 @@ There are two ways: with the passcode, as a device of the owner's, or with a tok
 Authorization: Bearer fd_…
 ```
 
-A token acts as you: it can read and write the whole journal. It cannot sign anybody in or out, change the passcode or the passkeys, or make and stop tokens; those are done in the app, and answered 403.
+A token acts as you: it can read and write the whole journal. Alone it cannot sign anybody out, change the passcode or the passkeys, or make and stop tokens: those are answered 403, `needs_proof`. With the passcode in the body of that very request it can: `"proof": { "passcode": "…" }` beside whatever the route takes. The passcode is counted with everybody's wrong tries (`wrong_passcode`, 403; `wait`, 429), and kept nowhere. More in [What an iPhone app needs](iphone-app.md#6-what-needs-the-passcode).
 
 ## Answers and failures
 
@@ -49,49 +49,50 @@ Answers are JSON. A failure of any route is the same shape, with the matching st
 { "error": { "code": "bad_request", "message": "A thought needs some text." } }
 ```
 
-`code` is one of `bad_request` (400), `unauthorized` (401), `forbidden` (403), `not_found` (404), `conflict` (409), `rate_limited` (429, with `retry_after_seconds`), `upstream_error` (502) and `internal_error` (500). One address may make 600 requests a minute.
+`code` is one of `bad_request` (400), `unauthorized` (401), `forbidden` (403), `not_found` (404), `conflict` (409), `rate_limited` (429, with `retry_after_seconds`), `needs_proof` and `wrong_passcode` (403), `wait` (429), `upstream_error` (502) and `internal_error` (500). One address may make 600 requests a minute.
 
 ## Routes
 
-Every route, under `/api/v1`. "Owner" routes need `Authorization: Bearer` with a session's access token or an API token; the few marked "session" refuse an API token.
+Every route, under `/api/v1`. "Owner" routes need `Authorization: Bearer` with a session's access token or an API token; the few marked "session" refuse an API token, and those marked "passcode" take one with a `proof`.
 
 ### The instance and setting it up
 
-| Route                  | What it does                                                            |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `GET /health`          | Whether the instance is well. Needs no sign-in                          |
-| `GET /instance`        | What the server is (above). Needs no sign-in                            |
-| `GET /openapi.json`    | The machine-readable description of all of this                         |
-| `GET /setup/state`     | How far setup is, and which values the server's environment fixes       |
-| `POST /setup/check`    | `{ field, … }`: looks at one field of the connection, and saves nothing |
-| `POST /setup/connect`  | The Supabase address and keys, each checked before it is kept           |
-| `POST /setup/migrate`  | Makes the tables, or brings them up to date                             |
-| `GET /setup/sql`       | The same as a script to paste into Supabase's SQL editor                |
-| `POST /setup/passcode` | Chooses the passcode and finishes setup                                 |
+| Route                  | What it does                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET /health`          | Whether the instance is well. Needs no sign-in                                                   |
+| `GET /instance`        | What the server is (above). Needs no sign-in                                                     |
+| `GET /openapi.json`    | The machine-readable description of all of this                                                  |
+| `GET /setup/state`     | How far setup is, and which values the server's environment fixes                                |
+| `POST /setup/check`    | `{ field, … }`: looks at one field of the connection, and saves nothing. Session after the setup |
+| `POST /setup/connect`  | The Supabase address and keys, each checked before it is kept. Session after the setup           |
+| `POST /setup/migrate`  | Makes the tables, or brings them up to date                                                      |
+| `GET /setup/sql`       | The same as a script to paste into Supabase's SQL editor                                         |
+| `POST /setup/passcode` | Chooses the passcode and finishes setup                                                          |
 
 ### Signing in and the owner's own
 
-| Route                           | What it does                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------------- |
-| `POST /auth/passcode`           | Signs in (above)                                                                  |
-| `POST /auth/refresh`            | A new access token and refresh token for a `client`                               |
-| `GET /auth/session`             | For the app in a browser: a new access token from its cookie                      |
-| `POST /auth/signout`            | Ends the session whose access token is sent (or, in a browser, the cookie's)      |
-| `POST /auth/signout-everywhere` | Ends every session on every device. Session                                       |
-| `POST /auth/passcode/change`    | `{ current, passcode, confirm }`, the new one of six to twelve digits. Session    |
-| `POST /auth/passkey/options`    | What to ask a browser for, to sign in with a passkey of this address              |
-| `POST /auth/passkey`            | `{ response, device }`, with what the browser gave. Signs in as the passcode does |
-| `GET /auth/passkeys`            | The passkeys, of every address. Session                                           |
-| `POST /auth/passkeys/options`   | What to ask a browser for, to make one for this address. Session                  |
-| `POST /auth/passkeys`           | `{ response, name }`, with what the browser gave. Session                         |
-| `DELETE /auth/passkeys/:id`     | Removes one. Session                                                              |
-| `GET /connection`               | How the server's connection to Supabase is, and its tables. No keys               |
-| `POST /connection/test`         | Checks it again, one thing at a time. Changes nothing                             |
-| `GET /devices`                  | The signed-in devices                                                             |
-| `DELETE /devices/:id`           | Signs one out                                                                     |
-| `GET /tokens`                   | The API tokens                                                                    |
-| `POST /tokens`                  | Makes one; it is shown this once. Session                                         |
-| `DELETE /tokens/:id`            | Revokes one. Session                                                              |
+| Route                           | What it does                                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/passcode`           | Signs in (above)                                                                                                    |
+| `POST /auth/refresh`            | A new access token and refresh token for a `client`                                                                 |
+| `GET /auth/session`             | For the app in a browser: a new access token from its cookie                                                        |
+| `POST /auth/signout`            | Ends the session whose access token is sent (or, in a browser, the cookie's). With an API token: stops it. Passcode |
+| `POST /auth/signout-everywhere` | Ends every session on every device. Passcode                                                                        |
+| `POST /auth/passcode/change`    | `{ current, passcode, confirm }`, the new one of six to twelve digits. Passcode, instead of `current`               |
+| `POST /auth/passkey/options`    | What to ask a browser for, to sign in with a passkey of this address                                                |
+| `POST /auth/passkey`            | `{ response, device }`, with what the browser gave. Signs in as the passcode does                                   |
+| `GET /auth/passkeys`            | The passkeys, of every address. Session                                                                             |
+| `POST /auth/passkeys/read`      | The same for an API token, whose proof needs a body. Passcode                                                       |
+| `POST /auth/passkeys/options`   | What to ask a browser for, to make one for this address. Session                                                    |
+| `POST /auth/passkeys`           | `{ response, name }`, with what the browser gave. Session                                                           |
+| `DELETE /auth/passkeys/:id`     | Removes one. Passcode                                                                                               |
+| `GET /connection`               | How the server's connection to Supabase is, and its tables. No keys                                                 |
+| `POST /connection/test`         | Checks it again, one thing at a time. Changes nothing                                                               |
+| `GET /devices`                  | The signed-in devices                                                                                               |
+| `DELETE /devices/:id`           | Signs one out. Passcode                                                                                             |
+| `GET /tokens`                   | The API tokens                                                                                                      |
+| `POST /tokens`                  | Makes one; it is shown this once. Passcode                                                                          |
+| `DELETE /tokens/:id`            | Revokes one. Passcode                                                                                               |
 
 ### Thoughts
 

@@ -4,7 +4,7 @@ import { api, json } from "@/lib/server/http";
 import { migrate, setupState } from "@/lib/server/setup";
 
 export const POST = api(async (req) => {
-  await guardSetup(req);
+  await guardSetup(req, { tokens: true });
   const result = await migrate();
   return json({
     ok: result.ok,

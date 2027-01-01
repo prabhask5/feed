@@ -29,6 +29,7 @@ export const GET = api(() => {
     passcode: done ? state.passcode : null,
     supabase_url: done ? (config?.supabaseUrl ?? null) : null,
     anon_key: done ? (config?.supabaseAnonKey ?? null) : null,
+    proof: ["passcode"],
     limits: {
       thought_characters: 20_000,
       ops_per_push: 100,

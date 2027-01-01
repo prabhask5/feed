@@ -3,7 +3,8 @@
   "compilerOptions": {
     "types": ["node"],
     "paths": {
-      "@web/*": ["../apps/web/*"]
+      "@web/*": ["../apps/web/*"],
+      "@/*": ["../apps/web/*"]
     }
   },
   "include": ["**/*.ts"],

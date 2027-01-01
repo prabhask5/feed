@@ -12,13 +12,15 @@ import type {
 } from "@feed/shared/api";
 import { type AuthError, isAuthSessionMissingError } from "@supabase/supabase-js";
 import type { NextRequest, NextResponse } from "next/server";
+import type { z } from "zod";
 import { getConfig, type ReadyConfig, requireConfig, updateStoredConfig } from "./config";
 import { AUTH_COOKIE, DEVICE_COOKIE } from "./cookies";
-import { ApiError, clientIp, isSecure, json, limit } from "./http";
+import { ApiError, body, clientIp, isSecure, json, limit, MAX_BODY_BYTES, unchecked } from "./http";
 import { clearLockout, readLockout, recordFailure, remainingLockMs } from "./lockout";
 import { hashPasscode, LONGEST, sha256, shapeOf, verifyPasscode } from "./passcode";
 import { addPasskey, checkPasskey, removePasskey } from "./passkeys";
 import { forget, forgetAll, keep, KEPT_FOR_S, tokenOf } from "./sessions";
+import { rowsOf } from "./rows";
 import { OWNER_EMAIL, passcodeProblem, runSql } from "./setup";
 import { adminClient, type Db, decodeJwt, statelessClient, tokenClient } from "./supabase";
 
@@ -60,65 +62,160 @@ function lockedError(ms: number): ApiError {
   return new ApiError("locked", `Too many attempts. Try again in ${wait}.`, seconds);
 }
 
-/** Checks of the passcode go one at a time: this process is the only one (spec 02). */
-let passcodeQueue: Promise<void> = Promise.resolve();
-
 /** How many times a minute one address may try the passcode, on top of the lockout that counts every address together. */
 const PASSCODE_PER_MINUTE = 30;
 
+/** `hash`: what it was held against. */
+type Tried = { kind: "ok"; hash: string } | { kind: "locked" | "failed"; ms: number };
+/** Throws when whoever tries may not any more: then nothing is looked at, or nothing of it counts. */
+type Stands = () => Promise<void>;
+
 /**
- * Checks a passcode under the lockout. The caller learns only that it did not work, or how
- * long to wait.
+ * Passcodes are tried one at a time, and changed in the same line. It is one for the whole process, which
+ * is the only one: a route may be a bundle of its own, with modules of its own.
  */
-async function checkPasscode(
+interface Line {
+  last: Promise<unknown>;
+  /** Until then Supabase is taken to be away, as somebody in the line has just found it. */
+  away: number;
+}
+declare global {
+  var __feedPasscodes: Line | undefined;
+}
+const line = (globalThis.__feedPasscodes ??= { last: Promise.resolve(), away: 0 });
+/** For how long those behind such a one are told the same at once, and don't each wait for it again. */
+const AWAY_MS = 2_000;
+
+function inLine<T>(work: () => Promise<T>): Promise<T> {
+  const turn = line.last.then(work);
+  line.last = turn.catch(() => undefined);
+  return turn;
+}
+
+/** Asks in the line, where everybody waits behind it: the page where one signs in, too. */
+async function askInLine(stands: Stands): Promise<void> {
+  if (Date.now() < line.away) throw tokensAway();
+  await stands().catch((error: unknown) => {
+    if (error instanceof ApiError && error.code === "upstream_error")
+      line.away = Date.now() + AWAY_MS;
+    throw error;
+  });
+}
+
+/** Looks at a passcode under the lockout, which counts everybody's tries together. */
+async function tryPasscode(
   req: NextRequest,
   passcode: string,
   deviceKind: string | null,
-): Promise<ReadyConfig> {
+  stands?: Stands,
+): Promise<Tried> {
   limit(req, "passcode", PASSCODE_PER_MINUTE);
-  const config = requireConfig();
-  // The lock is read before the slow hash and written after it, so guesses sent together
-  // would all be checked before any of them counted. In a queue, five attempts are five.
-  const turn = passcodeQueue.then(async () => {
-    const locked = remainingLockMs(readLockout(), Date.now());
-    if (locked > 0) return { kind: "locked" as const, ms: locked };
-    if (passcode.length <= LONGEST && (await verifyPasscode(config.passcodeHash, passcode))) {
+  requireConfig();
+  const waits = (): Tried | null => {
+    const ms = remainingLockMs(readLockout(), Date.now());
+    return ms > 0 ? { kind: "locked", ms } : null;
+  };
+  // The lock is read before the (slow) hash and written after it, so tries sent together would all be
+  // looked at before any of them counted. In a line, five are five, however they arrive. While all have to
+  // wait nobody stands in it.
+  const outcome =
+    waits() ??
+    (await inLine(async (): Promise<Tried> => {
+      const waiting = waits();
+      if (waiting) return waiting;
+      if (stands) await askInLine(stands);
+      // Read here and not before: it may have been changed, or taken away, meanwhile.
+      const config = requireConfig();
+      const ok =
+        passcode.length <= LONGEST && (await verifyPasscode(config.passcodeHash, passcode));
+      if (stands) await askInLine(stands);
+      if (!ok) return { kind: "failed", ms: remainingLockMs(recordFailure(), Date.now()) };
       clearLockout();
-      return { kind: "ok" as const };
-    }
-    return { kind: "failed" as const, ms: remainingLockMs(recordFailure(), Date.now()) };
-  });
-  passcodeQueue = turn.then(
-    () => undefined,
-    () => undefined,
-  );
-  const outcome = await turn;
+      return { kind: "ok", hash: config.passcodeHash };
+    }));
+  // (Nobody waits behind this look.)
   if (outcome.kind === "locked") {
+    await stands?.();
     await logEvent("passcode_locked", req, deviceKind);
-    throw lockedError(outcome.ms);
   }
-  if (outcome.kind === "failed") {
-    await logEvent("passcode_failure", req, deviceKind);
-    if (outcome.ms > 0) throw lockedError(outcome.ms);
-    throw new ApiError("unauthorized", "That passcode didn't work. Try again.");
-  }
-  return config;
+  if (outcome.kind === "failed") await logEvent("passcode_failure", req, deviceKind);
+  return outcome;
 }
 
+const notThatOne = () => new ApiError("unauthorized", "That passcode didn't work. Try again.");
+
+/**
+ * Checks one for signing in. The caller learns only that it did not work, or how long to wait. Answers the
+ * hash it was held against.
+ */
+export async function checkPasscode(
+  req: NextRequest,
+  passcode: string,
+  deviceKind: string | null = null,
+): Promise<string> {
+  const outcome = await tryPasscode(req, passcode, deviceKind);
+  if (outcome.kind === "ok") return outcome.hash;
+  throw outcome.ms > 0 ? lockedError(outcome.ms) : notThatOne();
+}
+
+/** Too many from one address, right or wrong: to an app with a token that is the same wait. */
+const asWait = (error: unknown): unknown =>
+  error instanceof ApiError && error.code === "rate_limited"
+    ? new ApiError("wait", error.message, error.retryAfterSeconds, false)
+    : error;
+
+/**
+ * The passcode beside an API token. Its answers are words of their own and never a 401, which tells an
+ * app that its token is no good any more. Answers the hash it was held against.
+ */
+async function checkProof(req: NextRequest, proof: unknown, stands: Stands): Promise<string> {
+  const passcode = (proof as { passcode?: unknown } | null | undefined)?.passcode;
+  if (typeof passcode !== "string" || !passcode)
+    throw new ApiError("needs_proof", "This needs your passcode.");
+  const outcome = await tryPasscode(req, passcode, null, stands).catch((error: unknown) => {
+    throw asWait(error);
+  });
+  if (outcome.kind === "ok") return outcome.hash;
+  if (outcome.ms > 0) {
+    const { message, retryAfterSeconds } = lockedError(outcome.ms);
+    throw new ApiError("wait", message, retryAfterSeconds, outcome.kind === "failed");
+  }
+  throw new ApiError("wrong_passcode", "Not that one.");
+}
+
+/** What the passcode that somebody showed was held against, and for a token, whether it is there still. */
+interface Shown {
+  hash: string;
+  stands?: Stands;
+}
+
+/**
+ * Whoever asks has shown the passcode there is. Nobody is signed out, and Supabase hears nothing of it.
+ * It is written in the line where passcodes are tried, and only while the one that was shown is still the
+ * one there is: of two at once the second has shown an old one.
+ */
 export async function changePasscode(
   req: NextRequest,
-  current: string,
+  { hash, stands }: Shown,
   passcode: string,
   confirm: string,
 ): Promise<void> {
-  await checkPasscode(req, current, null);
   const problem = passcodeProblem(passcode, confirm);
   if (problem) throw new ApiError("bad_request", problem);
-  updateStoredConfig({
-    passcodeHash: await hashPasscode(passcode),
-    passcodeShape: shapeOf(passcode),
-    passcodeVersion: getConfig().passcodeVersion + 1,
+  const passcodeHash = await hashPasscode(passcode);
+  const done = await inLine(async () => {
+    // (It may have been stopped while it stood in the line.)
+    if (stands) await askInLine(stands);
+    const config = requireConfig();
+    if (config.passcodeHash !== hash) return false;
+    updateStoredConfig({
+      passcodeHash,
+      passcodeShape: shapeOf(passcode),
+      passcodeVersion: config.passcodeVersion + 1,
+    });
+    return true;
   });
+  if (!done) throw stands ? new ApiError("wrong_passcode", "Not that one.") : notThatOne();
   await logEvent("passcode_changed", req);
 }
 
@@ -455,13 +552,17 @@ export async function listDevices(req: NextRequest, caller: Caller): Promise<Dev
 export async function revokeDevice(req: NextRequest, deviceId: string): Promise<boolean> {
   const config = requireConfig();
   const admin = adminClient(config);
-  const { data: device } = await admin
-    .from("fd_devices")
-    .select("id, auth_session_id")
-    .eq("id", deviceId)
-    .eq("user_id", config.ownerUserId)
-    .is("revoked_at", null)
-    .maybeSingle();
+  const rows = rowsOf(
+    await admin
+      .from("fd_devices")
+      .select("id, auth_session_id")
+      .eq("id", deviceId)
+      .eq("user_id", config.ownerUserId)
+      .is("revoked_at", null),
+  );
+  if (!rows)
+    throw new ApiError("upstream_error", "Could not read the device. Try again in a moment.");
+  const [device] = rows;
   if (!device) return false;
   const sessionId = device.auth_session_id as string | null;
   if (sessionId) {
@@ -500,7 +601,7 @@ export async function removePasskeyOf(req: NextRequest, id: string): Promise<boo
   if (done) await logEvent("passkey_removed", req);
   return done;
 }
-/** What only the owner in person may do: no token gives another way in, or takes one away. */
+/** The owner's own session, and no API token, whatever comes with it: for making a passkey, and for saying where Supabase is. */
 export async function authenticateOwner(req: NextRequest): Promise<Caller> {
   const caller = await authenticate(req);
   if (caller.via === "session") return caller;
@@ -521,7 +622,8 @@ function toToken(row: Record<string, unknown>): ApiToken {
   };
 }
 
-export async function listTokens(): Promise<ApiToken[]> {
+/** `asks`: the token that wants to know, which is marked. */
+export async function listTokens(asks?: string): Promise<ApiToken[]> {
   const config = requireConfig();
   const { data, error } = await adminClient(config)
     .from("fd_api_tokens")
@@ -530,7 +632,7 @@ export async function listTokens(): Promise<ApiToken[]> {
     .is("revoked_at", null)
     .order("created_at", { ascending: false });
   if (error) throw new ApiError("upstream_error", `Could not read the tokens: ${error.message}`);
-  return data.map(toToken);
+  return data.map((row) => (row.id === asks ? { ...toToken(row), current: true } : toToken(row)));
 }
 
 /** Makes a token. Only its SHA-256 is kept, so this is the one time it can be shown. */
@@ -557,15 +659,19 @@ export async function createToken(
 
 export async function revokeToken(req: NextRequest, id: string): Promise<boolean> {
   const config = requireConfig();
-  const { data } = await adminClient(config)
-    .from("fd_api_tokens")
-    .update({ revoked_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("user_id", config.ownerUserId)
-    .is("revoked_at", null)
-    .select("id")
-    .maybeSingle();
-  if (!data) return false;
+  const rows = rowsOf(
+    await adminClient(config)
+      .from("fd_api_tokens")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("user_id", config.ownerUserId)
+      .is("revoked_at", null)
+      .select("id"),
+  );
+  // It goes on working then, and nobody may take it for stopped.
+  if (!rows)
+    throw new ApiError("upstream_error", "Could not stop the token. Try again in a moment.");
+  if (!rows[0]) return false;
   await logEvent("token_revoked", req);
   return true;
 }
@@ -609,6 +715,28 @@ export interface Caller {
   userId: string;
   sessionId: string | null;
   via: "session" | "api-token";
+  /** The API token's id, where it is one. */
+  tokenId?: string;
+}
+
+const tokensAway = () =>
+  new ApiError("upstream_error", "Could not reach Supabase. Try again in a moment.");
+
+/** How long such a look-up may take: others stand behind it. */
+const LOOK_MS = 3_000;
+
+/** Throws for a token that was stopped since its request began. */
+async function tokenStands(id: string): Promise<void> {
+  const rows = rowsOf(
+    await adminClient()
+      .from("fd_api_tokens")
+      .select("id")
+      .eq("id", id)
+      .is("revoked_at", null)
+      .abortSignal(AbortSignal.timeout(LOOK_MS)),
+  );
+  if (!rows || (rows[0] && rows[0].id !== id)) throw tokensAway();
+  if (!rows[0]) throw new ApiError("unauthorized", "That API token was revoked.");
 }
 
 /** How many requests a minute one address may make with a token that is not accepted. */
@@ -618,8 +746,13 @@ const BAD_TOKEN_PER_MINUTE = 30;
  * Who sent this request: the owner's own session, or an API token. Only the owner of this
  * instance is accepted, since the Supabase project may have other users. A session is asked
  * about at the auth server, so one that was ended stops working at once.
+ *
+ * `proof` is asked of a token once it is known, and before anything is done with it.
  */
-export async function authenticate(req: NextRequest): Promise<Caller> {
+export async function authenticate(
+  req: NextRequest,
+  proof?: (token: string) => Promise<void>,
+): Promise<Caller> {
   const config = requireConfig();
   const header = req.headers.get("authorization");
   const bearer = header?.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : null;
@@ -635,13 +768,17 @@ export async function authenticate(req: NextRequest): Promise<Caller> {
 
   if (bearer.startsWith(TOKEN_PREFIX)) {
     const admin = adminClient(config);
-    const { data } = await admin
-      .from("fd_api_tokens")
-      .select("id, last_used_at")
-      .eq("token_hash", sha256(bearer))
-      .eq("user_id", config.ownerUserId)
-      .is("revoked_at", null)
-      .maybeSingle();
+    const rows = rowsOf<{ id: string; last_used_at: string | null }>(
+      await admin
+        .from("fd_api_tokens")
+        .select("id, last_used_at")
+        .eq("token_hash", sha256(bearer))
+        .eq("user_id", config.ownerUserId)
+        .is("revoked_at", null),
+    );
+    // Not a 401: that tells an app that its token is dead, and only the database can say so.
+    if (!rows) throw tokensAway();
+    const [data] = rows;
     if (!data) return refuse("That API token is not known, or was revoked.");
     const last = data.last_used_at ? Date.parse(data.last_used_at as string) : 0;
     if (Date.now() - last > 60_000)
@@ -649,13 +786,17 @@ export async function authenticate(req: NextRequest): Promise<Caller> {
         .from("fd_api_tokens")
         .update({ last_used_at: new Date().toISOString() })
         .eq("id", data.id);
-    const session = await serverSession(config);
+    await proof?.(data.id as string);
+    // Read anew: all of that may have taken a while.
+    const now = requireConfig();
+    const session = await serverSession(now);
     return {
-      supabase: tokenClient(session.accessToken, config),
+      supabase: tokenClient(session.accessToken, now),
       token: session.accessToken,
-      userId: config.ownerUserId,
+      userId: now.ownerUserId,
       sessionId: null,
       via: "api-token",
+      tokenId: data.id as string,
     };
   }
 
@@ -672,8 +813,62 @@ export async function authenticate(req: NextRequest): Promise<Caller> {
   };
 }
 
-/** Setup's routes are open until setup is finished; after that they are the owner's. */
-export async function guardSetup(req: NextRequest): Promise<void> {
+/**
+ * How long the body of such a request may take. It is a name and a passcode. (Next has all of it before a
+ * route begins, for as long as the proxy looks at `/api`; until then nothing was looked up.)
+ */
+const BODY_MS = 10_000;
+
+export interface Proven {
+  caller: Caller;
+  /** What was sent, without the proof. */
+  body: <S extends z.ZodType>(schema: S) => Promise<z.infer<S>>;
+  /** With a token: the hash its passcode was held against, and whether it is there still. */
+  hash?: string;
+  stands?: Stands;
+}
+
+/**
+ * Who asks for what an API token alone may not do: the owner's session, or a token that has the passcode
+ * in the body of this very request. Nothing is kept of it, so the next request needs it again; and it is
+ * out of the body before anything else reads that, so no error can say it.
+ *
+ * A token can be stopped while its request is on the way, and a body can be sent as slowly as somebody
+ * likes. So it is looked up again when all of that has come, right before the passcode is tried, once more
+ * before the try is counted, and last of all before the route begins.
+ */
+export async function proven(req: NextRequest): Promise<Proven> {
+  let rest: unknown;
+  let hash: string | undefined;
+  let stands: Stands | undefined;
+  const caller = await authenticate(req, async (token) => {
+    const still = (stands = () => tokenStands(token));
+    // One that was stopped is told so before it hears what is wrong with what it sent.
+    const sent = await unchecked(req, MAX_BODY_BYTES, BODY_MS).then(
+      (body) => ({ body }),
+      (wrong: unknown) => ({ wrong }),
+    );
+    await still();
+    if ("wrong" in sent) throw sent.wrong;
+    const { proof, ...others } = (sent.body ?? {}) as Record<string, unknown>;
+    rest = others;
+    hash = await checkProof(req, proof, still);
+  });
+  await stands?.();
+  return {
+    caller,
+    hash,
+    stands,
+    body: async (schema) => (caller.via === "api-token" ? schema.parse(rest) : body(req, schema)),
+  };
+}
+
+/**
+ * Setup's routes are open until setup is finished; after that they are the owner's own session's.
+ * `tokens`: an API token's too, for what brings the tables up to date. Never for what says where the
+ * journal is, or has the server look at an address: a found token would move the journal with it.
+ */
+export async function guardSetup(req: NextRequest, { tokens = false } = {}): Promise<void> {
   limit(req, "setup", 40);
   let finished: boolean;
   try {
@@ -682,5 +877,5 @@ export async function guardSetup(req: NextRequest): Promise<void> {
     // A configuration that cannot be read has nothing in it to protect.
     return;
   }
-  if (finished) await authenticate(req);
+  if (finished) await (tokens ? authenticate(req) : authenticateOwner(req));
 }

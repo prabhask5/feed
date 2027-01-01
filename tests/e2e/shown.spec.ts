@@ -2,6 +2,7 @@
 // its source, and every movement. The nine are played one after another as a visitor would have them
 // play, only quicker, and what comes by is written down.
 import type { Page } from "@playwright/test";
+import { archive, dayCount } from "@feed/shared/seed";
 import { CURVES, TIMES } from "../../packages/press/src/motion.ts";
 import { keyframes, movements, texts } from "../support/shown.ts";
 import { isWide, onSign } from "../support/app.ts";
@@ -76,6 +77,18 @@ const play = async (page: Page) => {
   return seen;
 };
 
+/** How many thoughts the demo's archive has of this year, at least: today's are still coming in. */
+function writtenThisYear(): number {
+  const now = new Date();
+  // (After January it has enough of them, whatever the dice say.)
+  if (now.getMonth() > 0) return Infinity;
+  const date = (day: number) => `${now.getFullYear()}-01-${String(day).padStart(2, "0")}`;
+  const spec = archive("demo", date(now.getDate()));
+  let written = 0;
+  for (let day = 1; day < now.getDate(); day++) written += dayCount(spec, date(day));
+  return written;
+}
+
 test("everything the app can show is in a journey", async ({ page, browserName }, info) => {
   test.skip(browserName !== "chromium", "In the others they are played one by one: demo.spec.ts");
   test.setTimeout(1_500_000);
@@ -88,9 +101,14 @@ test("everything the app can show is in a journey", async ({ page, browserName }
   const read = [...seen.text];
   await info.attach("seen", { body: JSON.stringify({ read, moved: [...seen.movement] }) });
 
-  // (In January a year has too few thoughts for its crossword, in the demo too: last year's is shown, by its number.)
-  const january = new Date().getMonth() === 0 ? { "Your year": "" } : {};
-  const elsewhere = { ...UNSEEN, ...january, ...(isWide(page) ? PHONE : {}) };
+  const elsewhere: Record<string, string> = {
+    ...UNSEEN,
+    ...(isWide(page) ? PHONE : {}),
+    // In the first days of January the back page says that it is too early, in the demo as in the app.
+    ...(writtenThisYear() < 10
+      ? { "Your year": "there are not ten thoughts of this year yet" }
+      : {}),
+  };
   const all = texts();
   const words = all.filter(({ words, isIn }) => !(words in elsewhere) && !read.some(isIn));
   expect(words.map(({ words, file }) => `${file}: ${words}`)).toEqual([]);

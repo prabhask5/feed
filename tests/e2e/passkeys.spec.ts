@@ -184,7 +184,9 @@ test("the API takes no passkey it did not ask for, and lets no token near them",
   ] as const) {
     const answer = await page.request[method](`/api/v1${path}`, { headers: token, data: {} });
     expect(answer.status(), path).toBe(403);
-    expect((await answer.json()).error.code).toBe("forbidden");
+    // (What a token does with the passcode beside it is in proof.spec.ts.)
+    const browsers = method !== "delete" && path.startsWith("/auth/passkeys");
+    expect((await answer.json()).error.code, path).toBe(browsers ? "forbidden" : "needs_proof");
   }
   const invented = await page.request.post("/api/v1/auth/passkey", {
     headers: { origin: HERE },
