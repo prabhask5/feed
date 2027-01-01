@@ -461,7 +461,7 @@ struct GlassField<Before: View, After: View>: View {
 
 /// A page that scrolls on its paper: words from 128 on, to 150 over the foot, and they dissolve before the clock.
 /// `printed`: faint columns of print lie under it, for plates of glass to bend.
-struct Sheet<Content: View>: View {
+struct Page<Content: View>: View {
   let printed: Bool
   @ViewBuilder let content: () -> Content
   @Environment(\.paper) private var paper
