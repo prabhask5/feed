@@ -9,13 +9,14 @@
     let step: String
     let show: (String?) -> Void
     @State private var desk: Desk?
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
       Group {
         if let desk {
           Root(desk: desk, opens: step == "opening")
         } else {
-          Color.black.ignoresSafeArea()
+          Paper(weekday: 4, night: scheme == .dark).paper.color.ignoresSafeArea()
         }
       }
       .id(step)
@@ -51,7 +52,9 @@
         journal: journal, lock: lock ?? Lock(in: InventedVault(), rounds: 2),
         choices: Choices(in: nil), whereabouts: whereabouts ?? Whereabouts(isOn: true),
         place: place, today: Invented.today)
-      desk.clock = Invented.now.date
+      // (9:41 pm wherever the iPhone is)
+      desk.clock =
+        Moment(day: Invented.today, minutes: 21 * 60 + 41, in: TimeZone.current.identifier).date
       desk.island.kept = journal.isReached ? nil : journal.waiting
       return desk
     }
