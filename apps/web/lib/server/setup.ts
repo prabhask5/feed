@@ -11,10 +11,12 @@ import {
 } from "./config";
 import { DecryptError } from "./crypto";
 import { ApiError } from "./http";
+import { endSession, everyDeviceLeaves } from "./leaving";
 import { clearLockout } from "./lockout";
 import { passkeyIds } from "./passkeys";
 import { hashPasscode, isPasscode, shapeOf } from "./passcode";
 import { adminClient, decodeJwt, statelessClient } from "./supabase";
+import { away } from "./rows";
 import { normalizeSupabaseUrl } from "./url";
 
 export const OWNER_EMAIL = "owner@feed.local";
@@ -25,7 +27,7 @@ type Connected = EffectiveConfig & {
   supabaseServiceRoleKey: string;
 };
 
-function requireSupabase(): Connected {
+export function requireSupabase(): Connected {
   const c = getConfig();
   if (!c.supabaseUrl || !c.supabaseAnonKey || !c.supabaseServiceRoleKey) {
     throw new ApiError("bad_request", "Connect Supabase first.");
@@ -518,8 +520,13 @@ async function findOwner(): Promise<string | null> {
 async function ensureOwner(): Promise<Pick<StoredConfig, "ownerUserId" | "ownerPassword">> {
   const admin = adminClient(requireSupabase());
   const password = newPassword();
-  const rekey = async (id: string) =>
-    (await admin.auth.admin.updateUserById(id, { password, email_confirm: true })).error;
+  const rekey = async (id: string) => {
+    const { data, error } = await admin.auth.admin.updateUserById(id, {
+      password,
+      email_confirm: true,
+    });
+    return error ?? (data.user.id === id ? null : away());
+  };
 
   const known = readStoredConfig()?.ownerUserId ?? null;
   if (known) {
@@ -535,7 +542,7 @@ async function ensureOwner(): Promise<Pick<StoredConfig, "ownerUserId" | "ownerP
     email_confirm: true,
     user_metadata: { feed: "owner" },
   });
-  if (created.data.user) return { ownerUserId: created.data.user.id, ownerPassword: password };
+  if (created.data.user?.id) return { ownerUserId: created.data.user.id, ownerPassword: password };
   // The account is already there, for example after /data was lost: take it over.
   if (/already|exists|registered/i.test(created.error?.message ?? "")) {
     const existing = await findOwner();
@@ -552,17 +559,14 @@ async function ensureOwner(): Promise<Pick<StoredConfig, "ownerUserId" | "ownerP
 }
 
 /** Ends every session the owner has, on every device. */
-async function endEverySession(
-  config: { supabaseUrl: string; supabaseAnonKey: string; supabaseServiceRoleKey: string },
-  password: string,
-): Promise<void> {
+async function endEverySession(password: string): Promise<void> {
   // The auth server ends sessions for the bearer of one: sign in once more, and end them all.
-  const { data } = await statelessClient(config).auth.signInWithPassword({
+  const { data } = await statelessClient(requireSupabase()).auth.signInWithPassword({
     email: OWNER_EMAIL,
     password,
   });
-  if (data.session)
-    await adminClient(config).auth.admin.signOut(data.session.access_token, "global");
+  if (!data.session) throw away();
+  await endSession(data.session.access_token, "global");
 }
 
 export function passcodeProblem(passcode: string, confirm: string): string | null {
@@ -583,13 +587,11 @@ export async function createPasscode(passcode: string, confirm: string): Promise
 
   const owner = await ensureOwner();
   const again = c.setupCompletedAt !== null;
+  // Every device is signed out. Until that is done there is no new passcode, and it is tried again.
   if (again) {
-    await endEverySession(requireSupabase(), owner.ownerPassword as string).catch(() => {});
-    await adminClient(requireSupabase())
-      .from("fd_devices")
-      .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
-      .eq("user_id", owner.ownerUserId)
-      .is("revoked_at", null);
+    updateStoredConfig(owner);
+    await everyDeviceLeaves(owner.ownerUserId as string);
+    await endEverySession(owner.ownerPassword as string);
   }
   updateStoredConfig({
     ...owner,

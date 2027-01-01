@@ -2,6 +2,15 @@
 
 Notable changes to Feed. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Feed is deployed from `main`. `GET /api/v1/instance` says which version runs.
 
+## 2.9.4, 1 January 2027
+
+### Fixed
+
+- While Supabase starts, or something in front of it answers in its place, nothing is taken for done that is not. An export through the API is never empty by mistake, an edit that was not saved is not answered with "saved", and a list is not shown as empty: the answer is that Supabase could not be reached.
+- Signing out, here or everywhere, signing a device out, and choosing a new passcode after `RESET_PASSCODE` say that they are done only when Supabase has said so. Where a part of it failed, trying again does the rest.
+- An app with a session is no longer told that it has ended when the auth server could not be asked.
+- A place that could not be read for a moment is no longer said not to exist.
+
 ## 2.9.3, 31 December 2026
 
 ### Fixed

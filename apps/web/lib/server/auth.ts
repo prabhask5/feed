@@ -16,11 +16,12 @@ import type { z } from "zod";
 import { getConfig, type ReadyConfig, requireConfig, updateStoredConfig } from "./config";
 import { AUTH_COOKIE, DEVICE_COOKIE } from "./cookies";
 import { ApiError, body, clientIp, isSecure, json, limit, MAX_BODY_BYTES, unchecked } from "./http";
+import { deviceLeaves, endSession, everyDeviceLeaves } from "./leaving";
 import { clearLockout, readLockout, recordFailure, remainingLockMs } from "./lockout";
 import { hashPasscode, LONGEST, sha256, shapeOf, verifyPasscode } from "./passcode";
 import { addPasskey, checkPasskey, removePasskey } from "./passkeys";
 import { forget, forgetAll, keep, KEPT_FOR_S, tokenOf } from "./sessions";
-import { rowsOf } from "./rows";
+import { away as tokensAway, rowsFrom, rowsOf } from "./rows";
 import { OWNER_EMAIL, passcodeProblem, runSql } from "./setup";
 import { adminClient, type Db, decodeJwt, statelessClient, tokenClient } from "./supabase";
 
@@ -325,14 +326,9 @@ export async function refreshFor(refreshToken: string): Promise<Held> {
 
 /** Ends the session a bearer token is of, and takes its device off the list (spec 22). */
 export async function signOutBearer(req: NextRequest, caller: Caller): Promise<void> {
-  const config = requireConfig();
-  const admin = adminClient(config);
-  await admin.auth.admin.signOut(caller.token, "local");
-  if (caller.sessionId)
-    await admin
-      .from("fd_devices")
-      .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
-      .eq("auth_session_id", caller.sessionId);
+  if (caller.sessionId) await deviceLeaves(caller.sessionId);
+  // Last: whoever has no session any more cannot ask for the rest.
+  await endSession(caller.token, "local");
   await logEvent("signed_out", req);
 }
 
@@ -486,18 +482,12 @@ async function enter(
 /** Signs one browser out: its session ends at the auth server and its device leaves the list. */
 export async function signOut(req: NextRequest): Promise<void> {
   if (!req.cookies.has(AUTH_COOKIE)) return;
-  const config = requireConfig();
   try {
     const { session, key } = await browserSession(req);
-    await adminClient(config).auth.admin.signOut(session.accessToken, "local");
+    if (session.sessionId) await deviceLeaves(session.sessionId);
+    await endSession(session.accessToken, "local");
     held.delete(key);
     forget({ key });
-    if (session.sessionId) {
-      await adminClient(config)
-        .from("fd_devices")
-        .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
-        .eq("auth_session_id", session.sessionId);
-    }
     await logEvent("signed_out", req);
   } catch (err) {
     // A session that has already ended is signed out.
@@ -505,40 +495,41 @@ export async function signOut(req: NextRequest): Promise<void> {
   }
 }
 
-/** Gives the owner a new password and ends every session on every device. API tokens stay. */
+/**
+ * Gives the owner a new password and ends every session on every device. API tokens stay. The password comes
+ * late, because the auth server ends the sessions with it, and whoever asks again has none then.
+ */
 export async function signOutEverywhere(req: NextRequest, token: string): Promise<void> {
   const config = requireConfig();
   const admin = adminClient(config);
   const password = randomBytes(48).toString("base64url").slice(0, 64);
-  const { error } = await admin.auth.admin.updateUserById(config.ownerUserId, { password });
+  await everyDeviceLeaves(config.ownerUserId);
+  const { data, error } = await admin.auth.admin.updateUserById(config.ownerUserId, { password });
   if (error) throw new ApiError("upstream_error", `Could not re-key the owner: ${error.message}`);
+  // One that the auth server has not taken would let nobody in any more.
+  if (data.user.id !== config.ownerUserId) throw tokensAway();
   updateStoredConfig({ ownerPassword: password });
-  const ended = await admin.auth.admin.signOut(token, "global");
-  if (ended.error) console.warn("[auth] could not end the sessions", ended.error.message);
+  await endSession(token, "global");
   held.clear();
   forgetAll();
   server = null;
-  await admin
-    .from("fd_devices")
-    .update({ revoked_at: new Date().toISOString(), auth_session_id: null })
-    .eq("user_id", config.ownerUserId)
-    .is("revoked_at", null);
   await logEvent("signed_out_everywhere", req);
 }
 
 // ── devices ────────────────────────────────────────────────────────────────
 export async function listDevices(req: NextRequest, caller: Caller): Promise<Device[]> {
   const config = requireConfig();
-  const { data, error } = await adminClient(config)
-    .from("fd_devices")
-    .select("id, name, kind, last_seen_at, created_at, auth_session_id")
-    .eq("user_id", config.ownerUserId)
-    .is("revoked_at", null)
-    .order("last_seen_at", { ascending: false });
-  if (error) throw new ApiError("upstream_error", `Could not read the devices: ${error.message}`);
+  const rows = rowsFrom<{ id: string } & Record<string, unknown>>(
+    await adminClient(config)
+      .from("fd_devices")
+      .select("id, name, kind, last_seen_at, created_at, auth_session_id")
+      .eq("user_id", config.ownerUserId)
+      .is("revoked_at", null)
+      .order("last_seen_at", { ascending: false }),
+  );
   const mine = req.cookies.get(DEVICE_COOKIE)?.value;
-  return data.map((row) => ({
-    id: row.id as string,
+  return rows.map((row) => ({
+    id: row.id,
     name: row.name as string,
     kind: row.kind as Device["kind"],
     last_seen_at: new Date(row.last_seen_at as string).toISOString(),
@@ -570,7 +561,7 @@ export async function revokeDevice(req: NextRequest, deviceId: string): Promise<
       throw new ApiError("internal_error", "The device's session is not an id.");
     // Ending one session of several is not something the auth server's API offers.
     const done = await runSql(
-      `delete from auth.sessions where id = '${sessionId}' and user_id = '${config.ownerUserId}'`,
+      `with gone as (delete from auth.sessions where id = '${sessionId}' and user_id = '${config.ownerUserId}' returning 1) select count(*)::int as gone from gone`,
     );
     if (done === null) {
       throw new ApiError(
@@ -578,6 +569,8 @@ export async function revokeDevice(req: NextRequest, deviceId: string): Promise<
         "Signing one device out needs the Postgres connection string. Add it to the connection, or sign out everywhere.",
       );
     }
+    // It was over already, or it is now; but the database has to have said so.
+    if (typeof (done[0] as { gone?: unknown } | undefined)?.gone !== "number") throw tokensAway();
     for (const [key, session] of held) if (session.sessionId === sessionId) held.delete(key);
     forget({ sessionId });
   }
@@ -594,7 +587,6 @@ export async function revokeDevice(req: NextRequest, deviceId: string): Promise<
       "upstream_error",
       "Could not take the device off the list. Try again in a moment.",
     );
-  await admin.from("fd_push_subscriptions").delete().eq("device_id", deviceId);
   await logEvent("device_revoked", req);
   return true;
 }
@@ -634,14 +626,15 @@ function toToken(row: Record<string, unknown>): ApiToken {
 /** `asks`: the token that wants to know, which is marked. */
 export async function listTokens(asks?: string): Promise<ApiToken[]> {
   const config = requireConfig();
-  const { data, error } = await adminClient(config)
-    .from("fd_api_tokens")
-    .select(TOKEN_COLUMNS)
-    .eq("user_id", config.ownerUserId)
-    .is("revoked_at", null)
-    .order("created_at", { ascending: false });
-  if (error) throw new ApiError("upstream_error", `Could not read the tokens: ${error.message}`);
-  return data.map((row) => (row.id === asks ? { ...toToken(row), current: true } : toToken(row)));
+  const rows = rowsFrom(
+    await adminClient(config)
+      .from("fd_api_tokens")
+      .select(TOKEN_COLUMNS)
+      .eq("user_id", config.ownerUserId)
+      .is("revoked_at", null)
+      .order("created_at", { ascending: false }),
+  );
+  return rows.map((row) => (row.id === asks ? { ...toToken(row), current: true } : toToken(row)));
 }
 
 /** Makes a token. Only its SHA-256 is kept, so this is the one time it can be shown. */
@@ -662,6 +655,8 @@ export async function createToken(
     .select(TOKEN_COLUMNS)
     .single();
   if (error) throw new ApiError("upstream_error", `Could not save the token: ${error.message}`);
+  // Else it would be shown, and open nothing.
+  if (typeof data.id !== "string") throw tokensAway();
   await logEvent("token_created", req);
   return { ...toToken(data), token };
 }
@@ -727,9 +722,6 @@ export interface Caller {
   /** The API token's id, where it is one. */
   tokenId?: string;
 }
-
-const tokensAway = () =>
-  new ApiError("upstream_error", "Could not reach Supabase. Try again in a moment.");
 
 /** How long such a look-up may take: others stand behind it. */
 const LOOK_MS = 3_000;
@@ -812,7 +804,11 @@ export async function authenticate(
   const claims = decodeJwt(bearer);
   if (claims?.sub !== config.ownerUserId) return refuse(SESSION_EXPIRED);
   const { data, error } = await statelessClient(config).auth.getUser(bearer);
-  if (error || data.user?.id !== config.ownerUserId) return refuse(SESSION_EXPIRED);
+  // Only the auth server's own word ends a session: one that is away, or busy, has said nothing.
+  if (error && !isAuthSessionMissingError(error) && ![401, 403].includes(error.status ?? 0))
+    throw tokensAway();
+  if (!error && !data.user.id) throw tokensAway();
+  if (error || data.user.id !== config.ownerUserId) return refuse(SESSION_EXPIRED);
   return {
     supabase: tokenClient(bearer, config),
     token: bearer,

@@ -9,6 +9,7 @@ import {
 } from "@feed/shared/api";
 import type { Caller } from "./auth";
 import { ApiError } from "./http";
+import { away, wordsFor } from "./rows";
 
 /** A UUIDv7 for now: 48 bits of time, then random. */
 export function uuidv7(): string {
@@ -23,6 +24,8 @@ export function uuidv7(): string {
 const moment = (value: unknown) => (value ? new Date(value as string).toISOString() : null);
 
 export function toThought(row: Record<string, unknown>): ApiThought {
+  // What something else said in the database's place is no thought.
+  if (typeof row.id !== "string") throw away();
   return {
     ...(row as ApiThought),
     written_at: moment(row.written_at) as string,
@@ -43,7 +46,10 @@ export async function readThought(caller: Caller, id: string): Promise<ApiThough
     .eq("id", id)
     .maybeSingle();
   if (error) throw new ApiError("upstream_error", `Could not read the thought: ${error.message}`);
-  return data ? toThought(data as unknown as Record<string, unknown>) : null;
+  if (!data) return null;
+  const row = data as unknown as Record<string, unknown>;
+  if (row.id !== id) throw away();
+  return toThought(row);
 }
 
 /** Writes a thought as the caller. An id that is already there is left as it is. */
@@ -162,11 +168,10 @@ export async function applyOps(
   const answers: OpAnswer[] = [];
   // The database takes a hundred at a time.
   for (let i = 0; i < ops.length; i += 100) {
-    const { data, error } = await caller.supabase.rpc("fd_apply_ops", {
-      ops: ops.slice(i, i + 100).map((op) => ({ op_id: uuidv7(), ...op })),
-    });
+    const sent = ops.slice(i, i + 100).map((op) => ({ op_id: uuidv7(), ...op }));
+    const { data, error } = await caller.supabase.rpc("fd_apply_ops", { ops: sent });
     if (error) throw new ApiError("upstream_error", `Could not write: ${error.message}`);
-    answers.push(...(data as OpAnswer[]));
+    answers.push(...wordsFor<OpAnswer>(data, sent.length));
   }
   return answers;
 }
@@ -261,7 +266,8 @@ const readPlace = async (caller: Caller, id: string): Promise<ApiPlace> => {
     .select("id,name,lat,lng,source")
     .eq("id", id)
     .maybeSingle();
-  if (error || !data) throw new ApiError("not_found", "There is no such place.");
+  if (error) throw new ApiError("upstream_error", `Could not read the place: ${error.message}`);
+  if (!data) throw new ApiError("not_found", "There is no such place.");
   return data as ApiPlace;
 };
 
@@ -377,13 +383,7 @@ export async function listPlaces(caller: Caller): Promise<(ApiPlace & { thoughts
 
 export async function renamePlace(caller: Caller, id: string, name: string): Promise<ApiPlace> {
   refused(await applyOps(caller, [{ kind: "place.rename", id, name }]));
-  const { data, error } = await caller.supabase
-    .from("fd_places")
-    .select("id,name,lat,lng,source")
-    .eq("id", id)
-    .maybeSingle();
-  if (error || !data) throw new ApiError("not_found", "There is no such place.");
-  return data as ApiPlace;
+  return readPlace(caller, id);
 }
 
 export async function readSketch(

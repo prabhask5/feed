@@ -20,6 +20,7 @@ import { highlights } from "@feed/shared/search/match";
 import { parseQuery } from "@feed/shared/search/query";
 import type { Caller } from "./auth";
 import { ApiError } from "./http";
+import { pageOf } from "./rows";
 import { toThought } from "./thoughts";
 
 interface Reading {
@@ -86,7 +87,7 @@ async function load(caller: Caller): Promise<Reading> {
       lim: 2000,
     });
     if (error) throw failed("the journal", error.message);
-    const page = data as Page;
+    const page = pageOf<Page>(data);
     if (!before) reading.seq = page.seq ?? 0;
     take(reading, page);
     const last = page.thoughts?.at(-1);
@@ -102,7 +103,7 @@ async function catchUp(caller: Caller, reading: Reading): Promise<void> {
       lim: 2000,
     });
     if (error) throw failed("what changed", error.message);
-    const page = data as Page;
+    const page = pageOf<Page>(data);
     if ((page.seq ?? reading.seq) !== reading.seq) take(reading, page);
     reading.seq = page.seq ?? reading.seq;
     if (!page.more) return;
