@@ -118,4 +118,23 @@ import Testing
     await settled()
     #expect(desk.place == .papers)
   }
+
+  /// The store could not be opened while one connects: Connect stays, with the key that tries again.
+  @Test func aFullDiskLeavesConnectWhereItIs() async {
+    let desk = await Demo.make("spilled")
+    #expect(desk.isSpilled)
+    desk.before = .connect
+    #expect(!desk.isSpilled)
+  }
+
+  @Test func lettersOfAHardwareKeyboardRestWhileAFieldHasTheCursor() async {
+    let desk = await Demo.make("write")
+    desk.field(begins: true)
+    #expect(desk.isTyping)
+    desk.field(begins: true)
+    desk.field(begins: false)
+    #expect(desk.isTyping, "one field after another")
+    desk.field(begins: false)
+    #expect(!desk.isTyping)
+  }
 }

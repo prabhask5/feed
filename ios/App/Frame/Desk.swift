@@ -75,6 +75,16 @@ import Wire
     }
   }
 
+  /// The store could not be opened. Connect says so itself, and tries again with its own key.
+  var isSpilled: Bool { journal.isBroken && before != .connect }
+  /// A field has the cursor: with a hardware keyboard nothing else shows it.
+  @ObservationIgnored private var fields = 0
+  private(set) var isTyping = false
+  func field(begins: Bool) {
+    fields = max(0, fields + (begins ? 1 : -1))
+    if isTyping != (fields > 0) { isTyping = fields > 0 }
+  }
+
   #if STEPS
     /// What is open on a page, for the step that shows it.
     @ObservationIgnored var shows: String?
@@ -316,7 +326,7 @@ import Wire
   func readsOn() { turnBefore(.cover) { [self] in before = nil } }
 
   func askToDisconnect() {
-    let waiting = journal.waiting + journal.refused
+    let waiting = journal.unsent
     ask(
       "Disconnect this iPhone?",
       "Your thoughts are taken off this phone. They stay on your server. "

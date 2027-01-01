@@ -579,6 +579,24 @@ private func eventually(
     await again.stop()
   }
 
+  /// The disk is full as one connects: it is said, and the same key goes on once there is room.
+  @Test func connectingWithoutRoom() async throws {
+    let phone = Phone(server: WorldServer(World.board))
+    defer { phone.away() }
+    let store = phone.folder.appendingPathComponent("thoughts.shelf")
+    try FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
+    let journal = phone.app()
+    await #expect(throws: Journal.NotConnected.notKept) {
+      try await journal.connect(try #require(World.account))
+    }
+    #expect(journal.isBroken && journal.account == nil && Account.kept(in: phone.vault) == nil)
+    try FileManager.default.removeItem(at: store)
+    try await journal.connect(try #require(World.account))
+    #expect(!journal.isBroken)
+    #expect(await eventually { journal.book.count == World.board.count })
+    await journal.stop()
+  }
+
   /// iOS began it before the iPhone was unlocked: the keychain says nothing yet.
   @Test func begunBeforeTheFirstUnlock() async throws {
     let phone = Phone(server: WorldServer(World.board))

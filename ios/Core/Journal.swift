@@ -637,7 +637,7 @@ public final class Journal {
     await settled()
     guard keeper != nil else { throw .notKept }
     if server.journal == nil || server.journal != facts.journal {
-      let unsent = waiting + refused
+      let unsent = unsent
       if unsent > 0, !leaving { throw .another(waiting: unsent) }
       // (what is on the blank page was given to no journal yet)
       let page = drafts.page
@@ -700,6 +700,9 @@ public final class Journal {
     account = nil
     server = ServerFacts()
   }
+
+  /// What would be lost if the phone was emptied now: changes that wait or were refused, and corrections that were begun.
+  public var unsent: Int { waiting + refused + drafts.corrections.count }
 
   private func empty() async throws {
     try await keeper?.leave()

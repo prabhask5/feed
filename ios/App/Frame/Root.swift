@@ -1,3 +1,4 @@
+import Combine
 import Core
 import Standards
 import SwiftUI
@@ -30,7 +31,7 @@ struct Root: View {
           )
           .ignoresSafeArea()
         if !desk.lock.isLocked {
-          if desk.before == nil, !desk.journal.isBroken, desk.journal.isTooOld == nil {
+          if desk.before == nil, !desk.isSpilled, desk.journal.isTooOld == nil {
             PageKeys(desk: desk)
             FootBar(desk: desk)
             LetterKeys(desk: desk)
@@ -77,11 +78,22 @@ struct Root: View {
         desk.keyboard(stands: stands)
       }
     }
+    .onReceive(Self.begins) { _ in desk.field(begins: true) }
+    .onReceive(Self.ends) { _ in desk.field(begins: false) }
     .onChange(of: desk.place) { filming = false }
     .onChange(of: desk.opened) { filming = false }
     .onChange(of: filming) { if !filming { desk.filmEnds() } }
     .task { await Sounds.shared.prepare() }
   }
+
+  private static let begins = NotificationCenter.default.publisher(
+    for: UITextField.textDidBeginEditingNotification
+  ).merge(
+    with: NotificationCenter.default.publisher(for: UITextView.textDidBeginEditingNotification))
+  private static let ends = NotificationCenter.default.publisher(
+    for: UITextField.textDidEndEditingNotification
+  ).merge(
+    with: NotificationCenter.default.publisher(for: UITextView.textDidEndEditingNotification))
 
   /// (An app that is left is made dark and light again for the switcher's pictures: that is not believed.)
   private func light() {
@@ -119,7 +131,7 @@ struct Pages: View {
       ClosedPage(by: owner)
     } else if desk.lock.isLocked {
       LockPage(desk: desk)
-    } else if desk.journal.isBroken {
+    } else if desk.isSpilled {
       SpilledScreen { desk.journal.start() }
     } else if let waiting = desk.journal.isTooOld {
       NewerScreen(desk: desk, waiting: waiting)
@@ -203,7 +215,8 @@ struct PageKeys: View {
 private struct LetterKeys: View {
   let desk: Desk
   private var rests: Bool {
-    desk.keyboard == 0 && desk.question == nil && desk.proof == nil && !desk.listens
+    desk.keyboard == 0 && !desk.isTyping && desk.question == nil && desk.proof == nil
+      && !desk.listens
   }
   var body: some View {
     Group {
