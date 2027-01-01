@@ -6,11 +6,11 @@ struct Sheet {
   float4 stage;  // width and height of the stage; how high this sheet is, and how far down it begins
   float4 rect;   // the part of its picture that is on it
   float4 from;   // a place on the stage, or what else a way needs
-  float4 back;   // the colour of its back; 1 when the back has a picture of its own
+  float4 back;   // the colour of its back; 1 when the back has a picture of its own. With -3: what is left out of it
   float4 paper;  // the colour of the paper; how dark it lies there
   float4 a;      // which way, when (0 to 1), to which side, and one more
   float4 b;      // how far down it is inked, above which height it is out of sight, how solid, how strong its shadow
-  float4 c;      // a torn edge: -1 or 1, how far down it is torn; 3: a correction. A story: where its words were, how large, 1 for the lead
+  float4 c;      // a torn edge: -1 or 1, how far down it is torn; 3: a correction; -3: a place on it is bare. A story: where its words were, how large, 1 for the lead
 };
 
 // How the eye looks at all of it: how near, how it is turned, and at what; and how it is shaken. Of the opening alone.
@@ -271,6 +271,10 @@ fragment float4 sheetInk(SheetPoint p [[stage_in]], constant Sheet& s [[buffer(0
   if (!isFront) n = -n;
   float2 on = mix(s.rect.xy, s.rect.zw, p.page);
   float4 c = front.sample(look, on);
+  if (s.c.x < -2) {
+    float2 q = p.uv * s.stage.xy;
+    if (all(q > s.back.xy) && all(q < s.back.zw)) c = float4(s.paper.rgb, 1);
+  }
   if (p.uv.y > s.b.x) c.rgb = s.c.x > 2 ? behind.sample(look, on).rgb : mix(s.paper.rgb, c.rgb, 0.42);
   if (!isFront) {
     if (s.back.w > 0) c = behind.sample(look, float2(1 - on.x, on.y));

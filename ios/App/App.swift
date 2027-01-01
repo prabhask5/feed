@@ -179,6 +179,7 @@ private struct Live: View {
     switch phase {
     case .active:
       desk.lock.comesBack()
+      if desk.journal.wakes(), desk.before == .connect { desk.before = nil }
       desk.journal.sight(true)
       desk.tick()
       takeLeft()

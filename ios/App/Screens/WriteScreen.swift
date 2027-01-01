@@ -82,7 +82,7 @@ import UIKit
         text = ""
         return desk.say(desk.journal.isReached ? "Printed. Page one." : "Printed, and kept here.")
       }
-      desk.press.print(hand.box, paper: desk.paper) {
+      desk.press.print(hand.box, paper: desk.paper, cursor: hand.cursor(isSeen:)) {
         // (What was typed in the meantime is the next one's.)
         text = text.hasPrefix(whole) ? String(text.dropFirst(whole.count)) : ""
         hand.empty()
@@ -171,9 +171,12 @@ struct WriteKeys: View {
   @Environment(\.paper) private var paper
   @Environment(\.dynamicTypeSize) private var size
   @State private var way = CGRect.zero
+  @State private var counted: Int?
 
   var body: some View {
-    let count = desk.journal.count(on: desk.today)
+    let now = desk.journal.count(on: desk.today)
+    // (It is one more once its sheet has gone into the slot.)
+    let count = desk.press.isMoving ? min(now, counted ?? now) : now
     VStack(spacing: 0) {
       HStack {
         Spacer()
@@ -214,6 +217,7 @@ struct WriteKeys: View {
       }
     }
     .foregroundStyle(paper.ink.color)
+    .onChange(of: count, initial: true) { counted = count }
   }
 }
 
@@ -265,6 +269,7 @@ struct PrintKey: View {
 /// The time, the place and the moon. It ticks each minute without a movement.
 private struct QuietLine: View {
   @Environment(Desk.self) private var desk
+  @Environment(\.dynamicTypeSize) private var size
   @Environment(\.paper) private var paper
 
   var body: some View {
@@ -282,7 +287,7 @@ private struct QuietLine: View {
       }
     }
     .font(Face.ui(15, .medium)).foregroundStyle(paper.soft.color)
-    .lineLimit(1)
+    .lineLimit(size.isAccessibilitySize ? 2 : 1)
   }
   private var place: String? {
     desk.journal.preferences.place ? desk.journal.whereabouts : nil

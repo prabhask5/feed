@@ -15,6 +15,13 @@ nonisolated enum Tray {
     }
     return Standards.shared.set(left, for: empty)
   }
+  /// The server has it: its place is for another one.
+  static func took(_ left: Journal.Left) {
+    for place in places
+    where Standards.shared.value(Journal.Left.self, for: place)?.id == left.id {
+      Standards.shared.set(nil, for: place)
+    }
+  }
   /// Gives them to the app, and forgets them once it has them for good.
   @MainActor static func empty(into take: ([Journal.Left]) async throws -> Void) async {
     let full = places.compactMap { place in

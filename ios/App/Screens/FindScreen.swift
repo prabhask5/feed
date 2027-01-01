@@ -158,7 +158,7 @@ struct FindScreen: View {
       Note("Looking through \(Words.figures(desk.journal.book.count)) stories")
     } else if let found = model.found {
       if found.total == 0 {
-        NothingHere(.under, "Nothing printed mentions “\(found.question)”.")
+        NothingHere(.under, "Nothing printed mentions “\(found.question)”.", wordsFirst: true)
       } else {
         Note(
           found.total == 1

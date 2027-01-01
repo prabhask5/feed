@@ -68,10 +68,23 @@ import UIKit
   }
 
   /// Leaves the words as they were. False when none were being changed: then one goes back from the story.
-  func leavesWords() -> Bool {
-    guard edits != nil else { return false }
+  func leavesWords(_ desk: Desk) -> Bool {
+    guard let id = edits else { return false }
+    let left =
+      text == old
+      ? nil : Draft(text: text, begun: begun ?? .now(), cursor: hand.cursor, revision: from)
     ends()
     forgets = true
+    if let left {
+      desk.undo("It reads as before.") { [weak self] in
+        desk.journal.keep(left, for: id)
+        if desk.place == .story(id), let thought = desk.journal.thought(id) {
+          self?.open(thought, desk)
+        } else {
+          desk.go(.story(id))
+        }
+      }
+    }
     return true
   }
   /// The correction that was left is let go of by the page, which has the journal.
@@ -102,6 +115,7 @@ import UIKit
     }
     guard !prints else { return }
     prints = true
+    let whole = text
     Task {
       defer { prints = false }
       do {
@@ -109,6 +123,13 @@ import UIKit
       } catch {
         Haptics.shared.play(.error)
         return desk.say("No room left.", "It is still on the page.", seconds: 8)
+      }
+      guard edits == thought.id else { return }
+      if text != whole {
+        // (Letters came while it was kept: they are the next correction, and it is still open.)
+        old = words
+        from = desk.journal.thought(thought.id)?.revision ?? from + 1
+        return typed(desk)
       }
       desk.turn(.corrected(hand.box)) { [self] in
         old = words
@@ -182,7 +203,12 @@ private struct OneStory: View {
     .foregroundStyle(paper.ink.color)
     .background(paper.paper.color, ignoresSafeAreaEdges: .all)
     .onChange(of: desk.bar.tops) { withAnimation(Springs.cover) { at.scrollTo(edge: .top) } }
-    .task(id: "\(thought.revision) \(desk.journal.isReached)") { await read() }
+    .task(id: "\(thought.revision) \(desk.journal.isReached)") {
+      await read()
+      #if STEPS
+        if desk.shows == "versions" { shown = versions.isEmpty ? .away : .open }
+      #endif
+    }
   }
 
   /// When it was corrected is known with the version that was replaced last.

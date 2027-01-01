@@ -34,23 +34,32 @@ struct NothingHere: View {
   let picture: CatPicture.Kind
   let title: String
   var about: String?
+  /// Where the keyboard is up the picture is what may lie behind it.
+  let wordsFirst: Bool
   @Environment(\.paper) private var paper
-  init(_ picture: CatPicture.Kind, _ title: String, _ about: String? = nil) {
+  init(
+    _ picture: CatPicture.Kind, _ title: String, _ about: String? = nil, wordsFirst: Bool = false
+  ) {
+    self.wordsFirst = wordsFirst
     self.picture = picture
     self.title = title
     self.about = about
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      CatPicture(picture, paper: paper)
-        .padding(.horizontal, -Measure.margin)
-        .accessibilityHidden(true)
+      if !wordsFirst { cat }
       Text(title).font(Face.head(40)).tracking(40 * Headline.tracking).padding(.top, 20)
         .accessibilityAddTraits(.isHeader)
       if let about { Text(about).font(Face.text(18)).lineSpacing(3).padding(.top, 14) }
+      if wordsFirst { cat.padding(.top, 20) }
     }
     .fixedSize(horizontal: false, vertical: true)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+  private var cat: some View {
+    CatPicture(picture, paper: paper)
+      .padding(.horizontal, -Measure.margin)
+      .accessibilityHidden(true)
   }
 }
 

@@ -32,6 +32,28 @@
 
     static let kettle = thought(
       "kettle", today, 21, 36, "The kettle sounds like rain if you are in the other room.")
+    /// A drawing of an earlier Feed: two hills and a path.
+    static let drawn =
+      "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 750\"><path d=\"M100 500Q300 100 500 480 700 120 900 500L880 520Q700 160 500 520 300 140 120 520Z\" fill=\"#1f1c18\"/><path d=\"M200 600Q500 640 800 600L798 616Q500 660 202 616Z\" fill=\"#a33b2a\"/></svg>"
+
+    /// A file to bring in.
+    static func file(isGood: Bool) -> Incoming.File {
+      isGood
+        ? Incoming.File(
+          name: "notes.csv",
+          data: Data(
+            """
+            date,text,place
+            2024-03-03 08:12,The heron is back at the canal.,Canal
+            2024-03-04 19:40,Bread is louder when nobody talks.,Home
+            2024-06-28 23:05,The night bus has one green seat.,
+            not a date,This one has no day.,Home
+
+            """.utf8), modified: now)
+        : Incoming.File(
+          name: "picture.zip", data: Data([0x50, 0x4b, 3, 4, 0, 1, 2, 3]), modified: now)
+    }
+
     static let sun = thought(
       "sun", today, 14, 54,
       "A thin white sun, like a coin behind paper. Biscuit stole a sock and brought it back, slightly improved."
@@ -205,6 +227,9 @@
           body: Data(
             "create table if not exists fd_thoughts (\n  id uuid primary key,\n  body text not null\n);"
               .utf8))
+      case ("GET", "sketches/drawn"):
+        return Reply(
+          status: 200, headers: ["content-type": "image/svg+xml"], body: Data(Invented.drawn.utf8))
       default: return say(200, "{\"ok\":true}")
       }
     }

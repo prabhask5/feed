@@ -29,7 +29,7 @@ extension Desk {
     }
     undo("Thrown away.") { [self] in
       journal.bringBack(thought.id)
-      press.turnBack()
+      press.turnBack(tear: true)
     }
   }
 }

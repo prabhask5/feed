@@ -31,6 +31,12 @@ struct ConnectionScreen: View {
     }
     .task(id: desk.journal.isReached) { await read() }
     .task { room = await desk.journal.room() }
+    #if STEPS
+      .task {
+        if desk.shows == "test" { test() }
+        if desk.shows == "sql" { update() }
+      }
+    #endif
   }
 
   @ViewBuilder private func head(_ wire: Ledger, _ now: Date) -> some View {

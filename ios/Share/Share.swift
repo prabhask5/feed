@@ -97,7 +97,11 @@ private func loaded<It: _ObjectiveCBridgeable & Sendable>(
     let server = Connection(
       address: account.address, token: account.token, transport: Network(), limits: limits)
     guard let body = try? JSONEncoder().encode(all) else { return }
-    _ = try? await server.act("POST", "sync/push", body: body)
+    guard let answer = try? await server.act("POST", "sync/push", body: body),
+      let became = JSON(parsing: answer)?["results"]?.list?.first?["status"]?.text,
+      became == "applied" || became == "replayed"
+    else { return }
+    Tray.took(left)
   }
 }
 

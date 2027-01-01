@@ -75,6 +75,11 @@ import Wire
     }
   }
 
+  #if STEPS
+    /// What is open on a page, for the step that shows it.
+    @ObservationIgnored var shows: String?
+  #endif
+
   // MARK: Paper
 
   var isNight: Bool {
@@ -165,7 +170,10 @@ import Wire
         reads()
       }
     }
-    Task { await press.go(way, paper: paper, undo: back) { self.show(to) } }
+    Task {
+      if case .back(let year) = to { await pages.back.ready(year, self) }
+      await press.go(way, paper: paper, undo: back) { self.show(to) }
+    }
   }
 
   private func way(_ to: Place, from: CGRect?) -> Way {
@@ -273,35 +281,42 @@ import Wire
       if wishes.weather { journal.set(.weather(true)) }
       self.wishes = nil
     }
-    place = .write
-    trail = []
-    before = journal.isWhole ? nil : .bringing
-    connect.forget()
+    turnBefore(.cover) { [self] in
+      place = .write
+      trail = []
+      before = journal.isWhole ? nil : .bringing
+      connect.forget()
+    }
   }
   /// The first papers go on behind the blank page.
   func writesAlready() {
     guard before == .bringing else { return }
-    turnBefore(.freshSheet)
+    turnBefore(.freshSheet) { [self] in before = nil }
   }
   /// All of them are here: the top of the pile opens.
   func cameIn() {
     guard before == .bringing else { return }
     let newest = journal.front(today).count > 0 ? today : journal.book.older(than: today) ?? today
     place = .paper(newest)
-    turnBefore(.unfold(from: CGRect(x: 292, y: 318, width: 92, height: 40)))
+    turnBefore(.unfold(from: CGRect(x: 292, y: 318, width: 92, height: 40))) { [self] in
+      before = nil
+    }
   }
-  private func turnBefore(_ way: Way) {
+  private func turnBefore(_ way: Way, _ change: @escaping @MainActor () -> Void) {
     let paper = paper
     Task {
       await press.go(way, paper: paper) {
-        before = nil
+        change()
         reads()
       }
     }
   }
+  /// A token that was stopped: where the new one is given, and back to what is on the phone.
+  func asksForToken() { turnBefore(.cover) { [self] in before = .connect } }
+  func readsOn() { turnBefore(.cover) { [self] in before = nil } }
 
   func askToDisconnect() {
-    let waiting = journal.waiting
+    let waiting = journal.waiting + journal.refused
     ask(
       "Disconnect this iPhone?",
       "Your thoughts are taken off this phone. They stay on your server. "
@@ -335,11 +350,12 @@ import Wire
     lists.devices.put(nil)
     lists.tokens.put(nil)
     lock.switchOff()
-    connect.forget()
-    press.finish()
-    trail = []
-    place = .write
-    before = .connect
+    turnBefore(.cover) { [self] in
+      connect.forget()
+      trail = []
+      place = .write
+      before = .connect
+    }
   }
 
   // MARK: The clock, the keyboard
@@ -435,7 +451,7 @@ import Wire
             ? "One thing waits to be sent." : "\(Words.number(waiting)) things wait to be sent.",
         "New token"
       ) { [self] in
-        before = .connect
+        asksForToken()
         return true
       }
     }

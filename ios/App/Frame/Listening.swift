@@ -17,7 +17,10 @@ import SwiftUI
   /// `done` has what was said, once.
   func begin(_ done: @escaping @MainActor (String) -> Void) async {
     self.done = done
-    guard await Self.mayHear() else {
+    let may = await Self.mayHear()
+    // (closed meanwhile: it does not begin to listen then)
+    guard !Task.isCancelled, self.done != nil else { return }
+    guard may else {
       state = .refused
       return
     }
@@ -48,13 +51,13 @@ import SwiftUI
     wait(6)
   }
   func finish() {
-    let said = words
+    let (said, done) = (words, done)
     stop()
-    let done = done
-    self.done = nil
     done?(said)
   }
+  /// Nothing is printed of what was said.
   func stop() {
+    done = nil
     quiet?.cancel()
     task?.cancel()
     task = nil

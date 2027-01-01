@@ -65,9 +65,12 @@ import Wire
     self.key = key
     self.rounds = rounds
     self.biometry = biometry
-    let found = vault.data(for: key).flatMap { try? JSONDecoder().decode(Kept.self, from: $0) }
+    let found = Self.read(vault, key)
     kept = found
     isLocked = found != nil
+  }
+  private static func read(_ vault: any Vault, _ key: String) -> Kept? {
+    vault.data(for: key).flatMap { try? JSONDecoder().decode(Kept.self, from: $0) }
   }
 
   var isOn: Bool { kept != nil }
@@ -133,6 +136,11 @@ import Wire
   /// Locked from the first frame that is seen, when it was long enough.
   func comesBack() {
     defer { left = nil }
+    if kept == nil, let found = Self.read(vault, key) {
+      // (iOS began the app by itself after a restart, before the iPhone was unlocked: nothing could be read then)
+      kept = found
+      return close()
+    }
     guard isOn, let left, after != .never else { return }
     if ContinuousClock.now - left >= .seconds(after.rawValue) { close() }
   }

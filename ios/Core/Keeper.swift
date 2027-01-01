@@ -372,7 +372,9 @@ actor Keeper {
     case .signedOut: await stopped()
     case .back:
       // What waited goes first, so that it can be said.
-      for _ in 0..<30 where !waiting.isEmpty && !isOver { try? await Task.sleep(for: .milliseconds(100)) }
+      for _ in 0..<30 where !waiting.isEmpty && !isOver {
+        try? await Task.sleep(for: .milliseconds(100))
+      }
       guard reach.state == .fine else { return }
       await tell(.news(.back(sent: sentSince)))
       sentSince = 0

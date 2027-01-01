@@ -12,6 +12,8 @@ enum Pace {
 /// takes ink, and prints it: a line can be read as soon as the roller has left it.
 struct Printed<Page: View, Shape: View>: View {
   let ready: Bool
+  /// The shape is seen from the first frame on: it is in the picture of a page that turns over.
+  let atOnce: Bool
   @ViewBuilder let page: () -> Page
   @ViewBuilder let shape: () -> Shape
   private enum Step { case unseen, dry, inks, prints, there }
@@ -23,12 +25,14 @@ struct Printed<Page: View, Shape: View>: View {
   @Environment(\.paper) private var paper
 
   init(
-    ready: Bool, @ViewBuilder page: @escaping () -> Page, @ViewBuilder shape: @escaping () -> Shape
+    ready: Bool, atOnce: Bool = false, @ViewBuilder page: @escaping () -> Page,
+    @ViewBuilder shape: @escaping () -> Shape
   ) {
+    self.atOnce = atOnce
     self.ready = ready
     self.page = page
     self.shape = shape
-    _step = State(initialValue: ready ? .there : .unseen)
+    _step = State(initialValue: ready ? .there : atOnce ? .dry : .unseen)
   }
 
   var body: some View {
@@ -54,7 +58,7 @@ struct Printed<Page: View, Shape: View>: View {
   }
 
   private func wait() async {
-    (step, roller, wet, depth) = (.unseen, 0, 0, 0.45)
+    (step, roller, wet, depth) = (atOnce ? .dry : .unseen, 0, 0, 0.45)
     try? await Task.sleep(for: .milliseconds(120))
     guard !Task.isCancelled else { return }
     step = .dry

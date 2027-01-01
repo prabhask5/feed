@@ -11,6 +11,13 @@ import UIKit
     let page = await desk.journal.backPage(year, today: desk.today)
     if years[year] != page { years[year] = page }
   }
+  /// Before the paper turns over, so that the year is in its picture. Nobody waits longer for it than can be felt.
+  func ready(_ year: Int, _ desk: Desk) async {
+    guard years[year] == nil, desk.journal.isRead else { return }
+    let counting = Task { await count(year, desk) }
+    for _ in 0..<15 where years[year] == nil { try? await Task.sleep(for: .milliseconds(8)) }
+    _ = counting
+  }
 }
 
 /// The year as a crossword: a square for each day, and three clues about what was written.
@@ -30,7 +37,7 @@ struct BackScreen: View {
         if let counted, !counted.hasEnough {
           early(counted.thoughts)
         } else {
-          Printed(ready: counted != nil) {
+          Printed(ready: counted != nil, atOnce: true) {
             if let counted { Year(page: counted, year: year).id(year) }
           } shape: {
             // (What is counted has the very same shape: squares without a day, clues without an answer.)
@@ -172,18 +179,20 @@ private struct Year: View {
   private func comes() {
     guard page != nil else { return }
     let model = desk.pages.back
-    if Press.isStill || model.inkedOn[year] == desk.today {
-      inked = 1
-    } else {
-      model.inkedOn[year] = desk.today
-      Haptics.shared.play(.rise)
-      withAnimation(.linear(duration: 0.52)) { inked = 1 }
-    }
+    let isInked = Press.isStill || model.inkedOn[year] == desk.today
+    if isInked { inked = 1 }
     solved = Press.isStill
     guard !solved else { return }
     Task {
-      // (Once the paper has turned over.)
-      try? await Task.sleep(for: .milliseconds(desk.press.isMoving ? 620 : 120))
+      // (Once the paper has turned over: what is in its picture is there when it lies.)
+      try? await Task.sleep(for: .milliseconds(60))
+      for _ in 0..<80 where desk.press.isMoving { try? await Task.sleep(for: .milliseconds(16)) }
+      if !isInked {
+        model.inkedOn[year] = desk.today
+        Haptics.shared.play(.rise)
+        withAnimation(.linear(duration: 0.52)) { inked = 1 }
+        try? await Task.sleep(for: .milliseconds(360))
+      }
       solved = true
       Sounds.shared.play(.letters)
     }
@@ -214,11 +223,14 @@ private struct Year: View {
     glass = nil
     guard isMeant else { return }
     let side = grid.width / CGFloat(Crossword.across)
-    open(
-      square: square,
-      from: CGRect(
-        x: grid.minX + CGFloat(square % Crossword.across) * side,
-        y: grid.minY + CGFloat(square / Crossword.across) * side, width: side, height: side))
+    let box = CGRect(
+      x: grid.minX + CGFloat(square % Crossword.across) * side,
+      y: grid.minY + CGFloat(square / Crossword.across) * side, width: side, height: side)
+    Task {
+      // (The glass has gone first: it would stay in the picture of the page.)
+      if !Press.isStill { try? await Task.sleep(for: .milliseconds(200)) }
+      open(square: square, from: box)
+    }
   }
   /// A quiet day stays shut.
   private func open(square: Int, from box: CGRect?) {
@@ -267,7 +279,7 @@ private struct HoldToLook: UIGestureRecognizerRepresentable {
   }
   func handleUIGestureRecognizerAction(_ hold: UILongPressGestureRecognizer, context: Context) {
     switch hold.state {
-    case .began, .changed: look(hold.location(in: hold.view))
+    case .began, .changed: look(context.converter.localLocation)
     case .ended: letGo(true)
     default: letGo(false)
     }
@@ -289,7 +301,7 @@ private struct SidewaysLook: UIGestureRecognizerRepresentable {
   }
   func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
     switch pan.state {
-    case .began, .changed: look(pan.location(in: pan.view))
+    case .began, .changed: look(context.converter.localLocation)
     case .ended: letGo(true)
     default: letGo(false)
     }

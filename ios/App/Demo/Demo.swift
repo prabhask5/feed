@@ -140,6 +140,11 @@
         return desk(.story("kettle")) {
           $0.thoughts[0].refused = "it is longer than 20,000 letters."
         }
+      case "story-versions":
+        let it = await make("story-corrected")
+        it.shows = "versions"
+        return it
+      case "story-drawing": return desk(.story("kettle")) { $0.thoughts[0].drawing = "drawn" }
       case "story-both": return desk(.story("kettle")) { $0.thoughts[0].conflict = true }
       case "papers": return desk(.papers)
       case "papers-empty": return desk(.papers) { $0.thoughts = [] }
@@ -152,6 +157,12 @@
       case "back-page-before": return desk(.back(2025))
       case "back-page-early":
         return desk(.back(2026)) { $0.thoughts = Array(Invented.todays.prefix(3)) }
+      case "back-page-few":
+        return desk(.back(2025)) { it in
+          it.thoughts = Invented.todays + Invented.older.filter { $0.day.year == 2025 }.prefix(4)
+        }
+      case "spilled": return desk(.write) { $0.isBroken = true }
+      case "too-old": return desk(.write) { $0.isTooOld = 2 }
       case "settings": return desk(settings(.list))
       case "settings-place-refused":
         return desk(settings(.list), whereabouts: Whereabouts(isOn: true, isRefused: true))
@@ -173,6 +184,22 @@
       case "connection": return desk(settings(.connection))
       case "connection-no-signal":
         return desk(settings(.connection), .init(way: .noSignal)) { waits(&$0) }
+      case "connection-test":
+        let it = desk(settings(.connection), .init(way: .badKey))
+        it.shows = "test"
+        return it
+      case "connection-sql":
+        let it = desk(settings(.connection), .init(way: .behind))
+        it.shows = "sql"
+        return it
+      case "archive-file", "archive-unreadable":
+        let it = desk(settings(.archive))
+        it.shows = step == "archive-file" ? "file" : "unreadable"
+        return it
+      case "places-renaming":
+        let it = desk(settings(.places))
+        it.shows = "renaming"
+        return it
       case "connection-behind": return desk(settings(.connection), .init(way: .behind))
       case "sound": return desk(settings(.sound))
       case "haptics": return desk(settings(.haptics))

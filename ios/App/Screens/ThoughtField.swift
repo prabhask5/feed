@@ -37,6 +37,7 @@ struct ThoughtField: UIViewRepresentable {
     let view = WordsView(usingTextLayoutManager: true)
     view.backgroundColor = .clear
     view.textContainer.lineFragmentPadding = 0
+    view.top = top
     view.textContainerInset = UIEdgeInsets(top: top, left: 0, bottom: 0, right: 0)
     view.contentInsetAdjustmentBehavior = .never
     view.showsVerticalScrollIndicator = false
@@ -78,6 +79,7 @@ struct ThoughtField: UIViewRepresentable {
 /// The text view itself: Cmd-Return prints, and the keyboard can be asked for before it is on a screen.
 final class WordsView: UITextView {
   var onPrint: () -> Void = {}
+  var top: CGFloat = 0
   /// Comes up with its keyboard.
   var wants = false { didSet { ask() } }
 
@@ -129,6 +131,10 @@ final class WordsView: UITextView {
     dressed = nil
     size = 0
     if wanted { begin() }
+  }
+
+  func cursor(isSeen: Bool) {
+    view?.tintColor = isSeen ? look.map { UIColor($0.paper.spot.color) } : .clear
   }
 
   // MARK: What is in it
@@ -221,6 +227,13 @@ final class WordsView: UITextView {
       }
     }
     words.endEditing()
+    // (A text view takes all that a line is lower from its top, and `Text` half of it from either side: a story would be
+    // seen twice as it is lifted out of its paper, and the first letter would jump.)
+    let first = isHead ? heads : stories
+    if let font = first[.font] as? UIFont, let lines = first[.paragraphStyle] as? NSParagraphStyle {
+      let inset = view.top + (font.lineHeight - lines.maximumLineHeight) / 2
+      if abs(view.textContainerInset.top - inset) > 0.1 { view.textContainerInset.top = inset }
+    }
     view.typingAttributes = isHead && gap == nil ? heads : stories
     if look.use == .write { grows(to: head) }
     view.invalidateIntrinsicContentSize()
@@ -234,9 +247,11 @@ final class WordsView: UITextView {
     lines.maximumLineHeight = size * leading
     lines.baseWritingDirection = .natural
     lines.alignment = .natural
+    // (As `Text` breaks them, or a headline has other lines on the paper than while it was written.)
+    lines.lineBreakStrategy = .standard
+    let font = font ?? .systemFont(ofSize: size)
     return [
-      .font: font ?? .systemFont(ofSize: size), .kern: tracking, .foregroundColor: ink,
-      .paragraphStyle: lines,
+      .font: font, .kern: tracking, .foregroundColor: ink, .paragraphStyle: lines,
     ]
   }
 

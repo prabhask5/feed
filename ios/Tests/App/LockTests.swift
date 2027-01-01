@@ -30,6 +30,18 @@ import Wire
     #expect(!next.isLocked)
   }
 
+  /// iOS began the app before the iPhone was unlocked for the first time: the keychain says nothing then.
+  @Test func aLockThatCouldNotBeReadIsThereAsOneComes() async {
+    let before = InventedVault()
+    #expect(await lock(before).choose("123456"))
+    let vault = InventedVault()
+    let early = lock(vault)
+    #expect(!early.isLocked)
+    #expect(vault.set(before.data(for: "lock"), for: "lock"))
+    early.comesBack()
+    #expect(early.isLocked && early.isOn)
+  }
+
   @Test func whatIsKeptIsNotThePasscode() async throws {
     let vault = InventedVault()
     #expect(await lock(vault).choose("918273"))

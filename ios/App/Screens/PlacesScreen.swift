@@ -39,6 +39,12 @@ struct PlacesScreen: View {
       }
     }
     .onDisappear { keep() }
+    #if STEPS
+      .onAppear {
+        guard desk.shows == "renaming", let first = desk.journal.book.places.first else { return }
+        (naming, name, isUsed) = (first.id, first.name, true)
+      }
+    #endif
   }
 
   private func row(_ place: Core.Place) -> some View {

@@ -102,6 +102,7 @@ extension StoryPlace {
       return Aloft(sheets: [Aloft.Flying(sheet: lies, page: old)])
     }
     flight.isHeld = true
+    if case .tear = way { flight.isTear = true }
     begin(flight)
     change()
     await breathe()
@@ -131,6 +132,17 @@ extension StoryPlace {
       sheet.paper.w = Float(dim)
       return Aloft.Flying(sheet: sheet, page: page)
     }
+    /// The paper without the story that was lifted out of it.
+    func without(_ place: CGRect, _ page: any MTLTexture, scale: Double, dim: Double)
+      -> Aloft.Flying
+    {
+      var one = lying(page, scale: scale, dim: dim)
+      one.sheet.c.x = -3
+      one.sheet.back = [
+        Float(place.minX), Float(place.minY), Float(place.maxX), Float(place.maxY),
+      ]
+      return one
+    }
     func flying(_ course: Sheet.Course, _ t: Double, _ page: any MTLTexture, side: Double = 1)
       -> Aloft.Flying
     {
@@ -146,7 +158,8 @@ extension StoryPlace {
       one.behind = page
       let done = Curve.clamp(k)
       return Aloft(
-        sheets: [lying(paper, scale: 1 - 0.05 * done, dim: 0.55 * done), one], ground: desk
+        sheets: [without(from.place, paper, scale: 1 - 0.05 * done, dim: 0.55 * done), one],
+        ground: desk
       )
     }
     switch way {
@@ -295,11 +308,17 @@ extension StoryPlace {
 
   /// What was written is inked and goes up into the slot. `taken` empties the page: it is called before this
   /// returns, and the next thought can be written in the same frame. `words`: their place, in the stage's coordinates.
-  func print(_ words: CGRect, paper: Paper, taken: @MainActor () -> Void) {
+  /// `cursor` hides it for the picture: it is not printed.
+  func print(
+    _ words: CGRect, paper: Paper, cursor: @MainActor (_ isSeen: Bool) -> Void,
+    taken: @MainActor () -> Void
+  ) {
     Cue(0, .printed, .thud).play()
     for other in flights where !other.isPrint { end(other) }
+    cursor(false)
+    defer { cursor(true) }
     guard !Self.isStill, let scene = PaperScene.shared, let stage, flights.count < 3,
-      let page = scene.picture(of: stage.page.view, afterUpdates: false)
+      let page = scene.picture(of: stage.page.view, afterUpdates: true)
     else { return taken() }
     let size = stage.view.bounds.size
     let top = max(0, words.minY - 12)
@@ -335,8 +354,12 @@ extension StoryPlace {
   // MARK: - Turned round, and over
 
   /// What moves goes back to where it came from, if it can. Whether it does.
-  @discardableResult func turnBack() -> Bool {
-    guard let flight = flights.last(where: { $0.undo != nil && !$0.isHeld && $0.speed > 0 })
+  /// `tear`: that one alone, and nothing that began since.
+  @discardableResult func turnBack(tear: Bool = false) -> Bool {
+    guard
+      let flight = flights.last(where: {
+        $0.undo != nil && !$0.isHeld && $0.speed > 0 && (!tear || $0.isTear)
+      })
     else { return false }
     flight.speed = -flight.speed
     Haptics.shared.play(.tick)
@@ -451,6 +474,7 @@ final class Flight {
   /// It waits, or a finger has it.
   var isHeld = false
   var isPrint = false
+  var isTear = false
   private var ended: Bool?
   private var waiting: [CheckedContinuation<Bool, Never>] = []
 

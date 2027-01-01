@@ -84,4 +84,38 @@ import Testing
     desk.tick(Moment(day: next, minutes: 1, in: TimeZone.current.identifier).date)
     #expect(desk.today == next && desk.place == .paper(next))
   }
+
+  /// A link, a widget or Siri leads somewhere, and the lock stays before it.
+  @Test func aLinkDoesNotOpenTheLock() async {
+    let desk = await Demo.make("lock")
+    #expect(desk.lock.isLocked)
+    desk.open(.story("kettle"))
+    await settled()
+    #expect(desk.lock.isLocked && desk.place == .story("kettle"))
+  }
+
+  @Test func anAddressThatDidNotAnswerIsAskedAgain() async {
+    let desk = await Demo.make("connect-nothing")
+    #expect(desk.connect.address == .wrong)
+    desk.connect.look()
+    await settled()
+    #expect(desk.connect.address == .right)
+  }
+
+  @Test func aTokenGivenBeforeTheAddressWasLookedAtGoesOnByItself() async {
+    let desk = await Demo.make("connect")
+    desk.connect.addressText = "feed.example.com"
+    desk.connect.tokenText = "fd_FAKE0000000000000000000000000000"
+    desk.connect.connect(desk)
+    try? await Task.sleep(for: .seconds(3))
+    #expect(desk.journal.account != nil && desk.before != .connect)
+  }
+
+  @Test func undoOfATearTurnsNothingElseBack() async {
+    let desk = await Demo.make("paper")
+    desk.go(.papers)
+    #expect(!desk.press.turnBack(tear: true))
+    await settled()
+    #expect(desk.place == .papers)
+  }
 }

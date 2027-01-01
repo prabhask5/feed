@@ -96,18 +96,14 @@ final class ScreensTests: XCTestCase {
     XCTAssertTrue(app.secureTextFields["Token"].waitForExistence(timeout: 8))
   }
 
-  /// Every step can be opened, and none of them ends the app.
-  @MainActor func testEveryStepOpens() throws {
+  /// The app can be begun in any sort of state. (That each step is drawn: StepsTests.)
+  @MainActor func testItBeginsInVeryDifferentStates() throws {
     let app = open("write")
-    app.terminate()
-    for step in [
-      "paper-full", "paper-empty", "story-correcting", "find-rain", "back-page", "set-up",
-      "first-papers", "says-no-signal", "question", "gone",
-    ] {
+    for step in ["story-correcting", "set-up", "first-papers", "question"] {
+      app.terminate()
       app.launchArguments = ["-demo", step, "-still"]
       app.launch()
       XCTAssertEqual(app.state, .runningForeground, step)
-      app.terminate()
     }
   }
 }

@@ -84,12 +84,15 @@ struct DevicesPage: View {
     desk.ask("Sign out \(device.name)?", "It has to sign in again to come back.", verb: "Sign out")
     {
       Task {
+        going.insert(device.id)
         let done = await desk.withPasscode(
           "To sign out a device.",
           failed: "Your server cannot be reached. Nothing was signed out."
         ) { try await desk.journal.asks?.signOut(device.id, passcode: $0) }
-        guard done else { return await read() }
-        going.insert(device.id)
+        guard done else {
+          going.remove(device.id)
+          return await read()
+        }
         try? await Task.sleep(for: .milliseconds(Press.isStill ? 0 : 700))
         desk.lists.devices.put(desk.lists.devices.value?.filter { $0.id != device.id })
         going.remove(device.id)
@@ -214,11 +217,14 @@ struct TokensPage: View {
         : "Whatever uses it is shut out at once.", verb: "Stop it"
     ) {
       Task {
+        going.insert(token.id)
         let done = await desk.withPasscode(
           "To stop a token.", failed: "The token could not be stopped."
         ) { try await desk.journal.asks?.stop(token.id, passcode: $0) }
-        guard done else { return await read() }
-        going.insert(token.id)
+        guard done else {
+          going.remove(token.id)
+          return await read()
+        }
         try? await Task.sleep(for: .milliseconds(Press.isStill ? 0 : 700))
         desk.lists.tokens.put(desk.lists.tokens.value?.filter { $0.id != token.id })
         going.remove(token.id)
@@ -348,11 +354,14 @@ struct WebPasscode: View {
       verb: "Remove it"
     ) {
       Task {
+        going.insert(key.id)
         let done = await desk.withPasscode("To remove a passkey.") {
           try await desk.journal.asks?.remove(passkey: key.id, passcode: $0)
         }
-        guard done else { return }
-        going.insert(key.id)
+        guard done else {
+          going.remove(key.id)
+          return
+        }
         try? await Task.sleep(for: .milliseconds(Press.isStill ? 0 : 700))
         keys?.removeAll { $0.id == key.id }
         desk.say("The passkey is removed.")

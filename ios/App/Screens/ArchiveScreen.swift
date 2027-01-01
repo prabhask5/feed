@@ -49,7 +49,18 @@ struct ArchiveScreen: View {
     ) { picked in
       if case .success(let urls) = picked, !urls.isEmpty { open(urls) }
     }
-    .onDisappear { work?.cancel() }
+    .onDisappear {
+      work?.cancel()
+      // (Plain text: it does not stay once it was given on, or not wanted.)
+      Journal.forgetExports()
+    }
+    #if STEPS
+      .task {
+        guard let shows = desk.shows else { return }
+        files = [Invented.file(isGood: shows == "file")]
+        await read()
+      }
+    #endif
   }
 
   // MARK: Out

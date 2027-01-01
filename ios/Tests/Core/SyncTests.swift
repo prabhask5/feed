@@ -1,11 +1,12 @@
 import Foundation
-#if canImport(FoundationNetworking)
-  import FoundationNetworking
-#endif
 import Testing
 import Wire
 
 @testable import Core
+
+#if canImport(FoundationNetworking)
+  import FoundationNetworking
+#endif
 
 private final class Memory: Vault, @unchecked Sendable {
   private let lock = NSLock()
@@ -576,6 +577,24 @@ private func eventually(
     await again.opened()
     #expect(await eventually { phone.server.bodies.contains("For the old one only.") })
     await again.stop()
+  }
+
+  /// iOS began it before the iPhone was unlocked: the keychain says nothing yet.
+  @Test func begunBeforeTheFirstUnlock() async throws {
+    let phone = Phone(server: WorldServer(World.board))
+    defer { phone.away() }
+    let first = try await phone.connected()
+    #expect(await eventually { first.isWhole })
+    await first.stop()
+    let vault = Memory()
+    let journal = Journal(in: phone.folder, vault: vault, transport: phone.server)
+    journal.start()
+    #expect(journal.account == nil && !journal.wakes())
+    #expect(try #require(World.account).keep(in: vault))
+    #expect(journal.wakes())
+    await journal.opened()
+    #expect(journal.isRead && journal.book.count == World.board.count)
+    await journal.stop()
   }
 
   /// A server that does not say which journal it is makes the phone forget nothing.

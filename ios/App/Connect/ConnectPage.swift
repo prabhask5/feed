@@ -42,7 +42,7 @@ struct ConnectPage: View {
         .padding(.bottom, desk.keyboard)
         if desk.journal.account != nil {
           // (a token that was stopped: what is on the phone can go on being read)
-          RoundKey(.back, "Back") { desk.before = nil }
+          RoundKey(.back, "Back") { desk.readsOn() }
             .padding(.leading, Measure.glass).padding(.top, Measure.keys)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
@@ -83,18 +83,18 @@ struct ConnectPage: View {
         .focused($writes, equals: .token)
         .submitLabel(.go)
         .onSubmit { model.connect(desk) }
-        .disabled(model.address != .right)
         .opacity(model.address == .right ? 1 : 0.6)
         if model.leaves != nil {
-          Key("Let them go, and connect", .red) { model.connect(desk) }
+          Key("Let them go, and connect", .red) { model.connect(desk, leaving: true) }
         }
       }
     }
     .padding(EdgeInsets(top: 26, leading: 20, bottom: 22, trailing: 20))
     .glassEffect(.regular, in: .rect(cornerRadius: 48))
     .onChange(of: writes) { was, now in
-      if was == .address, now != .address { model.look() }
-      if was == .token, now == nil { model.connect(desk) }
+      // (also where the address was there already, as after a token was stopped)
+      if was == .address && now != .address || now == .token { model.look() }
+      if was == .token, now == nil, model.token == .open { model.connect(desk) }
     }
     .onChange(of: model.address) { _, state in
       if state == .right {
@@ -124,6 +124,7 @@ struct ConnectPage: View {
       if tokenText != oldValue, token != .asks {
         token = .open
         tokenSaid = ""
+        leaves = nil
       }
     }
   }
@@ -140,6 +141,8 @@ struct ConnectPage: View {
   @ObservationIgnored private var asking: Task<Void, Never>?
   /// What is on the phone is of another journal: so many changes wait for that one.
   private(set) var leaves: Int?
+  /// The token was given before the address had its answer: it is tried as soon as that is right.
+  @ObservationIgnored private var goesOn: Desk?
   @ObservationIgnored private let journal: Journal
 
   init(_ journal: Journal) {
@@ -152,15 +155,20 @@ struct ConnectPage: View {
 
   private func changed() {
     asking?.cancel()
+    goesOn = nil
+    leaves = nil
     address = .open
     addressSaid = ""
     isNew = false
     found = nil
   }
 
-  /// Is a Feed there? Asked as the field is left. With no signal it is asked again by itself.
+  /// Is a Feed there? Asked as the field is left, and again each time one goes on from it. With no signal it is asked
+  /// again by itself.
   func look() {
-    guard address == .open, !addressText.trimmingCharacters(in: .whitespaces).isEmpty else {
+    guard address == .open || address == .wrong,
+      !addressText.trimmingCharacters(in: .whitespaces).isEmpty
+    else {
       return
     }
     let at: Address
@@ -169,6 +177,7 @@ struct ConnectPage: View {
         error == .notSafe
           ? "It has to begin with https." : "Nothing answers there. Look at the address once more.")
     }
+    asking?.cancel()
     address = .asks
     asking = Task {
       while !Task.isCancelled {
@@ -181,6 +190,10 @@ struct ConnectPage: View {
           isTidying = false
           address = .right
           addressSaid = ""
+          if let desk = goesOn {
+            goesOn = nil
+            connect(desk)
+          }
           return
         } catch {
           guard !Task.isCancelled else { return }
@@ -206,6 +219,7 @@ struct ConnectPage: View {
     }
   }
   private func wrong(_ text: String) {
+    goesOn = nil
     address = .wrong
     addressSaid = text
     Haptics.shared.play(.error)
@@ -214,16 +228,20 @@ struct ConnectPage: View {
   }
 
   /// The first page of thoughts is the answer to whether the token is right.
-  func connect(_ desk: Desk, at known: Address? = nil) {
-    guard token == .open || leaves != nil, let address = known ?? found?.address, !tokenText.isEmpty
-    else { return }
+  /// `leaving`: what waits for another journal may go. Nothing but its own key says so.
+  func connect(_ desk: Desk, at known: Address? = nil, leaving: Bool = false) {
+    guard token == .open || token == .wrong, !tokenText.isEmpty else { return }
+    guard let address = known ?? found?.address else {
+      goesOn = desk
+      return look()
+    }
     guard let typed = Account.token(typed: tokenText, begins: "fd_") else {
       return refuse("This is not a token of Feed’s. It begins with fd_.")
     }
     token = .asks
     Task {
       do throws(Journal.NotConnected) {
-        try await journal.connect(Account(address: address, token: typed), leaving: leaves != nil)
+        try await journal.connect(Account(address: address, token: typed), leaving: leaving)
         leaves = nil
         token = .right
         self.address = .right
@@ -353,7 +371,8 @@ struct EntryField: View {
           }
           .labelStyle(.titleOnly)
           .buttonBorderShape(.capsule)
-          .tint(paper.spot.color)
+          // (iOS writes on it in white: by night the ink of the day's paper, which is dark enough)
+          .tint(Paper(weekday: paper.weekday, night: false).spot.color)
         }
       }
       .padding(.leading, 18).padding(.trailing, 6)

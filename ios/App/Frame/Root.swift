@@ -30,9 +30,10 @@ struct Root: View {
           )
           .ignoresSafeArea()
         if !desk.lock.isLocked {
-          if desk.before == nil {
+          if desk.before == nil, !desk.journal.isBroken, desk.journal.isTooOld == nil {
             PageKeys(desk: desk)
             FootBar(desk: desk)
+            LetterKeys(desk: desk)
           }
           DoneCapsule(messages: desk.done, keyboard: desk.keyboard)
           FromBelow(desk: desk)
@@ -56,6 +57,8 @@ struct Root: View {
     // (behind a page that folds or steps back lies the desk; behind a question it is dark)
     .background(recedes ? Hue(0x050305).color : desk.paper.desk.color)
     .preferredColorScheme(chosen)
+    // (A sheet that goes into the slot would cut the clock in two.)
+    .statusBarHidden(desk.press.slot)
     .onChange(of: scheme, initial: true) { light() }
     .onChange(of: phase) { light() }
     .onReceive(
@@ -116,6 +119,10 @@ struct Pages: View {
       ClosedPage(by: owner)
     } else if desk.lock.isLocked {
       LockPage(desk: desk)
+    } else if desk.journal.isBroken {
+      SpilledScreen { desk.journal.start() }
+    } else if let waiting = desk.journal.isTooOld {
+      NewerScreen(desk: desk, waiting: waiting)
     } else if desk.before == .connect {
       ConnectPage(desk: desk)
     } else if desk.before == .bringing {
@@ -158,7 +165,7 @@ struct PageKeys: View {
       if hasBack {
         RoundKey(.back, "Back") {
           // (out of a correction first: it leaves the words as they were)
-          if case .story = desk.place, desk.pages.story.leavesWords() { return }
+          if case .story = desk.place, desk.pages.story.leavesWords(desk) { return }
           desk.back()
         }
         .padding(.leading, Measure.glass).padding(.top, Measure.keys)
@@ -189,6 +196,69 @@ struct PageKeys: View {
     case .story, .settings: true
     default: false
     }
+  }
+}
+
+/// The letters of a hardware keyboard, as in the web app. While something is written they are letters.
+private struct LetterKeys: View {
+  let desk: Desk
+  private var rests: Bool {
+    desk.keyboard == 0 && desk.question == nil && desk.proof == nil && !desk.listens
+  }
+  var body: some View {
+    Group {
+      key("n") { desk.go(.write) }
+      key("t") { desk.go(.paper(desk.today)) }
+      key("p") { desk.go(.papers) }
+      key("b") { desk.go(.back(desk.today.year)) }
+      key("/") { desk.go(.find) }
+      if case .paper(let day) = desk.place {
+        key(.leftArrow) {
+          if let to = desk.journal.book.older(than: day) {
+            desk.go(.paper(to), by: .leaf(.older))
+          }
+        }
+        key(.rightArrow) {
+          if let to = desk.journal.book.newer(than: day) {
+            desk.go(.paper(to), by: .leaf(.newer))
+          }
+        }
+      }
+    }
+    .disabled(!rests)
+    .opacity(0)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+  private func key(_ key: KeyEquivalent, _ does: @escaping () -> Void) -> some View {
+    Button("", action: does).keyboardShortcut(key, modifiers: [])
+  }
+}
+
+/// The thoughts on the phone were kept by a newer edition than this one.
+private struct NewerScreen: View {
+  let desk: Desk
+  let waiting: Int
+  var body: some View {
+    Page {
+      NothingHere(
+        .ink, "This edition is too old.",
+        "A newer one kept your thoughts on this iPhone. Get it, and they are here."
+          + (waiting == 0
+            ? ""
+            : waiting == 1
+              ? " One of them was not sent yet."
+              : " \(Words.number(waiting)) of them were not sent yet."))
+      Key("Get the new one", .main) { Updates.shared.install() }.padding(.top, 18)
+      Key("Go on without them") {
+        desk.ask(
+          "Go on without them?",
+          "They stay on this iPhone, and come back with the newer edition. What was sent is read from your server again.",
+          verb: "Go on"
+        ) { try? desk.journal.startAnew() }
+      }
+    }
+    .accessibilityIdentifier("too-old")
   }
 }
 

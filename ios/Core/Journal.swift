@@ -102,6 +102,9 @@ public final class Journal {
     public var whereabouts: String?
     /// How many changes wait. Nil: as many as thoughts say so of themselves.
     public var waiting: Int?
+    /// The store could not be opened; or a newer app wrote it, with so many changes that wait.
+    public var isBroken = false
+    public var isTooOld: Int?
     public init() {}
   }
   /// `transport` answers for the server: what Settings asks for goes there.
@@ -136,12 +139,27 @@ public final class Journal {
     refused = it.thoughts.count { $0.refused != nil }
     isRead = true
     isWhole = it.bringing == nil
+    isBroken = it.isBroken
+    isTooOld = it.isTooOld
   }
 
   /// Reads what is there, and goes on with the server. It comes back at once.
   public func start() {
     guard !isShown, account != nil, opening == nil else { return }
     opening = Task { await open() }
+  }
+
+  /// iOS can begin the app before the iPhone was unlocked for the first time: then neither the account nor the store could
+  /// be read. Asked as the app comes to the front. Whether there is an account that was not known before.
+  @discardableResult public func wakes() -> Bool {
+    guard !isShown else { return false }
+    let found = account == nil ? Account.kept(in: vault) : nil
+    if let found {
+      account = found
+      server = Self.facts(in: folder) ?? server
+    }
+    start()
+    return found != nil
   }
 
   /// The same without an account: then nobody is asked.
@@ -166,6 +184,7 @@ public final class Journal {
       let keeper = Keeper(shelf, counted) { [weak self] told in await self?.took(told) }
       await keeper.open()
       self.keeper = keeper
+      if isBroken { isBroken = false }
       await takeInHeld()
       isRead = true
       if let account { await keeper.goOn(connection(account)) }

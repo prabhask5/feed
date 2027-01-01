@@ -121,7 +121,7 @@ extension View {
   /// words can be read.
   func readable(_ paper: Paper, in shape: some Shape) -> some View {
     glassEffect(
-      .regular.tint(paper.paper.color.opacity(paper.night ? 0.66 : 0.5)).interactive(), in: shape)
+      .regular.tint(paper.paper.color.opacity(paper.night ? 0.78 : 0.74)).interactive(), in: shape)
   }
   /// Liquid Glass that gives under the finger. Whoever wants less transparency or more contrast gets solid paper.
   func glassy(_ tint: Color? = nil, in shape: some Shape = .capsule) -> some View {
