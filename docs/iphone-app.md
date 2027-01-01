@@ -113,6 +113,7 @@ Who may come in is not for a token alone: a program that found one must get no f
 - **Ask for it each time, and keep it nowhere.** `passcode.length` of `/instance` says how many digits to draw; the last one sends it. `kind: "phrase"` is a passcode from before there were digits only: a field and a button.
 - `403 needs_proof`: none was sent. `403 wrong_passcode`: _Not that one._ `429 wait`: too many wrong ones, everybody's together; `Retry-After` counts down, and `error.wrong` says whether this one was looked at. **None of them is a `401`**: that still means that the token was stopped.
 - Send it once. After no answer look what is there before you ask again, or there are two tokens.
+- After signing out, keep the token until there is a `200`, or a `401` to the next request. A failure or no answer says nothing: a token that was not stopped goes on working.
 - A server from before this has no `proof` in `/instance` and refuses all of it.
 
 ## 7. The rest

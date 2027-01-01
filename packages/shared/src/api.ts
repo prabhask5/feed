@@ -242,6 +242,12 @@ export const changePasscodeRequestSchema = z.object({
   passcode: newPasscode,
   confirm: z.string().min(1).max(200),
 });
+/** As the document says it: which of the two says the passcode there is. */
+const describedChange = changePasscodeRequestSchema.extend({
+  current: changePasscodeRequestSchema.shape.current
+    .optional()
+    .describe("Needed with a session. With an API token the `proof` says it"),
+});
 /** The same with an API token: the passcode there is comes as the proof. */
 export const newPasscodeRequestSchema = changePasscodeRequestSchema.omit({ current: true });
 
@@ -875,6 +881,7 @@ export const ROUTES: readonly Route[] = [
     auth: "person",
     proof: true,
     request: changePasscodeRequestSchema,
+    described: describedChange,
     response: okSchema,
   },
   {

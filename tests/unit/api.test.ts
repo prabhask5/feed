@@ -106,3 +106,32 @@ describe("the OpenAPI document", () => {
     for (const op of JSON.parse(example).ops) operationSchema.parse(op);
   });
 });
+
+describe("what a token does with the passcode", () => {
+  it("is described as it is sent, and as it is answered", () => {
+    type Described = {
+      "x-proof"?: string;
+      security?: object[];
+      requestBody?: { content: Record<string, { schema: { allOf?: { required?: string[] }[] } }> };
+      responses: Record<string, unknown>;
+    };
+    const { paths } = openApiDocument("1.0.0") as unknown as {
+      paths: Record<string, Record<string, Described>>;
+    };
+    const proven = ROUTES.filter((route) => route.proof);
+    expect(proven.length).toBeGreaterThan(7);
+    for (const { method, path } of proven) {
+      const said = paths[path]![method.toLowerCase()]!;
+      const what = `${method} ${path}`;
+      expect(said["x-proof"], what).toBe("passcode");
+      expect(said.security, what).toContainEqual({ bearer: [] });
+      expect(JSON.stringify(said.requestBody), what).toContain("as it was typed");
+      expect(Object.keys(said.responses), what).toEqual(
+        expect.arrayContaining(["403", "429", "default"]),
+      );
+    }
+    // The passcode there is comes as the proof: a token leaves it out.
+    const change = paths["/auth/passcode/change"]!.post!.requestBody!.content["application/json"]!;
+    expect(change.schema.allOf![0]!.required).toEqual(["passcode", "confirm"]);
+  });
+});
