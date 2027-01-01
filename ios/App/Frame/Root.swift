@@ -51,7 +51,8 @@ struct Root: View {
     .ignoresSafeArea(.keyboard)
     .environment(desk)
     .environment(\.paper, desk.paper)
-    .background(.black)
+    // (behind a page that folds or steps back lies the desk; behind a question it is dark)
+    .background(recedes ? Hue(0x050305).color : desk.paper.desk.color)
     .preferredColorScheme(chosen)
     .onChange(of: scheme, initial: true) { light() }
     .onChange(of: phase) { light() }
@@ -135,14 +136,21 @@ struct PageKeys: View {
   let desk: Desk
   var body: some View {
     ZStack(alignment: .topLeading) {
-      switch desk.place {
-      case .write: WriteKeys()
-      case .story(let id): StoryKeys(id: id)
-      case .papers: PapersKeys()
-      case .find: FindKeys()
-      case .back(let year): BackKeys(year: year)
-      case .paper, .settings, .gone: EmptyView()
+      Group {
+        switch desk.place {
+        case .write: WriteKeys()
+        case .story(let id): StoryKeys(id: id)
+        case .papers: PapersKeys()
+        case .find: FindKeys()
+        case .back(let year): BackKeys(year: year)
+        case .paper, .settings, .gone: EmptyView()
+        }
       }
+      // (they come when the sheet has nearly landed: not over the page that is still going)
+      .transition(
+        .asymmetric(
+          insertion: .opacity.animation(Press.isStill ? nil : .easeOut(duration: 0.18).delay(0.28)),
+          removal: .opacity.animation(Press.isStill ? nil : .easeOut(duration: 0.08))))
       if hasBack {
         RoundKey(.back, "Back") {
           // (out of a correction first: it leaves the words as they were)
@@ -158,6 +166,19 @@ struct PageKeys: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .ignoresSafeArea()
     .animation(Press.isStill ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: hasBack)
+    .animation(Press.isStill ? nil : .easeOut(duration: 0.3), value: kind)
+  }
+  /// Whose keys they are: between two stories they stay.
+  private var kind: Int {
+    switch desk.place {
+    case .write: 0
+    case .paper: 1
+    case .story: 2
+    case .papers, .find: 3
+    case .back: 4
+    case .settings: 5
+    case .gone: 6
+    }
   }
   private var hasBack: Bool {
     switch desk.place {
