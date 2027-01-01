@@ -262,8 +262,10 @@ private struct OneStory: View {
   /// "11:02 pm" of today, "3 January" of another day.
   private func stand(_ moment: Moment) -> String {
     let wall = moment.wall(in: TimeZone.current.identifier)
-    return wall.day == desk.today
-      ? Words.clock(wall.minutes) : Words.near(wall.day, today: desk.today - 1_000_000)
+    return wall.day == desk.today ? Words.clock(wall.minutes) : dated(wall.day)
+  }
+  private func dated(_ day: Day) -> String {
+    Words.shortDate(day) + (day.year == desk.today.year ? "" : " \(day.year)")
   }
   private func when(_ version: Version?) -> String {
     guard let version else { return "" }
@@ -271,8 +273,7 @@ private struct OneStory: View {
     if wall.day == desk.today {
       return (thought.day == desk.today ? " at " : " today at ") + Words.clock(wall.minutes)
     }
-    return " on " + Words.shortDate(wall.day)
-      + (wall.day.year == desk.today.year ? "" : " \(wall.day.year)")
+    return " on " + dated(wall.day)
   }
 
   private var facts: some View {

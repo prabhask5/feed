@@ -145,6 +145,7 @@ struct WriteScreen: View {
     .knowsItsWidth()
     .ignoresSafeArea()
     .onAppear {
+      desk.pages.papers.open = nil
       model.read(desk.journal)
       if writes { model.hand.begin() }
     }

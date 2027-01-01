@@ -102,3 +102,49 @@ extension View {
       .allowsHitTesting(state == nil)
   }
 }
+
+/// The double rule under a head: 4, then 1.
+struct DoubleRule: View {
+  @Environment(\.paper) private var paper
+  var body: some View {
+    VStack(spacing: 4) {
+      paper.ink.color.frame(height: 4)
+      paper.ink.color.frame(height: 1)
+    }
+    .accessibilityHidden(true)
+  }
+}
+
+/// One after the other, and on to the next line.
+struct Flow: Layout {
+  var gap: CGFloat = 8
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.width ?? 354
+    return CGSize(width: width, height: set(width, subviews).height)
+  }
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    for (view, at) in zip(subviews, set(bounds.width, subviews).places) {
+      view.place(
+        at: CGPoint(x: bounds.minX + at.x, y: bounds.minY + at.y), anchor: .topLeading,
+        proposal: ProposedViewSize(width: bounds.width, height: nil))
+    }
+  }
+  private func set(_ width: CGFloat, _ views: Subviews) -> (places: [CGPoint], height: CGFloat) {
+    var places: [CGPoint] = []
+    var (x, y, high) = (CGFloat.zero, CGFloat.zero, CGFloat.zero)
+    for view in views {
+      let size = view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+      if x > 0, x + size.width > width {
+        x = 0
+        y += high
+        high = 0
+      }
+      places.append(CGPoint(x: x, y: y))
+      x += size.width + gap
+      high = max(high, size.height)
+    }
+    return (places, y + high)
+  }
+}
