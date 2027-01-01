@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="empty" viewBox="0 0 342 206">
+<defs>
+<pattern id="papers1" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="0.75"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="0.75"/>
+</pattern>
+<pattern id="papers2" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="1.25"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="1.25"/>
+</pattern>
+<pattern id="papers3" width="6" height="6" patternUnits="userSpaceOnUse">
+<circle class="inked-shape" cx="1.5" cy="1.5" r="1.75"/>
+<circle class="inked-shape" cx="4.5" cy="4.5" r="1.75"/>
+</pattern>
+</defs>
+<rect class="paper-shape" x="-900" width="2142" height="206"/>
+<rect class="inked-shape" x="-900" width="2142" height="206"/>
+<g>
+<rect class="paper-shape" x="-735" y="16" width="100" height="82"/>
+<rect x="-735" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="-735" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-628" y="16" width="100" height="82"/>
+<rect x="-628" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="-628" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-521" y="16" width="100" height="82"/>
+<rect x="-521" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="-521" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-414" y="16" width="100" height="82"/>
+<rect x="-414" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="-414" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-307" y="16" width="100" height="82"/>
+<rect x="-307" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="-307" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-200" y="16" width="100" height="82"/>
+<rect x="-200" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="-200" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-93" y="16" width="100" height="82"/>
+<rect x="-93" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="-93" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="14" y="16" width="100" height="82"/>
+<rect x="14" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="14" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="121" y="16" width="100" height="82"/>
+<rect x="121" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="121" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="228" y="16" width="100" height="82"/>
+<rect x="228" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="228" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="335" y="16" width="100" height="82"/>
+<rect x="335" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="335" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="442" y="16" width="100" height="82"/>
+<rect x="442" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="442" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="549" y="16" width="100" height="82"/>
+<rect x="549" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="549" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="656" y="16" width="100" height="82"/>
+<rect x="656" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="656" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="763" y="16" width="100" height="82"/>
+<rect x="763" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="763" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="870" y="16" width="100" height="82"/>
+<rect x="870" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="870" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="977" y="16" width="100" height="82"/>
+<rect x="977" y="16" width="100" height="82" fill="url(#papers1)"/>
+<rect class="inked-shape" x="977" y="16" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-735" y="109" width="100" height="82"/>
+<rect x="-735" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="-735" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-628" y="109" width="100" height="82"/>
+<rect x="-628" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="-628" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-521" y="109" width="100" height="82"/>
+<rect x="-521" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="-521" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-414" y="109" width="100" height="82"/>
+<rect x="-414" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="-414" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-307" y="109" width="100" height="82"/>
+<rect x="-307" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="-307" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-200" y="109" width="100" height="82"/>
+<rect x="-200" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="-200" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="-93" y="109" width="100" height="82"/>
+<rect x="-93" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="-93" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="14" y="109" width="100" height="82"/>
+<rect x="14" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="14" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="121" y="109" width="100" height="82"/>
+<rect x="121" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="121" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="228" y="109" width="100" height="82"/>
+<rect x="228" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="228" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="335" y="109" width="100" height="82"/>
+<rect x="335" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="335" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="442" y="109" width="100" height="82"/>
+<rect x="442" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="442" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="549" y="109" width="100" height="82"/>
+<rect x="549" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="549" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="656" y="109" width="100" height="82"/>
+<rect x="656" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="656" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="763" y="109" width="100" height="82"/>
+<rect x="763" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="763" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="870" y="109" width="100" height="82"/>
+<rect x="870" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="870" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g>
+<rect class="paper-shape" x="977" y="109" width="100" height="82"/>
+<rect x="977" y="109" width="100" height="82" fill="url(#papers2)"/>
+<rect class="inked-shape" x="977" y="109" width="100" height="11" opacity="0.55"/>
+</g>
+<g transform="translate(172 193) scale(0.94)">
+<g class="breathe">
+<path class="inked-shape" d="M-42 0C-47-24-26-39 3-39C32-39 48-21 45 0Z"/>
+<path class="paper-line" d="M12-4C10-19 24-28 36-21" stroke-width="2"/>
+</g>
+<g class="inked-shape outlined" stroke-width="2">
+<path d="M-52-20L-50-37L-39-28L-31-29L-21-38L-18-20Z"/>
+<ellipse cx="-35" cy="-14" rx="18.5" ry="15"/>
+</g>
+<path class="inked-shape" d="M-50-20L-49-34L-39-26L-31-27L-22-35L-19-20Z"/>
+<path class="paper-line" d="M-46-13q4 3.5 8 0M-32-13q4 3.5 8 0M-37-7.5l2 1.5 2-1.5" stroke-width="1.8"/>
+</g>
+<g transform="translate(208 192)">
+<path class="ink-line sway" d="M0 0C9 3 11 7 6 12" stroke-width="8"/>
+</g>
+</svg>

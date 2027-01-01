@@ -58,7 +58,7 @@ The lock: `.unfold(from: the squares)`.
 | `.glows(_:)` | A light around what changed, each time the number changes |
 | `InkRule(off:, sent:)` | The double rule: dots without signal, ink for each thought sent |
 | `RollingNumber`, `SetLine` | A number that rolls over, a line that is set letter by letter |
-| `ClueAnswer(letters:, solved:)` | Letters that drop into their boxes |
+| `ClueAnswer(letters:, solved:, nth:)` | Letters that drop into their boxes; `nth`: which clue, so that each begins after the one before |
 | `Marked(text:, spans:)` | What was found, under a marker |
 
 ## The opening
@@ -66,5 +66,7 @@ The lock: `.unfold(from: the squares)`.
 `Opening(paper:) { done }` over the page that is already there. 2.6 s; a touch ends it.
 
 ## To hear and to feel
+
+`await Sounds.shared.prepare()` once, after the first page is there: it makes them off the main thread. Until then nothing is heard.
 
 `Sounds.shared.play(.printed)`, `Haptics.shared.play(.thud)`. Both are switched with `isOn`. The press plays its own.
