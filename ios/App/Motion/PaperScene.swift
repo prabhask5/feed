@@ -50,7 +50,7 @@ nonisolated struct RollerLook {
 }
 
 /// What is drawn of one moment.
-struct Moment {
+struct Aloft {
   struct Flying {
     var sheet: Sheet
     var page: any MTLTexture
@@ -138,7 +138,7 @@ final class PaperScene {
     count = order.count
   }
 
-  func draw(_ moment: Moment, with encoder: any MTLRenderCommandEncoder) {
+  func draw(_ moment: Aloft, with encoder: any MTLRenderCommandEncoder) {
     encoder.setRenderPipelineState(sheets)
     var eye = moment.eye
     encoder.setVertexBytes(&eye, length: MemoryLayout<Eye>.stride, index: 2)

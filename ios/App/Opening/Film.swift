@@ -238,7 +238,7 @@ final class Film {
       eye.shake = [Float(sin(shaken * 34) * (1 - shaken) * 7), Float(-sin(shaken * 26) * (1 - shaken) * 11), 0, 0]
     }
 
-    var moment = Moment(eye: eye)
+    var moment = Aloft(eye: eye)
     for (page, from, lean, side) in [(pages.under, 1120.0, Self.leans.under, -1.0), (pages.upper, 1230.0, leans, 1.0)] {
       let t = Curve.part(ms, from, from + (side < 0 ? 320 : 330))
       guard t > 0 else { continue }
@@ -246,7 +246,7 @@ final class Film {
       sheet.from = [up, lean, 0, 0]
       sheet.b.w = 1.2
       // (Only the landing throws shadows far: near the paper there is but a line of it.)
-      moment.sheets.append(Moment.Flying(sheet: sheet, page: page))
+      moment.sheets.append(Aloft.Flying(sheet: sheet, page: page))
     }
     scene.draw(moment, with: encoder)
 

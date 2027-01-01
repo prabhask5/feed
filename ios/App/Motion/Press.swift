@@ -99,7 +99,7 @@ extension StoryPlace {
     flight.moment = { _ in
       var lies = Sheet(.lies, at: 0, on: size, paper: paper)
       lies.b.w = 0
-      return Moment(sheets: [Moment.Flying(sheet: lies, page: old)])
+      return Aloft(sheets: [Aloft.Flying(sheet: lies, page: old)])
     }
     flight.isHeld = true
     begin(flight)
@@ -121,28 +121,28 @@ extension StoryPlace {
 
   static func moments(
     of way: Way, old: any MTLTexture, new: any MTLTexture, size: CGSize, paper: Paper
-  ) -> @MainActor (Double) -> Moment {
+  ) -> @MainActor (Double) -> Aloft {
     func lying(_ page: any MTLTexture, scale: Double = 1, up: Double = 0, dim: Double = 0)
-      -> Moment.Flying
+      -> Aloft.Flying
     {
       var sheet = Sheet(.lies, at: 0, on: size, paper: paper)
       sheet.from = [Float(scale), Float(-up), 0, 0]
       sheet.b.w = 0
       sheet.paper.w = Float(dim)
-      return Moment.Flying(sheet: sheet, page: page)
+      return Aloft.Flying(sheet: sheet, page: page)
     }
     func flying(_ course: Sheet.Course, _ t: Double, _ page: any MTLTexture, side: Double = 1)
-      -> Moment.Flying
+      -> Aloft.Flying
     {
-      Moment.Flying(sheet: Sheet(course, at: t, on: size, paper: paper, side: side), page: page)
+      Aloft.Flying(sheet: Sheet(course, at: t, on: size, paper: paper, side: side), page: page)
     }
-    func story(_ k: Double, _ from: StoryPlace, paper: any MTLTexture, page: any MTLTexture) -> Moment {
+    func story(_ k: Double, _ from: StoryPlace, paper: any MTLTexture, page: any MTLTexture) -> Aloft {
       var one = flying(.story, k, paper)
       one.sheet.from(from.place)
       one.sheet.c = [0, Float(from.words), Float(from.size), from.isLead ? 1 : 0]
       one.behind = page
       let done = Curve.clamp(k)
-      return Moment(
+      return Aloft(
         sheets: [lying(paper, scale: 1 - 0.05 * done, dim: 0.55 * done), one], ground: Hue(0x120D13))
     }
     switch way {
@@ -152,7 +152,7 @@ extension StoryPlace {
         one.sheet.from(from)
         one.sheet.b.z = Float(Curve.part(t, 0, 0.07))
         let back = Curve.inOut(t)
-        return Moment(sheets: [lying(old, scale: 1 - 0.06 * back, dim: 0.5 * back), one], ground: paper.desk)
+        return Aloft(sheets: [lying(old, scale: 1 - 0.06 * back, dim: 0.5 * back), one], ground: paper.desk)
       }
     case .foldOnto(let to):
       var place: CGRect?
@@ -163,49 +163,49 @@ extension StoryPlace {
         var one = flying(.unfolds, 1 - t, old)
         one.sheet.from(onto)
         one.sheet.b.z = Float(Curve.part(1 - t, 0, 0.07))
-        return Moment(sheets: [one])
+        return Aloft(sheets: [one])
       }
     case .turnOver(let toBack):
       return { t in
         var one = flying(.turnsOver, t, old, side: toBack ? 1 : -1)
         one.behind = new
-        return Moment(sheets: [one], ground: paper.desk)
+        return Aloft(sheets: [one], ground: paper.desk)
       }
     case .cover:
       return { t in
         let g = Curve.out(t)
-        return Moment(
+        return Aloft(
           sheets: [lying(old, scale: 1 - 0.045 * g, dim: 0.5 * g), flying(.covers, t, new)],
           ground: paper.desk)
       }
     case .leaf(let side):
       return { t in
-        Moment(sheets: [flying(.leaf, Curve.inOut(t), old, side: side == .older ? -1 : 1)])
+        Aloft(sheets: [flying(.leaf, Curve.inOut(t), old, side: side == .older ? -1 : 1)])
       }
     case .bringUp(let from):
       return { t in
         let k = Curve.inOut(t)
         var one = flying(.comesUp, t, new)
         one.sheet.from = [Float(from), 0, 0, 0]
-        return Moment(
+        return Aloft(
           sheets: [lying(old, scale: 1 - 0.06 * k, up: size.height * 0.2 * k, dim: 0.3 * k), one],
           ground: paper.desk)
       }
     case .freshSheet:
       return { t in
         let k = Curve.out(t)
-        return Moment(
+        return Aloft(
           sheets: [lying(old, scale: 1 - 0.05 * k, dim: 0.35 * k), flying(.rises, t, new)],
           ground: paper.desk)
       }
     case .putAway:
-      return { t in Moment(sheets: [flying(.drops, t, old)]) }
+      return { t in Aloft(sheets: [flying(.drops, t, old)]) }
     case .spread(let from):
       return { t in
         var one = lying(old)
         one.sheet.from.w = 1
         one.sheet.c = [0, Float(from.x), Float(from.y), Float(Curve.inOut(t) * 1.24 * size.height)]
-        return Moment(sheets: [one])
+        return Aloft(sheets: [one])
       }
     case .corrected(let words):
       return { t in
@@ -216,13 +216,13 @@ extension StoryPlace {
         one.sheet.c.x = 3
         one.sheet.b.x = Float((y - 4) / size.height)
         let solid = Curve.part(t, 0, 0.06) * (1 - Curve.part(t, 0.92, 1))
-        return Moment(
+        return Aloft(
           sheets: [one], roller: RollerLook(y: y, on: size, ink: paper.spot, grain: paper.on, solid: solid))
       }
     case .tear:
       return { t in
-        Moment(
-          sheets: [-1.0, 1.0].map { side -> Moment.Flying in
+        Aloft(
+          sheets: [-1.0, 1.0].map { side -> Aloft.Flying in
             var half = flying(.tears, t, old, side: side)
             half.sheet.c = [Float(side), Float(t * 2), 0, 0]
             return half
@@ -273,7 +273,7 @@ extension StoryPlace {
     let flight = Flight(length: 0.34, pictures: [old], undo: undo)
     flight.moment = { t in
       let sheet = Sheet(.leaf, at: t, on: size, paper: paper, side: side == .older ? -1 : 1)
-      return Moment(sheets: [Moment.Flying(sheet: sheet, page: old)])
+      return Aloft(sheets: [Aloft.Flying(sheet: sheet, page: old)])
     }
     flight.isHeld = true
     begin(flight)
@@ -310,7 +310,7 @@ extension StoryPlace {
       sheet.from = [Float(slot), Float(wide), 0, 0]
       sheet.b.x = Float(inked * 1.12 - 0.06)
       if t > 0.33 { sheet.b.y = Float(slot) }
-      var moment = Moment(sheets: [Moment.Flying(sheet: sheet, page: page)])
+      var moment = Aloft(sheets: [Aloft.Flying(sheet: sheet, page: page)])
       if t > 0.03, t < 0.36 {
         moment.roller = RollerLook(
           y: top + inked * (high + 30) - 14, on: size, ink: paper.spot, grain: paper.on,
@@ -378,7 +378,7 @@ extension StoryPlace {
   }
 
   /// One frame on: called by the stage for each frame it shows.
-  fileprivate func advance(to now: CFTimeInterval) -> Moment {
+  fileprivate func advance(to now: CFTimeInterval) -> Aloft {
     // (After a hitch a movement goes on where it was seen last, and does not leap.)
     let step = min(now - (last ?? now), 1.0 / 20)
     last = now
@@ -393,8 +393,8 @@ extension StoryPlace {
     return moment()
   }
 
-  private func moment() -> Moment {
-    var all = Moment()
+  private func moment() -> Aloft {
+    var all = Aloft()
     var scale = 1.0
     var passes = false
     for flight in flights {
@@ -435,7 +435,7 @@ final class Flight {
   let length: Double
   var pictures: [any MTLTexture]
   var undo: (@MainActor () -> Void)?
-  var moment: @MainActor (Double) -> Moment = { _ in Moment() }
+  var moment: @MainActor (Double) -> Aloft = { _ in Aloft() }
   /// How large the page that is there is meanwhile.
   var behind: (@MainActor (Double) -> Double)?
   var cues: [Cue] = []
@@ -588,7 +588,7 @@ final class StageController: UIViewController, MTKViewDelegate {
   }
 
   /// Shows a moment in the same frame in which the page changes under it.
-  func show(_ moment: Moment) {
+  func show(_ moment: Aloft) {
     guard let air = sky() else { return }
     air.isHidden = false
     draw(moment, in: air, atOnce: true)
@@ -608,7 +608,7 @@ final class StageController: UIViewController, MTKViewDelegate {
     draw(moment, in: view, atOnce: false)
   }
 
-  private func draw(_ moment: Moment, in view: MTKView, atOnce: Bool) {
+  private func draw(_ moment: Aloft, in view: MTKView, atOnce: Bool) {
     guard let scene = PaperScene.shared, let layer = view.layer as? CAMetalLayer else { return }
     layer.presentsWithTransaction = atOnce
     let under = moment.ground?.simd ?? SIMD4(repeating: 0)
