@@ -42,6 +42,8 @@ import Wire
   private(set) var proof: Proof?
   /// The day on this iPhone's clock. It turns at midnight, while one looks.
   private(set) var today: Day
+  /// A moment at which the clock stands, for a picture. Nil: it runs.
+  @ObservationIgnored var clock: Date?
   /// What iOS has: day or night. The root says so.
   var systemIsDark = false
   /// What has just come under the finger takes no second press of the same thumb.

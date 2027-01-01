@@ -491,7 +491,7 @@ struct Page<Content: View>: View {
 struct FaintPrint: View {
   @Environment(\.paper) private var paper
   var body: some View {
-    let ink = paper.paper.mixed(paper.ink, 0.07).color
+    let ink = paper.paper.mixed(paper.ink, 0.045).color
     Canvas { at, size in
       let wide = (size.width - 2 * Measure.margin - 18) / 2
       var lines = Path()

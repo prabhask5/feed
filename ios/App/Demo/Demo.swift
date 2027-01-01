@@ -51,6 +51,7 @@
         journal: journal, lock: lock ?? Lock(in: InventedVault(), rounds: 2),
         choices: Choices(in: nil), whereabouts: whereabouts ?? Whereabouts(isOn: true),
         place: place, today: Invented.today)
+      desk.clock = Invented.now.date
       desk.island.kept = journal.isReached ? nil : journal.waiting
       return desk
     }

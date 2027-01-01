@@ -543,6 +543,8 @@ final class StageController: UIViewController, MTKViewDelegate {
     super.viewDidLoad()
     view.backgroundColor = .clear
     addChild(page)
+    // (A page knows of the keyboard from the desk: it is not to be pushed up by it.)
+    page.safeAreaRegions = .container
     page.view.backgroundColor = .clear
     page.view.frame = view.bounds
     page.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]

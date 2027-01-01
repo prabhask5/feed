@@ -12,7 +12,7 @@ struct FootBar: View {
 
   var body: some View {
     let small = desk.bar.isSmall
-    GlassEffectContainer(spacing: 12) {
+    GlassEffectContainer(spacing: 2) {
       HStack(spacing: 0) {
         HStack(spacing: 0) {
           ForEach(Tab.allCases) { tab in
