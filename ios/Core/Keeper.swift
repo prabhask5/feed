@@ -642,6 +642,15 @@ actor Keeper {
     return Found(question: question, ids: index?.ids(query) ?? [], query: query)
   }
 
+  /// Everything as an export has it.
+  func outgoing() async -> Outgoing {
+    let now = await shelf.now
+    return Outgoing(
+      rows: now.rows(Table.thoughts),
+      places: now.rows(Table.places).compactMapValues { $0["n"]?.text },
+      cards: now.rows(Table.cards))
+  }
+
   // MARK: Leaving
 
   /// Everything goes off the phone.

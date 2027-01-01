@@ -300,7 +300,7 @@ public final class Journal {
   public func versions(of id: String) async throws(Trouble) -> [Version] {
     guard let thought = book.thought(id) else { return [] }
     if isShown { return shownVersions[id] ?? [] }
-    let file = folder.appendingPathComponent("versions/\(Address.part(id)).json")
+    let file = versionsFolder.appendingPathComponent("\(Address.part(id)).json")
     let kept =
       (try? Data(contentsOf: file)).flatMap {
         try? JSONDecoder().decode([Version].self, from: $0)
@@ -418,7 +418,7 @@ public final class Journal {
   public func correct(_ id: String, _ text: String, from revision: Int? = nil) async throws {
     if let was = book.thought(id), was.body != text, was.refused == nil, !isShown {
       // What it said is kept here, too, so that it is there with no signal.
-      let file = folder.appendingPathComponent("versions/\(Address.part(id)).json")
+      let file = versionsFolder.appendingPathComponent("\(Address.part(id)).json")
       var all =
         (try? Data(contentsOf: file)).flatMap {
           try? JSONDecoder().decode([Version].self, from: $0)
@@ -507,6 +507,15 @@ public final class Journal {
     }
     if isReached { sent += doing.changes.count } else { waiting += doing.changes.count }
   }
+
+  /// What an export is made of.
+  func outgoing() async -> Outgoing {
+    if let keeper { return await keeper.outgoing() }
+    return Outgoing(
+      rows: Dictionary(uniqueKeysWithValues: book.all.map { ($0.id, $0.row) }),
+      places: Dictionary(uniqueKeysWithValues: book.places.map { ($0.id, $0.name) }), cards: [:])
+  }
+  var versionsFolder: URL { folder.appendingPathComponent("versions") }
 
   // MARK: Drafts
 

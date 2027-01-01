@@ -8,6 +8,8 @@ enum Table {
   static let thoughts = "thoughts"
   static let places = "places"
   static let settings = "settings"
+  /// Cards of an earlier Feed that thoughts were written under: only an export has them.
+  static let cards = "cards"
   /// The one row of the settings.
   static let all = "all"
 }
@@ -97,6 +99,10 @@ struct Page {
       if let longitude = one["lng"]?.number { row["ln"] = .double(longitude) }
       rows[Table.places, default: [:]][id] = row
     }
+    for one in json["prompts"]?.list ?? [] {
+      guard let id = one["id"]?.text, let text = one["text"] else { continue }
+      rows[Table.cards, default: [:]][id] = ["text": text, "builtin": one["is_builtin"] ?? false]
+    }
     if let settings = json["settings"]?.list?.last?.object {
       let known = ["theme", "lock_after_s", "place", "place_refine", "weather"]
       rows[Table.settings] = [Table.all: settings.filter { known.contains($0.key) }]
@@ -127,6 +133,7 @@ struct Page {
     take("p", "place_id")
     take("s", "sketch_id")
     take("R", "reply_to")
+    take("q", "prompt_id")
     if let weather = it["weather"], !weather.isNull {
       if let kind = weather["kind"]?.text { row["k"] = .text(kind) }
       if let degrees = weather["temp_c"], degrees.number != nil { row["t"] = degrees }
