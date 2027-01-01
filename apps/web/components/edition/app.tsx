@@ -873,9 +873,11 @@ export function App() {
     versions: async () =>
       (await import("@/lib/client/revisions")).lookUp(() => latest.current.shown.told, show),
     opened: (from: Element) => void open(from),
-    cameIn: (from: Element) => {
+    cameIn: (from: Element, count: number) => {
       // (Also while its page is still coming in: that has its end first.)
-      if (on().current === "first" || now.current.pressing) void go({ view: "paper" }, { from });
+      if (on().current === "first" || now.current.pressing)
+        // (With nothing brought in there is no paper to read yet: a new owner is here to write.)
+        void go({ view: count > 0 ? "paper" : "write" }, { from });
       else setShown((was) => ({ ...was, first: false }));
     },
   });
