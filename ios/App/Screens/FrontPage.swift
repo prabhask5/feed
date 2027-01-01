@@ -384,7 +384,7 @@ private struct StoryColumns: Layout {
 }
 
 /// A new story is uncovered from its top, once the others have begun to make room.
-private struct Uncovering: ViewModifier, Animatable {
+private struct Uncovering: ViewModifier, @MainActor Animatable {
   var shown: CGFloat
   var animatableData: CGFloat {
     get { shown }
@@ -452,11 +452,11 @@ extension PictureScene {
 }
 
 /// The day's picture, while the roller goes over it.
-private struct InkedPicture: View, Animatable {
+private struct InkedPicture: View, @MainActor Animatable {
   let scene: PictureScene
   var inked: Double
   @Environment(\.paper) private var paper
-  nonisolated var animatableData: Double {
+  var animatableData: Double {
     get { inked }
     set { inked = newValue }
   }

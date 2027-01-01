@@ -45,6 +45,7 @@ import UIKit
 
   /// Words from a link, a widget or the share sheet: under what is there already.
   func take(_ words: String, _ desk: Desk) {
+    read(desk.journal)
     text = text.isEmpty ? words : text + "\n" + words
     hand.show(text)
     typed(desk)
@@ -73,6 +74,11 @@ import UIKit
         return desk.say("No room left.", "It is still on the page.", seconds: 8)
       }
       begun = nil
+      guard hand.view?.window != nil else {
+        // (Said aloud while another page was open: there is no sheet to fly.)
+        text = ""
+        return desk.say(desk.journal.isReached ? "Printed. Page one." : "Printed, and kept here.")
+      }
       desk.press.print(hand.box, paper: desk.paper) {
         // (What was typed in the meantime is the next one's.)
         text = text.hasPrefix(whole) ? String(text.dropFirst(whole.count)) : ""

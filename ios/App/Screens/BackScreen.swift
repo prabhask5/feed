@@ -92,7 +92,7 @@ private struct Year: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       StoryText(says, 18, leading: 1.33).padding(.bottom, 12)
-      InkedCrossword(squares: squares, inked: page == nil ? 1 : inked)
+      Crossword(squares: squares, paper: paper, inked: page == nil ? 1 : inked)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { grid = $0 }
         .overlay {
           if page != nil {
@@ -211,21 +211,6 @@ private struct Year: View {
   }
 }
 
-private struct InkedCrossword: View, Animatable {
-  let squares: [Crossword.Square]
-  var inked: Double
-  @Environment(\.paper) private var paper
-  nonisolated var animatableData: Double {
-    get { inked }
-    set { inked = newValue }
-  }
-  init(squares: [Crossword.Square], inked: Double) {
-    self.squares = squares
-    self.inked = inked
-  }
-  var body: some View { Crossword(squares: squares, paper: paper, inked: inked) }
-}
-
 private struct ClueView: View {
   let number: Int
   let clue: Clue
@@ -241,7 +226,7 @@ private struct ClueView: View {
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
         : AnyLayout(HStackLayout(spacing: 14))
       set {
-        ClueAnswer(letters: clue.answer, solved: solved)
+        ClueAnswer(letters: clue.answer, solved: solved, nth: number - 1)
         Text(clue.note).font(Face.ui(15, .medium)).foregroundStyle(paper.soft.color)
           .opacity(solved ? 1 : 0)
           .animation(.easeOut(duration: 0.3).delay(0.19 * Double(number)), value: solved)

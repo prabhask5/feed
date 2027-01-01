@@ -14,6 +14,12 @@ import SwiftUI
   @ObservationIgnored private var reads = false
   private static let page = 40
 
+  /// From Siri, or a link: these words, and what they find.
+  func ask(_ words: String, _ desk: Desk) {
+    question = words
+    ask(desk.journal, after: .zero)
+  }
+
   /// At each letter, 60 ms after it.
   func ask(_ journal: Journal, after wait: Duration = .milliseconds(60)) {
     asks?.cancel()
