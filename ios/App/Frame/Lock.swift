@@ -80,6 +80,10 @@ import Wire
   /// Whether this iPhone has a face or a finger it knows.
   var hasFace: Bool { biometry.isThere }
 
+  #if STEPS
+    var vaultForSteps: any Vault { vault }
+  #endif
+
   // MARK: Chosen and changed
 
   /// Switches the lock on, or changes its passcode. What was chosen beside it stays.

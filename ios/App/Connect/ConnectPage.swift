@@ -53,7 +53,7 @@ struct ConnectPage: View {
     .ignoresSafeArea()
     .fullScreenCover(isPresented: $model.setsUp) {
       SetUpPage(
-        desk: desk, model: SetUpModel(address: model.found?.address, done: { made($0) })
+        desk: desk, model: model.setUp { made($0) }
       )
         .environment(desk).environment(\.paper, paper)
     }
@@ -257,7 +257,16 @@ struct ConnectPage: View {
     AccessibilityNotification.Announcement(text).post()
   }
 
+  func setUp(_ done: @escaping @MainActor (Account) -> Void) -> SetUpModel {
+    let it = SetUpModel(address: found?.address, done: done)
+    #if STEPS
+      if let beginsAt { it.pretend(step: beginsAt) }
+    #endif
+    return it
+  }
+
   #if STEPS
+    var beginsAt: Int?
     /// A moment of it, for its pictures.
     func pretend(
       _ address: State, _ said: String = "", isNew: Bool = false, token: State = .open,
