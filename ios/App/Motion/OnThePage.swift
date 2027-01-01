@@ -63,16 +63,6 @@ struct LockPicture: View {
   var body: some View { paper.paper.color }
 }
 
-struct PressPicture: View {
-  /// How far paper has been drawn in, 0 to 1. From 0.5 on it is printed.
-  var thread: Double
-  var runs: Bool
-  /// How much has been brought, 0 to 1. Nil: no papers fall.
-  var share: Double?
-  let paper: Paper
-  var body: some View { paper.paper.color }
-}
-
 struct InkRule: View {
   var off: Bool
   /// How many have been sent: ink runs along it for each more.
