@@ -412,7 +412,7 @@ extension AnyTransition {
 /// The places of a page's stories within it, for those that lift out of it. They are kept in the page's own
 /// coordinates, so that scrolling asks for nothing.
 final class StoryPlaces {
-  static let space = "front"
+  nonisolated static let space = "front"
   private struct Stands {
     var box: CGRect
     /// The size of its letters there, as a part of their size on its own page.

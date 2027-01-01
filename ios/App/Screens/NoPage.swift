@@ -13,7 +13,7 @@ struct GoneScreen: View {
 
 /// A page could not be built.
 struct SpilledScreen: View {
-  let again: () -> Void
+  let again: @MainActor () -> Void
   var body: some View {
     Page {
       NothingHere(.ink, "Somebody spilled the ink.", "This page broke. What you wrote is kept.")
