@@ -1,6 +1,7 @@
 import { pullQuerySchema } from "@feed/shared/api";
 import { authenticate } from "@/lib/server/auth";
 import { api, ApiError, json } from "@/lib/server/http";
+import { pageOf } from "@/lib/server/rows";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export const GET = api(async (req) => {
         });
   const { data, error } = await asked;
   if (error) throw new ApiError("upstream_error", `Could not pull: ${error.message}`);
-  const page = data as Page;
+  const page = pageOf<Page>(data);
   // The first sync's next page begins after the last thought of this one.
   const last = query.since === undefined && page.more ? page.thoughts?.at(-1) : undefined;
   return json(
