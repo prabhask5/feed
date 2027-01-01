@@ -6,8 +6,6 @@ import UIKit
 @MainActor @Observable final class PaperModel {
   @ObservationIgnored var read: [Day: CGFloat] = [:]
   @ObservationIgnored var places: [Day: StoryPlaces] = [:]
-  /// The days whose first thought was seen to be printed on them.
-  @ObservationIgnored var wasEmpty: Set<Day> = []
 
   func places(of day: Day) -> StoryPlaces {
     if let it = places[day] { return it }
@@ -70,14 +68,16 @@ private struct OnePaper: View {
   let day: Day
   @Environment(Desk.self) private var desk
   @State private var at = ScrollPosition()
-  @State private var places = StoryPlaces()
   @State private var inked = 1.0
   /// How many fifths of the way down the finger has felt.
   @State private var pulled = 0
   @State private var deepest: CGFloat = 0
 
+  private var places: StoryPlaces { desk.pages.paper.places(of: day) }
+
   var body: some View {
     let journal = desk.journal
+    let places = places
     ScrollView {
       Printed(ready: journal.isRead) {
         let front = journal.front(day)
@@ -112,7 +112,6 @@ private struct OnePaper: View {
     }
     .onAppear {
       desk.pages.papers.open = day
-      places = desk.pages.paper.places(of: day)
       desk.storyOf = { [weak places] in places?.place(of: $0) }
       if let y = desk.pages.paper.read[day], y > 0 { at.scrollTo(y: y) }
     }
