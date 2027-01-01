@@ -213,6 +213,7 @@ private struct Lifts: ButtonStyle {
 struct Byline: View {
   let thought: Thought
   var onlyTime = false
+  var size: CGFloat = 13
   @Environment(\.paper) private var paper
 
   static func words(_ thought: Thought) -> String {
@@ -227,7 +228,7 @@ struct Byline: View {
       }
       Text(onlyTime ? Words.clock(thought.minutes) : Self.words(thought))
     }
-    .font(Face.ui(13))
+    .font(Face.ui(size))
     .foregroundStyle(paper.soft.color)
     .animation(Springs.snap, value: thought.waits)
   }
