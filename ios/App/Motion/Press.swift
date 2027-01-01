@@ -529,7 +529,11 @@ private struct StageHolder<Page: View>: UIViewControllerRepresentable {
   let page: Page
   func makeUIViewController(context: Context) -> StageController { StageController(press: press) }
   func updateUIViewController(_ stage: StageController, context: Context) {
-    stage.page.rootView = AnyView(page.environment(\.self, context.environment))
+    stage.page.rootView = AnyView(
+      // (Not `\.self`: with all that is around it the page would be out of VoiceOver's sight. The rest it has from iOS.)
+      page.environment(\.scenePhase, context.environment.scenePhase)
+        .environment(\.pageWidth, context.environment.pageWidth)
+        .environment(\.paper, context.environment.paper))
   }
 }
 
