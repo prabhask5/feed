@@ -89,7 +89,7 @@ nonisolated struct Recipe {
     case .thud:
       tone(t, 0.16, 140, 0.42, to: 52)
       noise(t, 0.07, 300, 1, 0.25, .low)
-    case .bell: for (pitch, loud) in [(2093, 0.05), (5274, 0.018), (3322, 0.02)] { tone(t, 0.55, pitch, loud) }
+    case .bell: for (pitch, loud) in [(2093.0, 0.05), (5274.0, 0.018), (3322.0, 0.02)] { tone(t, 0.55, pitch, loud) }
     case .printed:
       make(.roller, at: t)
       make(.slot, at: t + 0.3)
