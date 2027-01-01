@@ -24,7 +24,9 @@ struct Root: View {
           .scaleEffect(recedes ? 0.935 : 1, anchor: .init(x: 0.5, y: 0.4))
           .offset(y: recedes ? 6 : 0)
           .clipShape(.rect(cornerRadius: recedes ? 44 : 0))
-          .animation(Press.isStill ? nil : .spring(response: 0.5, dampingFraction: 0.8), value: recedes)
+          .animation(
+            Press.isStill ? nil : .spring(response: 0.5, dampingFraction: 0.8), value: recedes
+          )
           .ignoresSafeArea()
           .accessibilityHidden(recedes)
         if !desk.lock.isLocked {
@@ -53,11 +55,15 @@ struct Root: View {
     .background(.black)
     .preferredColorScheme(chosen)
     .onChange(of: scheme, initial: true) { desk.systemIsDark = scheme == .dark }
-    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) {
+    .onReceive(
+      NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)
+    ) {
       guard let frame = $0.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
         let time = $0.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double,
-        let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow })
-          .first
+        let window = UIApplication.shared.connectedScenes.compactMap({
+          ($0 as? UIWindowScene)?.keyWindow
+        })
+        .first
       else { return }
       let stands = max(0, window.bounds.maxY - frame.minY)
       withAnimation(Press.isStill ? nil : .smooth(duration: max(0.2, time))) {
@@ -136,10 +142,10 @@ struct PageKeys: View {
           if case .story = desk.place, desk.pages.story.leavesWords() { return }
           desk.back()
         }
-          .padding(.leading, Measure.glass).padding(.top, Measure.keys)
-          .accessibilityIdentifier("back")
-          .keyboardShortcut(.cancelAction)
-          .transition(.opacity.combined(with: .scale(scale: 0.7)))
+        .padding(.leading, Measure.glass).padding(.top, Measure.keys)
+        .accessibilityIdentifier("back")
+        .keyboardShortcut(.cancelAction)
+        .transition(.opacity.combined(with: .scale(scale: 0.7)))
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

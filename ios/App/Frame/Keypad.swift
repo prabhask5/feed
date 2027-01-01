@@ -70,8 +70,12 @@ struct Keypad: View {
           case .none: Color.clear.frame(width: 92, height: 1)
           case .word(let word): key(word) { other() }
           case .face:
-            button { Glyph(.face, 30) } action: { other() }
-              .accessibilityLabel("Face ID")
+            button {
+              Glyph(.face, 30)
+            } action: {
+              other()
+            }
+            .accessibilityLabel("Face ID")
           }
           number(0)
           key("Delete") { delete() }
@@ -83,12 +87,20 @@ struct Keypad: View {
   }
 
   private func number(_ digit: Int) -> some View {
-    button { Text(String(digit)).font(Face.head(32)) } action: { self.digit(digit) }
-      .disabled(rests)
-      .opacity(rests ? 0.45 : 1)
+    button {
+      Text(String(digit)).font(Face.head(32))
+    } action: {
+      self.digit(digit)
+    }
+    .disabled(rests)
+    .opacity(rests ? 0.45 : 1)
   }
   private func key(_ word: String, action: @escaping @MainActor () -> Void) -> some View {
-    button { Text(word).font(Face.ui(16)).minimumScaleFactor(0.7).lineLimit(1) } action: { action() }
+    button {
+      Text(word).font(Face.ui(16)).minimumScaleFactor(0.7).lineLimit(1)
+    } action: {
+      action()
+    }
   }
   private func button(
     @ViewBuilder label: () -> some View, action: @escaping @MainActor () -> Void

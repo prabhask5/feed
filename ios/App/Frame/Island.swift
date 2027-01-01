@@ -227,7 +227,9 @@ struct IslandView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .fixedSize(horizontal: false, vertical: true)
       if let verb = word.verb {
-        Button { island.press() } label: {
+        Button {
+          island.press()
+        } label: {
           Text(verb).font(Face.ui(15, .bold)).lineLimit(1).fixedSize()
             .padding(.horizontal, 17).frame(minHeight: 44)
             .background(.white.opacity(0.18), in: .capsule)
@@ -291,7 +293,8 @@ struct CatHead: View {
       at.scaleBy(x: k, y: k)
       at.fill(Self.head, with: .color(.white))
       for x in [-8.0, 8] {
-        at.fill(Path(ellipseIn: CGRect(x: x - 3, y: -70, width: 6, height: 8)), with: .color(.black))
+        at.fill(
+          Path(ellipseIn: CGRect(x: x - 3, y: -70, width: 6, height: 8)), with: .color(.black))
       }
     }
     .accessibilityHidden(true)

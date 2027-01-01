@@ -101,7 +101,9 @@ import Wire
     #expect(!lock(vault).isLocked)
   }
 
-  @Test(arguments: [(24.0, "24 seconds"), (1, "a second"), (61, "2 minutes"), (60, "a minute"), (3600, "an hour")])
+  @Test(arguments: [
+    (24.0, "24 seconds"), (1, "a second"), (61, "2 minutes"), (60, "a minute"), (3600, "an hour"),
+  ])
   func aRestIsSaidInWords(_ seconds: Double, _ words: String) {
     #expect(Lock.spoken(seconds) == words)
   }

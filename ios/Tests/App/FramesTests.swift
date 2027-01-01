@@ -39,12 +39,15 @@ import UIKit
   @Test(arguments: [true, false]) func everyWayIsDrawnAtEachMoment(_ night: Bool) {
     Face.register()
     let paper = Paper(weekday: 4, night: night)
-    let old = page(Paper(weekday: 3, night: night), "Dreamt the old house had been moved one street over.")
+    let old = page(
+      Paper(weekday: 3, night: night), "Dreamt the old house had been moved one street over.")
     let new = page(paper, "The kettle sounds like rain if you are in the other room.")
     let tile = CGRect(x: 150, y: 420, width: 109, height: 134)
     let ways: [(String, Way)] = [
-      ("unfold", .unfold(from: tile)), ("fold", .foldOnto { tile }), ("turn", .turnOver(toBack: true)),
-      ("cover", .cover), ("leaf", .leaf(.older)), ("up", .bringUp(from: 760)), ("fresh", .freshSheet),
+      ("unfold", .unfold(from: tile)), ("fold", .foldOnto { tile }),
+      ("turn", .turnOver(toBack: true)),
+      ("cover", .cover), ("leaf", .leaf(.older)), ("up", .bringUp(from: 760)),
+      ("fresh", .freshSheet),
       ("away", .putAway), ("tear", .tear), ("spread", .spread(from: CGPoint(x: 340, y: 230))),
       ("story", .lift(from: CGRect(x: 24, y: 420, width: 354, height: 180))),
     ]

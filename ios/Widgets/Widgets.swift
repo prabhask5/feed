@@ -36,7 +36,9 @@ nonisolated struct Printer: TimelineProvider {
     Edition(date: date, outside: Standards.shared.value(Outside.self, for: Outside.key))
   }
   func placeholder(in context: Context) -> Edition { Edition(date: Date(), outside: nil) }
-  func getSnapshot(in context: Context, completion: @escaping (Edition) -> Void) { completion(now()) }
+  func getSnapshot(in context: Context, completion: @escaping (Edition) -> Void) {
+    completion(now())
+  }
   func getTimeline(in context: Context, completion: @escaping (Timeline<Edition>) -> Void) {
     let calendar = Calendar.current
     let midnight =
@@ -149,8 +151,11 @@ private struct TodayFace: View {
           }
           Spacer(minLength: 0)
           if let lead {
-            Text([Words.clock(lead.minutes), lead.place.map(Words.at)].compactMap { $0 }.joined(separator: ", "))
-              .font(Face.ui(12)).foregroundStyle(paper.soft.color).lineLimit(1)
+            Text(
+              [Words.clock(lead.minutes), lead.place.map(Words.at)].compactMap { $0 }.joined(
+                separator: ", ")
+            )
+            .font(Face.ui(12)).foregroundStyle(paper.soft.color).lineLimit(1)
           }
         }
         .padding(margins)
@@ -158,7 +163,8 @@ private struct TodayFace: View {
           PrintedPicture(
             scene: lead?.scene
               ?? Core.Scene(
-                day: edition.day, minutes: Calendar.current.component(.hour, from: edition.date) * 60,
+                day: edition.day,
+                minutes: Calendar.current.component(.hour, from: edition.date) * 60,
                 place: nil, weather: nil), paper: paper, inkAlone: mode != .fullColor
           )
           .frame(width: 150)
@@ -201,8 +207,11 @@ private struct YearAgoFace: View {
           Text(story.words.isEmpty ? "Locked." : story.words).font(Face.head(27)).lineLimit(3)
             .minimumScaleFactor(0.7).privacySensitive()
           Spacer(minLength: 0)
-          Text([Words.clock(story.minutes), story.place.map(Words.at)].compactMap { $0 }.joined(separator: ", "))
-            .font(Face.ui(12)).foregroundStyle(paper.soft.color)
+          Text(
+            [Words.clock(story.minutes), story.place.map(Words.at)].compactMap { $0 }.joined(
+              separator: ", ")
+          )
+          .font(Face.ui(12)).foregroundStyle(paper.soft.color)
         } else {
           Spacer(minLength: 0)
           Text("Nothing was written yet, a year ago.").font(Face.head(27))
@@ -294,7 +303,8 @@ private struct LockFace: View {
       case .accessoryRectangular:
         VStack(alignment: .leading, spacing: 2) {
           Text(
-            lead.map { $0.words.isEmpty ? Words.thoughts(count) : $0.words } ?? "Nothing happened today. Yet."
+            lead.map { $0.words.isEmpty ? Words.thoughts(count) : $0.words }
+              ?? "Nothing happened today. Yet."
           )
           .font(.custom(Face.head, size: 16)).lineLimit(2).widgetAccentable().privacySensitive()
           if let lead { Text(Words.clock(lead.minutes)).font(Face.ui(12)) }
@@ -322,7 +332,9 @@ private struct LockFace: View {
 struct WriteControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "control-write") {
-      ControlWidgetButton(action: WriteIntent()) { Label("Write", systemImage: "square.and.pencil") }
+      ControlWidgetButton(action: WriteIntent()) {
+        Label("Write", systemImage: "square.and.pencil")
+      }
     }
     .displayName("Write")
     .description("A blank page, with the cursor in it.")

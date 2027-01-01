@@ -13,7 +13,9 @@
       Account(address: $0, token: "fd_FAKE8Kq0000000000000000000000000000")
     }
 
-    private static let homes = ["Home", "Out", "Bus", "Bakery", "Train", "The Meadows", "Work", "Station"]
+    private static let homes = [
+      "Home", "Out", "Bus", "Bakery", "Train", "The Meadows", "Work", "Station",
+    ]
     static let places: [Place] = homes.enumerated().map { at, name in
       Place(id: "place-\(at)", name: name, latitude: 51.5 + Double(at) / 100, longitude: -0.1)
     }
@@ -65,14 +67,17 @@
       "The moss garden after rain is a colour I have no pencil for.",
       "Nobody in the whole carriage was looking at the sea.",
     ]
-    private static let skies: [Weather] = [.clear, .cloud, .rain, .clear, .snow, .fog, .clear, .wind]
+    private static let skies: [Weather] = [
+      .clear, .cloud, .rain, .clear, .snow, .fog, .clear, .wind,
+    ]
 
     /// Two years of them: most days have one or two.
     static let older: [Thought] = {
       var all = [
         thought(
           "post", today - 1, 7, 12,
-          "Dreamt the old house had been moved one street over, and nobody had told the post.", at: 0,
+          "Dreamt the old house had been moved one street over, and nobody had told the post.",
+          at: 0,
           .snow),
         thought(
           "roof", today - 3, 8, 4, "Rain on the long roof at the station sounds like an audience.",
@@ -197,7 +202,9 @@
       case ("GET", "setup/sql"):
         return Reply(
           status: 200, headers: ["content-type": "text/plain"],
-          body: Data("create table if not exists fd_thoughts (\n  id uuid primary key,\n  body text not null\n);".utf8))
+          body: Data(
+            "create table if not exists fd_thoughts (\n  id uuid primary key,\n  body text not null\n);"
+              .utf8))
       default: return say(200, "{\"ok\":true}")
       }
     }

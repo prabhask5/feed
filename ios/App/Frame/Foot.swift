@@ -113,7 +113,9 @@ struct DoneCapsule: View {
     .padding(.bottom, keyboard > 0 ? keyboard + 74 : 99)
     .ignoresSafeArea()
     .animation(
-      Press.isStill ? nil : .spring(response: 0.36, dampingFraction: 0.66), value: messages.shown?.text)
+      Press.isStill ? nil : .spring(response: 0.36, dampingFraction: 0.66),
+      value: messages.shown?.text
+    )
     .onChange(of: messages.shown?.text) {
       if let shown = messages.shown { AccessibilityNotification.Announcement(shown.text).post() }
     }

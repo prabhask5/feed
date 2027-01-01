@@ -55,7 +55,7 @@ struct ConnectPage: View {
       SetUpPage(
         desk: desk, model: model.setUp { made($0) }
       )
-        .environment(desk).environment(\.paper, paper)
+      .environment(desk).environment(\.paper, paper)
     }
   }
 
@@ -120,7 +120,12 @@ struct ConnectPage: View {
 
   var addressText = "" { didSet { if addressText != oldValue { changed() } } }
   var tokenText = "" {
-    didSet { if tokenText != oldValue, token != .asks { token = .open; tokenSaid = "" } }
+    didSet {
+      if tokenText != oldValue, token != .asks {
+        token = .open
+        tokenSaid = ""
+      }
+    }
   }
   private(set) var address = State.open
   private(set) var token = State.open
@@ -153,7 +158,9 @@ struct ConnectPage: View {
 
   /// Is a Feed there? Asked as the field is left. With no signal it is asked again by itself.
   func look() {
-    guard address == .open, !addressText.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+    guard address == .open, !addressText.trimmingCharacters(in: .whitespaces).isEmpty else {
+      return
+    }
     let at: Address
     do throws(Address.Wrong) { at = try Address(typed: addressText) } catch {
       return wrong(
@@ -204,7 +211,8 @@ struct ConnectPage: View {
 
   /// The first page of thoughts is the answer to whether the token is right.
   func connect(_ desk: Desk, at known: Address? = nil) {
-    guard token == .open || leaves != nil, let address = known ?? found?.address, !tokenText.isEmpty else { return }
+    guard token == .open || leaves != nil, let address = known ?? found?.address, !tokenText.isEmpty
+    else { return }
     guard let typed = Account.token(typed: tokenText, begins: "fd_") else {
       return refuse("This is not a token of Feed’s. It begins with fd_.")
     }

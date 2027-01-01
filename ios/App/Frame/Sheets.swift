@@ -43,7 +43,8 @@ struct GlassFromBelow<Content: View>: View {
 
   var body: some View {
     let shape = UnevenRoundedRectangle(
-      topLeadingRadius: 44, bottomLeadingRadius: 54, bottomTrailingRadius: 54, topTrailingRadius: 44)
+      topLeadingRadius: 44, bottomLeadingRadius: 54, bottomTrailingRadius: 54, topTrailingRadius: 44
+    )
     VStack(spacing: 0) {
       Capsule().fill(paper.ink.color.opacity(0.4)).frame(width: 38, height: 5)
         .padding(.top, 9).accessibilityHidden(true)
@@ -51,7 +52,10 @@ struct GlassFromBelow<Content: View>: View {
     }
     .frame(maxWidth: .infinity)
     .foregroundStyle(paper.ink.color)
-    .background { Color.clear.glassEffect(.regular.tint(paper.paper.color.opacity(paper.night ? 0.62 : 0.45)), in: shape) }
+    .background {
+      Color.clear.glassEffect(
+        .regular.tint(paper.paper.color.opacity(paper.night ? 0.62 : 0.45)), in: shape)
+    }
     .contentShape(shape)
     .offset(y: max(0, pulled))
     .gesture(
@@ -159,11 +163,18 @@ private struct ProofSheet: View {
       .waits(waits)
       .padding(.top, 14).padding(.bottom, 4)
     line
-    Keypad(low: true, rests: rests != nil) { type($0) } other: {} delete: {
+    Keypad(low: true, rests: rests != nil) {
+      type($0)
+    } other: {
+    } delete: {
       if !asks { _ = code.popLast() }
     }
     .padding(.top, 8)
-    .typesDigits { type($0) } delete: { if !asks { _ = code.popLast() } }
+    .typesDigits {
+      type($0)
+    } delete: {
+      if !asks { _ = code.popLast() }
+    }
   }
 
   @ViewBuilder private var words: some View {

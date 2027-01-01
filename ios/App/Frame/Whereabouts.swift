@@ -51,7 +51,9 @@ import Observation
 
   /// As a blank page comes: by the time the thought is printed it is usually known.
   func look() {
-    guard isOn, let manager, !isRefused, manager.authorizationStatus != .notDetermined else { return }
+    guard isOn, let manager, !isRefused, manager.authorizationStatus != .notDetermined else {
+      return
+    }
     manager.requestLocation()
   }
 

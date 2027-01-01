@@ -87,7 +87,9 @@ struct LockPage: View {
   private var pad: some View {
     VStack(spacing: 0) {
       Squares(filled: code.count, of: lock.digits, shaken: shaken, gone: gone)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Press.space)) } action: {
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .named(Press.space))
+        } action: {
           squares = $0
         }
         .padding(.top, 20).padding(.bottom, 6)
@@ -104,7 +106,11 @@ struct LockPage: View {
         if !opens { _ = code.popLast() }
       }
       .padding(.top, 16)
-      .typesDigits { type($0) } delete: { if !opens { _ = code.popLast() } }
+      .typesDigits {
+        type($0)
+      } delete: {
+        if !opens { _ = code.popLast() }
+      }
       .opacity(gone ? 0 : 1)
       .animation(.easeOut(duration: 0.3), value: gone)
     }
@@ -132,7 +138,9 @@ struct LockPage: View {
     guard !Press.isStill else { return }
     withAnimation(
       .spring(response: 0.12, dampingFraction: 0.3)
-    ) { nudge = -7 } completion: {
+    ) {
+      nudge = -7
+    } completion: {
       withAnimation(.spring(response: 0.18, dampingFraction: 0.35)) { nudge = 0 }
     }
   }

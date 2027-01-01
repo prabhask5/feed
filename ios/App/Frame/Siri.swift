@@ -11,7 +11,9 @@ struct PrintIntent: AppIntent {
 
   static var parameterSummary: some ParameterSummary { Summary("Print \(\.$words)") }
 
-  @MainActor func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<String> {
+  @MainActor func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<
+    String
+  > {
     let journal = Feed.shared.desk.journal
     let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
     guard journal.account != nil else {
@@ -25,7 +27,8 @@ struct PrintIntent: AppIntent {
     await journal.refresh()
     Feed.shared.outside.write()
     let isSent = journal.isReached && journal.waiting == 0
-    return .result(value: left.id, dialog: isSent ? "Printed. Page one." : "Printed, and kept here.")
+    return .result(
+      value: left.id, dialog: isSent ? "Printed. Page one." : "Printed, and kept here.")
   }
 }
 

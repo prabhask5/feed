@@ -15,7 +15,8 @@ enum Place: Hashable {
   case gone
 
   enum Setting: String, Hashable, CaseIterable {
-    case list, lock, newPasscode, faceOffer, webPasscode, newWebPasscode, devices, tokens, connection
+    case list, lock, newPasscode, faceOffer, webPasscode, newWebPasscode, devices, tokens,
+      connection
     case sound, haptics, anywhere, archive, thrownAway, places, about
 
     /// The page it lies on.

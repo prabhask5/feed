@@ -120,7 +120,9 @@ import Wire
     if let at = trail.lastIndex(of: to) { trail.removeSubrange(at...) }
     let way: Way =
       if case .story(let id) = here {
-        .storyBack { [self] in storyOf(id) ?? StoryPlace(.init(x: 24, y: 300, width: 354, height: 120)) }
+        .storyBack { [self] in
+          storyOf(id) ?? StoryPlace(.init(x: 24, y: 300, width: 354, height: 120))
+        }
       } else {
         self.way(to, from: nil)
       }

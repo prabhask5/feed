@@ -58,14 +58,18 @@ struct SetUpPage: View {
       Says("Your keys are saved. What is left is to make the tables.")
     } else if model.sql == nil {
       VStack(spacing: 14) {
-        ForEach(SetUpModel.Field.allCases.filter { $0 != .database || byHand }, id: \.self) { field in
+        ForEach(SetUpModel.Field.allCases.filter { $0 != .database || byHand }, id: \.self) {
+          field in
           SetUpField(field: field, model: model)
         }
       }
       .padding(.bottom, 8)
       if !byHand {
         Plate {
-          RowKey("The tables can’t be made with the keys alone?", "A Postgres connection string", sign: .down) {
+          RowKey(
+            "The tables can’t be made with the keys alone?", "A Postgres connection string",
+            sign: .down
+          ) {
             byHand = true
           }
         }
@@ -80,7 +84,8 @@ struct SetUpPage: View {
     if let sql = model.sql {
       Coupon(
         sql: sql,
-        says: "Feed has no way to make its tables itself. Run all of it in your Supabase’s SQL editor, and check again."
+        says:
+          "Feed has no way to make its tables itself. Run all of it in your Supabase’s SQL editor, and check again."
       )
     }
     if !model.said.isEmpty {
@@ -192,7 +197,9 @@ struct CheckLine: View {
         .overlay {
           if done {
             Glyph(.check, 15).foregroundStyle(paper.spot.color)
-              .transition(.asymmetric(insertion: .scale(scale: 2.6).combined(with: .opacity), removal: .opacity))
+              .transition(
+                .asymmetric(
+                  insertion: .scale(scale: 2.6).combined(with: .opacity), removal: .opacity))
           }
         }
       Text(text).font(Face.ui(16)).strikethrough(failed)

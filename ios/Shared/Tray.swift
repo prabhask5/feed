@@ -20,6 +20,10 @@ nonisolated enum Tray {
     let rest = (Standards.shared.value([Journal.Left].self, for: key) ?? []).filter {
       !taken.contains($0.id)
     }
-    if rest.isEmpty { Standards.shared.set(nil, for: key) } else { Standards.shared.set(rest, for: key) }
+    if rest.isEmpty {
+      Standards.shared.set(nil, for: key)
+    } else {
+      Standards.shared.set(rest, for: key)
+    }
   }
 }

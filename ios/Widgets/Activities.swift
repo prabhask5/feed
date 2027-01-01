@@ -14,8 +14,10 @@ struct PapersLive: Widget {
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           Label {
-            Text(state.isDone ? "All of them are here" : "Bringing your papers in").font(Face.ui(15))
-              .lineLimit(2)
+            Text(state.isDone ? "All of them are here" : "Bringing your papers in").font(
+              Face.ui(15)
+            )
+            .lineLimit(2)
           } icon: {
             Glyph(.paper, 24)
           }

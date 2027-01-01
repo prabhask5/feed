@@ -43,7 +43,9 @@ struct SettingsList: View {
           "Night edition", "Dark paper. Follows your phone unless you change it.",
           isOn: desk.isNight
         ) { night($0 ? .night : .day) }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Press.space)) } action: {
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .named(Press.space))
+        } action: {
           nightSwitch = CGPoint(x: $0.maxX - 32, y: $0.midY)
         }
         .contextMenu {
@@ -104,11 +106,14 @@ struct SettingsList: View {
   }
   private var devices: String {
     guard let all = desk.lists.devices.value else { return "Where the web app is signed in" }
-    return all.isEmpty ? "None is signed in"
+    return all.isEmpty
+      ? "None is signed in"
       : "\(Words.number(all.count)) \(all.count == 1 ? "is" : "are") signed in"
   }
   private var tokens: String {
-    guard let all = desk.lists.tokens.value else { return "For an iPhone app, a Shortcut or a script" }
+    guard let all = desk.lists.tokens.value else {
+      return "For an iPhone app, a Shortcut or a script"
+    }
     return "\(Words.number(all.count)) in use"
   }
 
@@ -139,7 +144,8 @@ struct LockSettings: View {
         if lock.isOn {
           if lock.hasFace {
             RowSwitch(
-              "Face ID", "It opens Feed first. Your passcode always works, too.", isOn: lock.usesFace
+              "Face ID", "It opens Feed first. Your passcode always works, too.",
+              isOn: lock.usesFace
             ) { on in
               desk.presses.press("face") { _ = await lock.useFace(on, why: "To open your papers.") }
             }
@@ -246,7 +252,11 @@ struct CodeEntry: View {
         if !waits { _ = code.popLast() }
       }
       .padding(.top, 16)
-      .typesDigits { type($0) } delete: { if !waits { _ = code.popLast() } }
+      .typesDigits {
+        type($0)
+      } delete: {
+        if !waits { _ = code.popLast() }
+      }
     }
     .frame(maxWidth: .infinity)
   }
@@ -409,9 +419,13 @@ struct SoundPage: View {
       Heading("What there is to hear")
       Plate {
         ForEach(Self.all, id: \.0) { name, about, sound in
-          Button { Sounds.shared.play(sound) } label: { Fact(name, about).contentShape(.rect) }
-            .buttonStyle(Darkens())
-            .disabled(!desk.choices.sounds)
+          Button {
+            Sounds.shared.play(sound)
+          } label: {
+            Fact(name, about).contentShape(.rect)
+          }
+          .buttonStyle(Darkens())
+          .disabled(!desk.choices.sounds)
         }
       }
     }
@@ -480,7 +494,9 @@ struct AboutPage: View {
       Says("A newspaper of your passing thoughts, on your own server.")
       Plate {
         Fact("Version", Standards.version)
-        Fact("On your server", desk.journal.server.version.isEmpty ? "Not known" : desk.journal.server.version)
+        Fact(
+          "On your server",
+          desk.journal.server.version.isEmpty ? "Not known" : desk.journal.server.version)
       }
       Plate {
         RowKey("The API", "What a program can ask of Feed") {

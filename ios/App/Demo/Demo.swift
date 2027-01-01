@@ -73,7 +73,9 @@
       switch step {
       case "opening", "write": return desk(.write)
       case "write-short":
-        return desk(.write) { $0.draft = Draft(text: "Two pigeons are arguing on the ledge.", begun: Invented.now) }
+        return desk(.write) {
+          $0.draft = Draft(text: "Two pigeons are arguing on the ledge.", begun: Invented.now)
+        }
       case "write-long":
         return desk(.write) {
           $0.draft = Draft(
@@ -82,7 +84,8 @@
         }
       case "write-right":
         return desk(.write) {
-          $0.draft = Draft(text: "הקומקום נשמע כמו גשם מהחדר השני.\nAnd then the rain came.", begun: Invented.now)
+          $0.draft = Draft(
+            text: "הקומקום נשמע כמו גשם מהחדר השני.\nAnd then the rain came.", begun: Invented.now)
         }
       case "write-no-signal": return desk(.write) { waits(&$0) }
       case "paper": return desk(.paper(today))
@@ -92,7 +95,9 @@
         return desk(.paper(today)) { it in
           for at in 0..<8 {
             it.thoughts.append(
-              Invented.thought("more\(at)", today, 9 + at / 2, at * 7, "One more small thing, the \(at + 1)th of the morning.", at: 1))
+              Invented.thought(
+                "more\(at)", today, 9 + at / 2, at * 7,
+                "One more small thing, the \(at + 1)th of the morning.", at: 1))
           }
         }
       case "paper-long":
@@ -111,7 +116,8 @@
           it.versions = [
             "kettle": [
               Version(
-                revision: 1, body: "The kettle sounds like rain.", writtenAt: it.thoughts[0].writtenAt,
+                revision: 1, body: "The kettle sounds like rain.",
+                writtenAt: it.thoughts[0].writtenAt,
                 until: Invented.now)
             ]
           ]
@@ -186,7 +192,11 @@
         return it
       case "passcode":
         let it = desk(settings(.tokens))
-        Task { await it.withPasscode("To make a token.") { _ in throw Trouble.refused(.init(status: 403, code: "wrong_passcode", message: "")) } }
+        Task {
+          await it.withPasscode("To make a token.") { _ in
+            throw Trouble.refused(.init(status: 403, code: "wrong_passcode", message: ""))
+          }
+        }
         return it
       case "connect", "connect-right", "connect-nothing", "connect-not-a-feed", "connect-new",
         "connect-token", "connect-gate":
@@ -199,7 +209,9 @@
         it.connect.beginsAt = step == "set-up" ? 0 : step == "set-up-passcode" ? 1 : 2
         return it
       case "first-papers":
-        let it = desk(.write) { $0.bringing = Bringing(here: 3120, of: 12026, at: Day(year: 2022, month: 3, day: 14)) }
+        let it = desk(.write) {
+          $0.bringing = Bringing(here: 3120, of: 12026, at: Day(year: 2022, month: 3, day: 14))
+        }
         it.before = .bringing
         return it
       case "lock": return desk(.write, lock: await locked())

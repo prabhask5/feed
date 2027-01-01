@@ -81,7 +81,8 @@ struct DevicesPage: View {
   }
 
   private func signOut(_ device: SignedIn) {
-    desk.ask("Sign out \(device.name)?", "It has to sign in again to come back.", verb: "Sign out") {
+    desk.ask("Sign out \(device.name)?", "It has to sign in again to come back.", verb: "Sign out")
+    {
       Task {
         let done = await desk.withPasscode(
           "To sign out a device.",
@@ -316,7 +317,9 @@ struct WebPasscode: View {
         }
       }
       Key("Add one in the web app") {
-        if let at = desk.journal.account?.address.origin { openURL(at.appending(path: "settings/passcode")) }
+        if let at = desk.journal.account?.address.origin {
+          openURL(at.appending(path: "settings/passcode"))
+        }
       }
       .padding(.top, 14)
       .accessibilityHint("Opens the web app in Safari.")

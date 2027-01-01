@@ -140,7 +140,9 @@ private struct Live: View {
       }
       .onChange(of: journal.isReached, initial: true) { kept() }
       .onChange(of: journal.waiting) { kept() }
-      .onChange(of: journal.isFull) { desk.say("No room left.", "It could not be kept.", seconds: 8) }
+      .onChange(of: journal.isFull) {
+        desk.say("No room left.", "It could not be kept.", seconds: 8)
+      }
       .onChange(of: journal.bringing) { feed.outside.brings() }
       .onChange(of: Updates.shared.newer, initial: true) { newer() }
       .onChange(of: Updates.shared.runsOut, initial: true) { runsOut() }

@@ -11,7 +11,9 @@ struct PrintedPicture: View {
 
   var body: some View {
     Canvas { at, size in
-      Self.draw(&at, size, scene, ink: inkAlone ? .white : paper.picture.color, paper: inkAlone ? nil : paper.picturePaper.color)
+      Self.draw(
+        &at, size, scene, ink: inkAlone ? .white : paper.picture.color,
+        paper: inkAlone ? nil : paper.picturePaper.color)
     }
     .accessibilityHidden(true)
   }
@@ -116,7 +118,8 @@ struct PrintedPicture: View {
       block(0.76, 0.54, 0.97)
       for pane in 0..<5 {
         light.addRect(
-          CGRect(x: w * (0.315 + Double(pane) * 0.078), y: h * 0.6, width: w * 0.039, height: h * 0.08))
+          CGRect(
+            x: w * (0.315 + Double(pane) * 0.078), y: h * 0.6, width: w * 0.039, height: h * 0.08))
       }
       light.addRect(CGRect(x: w * 0.34, y: h * 0.72, width: w * 0.14, height: h * 0.2))
       light.addRect(CGRect(x: w * 0.55, y: h * 0.72, width: w * 0.1, height: h * 0.28))
@@ -147,7 +150,8 @@ struct PrintedPicture: View {
         dark.closeSubpath()
         for _ in 0..<(tall ? 3 : 1) where chance.next() < 0.7 {
           let window = CGPoint(
-            x: x + 5 + chance.next() * (wide - 14), y: top + 10 + chance.next() * max(0, h - top - 22))
+            x: x + 5 + chance.next() * (wide - 14),
+            y: top + 10 + chance.next() * max(0, h - top - 22))
           light.addRect(CGRect(origin: window, size: CGSize(width: 5, height: 7)))
         }
         x += wide
