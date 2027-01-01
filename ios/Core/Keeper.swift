@@ -50,8 +50,11 @@ actor Keeper {
   private var preferences = Preferences()
   private var waiting: [Change] = []
   private var refused: [Holding.Refused] = []
-  /// Sent, and not seen in a pull yet: which thoughts they are about.
+  /// Sent, and not seen in a pull yet: which thoughts they are about. What was done here is shown over the server's word
+  /// until then, so one that is forgotten here too early hides for good what another device did since.
   private var landed: Set<String> = []
+  /// What had landed before the app was opened is known to the shelf alone: the first pull reads all that it changes.
+  private var isFresh = true
   private var marks: Row = [:]
   /// Thrown away before the server ever had them: for Undo.
   private var thrownHere: [String: Change] = [:]
@@ -213,7 +216,7 @@ actor Keeper {
       let old = refused.filter { doing.settles.contains($0.change.id) }.map(\.change)
       await absorb(now, doing.changes + old)
     }
-    await outbox?.now()
+    await sendNow()
   }
 
   /// The shelf is another: what these touch, and whatever the outbox settled meanwhile, is read again and told.
@@ -303,6 +306,8 @@ actor Keeper {
     await outbox.signedIn()
   }
 
+  private func sendNow() async { if !isOver { await outbox?.now() } }
+
   private func send(_ changes: [Change]) async throws -> [String: Outbox.Answer] {
     guard let connection, hasSignal else { throw Trouble.noSignal }
     let body = JSON.object(["ops": .list(changes.map(\.body))]).data
@@ -339,7 +344,7 @@ actor Keeper {
     switch word {
     case .ready(let data):
       counted.write { $0.isLive = true }
-      await outbox?.now()
+      await sendNow()
       await pullIfNewer(data)
     case .change(let data):
       counted.write {
@@ -367,7 +372,7 @@ actor Keeper {
     case .signedOut: await stopped()
     case .back:
       // What waited goes first, so that it can be said.
-      for _ in 0..<30 where !waiting.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+      for _ in 0..<30 where !waiting.isEmpty && !isOver { try? await Task.sleep(for: .milliseconds(100)) }
       guard reach.state == .fine else { return }
       await tell(.news(.back(sent: sentSince)))
       sentSince = 0
@@ -426,13 +431,18 @@ actor Keeper {
 
   private func pullAll(_ given: Arrival.Asked?) async throws {
     guard let connection else { return }
+    await settled()
+    // (what lands from here on may not be in this pull, and is waited for in the next)
+    let known = landed
+    let now = await shelf.asks()
+    let asked = given ?? now
+    let seen = asked == now ? known : []
     var first = true
     if marks["form"]?.int != Self.form { marks = [:] }
     if marks["whole"]?.bool != true {
       // The first sync, the newest thoughts first; or anew, where nothing says how far it was. Then what is not in it is
       // gone, and a pull that is cut off begins again.
       let anew = marks.isEmpty && (book.count > 0 || book.trashed > 0)
-      let asked = await shelf.asks()
       var next: (at: String, id: String)?
       if let at = marks["before_at"]?.text, let id = marks["before_id"]?.text { next = (at, id) }
       var new: Row = ["form": .int(Self.form)]
@@ -464,7 +474,7 @@ actor Keeper {
           // (its last page is not the end of the pull: what was sent meanwhile comes with the next one)
           Arrival(
             asked: asked, anew: anew, isFirst: isFirst, isLast: anew && !more, rows: page.rows,
-            gone: page.gone, marks: new), isNews: false)
+            gone: page.gone, marks: new), seen: seen, isNews: false)
         isFirst = false
         if let total = await counted(counting), bringing?.of == nil {
           bringing?.of = total
@@ -473,20 +483,18 @@ actor Keeper {
       }
     }
     var more = true
-    let asked: Arrival.Asked
-    if let given { asked = given } else { asked = await shelf.asks() }
     while more {
       try Task.checkCancellation()
       let since = marks["seq"]?.int ?? 0
       let page = try await page(connection, ["since": String(since), "limit": "500"])
       let seq = page.seq ?? since
       more = page.more && seq != since
-      if seq == since, page.rows.isEmpty, page.gone.isEmpty, landed.isEmpty { return }
+      if seq == since, page.rows.isEmpty, page.gone.isEmpty, landed.isEmpty, !isFresh { return }
       try await arrived(
         page,
         Arrival(
           asked: asked, isFirst: first, isLast: !more, rows: page.rows, gone: page.gone,
-          marks: ["seq": .int(seq)]), isNews: true)
+          marks: ["seq": .int(seq)]), seen: seen, isNews: true)
       first = false
     }
   }
@@ -513,9 +521,12 @@ actor Keeper {
     return page
   }
 
-  private func arrived(_ page: Page, _ arrival: Arrival, isNews: Bool) async throws {
-    guard !isOver else { throw CancellationError() }
+  private func arrived(_ page: Page, _ arrival: Arrival, seen: Set<String>, isNews: Bool)
+    async throws
+  {
     try await inTurn {
+      guard !isOver else { throw CancellationError() }
+      let old = isFresh && arrival.isLast ? await shelf.now.rows(Table.thoughts) : nil
       try await shelf.arrived(arrival)
       let now = await shelf.now
       marks = now.marks
@@ -523,8 +534,12 @@ actor Keeper {
       thoughts.formUnion(page.gone[Table.thoughts] ?? [])
       let before = isNews ? thoughts.map { ($0, book.thought($0)) } : []
       if arrival.isLast {
-        thoughts.formUnion(landed)
-        landed = []
+        thoughts.formUnion(seen)
+        landed.subtract(seen)
+      }
+      if let old {
+        isFresh = false
+        for (id, row) in now.rows(Table.thoughts) where old[id] != row { thoughts.insert(id) }
       }
       if arrival.anew, arrival.isLast {
         // (whatever was not in it is gone)
@@ -577,7 +592,7 @@ actor Keeper {
     await tell(.reach(reach.state))
     if let news { await say(news) }
     if has {
-      await outbox?.now()
+      await sendNow()
       await live?.now()
     }
   }
@@ -585,22 +600,22 @@ actor Keeper {
   func sight(_ inFront: Bool) async {
     await live?.sight(inFront)
     guard inFront, !isStopped else { return }
-    await outbox?.now()
+    await sendNow()
     await pull()
   }
 
   /// Asked for by a finger: whether the server answers now.
   func tryNow() async -> Bool {
     await live?.now()
-    await outbox?.now()
+    await sendNow()
     return await pull()
   }
 
   /// In the background: sends what waits and brings what is new.
   func refresh() async {
-    await outbox?.now()
+    await sendNow()
     await pull()
-    for _ in 0..<100 where !waiting.isEmpty && !Task.isCancelled && lastPullWent {
+    for _ in 0..<100 where !waiting.isEmpty && !Task.isCancelled && !isOver && lastPullWent {
       try? await Task.sleep(for: .milliseconds(100))
     }
   }
@@ -666,10 +681,13 @@ actor Keeper {
 
   /// Hangs up, and keeps everything.
   func stop() async {
-    await outbox?.stop()
-    await live?.stop()
+    // (first: what is still under way would begin to send again)
+    isOver = true
     for task in listening { task.cancel() }
     pulling?.cancel()
+    indexing?.cancel()
+    await live?.stop()
+    await outbox?.stop()
   }
 }
 

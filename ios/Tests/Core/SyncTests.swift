@@ -43,6 +43,33 @@ private struct Both: Transport {
   func pour(_ request: URLRequest) async throws -> Pouring { try await at(request).pour(request) }
 }
 
+/// The line of one phone alone: the answers to what it sends are lost for a while, or those to its pulls are held up.
+private final class Lossy: Transport, @unchecked Sendable {
+  private let lock = NSLock()
+  private var loses = false
+  private var holds = false
+  private var held = 0
+  let server: WorldServer
+  init(_ server: WorldServer) { self.server = server }
+  func loses(_ now: Bool) { lock.withLock { loses = now } }
+  func holds(_ now: Bool) { lock.withLock { holds = now } }
+  /// How many pulls are held up.
+  var pulls: Int { lock.withLock { held } }
+  func answer(_ request: URLRequest) async throws -> Reply {
+    let reply = try await server.answer(request)
+    if request.url?.path.hasSuffix("sync/pull") == true {
+      lock.withLock { held += 1 }
+      defer { lock.withLock { held -= 1 } }
+      while lock.withLock({ holds }) { try await Task.sleep(for: .milliseconds(5)) }
+    }
+    if request.httpMethod == "POST", lock.withLock({ loses }) {
+      throw URLError(.networkConnectionLost)
+    }
+    return reply
+  }
+  func pour(_ request: URLRequest) async throws -> Pouring { try await server.pour(request) }
+}
+
 private func eventually(
   _ seconds: Double = 20, isolation: isolated (any Actor)? = #isolation, _ holds: () async -> Bool
 ) async -> Bool {
@@ -204,6 +231,50 @@ private func eventually(
         other.preferences.theme == .night && other.front(World.today).lead?.place == "The flat"
       })
     await mine.stop()
+    await other.stop()
+  }
+
+  /// A correction is taken while a pull is under way, and another device corrects it again: that one is seen, now and
+  /// after the app was opened again.
+  @Test(arguments: [false, true]) func whatAnotherDeviceDidSince(_ isClosed: Bool) async throws {
+    let server = WorldServer(World.board)
+    let (a, b) = (Phone(server: server), Phone(server: server))
+    defer {
+      a.away()
+      b.away()
+    }
+    let line = Lossy(server)
+    let mine = Journal(in: a.folder, vault: a.vault, transport: line)
+    try await mine.connect(try #require(World.account))
+    let other = try await b.connected()
+    #expect(await eventually { mine.isWhole && other.isWhole && server.listeners == 2 })
+    let id = World.board[0].id
+    // The server does it, and its answer is lost: it still waits here.
+    line.loses(true)
+    try await mine.correct(id, "Mine.")
+    #expect(await eventually { other.thought(id)?.body == "Mine." })
+    // The other's comes, under what waits.
+    try await other.correct(id, "The other's.")
+    #expect(await eventually { server.row(id)?["body"] == "The other's." })
+    #expect(await mine.tryNow())
+    #expect(mine.waiting == 1 && mine.thought(id)?.body == "Mine.")
+    // Now it is taken, while a pull that began before is under way.
+    line.holds(true)
+    let asking = Task { await mine.tryNow() }
+    #expect(await eventually { line.pulls > 0 })
+    line.loses(false)
+    #expect(await eventually { mine.waiting == 0 })
+    line.holds(isClosed)
+    if !isClosed { _ = await asking.value }
+    var app = mine
+    if isClosed {
+      await mine.stop()
+      app = a.app()
+      await app.opened()
+    }
+    _ = await app.tryNow()
+    #expect(await eventually(8) { app.waiting == 0 && app.thought(id)?.body == "The other's." })
+    await app.stop()
     await other.stop()
   }
 
