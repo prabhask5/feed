@@ -16,8 +16,8 @@
     private static let homes = [
       "Home", "Out", "Bus", "Bakery", "Train", "The Meadows", "Work", "Station",
     ]
-    static let places: [Place] = homes.enumerated().map { at, name in
-      Place(id: "place-\(at)", name: name, latitude: 51.5 + Double(at) / 100, longitude: -0.1)
+    static let places: [Core.Place] = homes.enumerated().map { at, name in
+      Core.Place(id: "place-\(at)", name: name, latitude: 51.5 + Double(at) / 100, longitude: -0.1)
     }
 
     static func thought(

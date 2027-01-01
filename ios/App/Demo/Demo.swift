@@ -43,7 +43,7 @@
     // MARK: The steps
 
     private static func desk(
-      _ place: Core_Place, _ server: InventedServer = .init(), lock: Lock? = nil,
+      _ place: Place, _ server: InventedServer = .init(), lock: Lock? = nil,
       whereabouts: Whereabouts? = nil, _ change: (inout Journal.Shown) -> Void = { _ in }
     ) -> Desk {
       let journal = Journal(showing: Invented.shown(change), transport: server)
@@ -266,5 +266,4 @@
       }
     }
   }
-  private typealias Core_Place = Place
 #endif
