@@ -58,7 +58,7 @@ services = "dev/supabase/docker-compose.yml"
 nightly = "only"
 
 [hygiene]
-allow = ["apps/web/public/geo/*"]
+allow = ["apps/web/public/geo/*", "ios/App/Frame/places.bin"]
 
 [[hygiene.forbid]]
 match = '(/Users/|/home/)[A-Za-z0-9._-]+'

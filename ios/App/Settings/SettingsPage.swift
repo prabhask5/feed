@@ -65,7 +65,7 @@ struct SettingsList: View {
             isOn: journal.preferences.place && here.isOn
           ) { on in
             if on { here.ask() } else { here.forget() }
-            if on || !journal.preferences.place || here.wasOn { journal.set(.place(on)) }
+            journal.set(.place(on))
           }
         }
         RowSwitch(
@@ -93,7 +93,7 @@ struct SettingsList: View {
         RowKey(
           "Disconnect", "Takes your thoughts off this phone. They stay on your server.",
           alarm: true, sign: nil
-        ) { disconnect() }
+        ) { desk.askToDisconnect() }
       }
     }
     .accessibilityIdentifier("settings")
@@ -116,20 +116,6 @@ struct SettingsList: View {
   private func night(_ theme: Preferences.Theme) {
     guard theme != desk.journal.preferences.theme else { return }
     desk.turn(.spread(from: nightSwitch)) { desk.journal.set(.theme(theme)) }
-  }
-
-  private func disconnect() {
-    let waiting = desk.journal.waiting
-    desk.ask(
-      "Disconnect this iPhone?",
-      "Your thoughts are taken off this phone. They stay on your server. "
-        + (waiting == 0
-          ? "Nothing is waiting to be sent."
-          : waiting == 1
-            ? "One has not been sent yet, and would be lost."
-            : "\(Words.number(waiting)) have not been sent yet, and would be lost."),
-      verb: "Disconnect"
-    ) { Task { await desk.disconnect() } }
   }
 }
 
@@ -494,7 +480,7 @@ struct AboutPage: View {
       Says("A newspaper of your passing thoughts, on your own server.")
       Plate {
         Fact("Version", Standards.version)
-        Fact("On your server", desk.journal.server.version ?? "Not known")
+        Fact("On your server", desk.journal.server.version.isEmpty ? "Not known" : desk.journal.server.version)
       }
       Plate {
         RowKey("The API", "What a program can ask of Feed") {

@@ -24,7 +24,7 @@ import Wire
   func put(_ value: Value?) { self.value = value }
 }
 @MainActor @Observable final class Lists {
-  let devices = Listed<[Device]>()
+  let devices = Listed<[SignedIn]>()
   let tokens = Listed<[Token]>()
   init() {}
 }
@@ -49,7 +49,7 @@ struct DevicesPage: View {
             Text("This one").font(Face.ui(14, .bold)).foregroundStyle(paper.spot.color)
           }
           ForEach(list.value ?? []) { device in
-            Row(device.name, "Last seen \(seen(device.lastSeen))") {
+            Row(device.name, device.seenAt.map { "Last seen \(Words.ago($0, now: .now()))" }) {
               Key("Sign out", .small) { signOut(device) }.disabled(away)
                 .accessibilityLabel("Sign out \(device.name)")
             }
@@ -61,7 +61,7 @@ struct DevicesPage: View {
       }
       let layout = AnyLayout(HStackLayout(spacing: 10))
       layout {
-        Key("Disconnect here") { desk.back(); desk.askToDisconnect() }
+        Key("Disconnect here") { desk.askToDisconnect() }
         Key("Sign out everywhere") { everywhere() }
           .disabled(away || (list.value ?? []).isEmpty)
       }
@@ -76,17 +76,17 @@ struct DevicesPage: View {
   }
 
   private func read() async {
-    await desk.lists.devices.read { try await desk.journal.devices() }
+    guard let asks = desk.journal.asks else { return }
+    await desk.lists.devices.read { try await asks.devices() }
   }
-  private func seen(_ moment: Moment) -> String { Words.ago(moment, now: .now()) }
 
-  private func signOut(_ device: Device) {
+  private func signOut(_ device: SignedIn) {
     desk.ask("Sign out \(device.name)?", "It has to sign in again to come back.", verb: "Sign out") {
       Task {
         let done = await desk.withPasscode(
           "To sign out a device.",
           failed: "Your server cannot be reached. Nothing was signed out."
-        ) { try await desk.journal.signOut(device.id, passcode: $0) }
+        ) { try await desk.journal.asks?.signOut(device.id, passcode: $0) }
         guard done else { return await read() }
         going.insert(device.id)
         try? await Task.sleep(for: .milliseconds(Press.isStill ? 0 : 700))
@@ -106,7 +106,7 @@ struct DevicesPage: View {
         let done = await desk.withPasscode(
           "To sign out everywhere.",
           failed: "Your server cannot be reached. Nothing was signed out."
-        ) { try await desk.journal.signOutEverywhere(passcode: $0) }
+        ) { try await desk.journal.asks?.signOutEverywhere(passcode: $0) }
         if done {
           desk.lists.devices.put([])
           desk.say("Signed out everywhere.")
@@ -141,7 +141,7 @@ struct TokensPage: View {
         if let all = list.value, !all.isEmpty {
           Plate {
             ForEach(all) { token in
-              Row(token.isCurrent ? "This iPhone" : token.name, used(token)) {
+              Row(token.isMine ? "This iPhone" : token.name, used(token)) {
                 Key("Stop it", .small) { stop(token) }.disabled(away)
                   .accessibilityLabel("Stop \(token.name)")
               }
@@ -180,11 +180,14 @@ struct TokensPage: View {
   }
   private func used(_ token: Token) -> String {
     let hint = token.hint.isEmpty ? "" : "\(token.hint)…, "
-    if token.isCurrent { return hint + "used now" }
-    guard let last = token.lastUsed else { return hint + "never used" }
+    if token.isMine { return hint + "used now" }
+    guard let last = token.usedAt else { return hint + "never used" }
     return hint + "used \(Words.ago(last, now: .now()))"
   }
-  private func read() async { await desk.lists.tokens.read { try await desk.journal.tokens() } }
+  private func read() async {
+    guard let asks = desk.journal.asks else { return }
+    await desk.lists.tokens.read { try await asks.tokens() }
+  }
 
   private func make() {
     writes = false
@@ -194,7 +197,7 @@ struct TokensPage: View {
       var token = ""
       let done = await desk.withPasscode(
         "To make a token.", failed: "The token could not be made."
-      ) { token = try await desk.journal.makeToken(called, passcode: $0) }
+      ) { token = try await desk.journal.asks?.makeToken(called, passcode: $0).whole ?? "" }
       if done {
         name = ""
         made = (called, token)
@@ -204,15 +207,15 @@ struct TokensPage: View {
   }
   private func stop(_ token: Token) {
     desk.ask(
-      token.isCurrent ? "Stop this iPhone’s token?" : "Stop “\(token.name)”?",
-      token.isCurrent
+      token.isMine ? "Stop this iPhone’s token?" : "Stop “\(token.name)”?",
+      token.isMine
         ? "This iPhone uses it. It would ask for another one."
         : "Whatever uses it is shut out at once.", verb: "Stop it"
     ) {
       Task {
         let done = await desk.withPasscode(
           "To stop a token.", failed: "The token could not be stopped."
-        ) { try await desk.journal.stopToken(token.id, passcode: $0) }
+        ) { try await desk.journal.asks?.stop(token.id, passcode: $0) }
         guard done else { return await read() }
         going.insert(token.id)
         try? await Task.sleep(for: .milliseconds(Press.isStill ? 0 : 700))
@@ -305,9 +308,10 @@ struct WebPasscode: View {
         Key("Show them") {
           Task {
             var found: [Passkey] = []
-            if await desk.withPasscode("To see the passkeys.", { found = try await desk.journal.passkeys(passcode: $0) }) {
-              keys = found
+            let seen = await desk.withPasscode("To see the passkeys.") {
+              found = try await desk.journal.asks?.passkeys(passcode: $0) ?? []
             }
+            if seen { keys = found }
           }
         }
       }
@@ -328,8 +332,8 @@ struct WebPasscode: View {
     (0, "At once"), (60, "A minute"), (300, "Five minutes"), (3600, "An hour"), (nil, "Never"),
   ]
   private func about(_ key: Passkey) -> String {
-    let added = "Added \(day(key.created))"
-    guard let used = key.lastUsed else { return added + ", not used yet" }
+    let added = key.madeAt.map { "Added \(day($0))" } ?? "Added"
+    guard let used = key.usedAt else { return added + ", not used yet" }
     return added + ", used \(day(used))"
   }
   private func day(_ moment: Moment) -> String {
@@ -342,7 +346,7 @@ struct WebPasscode: View {
     ) {
       Task {
         let done = await desk.withPasscode("To remove a passkey.") {
-          try await desk.journal.removePasskey(key.id, passcode: $0)
+          try await desk.journal.asks?.remove(passkey: key.id, passcode: $0)
         }
         guard done else { return }
         going.insert(key.id)
@@ -434,7 +438,7 @@ struct NewWebPasscode: View {
       }
       desk.presses.press("web-passcode") {
         do {
-          try await desk.journal.changePasscode(to: typed, passcode: now)
+          try await desk.journal.asks?.change(passcode: now, to: typed)
           now = ""
           first = ""
           code = ""

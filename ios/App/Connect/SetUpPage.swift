@@ -73,7 +73,7 @@ struct SetUpPage: View {
     }
     VStack(alignment: .leading, spacing: 0) {
       ForEach(Array(model.checks.enumerated()), id: \.offset) { at, text in
-        Check(text, done: at < model.passed)
+        CheckLine(text, done: at < model.passed)
       }
     }
     .padding(.vertical, 12)
@@ -176,7 +176,7 @@ private struct SetUpField: View {
 }
 
 /// A line that is stamped when it has really passed.
-struct Check: View {
+struct CheckLine: View {
   let text: String
   let done: Bool
   var failed = false

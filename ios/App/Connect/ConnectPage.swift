@@ -52,7 +52,9 @@ struct ConnectPage: View {
     .foregroundStyle(paper.ink.color)
     .ignoresSafeArea()
     .fullScreenCover(isPresented: $model.setsUp) {
-      SetUpPage(desk: desk, model: SetUpModel(address: model.found?.0, done: { made($0) }))
+      SetUpPage(
+        desk: desk, model: SetUpModel(address: model.found?.address, done: { made($0) })
+      )
         .environment(desk).environment(\.paper, paper)
     }
   }
@@ -83,6 +85,9 @@ struct ConnectPage: View {
         .onSubmit { model.connect(desk) }
         .disabled(model.address != .right)
         .opacity(model.address == .right ? 1 : 0.6)
+        if model.leaves != nil {
+          Key("Let them go, and connect", .red) { model.connect(desk) }
+        }
       }
     }
     .padding(EdgeInsets(top: 26, leading: 20, bottom: 22, trailing: 20))
@@ -124,13 +129,15 @@ struct ConnectPage: View {
   /// It answers, and nobody has set it up yet.
   private(set) var isNew = false
   var setsUp = false
-  private(set) var found: (Address, ServerFacts)?
+  private(set) var found: (address: Address, facts: ServerFacts)?
   @ObservationIgnored private var asking: Task<Void, Never>?
-  @ObservationIgnored private let transport: any Transport
+  /// What is on the phone is of another journal: so many changes wait for that one.
+  private(set) var leaves: Int?
+  @ObservationIgnored private let journal: Journal
 
-  init(address: Address? = nil, transport: any Transport = Network()) {
-    self.transport = transport
-    if let address { addressText = address.name }
+  init(_ journal: Journal) {
+    self.journal = journal
+    if let address = journal.account?.address { addressText = address.name }
   }
 
   /// .08 empty, .46 the paper is in, 1 inked.
@@ -155,12 +162,9 @@ struct ConnectPage: View {
     }
     address = .asks
     asking = Task {
-      var limits = Connection.Limits()
-      limits.read = .seconds(10)
-      let server = Connection(address: at, token: nil, transport: transport, limits: limits)
       while !Task.isCancelled {
         do throws(NotThisOne) {
-          let facts = try await ServerFacts.ask(server)
+          let facts = try await journal.look(at: at)
           guard !Task.isCancelled else { return }
           found = (at, facts)
           addressText = at.name
@@ -200,14 +204,15 @@ struct ConnectPage: View {
 
   /// The first page of thoughts is the answer to whether the token is right.
   func connect(_ desk: Desk, at known: Address? = nil) {
-    guard token == .open, let address = known ?? found?.0, !tokenText.isEmpty else { return }
+    guard token == .open || leaves != nil, let address = known ?? found?.address, !tokenText.isEmpty else { return }
     guard let typed = Account.token(typed: tokenText, begins: "fd_") else {
       return refuse("This is not a token of Feed’s. It begins with fd_.")
     }
     token = .asks
     Task {
-      do throws(Trouble) {
-        try await desk.journal.connect(Account(address: address, token: typed), found?.1)
+      do throws(Journal.NotConnected) {
+        try await journal.connect(Account(address: address, token: typed), leaving: leaves != nil)
+        leaves = nil
         token = .right
         self.address = .right
         addressSaid = ""
@@ -218,12 +223,31 @@ struct ConnectPage: View {
         desk.connected()
       } catch {
         switch error {
-        case .signedOut: refuse("This token is not known. It may have been stopped.")
-        case .noSignal: refuse("No signal. Try it again when there is.")
-        default: refuse("Your server isn’t answering. Try it again.")
+        case .trouble(.signedOut):
+          refuse("This token is not known. It may have been stopped.")
+        case .trouble(.noSignal): refuse("No signal. Try it again when there is.")
+        case .trouble: refuse("Your server isn’t answering. Try it again.")
+        case .another(let waiting):
+          leaves = waiting
+          refuse(
+            waiting == 1
+              ? "This is another Feed than before. One thing has not been sent to the old one."
+              : "This is another Feed than before. \(Words.number(waiting)) things have not been sent to the old one."
+          )
+        case .notKept: refuse("This iPhone has no room left to keep it.")
         }
       }
     }
+  }
+  /// Nothing that was typed stays.
+  func forget() {
+    asking?.cancel()
+    tokenText = ""
+    token = .open
+    tokenSaid = ""
+    leaves = nil
+    addressText = journal.account?.address.name ?? ""
+    changed()
   }
   private func refuse(_ text: String) {
     token = .wrong
@@ -336,7 +360,7 @@ struct FirstPapers: View {
 
   var body: some View {
     let bringing = desk.journal.bringing
-    let here = bringing?.here ?? desk.journal.total
+    let here = bringing?.here ?? desk.journal.book.count
     let share = bringing?.of.map { $0 > 0 ? min(1, Double(here) / Double($0)) : 1 }
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {

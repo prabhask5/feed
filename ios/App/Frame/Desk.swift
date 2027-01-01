@@ -16,6 +16,11 @@ import Wire
   let island = Island()
   let bar = Bar()
   let lock: Lock
+  let choices: Choices
+  let whereabouts: Whereabouts
+  let connect: ConnectModel
+  /// What only the server knows, as it was when it was read last.
+  let lists = Lists()
   /// What the pages and their keys share (App/Screens).
   let pages = PageModels()
 
@@ -46,11 +51,21 @@ import Wire
   @ObservationIgnored var tileOf: @MainActor (Day) -> CGRect? = { _ in nil }
   @ObservationIgnored var storyOf: @MainActor (String) -> StoryPlace? = { _ in nil }
 
-  init(journal: Journal, lock: Lock, place: Place = .write, today: Day? = nil) {
+  init(
+    journal: Journal, lock: Lock, choices: Choices? = nil, whereabouts: Whereabouts? = nil,
+    place: Place = .write, today: Day? = nil
+  ) {
     self.journal = journal
     self.lock = lock
+    self.choices = choices ?? Choices()
+    self.whereabouts = whereabouts ?? Whereabouts()
+    connect = ConnectModel(journal)
     self.place = place
     self.today = today ?? Day.today()
+    if journal.account == nil { before = .connect }
+    self.whereabouts.found = { latitude, longitude, accuracy in
+      Task { await journal.isAt(latitude, longitude, accuracy: accuracy) }
+    }
   }
 
   // MARK: Paper
@@ -231,6 +246,89 @@ import Wire
         goesOn.resume(returning: done)
       }
     }
+  }
+
+  // MARK: Connected, and not any more
+
+  /// What was switched on while a new Feed was set up.
+  @ObservationIgnored var wishes: (place: Bool, weather: Bool)?
+  /// The phone listens, and what is said is printed.
+  var listens = false
+
+  /// The token is right: the papers come in, if it takes long enough to be seen.
+  func connected() {
+    if let wishes {
+      if wishes.place { journal.set(.place(true)) }
+      if wishes.weather { journal.set(.weather(true)) }
+      self.wishes = nil
+    }
+    place = .write
+    trail = []
+    before = journal.isWhole ? nil : .bringing
+    connect.forget()
+  }
+  /// The first papers go on behind the blank page.
+  func writesAlready() {
+    guard before == .bringing else { return }
+    turnBefore(.freshSheet)
+  }
+  /// All of them are here: the top of the pile opens.
+  func cameIn() {
+    guard before == .bringing else { return }
+    let newest = journal.front(today).count > 0 ? today : journal.book.older(than: today) ?? today
+    place = .paper(newest)
+    turnBefore(.unfold(from: CGRect(x: 292, y: 318, width: 92, height: 40)))
+  }
+  private func turnBefore(_ way: Way) {
+    let paper = paper
+    Task {
+      await press.go(way, paper: paper) {
+        before = nil
+        reads()
+      }
+    }
+  }
+
+  func askToDisconnect() {
+    let waiting = journal.waiting
+    ask(
+      "Disconnect this iPhone?",
+      "Your thoughts are taken off this phone. They stay on your server. "
+        + (waiting == 0
+          ? "Nothing is waiting to be sent."
+          : waiting == 1
+            ? "One has not been sent yet, and would be lost."
+            : "\(Words.number(waiting)) have not been sent yet, and would be lost."),
+      verb: "Disconnect"
+    ) { [self] in Task { await disconnect() } }
+  }
+  /// With the web app's passcode, so that the token stops. Where that cannot be it may go without, and says so.
+  private func disconnect() async {
+    if journal.takesProof {
+      let done = await withPasscode("To stop this iPhone’s token.") { [self] in
+        try await journal.disconnect(passcode: $0)
+      }
+      if done { return gone() }
+    }
+    ask(
+      "Disconnect without it?", "The token goes on working. Stop it in the web app.",
+      verb: "Disconnect"
+    ) { [self] in
+      do { try await journal.disconnect(passcode: nil) } catch {
+        return say("This iPhone could not be emptied.", "Try it once more.")
+      }
+      gone()
+    }
+  }
+  private func gone() {
+    lists.devices.put(nil)
+    lists.tokens.put(nil)
+    lock.switchOff()
+    connect.forget()
+    press.finish()
+    trail = []
+    place = .write
+    before = .connect
   }
 
   // MARK: The clock, the keyboard
