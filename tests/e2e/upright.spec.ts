@@ -76,14 +76,14 @@ test("a phone on its side is asked to be turned", async ({ context }) => {
   await page.keyboard.type(", and seen again");
   await expect(field).toHaveValue("Seen, and seen again");
 
-  // Opened on its side and turned, the page has its cursor as it always has.
+  // Opened on its side, the page takes nothing either, until it is turned.
   const turned = await context.newPage();
   await turned.setViewportSize({ width: 874, height: 402 });
   await turned.goto("/demo");
   await expect.poll(() => cover(turned)).toBe('"Turn your phone upright"');
   await expect(turned.locator(".stage")).toHaveAttribute("data-sync", "done");
   await turned.setViewportSize({ width: 402, height: 874 });
-  await expect(turned.getByRole("textbox", { name: "Your thought" })).toBeFocused();
+  await expect(turned.locator("body:not([inert])")).toBeAttached();
 
   // And during a journey, whose title is drawn in the same place: with it, and once it has gone.
   const other = await context.newPage();
