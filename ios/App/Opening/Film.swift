@@ -194,6 +194,8 @@ final class Film {
     guard let frame = machine.prepare(moment, paper: paper, size: size, into: buffer),
       let encoder = buffer.makeRenderCommandEncoder(descriptor: pass)
     else { return false }
+    // (Behind the press there is paper, and not the page that waits under the film.)
+    lay(.fades, 1, size, paper, encoder)
     machine.draw(frame, with: encoder)
     if ms < 150 { lay(.fades, 1 - Curve.soft(ms / 150), size, paper, encoder) }
     if ms > 960 { lay(.rises, Curve.inOut(Curve.part(ms, 960, 1120)), size, paper, encoder) }

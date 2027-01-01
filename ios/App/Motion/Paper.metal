@@ -260,7 +260,7 @@ fragment float4 sheetInk(SheetPoint p [[stage_in]], constant Sheet& s [[buffer(0
                          texture2d<float> front [[texture(0)]], texture2d<float> behind [[texture(1)]]) {
   constexpr sampler look(filter::linear, mip_filter::linear, address::clamp_to_edge, max_anisotropy(4));
   if (p.at.y > s.b.y) discard_fragment();
-  if (p.shadow > 0) return float4(0, 0, 0, 0.1 * s.b.w * front.sample(look, mix(s.rect.xy, s.rect.zw, p.page)).a);
+  if (p.shadow > 0) return float4(0, 0, 0, 0.1 * s.b.w * s.b.z * front.sample(look, mix(s.rect.xy, s.rect.zw, p.page)).a);
   if (int(s.a.x) == 9) return storyInk(p.uv, s, front, behind, look);
   if (int(s.a.x) == 0 && s.from.w > 0) {  // what is new spreads from a point, with a soft edge
     float far = distance(float2(p.uv.x * s.stage.x, p.uv.y * s.stage.y), s.c.yz);
