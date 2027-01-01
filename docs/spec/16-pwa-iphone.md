@@ -9,6 +9,8 @@ The Home Screen app on an iPhone is the primary experience. It must feel native:
 - How Feed is kept on the Home Screen is said once, in a message, and only in Safari on an iPhone or an iPad.
 - `viewport-fit=cover`, safe areas via `env(safe-area-inset-*)` variables only; paper is full-bleed under the insets, what is written and pressed keeps clear of them. `dvh`/`svh`, never `100vh`.
 - The keyboard: what is written, and the key that prints it, stay above it (`lib/edition/keyboard.ts`, from `visualViewport`), and nothing jumps when it comes or goes.
+- One size, and upright: no finger zooms the page, and a phone on its side is asked to be turned, and takes nothing meanwhile: the keyboard goes, and nothing unseen is typed or pressed (`tests/e2e/upright.spec.ts`), as [Apps for one person](https://github.com/prabhask5/standards/blob/main/docs/one-person-apps.md) has it.
+- For its first three frames an app from the Home Screen is the launch image's paper and nothing else, and then comes up out of it (`lib/pwa/launch.ts`). iOS (27.2) takes the image away as soon as a page has something in it, about 90 ms before that is shown, and shows black meanwhile. It asks for the launch image only where the page has `apple-mobile-web-app-capable` (iOS 26.5; the newer `mobile-web-app-capable` is not enough), once, as the app is put on the Home Screen.
 - After the system's launch image Feed opens (spec 23), on the same paper, over a page that can be written on already.
 - No rubber-band reveal of a white background: the document background is the paper.
 

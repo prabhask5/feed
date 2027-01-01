@@ -16,8 +16,8 @@ export function First({
 }: {
   today: string;
   onWrite: () => void;
-  /** Everything is here. Gives the paper that lies on top of the pile. */
-  onDone: (from: Element) => void;
+  /** Everything is here. Gives the paper that lies on top of the pile, and how many thoughts came. */
+  onDone: (from: Element, count: number) => void;
 }) {
   const room = useRef<HTMLDivElement>(null);
   const meter = useRef<HTMLElement>(null);
@@ -54,7 +54,7 @@ export function First({
         if (!status.unpacking) {
           wanted = false;
           machine?.printed(1);
-          done.current(machine?.top() ?? (room.current as Element));
+          done.current(machine?.top() ?? (room.current as Element), count);
         }
       };
       stop = store.onChange(() => void read());

@@ -27,6 +27,11 @@ test("the page says it is an app: a manifest, icons, launch images, the paper's 
   for (const icon of manifest.icons)
     expect((await request.get(icon.src)).status(), icon.src).toBe(200);
   expect(await page.locator('link[rel="apple-touch-startup-image"]').count()).toBe(32);
+  // (Without it iOS asks for none of them.)
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute(
+    "content",
+    "yes",
+  );
   expect(await page.locator('link[rel="apple-touch-icon"]').count()).toBe(1);
   // The tab has a drawing for the day and one for the night.
   const tabs = await page

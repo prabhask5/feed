@@ -285,7 +285,11 @@ export async function watch(page: Page): Promise<Watch> {
       // In the page itself. The checker's other way opens a second page to put its results together,
       // which sends the page under test behind it (the app then puts its cover on), and in Firefox now
       // and then never comes back. That way is for frames of another origin, and there are none.
-      const axe = await new AxeBuilder({ page }).setLegacyMode().analyze();
+      const axe = await new AxeBuilder({ page })
+        .setLegacyMode()
+        // The page is not zoomed, on purpose (upright.spec.ts).
+        .disableRules(["meta-viewport"])
+        .analyze();
       for (const violation of axe.violations) {
         found.push(`axe: ${violation.id} (${violation.nodes.length})`);
       }

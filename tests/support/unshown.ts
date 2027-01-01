@@ -10,6 +10,8 @@ const REAL = "Only the app itself has it, and not its demo.";
 
 /** Texts, as they are in the source. */
 export const UNSEEN: Record<string, string> = {
+  "Turn your phone upright":
+    "A page cannot turn the phone that it is on. upright.spec.ts turns it, during a journey too.",
   "a minute ago": VALUE,
   "… minutes ago": VALUE,
   "an hour ago": VALUE,
