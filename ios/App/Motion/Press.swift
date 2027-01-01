@@ -143,7 +143,7 @@ extension StoryPlace {
       one.behind = page
       let done = Curve.clamp(k)
       return Moment(
-        sheets: [lying(paper, scale: 1 - 0.05 * done, dim: 0.55 * done), one], ground: .init(0x120D13))
+        sheets: [lying(paper, scale: 1 - 0.05 * done, dim: 0.55 * done), one], ground: Hue(0x120D13))
     }
     switch way {
     case .unfold(let from):

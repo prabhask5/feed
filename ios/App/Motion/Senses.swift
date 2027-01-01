@@ -99,7 +99,7 @@ final class Haptics {
     made.playsHapticsOnly = true
     made.isAutoShutdownEnabled = true
     // (iOS may end it at any time: the next touch makes another.)
-    made.resetHandler = { Task { @MainActor in Haptics.shared.forget() } }
+    made.resetHandler = { @Sendable in Task { @MainActor in Haptics.shared.forget() } }
     engine = made
     return true
   }

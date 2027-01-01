@@ -49,8 +49,10 @@
         let like = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false)
         like.usage = .renderTarget
         like.storageMode = samples > 1 ? .private : .shared
-        like.sampleCount = samples
-        like.textureType = samples > 1 ? .type2DMultisample : .type2D
+        if samples > 1 {
+          like.textureType = .type2DMultisample
+          like.sampleCount = samples
+        }
         return scene.device.makeTexture(descriptor: like)
       }
       guard let whole = texture(PaperScene.colour, samples: 1),

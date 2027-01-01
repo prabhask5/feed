@@ -87,7 +87,7 @@ struct Printed<Page: View, Shape: View>: View {
 }
 
 /// What lies over the roller.
-private struct Above: Shape {
+private nonisolated struct Above: SwiftUI.Shape {
   var share: Double
   var animatableData: Double {
     get { share }
@@ -106,7 +106,7 @@ struct RollerBar: View, @MainActor Animatable {
   /// 0: dry. 1: inked.
   var wet: Double
   let paper: Paper
-  static let high = 34.0
+  nonisolated static let high = 34.0
   var animatableData: AnimatablePair<Double, Double> {
     get { .init(share, wet) }
     set { (share, wet) = (newValue.first, newValue.second) }
@@ -207,7 +207,7 @@ private struct LoupeGlass: ViewModifier {
           if at != nil {
             glass(over: content, room.size)
               .position(place(room.size, room.frame(in: .global)))
-              .transition(Press.isStill ? .opacity : .scale(scale: 0.2).combined(with: .opacity))
+              .transition(Press.isStill ? AnyTransition.opacity : AnyTransition.scale(scale: 0.2).combined(with: .opacity))
           }
         }
         .animation(at == nil ? .easeIn(duration: 0.18) : Pace.snap, value: at == nil)
@@ -447,8 +447,8 @@ struct Marked: View {
     return Text("\(all)\(Text(text[from...]))")
   }
 
-  private struct Mark: TextAttribute { let nth: Int }
-  private struct Marker: TextRenderer, Animatable {
+  nonisolated private struct Mark: TextAttribute { let nth: Int }
+  nonisolated private struct Marker: TextRenderer, Animatable {
     var drawn: Double
     let colour: Color
     let count: Int
@@ -548,7 +548,13 @@ private struct Shakes: ViewModifier {
       .keyframeAnimator(initialValue: 0.0, trigger: times) { view, x in
         view.offset(x: Press.isStill ? 0 : x).rotationEffect(.degrees(Press.isStill ? 0 : x * 0.12))
       } keyframes: { _ in
-        for x in [-9.0, 8, -5, 3, 0] { CubicKeyframe(x, duration: 0.068) }
+        KeyframeTrack {
+          CubicKeyframe(-9, duration: 0.068)
+          CubicKeyframe(8, duration: 0.068)
+          CubicKeyframe(-5, duration: 0.068)
+          CubicKeyframe(3, duration: 0.068)
+          CubicKeyframe(0, duration: 0.068)
+        }
       }
       .onChange(of: times) { was, now in if now > was { Cue(0, .no, .error).play() } }
   }

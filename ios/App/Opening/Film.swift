@@ -63,8 +63,8 @@ final class Film {
     let near = MTLDepthStencilDescriptor()
     near.depthCompareFunction = .lessEqual
     near.isDepthWriteEnabled = true
-    let any = MTLDepthStencilDescriptor()
-    any.depthCompareFunction = .always
+    let all = MTLDepthStencilDescriptor()
+    all.depthCompareFunction = .always
     func room(_ points: [SIMD4<Float>]) -> (points: any MTLBuffer, count: Int)? {
       let length = points.count * MemoryLayout<SIMD4<Float>>.stride
       guard let made = device.makeBuffer(bytes: points, length: length, options: .storageModeShared) else { return nil }
@@ -72,7 +72,7 @@ final class Film {
     }
     guard let type = pipeline("typePoint", "typeInk"), let drop = pipeline("dropPoint", "dropInk"),
       let veil = pipeline("veilPoint", "veilInk"), let dots = pipeline("veilPoint", "veilDots", cuts: true),
-      let solid = device.makeDepthStencilState(descriptor: near), let over = device.makeDepthStencilState(descriptor: any),
+      let solid = device.makeDepthStencilState(descriptor: near), let over = device.makeDepthStencilState(descriptor: all),
       let flat = room(Self.letterF(deep: 0)), let lead = room(Self.letterF(deep: 210))
     else { return nil }
     self.type = type
@@ -97,7 +97,8 @@ final class Film {
         let q = SIMD2(rest[i + 2], rest[i + 3])
         for k in 1...3 {
           let t = Float(k) / 3
-          all.append(p * (1 - t) * (1 - t) + c * 2 * t * (1 - t) + q * t * t)
+          let (a, b, d): (Float, Float, Float) = ((1 - t) * (1 - t), 2 * t * (1 - t), t * t)
+          all.append(p * a + c * b + q * d)
         }
       }
       return all
@@ -116,7 +117,7 @@ final class Film {
     ]
     var points: [SIMD4<Float>] = []
     for part in parts {
-      let (loop, faces) = Shape.cut(part)
+      let (loop, faces) = Solid.cut(part)
       for i in faces { points += [[loop[i].x, loop[i].y, 0, 1], [0, 0, 1, 0]] }
       guard deep > 0 else { continue }
       for i in faces { points += [[loop[i].x, loop[i].y, deep, 1], [0, 0, 1, 0]] }

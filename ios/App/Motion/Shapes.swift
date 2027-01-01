@@ -9,7 +9,7 @@ nonisolated struct Corner {
 }
 
 /// Bodies made of a few words: rollers, boxes, plates with holes, wheels with teeth.
-nonisolated struct Shape {
+nonisolated struct Solid {
   var corners: [Corner] = []
   var order: [UInt32] = []
   /// What the next parts are made of, and where they are put.

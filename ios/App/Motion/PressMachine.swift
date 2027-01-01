@@ -42,7 +42,7 @@ private nonisolated struct World {
   var colours = (SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>())
   var metals = (SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>(), SIMD4<Float>())
 }
-private nonisolated struct Body {
+private nonisolated struct Placed {
   var model = matrix_identity_float4x4
   var tint = SIMD4<Float>()
   var more = SIMD4<Float>()
@@ -113,7 +113,7 @@ final class PressMachine {
     let (shape, parts) = Self.build()
     let count = 10 + Self.fallen + Self.drops
     let rooms = (0..<3).compactMap { _ in
-      device.makeBuffer(length: count * MemoryLayout<Body>.stride, options: .storageModeShared)
+      device.makeBuffer(length: count * MemoryLayout<Placed>.stride, options: .storageModeShared)
     }
     guard let look = try? device.makeRenderPipelineState(descriptor: drawn),
       let shade = try? device.makeRenderPipelineState(descriptor: dark),
@@ -136,10 +136,10 @@ final class PressMachine {
   // MARK: - What it is made of
 
   /// Parts: what stands still, the six rollers, the flywheel, the web before and after it is printed, a paper, a drop.
-  private static func build() -> (Shape, [Part]) {
-    var s = Shape()
+  private static func build() -> (Solid, [Part]) {
+    var s = Solid()
     var parts: [Part] = []
-    func part(_ make: (inout Shape) -> Void) {
+    func part(_ make: (inout Solid) -> Void) {
       let first = s.order.count
       make(&s)
       parts.append(Part(first: first, count: s.order.count - first))
@@ -150,7 +150,8 @@ final class PressMachine {
     func bend(_ p: SIMD2<Float>, _ c: SIMD2<Float>, _ q: SIMD2<Float>) -> [SIMD2<Float>] {
       (1...8).map { i in
         let t = Float(i) / 8
-        return p * (1 - t) * (1 - t) + c * 2 * t * (1 - t) + q * t * t
+        let (a, b, d): (Float, Float, Float) = ((1 - t) * (1 - t), 2 * t * (1 - t), t * t)
+        return p * a + c * b + q * d
       }
     }
     part { s in
@@ -376,12 +377,12 @@ final class PressMachine {
     dress(paper)
     nth = (nth + 1) % bodies.count
     let room = bodies[nth]
-    let all = room.contents().bindMemory(to: Body.self, capacity: 10 + Self.fallen + Self.drops)
+    let all = room.contents().bindMemory(to: Placed.self, capacity: 10 + Self.fallen + Self.drops)
     var draws: [(part: Int, body: Int, bodies: Int, count: Int)] = []
     let phase = moment.phase
     func put(_ part: Int, _ model: float4x4, count: Int? = nil, printed: Bool = false) {
       let at = draws.count
-      all[at] = Body(model: model, more: [printed ? 1 : 0, 0, 0, 0])
+      all[at] = Placed(model: model, more: [printed ? 1 : 0, 0, 0, 0])
       draws.append((part, at, 1, count ?? parts[part].count))
     }
     put(0, matrix_identity_float4x4)
@@ -416,7 +417,7 @@ final class PressMachine {
       let high = mouth.y + (y - mouth.y) * Float(Curve.fall(fall))
       let model = Turn.move(x, high, Float(k * 53 % 7 - 3) * 0.09) * Turn.z(-1.3 * (1 - out)) * Turn.y(Float(k * 29 % 9 - 4) * 0.012)
       let colour = light(Paper(weekday: [4, 3, 1, 0, 6, 5, 2][k % 7], night: false).paper)
-      all[next] = Body(model: model, tint: SIMD4(colour, 1))
+      all[next] = Placed(model: model, tint: SIMD4(colour, 1))
       next += 1
     }
     if next > first { draws.append((10, first, next - first, parts[10].count)) }
@@ -431,7 +432,7 @@ final class PressMachine {
         let y = p.y + sin(Float(i) * 1.7) * a * 4 + a * (1 - a) * 6
         let z = -5 + Float((t * 0.61).truncatingRemainder(dividingBy: 1)) * 11
         let large = (1 - a) * (0.5 + size)
-        all[next] = Body(model: Turn.move(x, y, z) * Turn.size(large, large, large))
+        all[next] = Placed(model: Turn.move(x, y, z) * Turn.size(large, large, large))
         next += 1
       }
       draws.append((11, from, next - from, parts[11].count))
@@ -467,7 +468,7 @@ final class PressMachine {
     encoder.setVertexBuffer(corners, offset: 0, index: 0)
     encoder.setVertexBuffer(frame.room, offset: 0, index: 1)
     for one in frame.draws where one.count > 0 {
-      encoder.setVertexBufferOffset(one.body * MemoryLayout<Body>.stride, index: 1)
+      encoder.setVertexBufferOffset(one.body * MemoryLayout<Placed>.stride, index: 1)
       encoder.drawIndexedPrimitives(
         type: .triangle, indexCount: one.count, indexType: .uint32, indexBuffer: order,
         indexBufferOffset: parts[one.part].first * 4, instanceCount: one.bodies)

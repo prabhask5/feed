@@ -45,7 +45,7 @@ struct DayPicture: View {
   func picture(at t: Double) -> some View {
     GeometryReader { room in
       let size = room.size
-      let sky = [.clear: 0, .cloud: 1, .rain: 2, .snow: 3][scene.sky] ?? 0.0
+      let sky: Double = switch scene.sky { case .clear: 0 case .cloud: 1 case .rain: 2 case .snow: 3 }
       Rectangle()
         .fill(.white)
         .colorEffect(

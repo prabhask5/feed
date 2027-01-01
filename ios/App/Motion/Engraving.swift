@@ -11,7 +11,7 @@ nonisolated enum Ink: Hashable, Sendable {
 
 /// Feed's line drawings, as they are drawn for the web. They are read once, and each part that moves has a name.
 nonisolated final class Engraving: Sendable {
-  struct Look: Sendable {
+  nonisolated struct Look: Sendable {
     var fill: Ink? = .ink
     var stroke: Ink?
     var width: CGFloat = 1
@@ -21,7 +21,7 @@ nonisolated final class Engraving: Sendable {
     var outlineFirst = false
     var opacity = 1.0
   }
-  indirect enum Part: Sendable {
+  nonisolated indirect enum Part: Sendable {
     case shape(Path, CGRect, Look, names: [String], at: CGAffineTransform, delay: Double)
     case group([Part], names: [String], at: CGAffineTransform, clip: Path?, delay: Double)
   }
@@ -55,7 +55,7 @@ nonisolated final class Engraving: Sendable {
 
   // MARK: - Reading
 
-  private final class Node {
+  nonisolated private final class Node {
     let name: String
     let values: [String: String]
     var children: [Node] = []
@@ -66,7 +66,7 @@ nonisolated final class Engraving: Sendable {
     var names: [String] { (values["class"] ?? "").split(separator: " ").map(String.init) }
     func number(_ key: String) -> CGFloat { CGFloat(Double(values[key] ?? "") ?? 0) }
   }
-  private final class Reader: NSObject, XMLParserDelegate {
+  nonisolated private final class Reader: NSObject, XMLParserDelegate {
     private(set) var svg: Node?
     private var open: [Node] = []
     func parser(
@@ -136,7 +136,7 @@ nonisolated final class Engraving: Sendable {
   }
 
   private static func part(_ node: Node, _ was: Look, _ named: [String: Node], _ isLock: Bool) -> Part? {
-    let look = look(node, was, named, isLock)
+    let look = Self.look(node, was, named, isLock)
     var at = transform(node.values["transform"] ?? "")
     let style = node.values["style"] ?? ""
     let delay = style.hasPrefix("animation-delay:") ? (Double(style.dropFirst(16).dropLast(2)) ?? 0) / 1000 : 0
