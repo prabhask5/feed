@@ -246,6 +246,8 @@ private let thoughts: [Thought] = all("thoughts").map(made)
       golden["note"] ?? .null)
     let feed = Incoming.feed(golden["feed"]?["text"]?.text ?? "", "")
     #expect(feed.thoughts.count == 40 && feed.problems.count == golden["feed"]?["problems"]?.whole)
+    // (The web app makes the 1st of March of it: here it is no date.)
+    #expect(Incoming.moment("2024-02-30", zone) == nil)
     for it in all("ids") {
       let one = Incoming.One(
         body: it[1].text ?? "", writtenAt: Moment(ms: it[2].int ?? 0), zone: "UTC")

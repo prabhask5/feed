@@ -695,6 +695,7 @@ public final class Journal {
   /// For a test, and before an update: hangs up and keeps everything.
   func stop() async {
     await keeper?.stop()
+    (keeper, opening) = (nil, nil)
     drafts.write()
   }
 }

@@ -22,18 +22,36 @@ extension JSON {
 
 extension Thought {
   init?(id: String, row: Row) {
-    guard let body = row["b"]?.text, let at = row["w"]?.moment, let zone = row["z"]?.text else {
-      return nil
+    // (Once over the row, and not a look for each name: a lifetime of them is read as the app opens.)
+    self.init(blank: id)
+    var has = 0
+    for (name, value) in row {
+      switch (name, value) {
+      case ("b", .text(let it)): (body, has) = (it, has | 1)
+      case ("w", .int(let it)): (writtenAt, has) = (Moment(ms: it), has | 2)
+      case ("z", .text(let it)): (zone, has) = (it, has | 4)
+      case ("d", .int(let it)): (day, has) = (Day(number: Int(it)), has | 8)
+      case ("p", .text(let it)): placeID = it
+      case ("la", _): latitude = value.number
+      case ("ln", _): longitude = value.number
+      case ("ac", _): accuracy = value.number
+      case ("k", .text(let it)): weather = Weather(rawValue: it)
+      case ("t", _): temperature = value.number
+      case ("P", .bool(let it)): pinned = it
+      case ("s", .text(let it)): drawing = it
+      case ("R", .text): isReply = true
+      case ("r", .int(let it)): revision = Int(it)
+      case ("u", .int(let it)): updatedAt = Moment(ms: it)
+      case ("c", .bool(let it)): conflict = it
+      case ("x", .int(let it)): deletedAt = Moment(ms: it)
+      default: break
+      }
     }
-    self.init(
-      id: id, body: body, writtenAt: at, zone: zone, placeID: row["p"]?.text,
-      latitude: row["la"]?.number, longitude: row["ln"]?.number, accuracy: row["ac"]?.number,
-      weather: row["k"]?.text.flatMap(Weather.init), temperature: row["t"]?.number,
-      pinned: row["P"]?.bool ?? false, drawing: row["s"]?.text, isReply: row["R"]?.text != nil,
-      revision: Int(row["r"]?.int ?? 1), updatedAt: row["u"]?.moment,
-      conflict: row["c"]?.bool ?? false, deletedAt: row["x"]?.moment)
+    guard has & 7 == 7 else { return nil }
+    let wall = writtenAt.wall(in: zone)
+    minutes = wall.minutes
     // (its day is what the server says it is, whatever this iPhone knows of zones)
-    if let day = row["d"]?.int { self.day = Day(number: Int(day)) }
+    if has & 8 == 0 { day = wall.day }
   }
 
   /// Everything of it, for one that is made here.

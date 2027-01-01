@@ -79,6 +79,16 @@ public struct Thought: Identifiable, Hashable, Sendable {
   }
 }
 
+extension Thought {
+  /// Filled from a row.
+  init(blank id: String) {
+    self.id = id
+    (body, zone) = ("", "")
+    (writtenAt, day, minutes) = (Moment(ms: 0), Day(number: 0), 0)
+    (pinned, isReply, conflict, waits, revision) = (false, false, false, false, 1)
+  }
+}
+
 /// A place thoughts were written at. What is written within 150 m of it is written there.
 public struct Place: Identifiable, Hashable, Sendable {
   public let id: String

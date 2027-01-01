@@ -547,12 +547,12 @@ private func eventually(
     journal.throwAway(id)
     #expect(journal.front(World.today).count == 3 && journal.book.trashed == 1)
     journal.bringBack(id)
-    try await journal.correct(id, "Better.")
+    try await journal.correct(id, "Zucchini.")
     #expect(journal.thought(id)?.revision == 2)
     #expect(try await journal.versions(of: id).count == 1)
     _ = try await journal.print("One more.", at: World.now)
     #expect(journal.count(on: World.today) == 5)
-    #expect(await journal.find("better").total == 1)
+    #expect(await journal.find("zucchini").total == 1)
     #expect(try await journal.asks?.tokens().count == 3)
   }
 }

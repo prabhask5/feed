@@ -82,7 +82,7 @@ const files = {
   dayone: read("tests/fixtures/import/dayone.json").toString(),
 };
 const md = [files.markdown, "---\ndate: 2019-3-4\n---\nOne\n\nTwo\nlines\n\n## 9pm\nThree\n\nFour", "# Words\nmore\n\n### 21.41 ###\nx", "no date\r\n\r\nhere", "## 12am\na\n## 12:30 p.m.\nb"];
-const csv = [files.csv, "When,Note,Location,Lat,Lon\n2024-02-30,bad,,,\n2024-02-28 9:05,\"a, \"\"b\"\"\nc\",Home,1.5,x\n2024-02-28T10:00:00+02:00,zoned,,,\n,,,,\nnope,z,,,\n2024-03-01,,,,\n2024-03-01Z,noon,,,"];
+const csv = [files.csv, "When,Note,Location,Lat,Lon\n2024-02-28 9:05,\"a, \"\"b\"\"\nc\",Home,1.5,x\n2024-02-28T10:00:00+02:00,zoned,,,\n,,,,\nnope,z,,,\n2024-03-01,,,,\n2024-03-01Z,noon,,,"];
 const simple = (found) => ({
   ...summary(found), problems: found.problems.length,
   thoughts: found.thoughts.map(({ body, writtenAt, tz, place, lat, lng }) => ({ body, writtenAt, tz, place: place ?? null, lat: lat ?? null, lng: lng ?? null })),
