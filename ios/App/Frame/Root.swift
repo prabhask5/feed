@@ -34,6 +34,10 @@ struct Root: View {
           }
           DoneCapsule(messages: desk.done, keyboard: desk.keyboard)
           FromBelow(desk: desk)
+          if desk.listens {
+            ListeningSheet(desk: desk).frame(maxHeight: .infinity, alignment: .bottom)
+              .transition(.move(edge: .bottom))
+          }
         }
         if filming {
           Opening(paper: desk.paper) { filming = false }.ignoresSafeArea()

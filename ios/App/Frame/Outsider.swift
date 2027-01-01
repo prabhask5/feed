@@ -63,7 +63,8 @@ import WidgetKit
 
   /// The app goes out of sight with something that waits.
   func leaves() {
-    guard desk.journal.waiting > 0, !desk.journal.isReached, mayShow, kept == nil else { return }
+    guard desk.journal.waiting > 0, !desk.journal.isReached, mayShow, kept == nil, keptState.count > 0
+    else { return }
     kept = try? Activity.request(
       attributes: KeptActivity(weekday: desk.today.weekday),
       content: ActivityContent(state: keptState, staleDate: .now.addingTimeInterval(8 * 3600)))
@@ -85,7 +86,7 @@ import WidgetKit
   private var keptState: KeptActivity.ContentState {
     let words = desk.lock.isOn ? nil : desk.journal.newest.flatMap { desk.journal.thought($0)?.body }
     return .init(
-      count: desk.journal.waiting, words: words.map { String($0.prefix(160)) },
+      count: desk.journal.book.all.count(where: \.waits), words: words.map { String($0.prefix(160)) },
       hasSignal: desk.journal.hasSignal)
   }
 }
